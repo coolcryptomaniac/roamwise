@@ -1,0 +1,546 @@
+{
+ "note": "Two lines: cultural (Kumaoni) and modern (cosmopolitan, trending). Prompts for ChatGPT (or any image tool you own the output of). Paste one, save the image, upload it at /shop/art/. The engine adds the title text, cuts out the black background and makes the print file. No deity imagery on apparel.",
+ "suffix": "Square 1:1. One isolated emblem illustration centred on a PURE SOLID BLACK background, nothing touching the edges. Absolutely no text, letters, numbers, logos or watermark. Bold clean shapes, rich saturated colours, crisp edges, high contrast, premium streetwear t-shirt print.",
+ "prompts": [
+  {
+   "key": "kafal-season",
+   "title": "Kafal Season",
+   "tagline": "Red berries, first summer of the hills.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a branch of ripe red kafal (box myrtle) berries with glossy green leaves and a small Himalayan bulbul bird perched on it, morning light",
+   "line": "cultural"
+  },
+  {
+   "key": "buransh-bloom",
+   "title": "Buransh",
+   "tagline": "Rhododendron red, Kumaon spring.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a bold cluster of deep red rhododendron (buransh) flowers on a dark branch, a ridge of blue Himalayan peaks behind",
+   "line": "cultural"
+  },
+  {
+   "key": "ghughuti-call",
+   "title": "Ghughuti",
+   "tagline": "The bird that brings the spring song.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a spotted dove (ghughuti) perched on a slate rooftop edge, soft dawn sky circle behind it, folk-art style",
+   "line": "cultural"
+  },
+  {
+   "key": "aipan-geru",
+   "title": "Aipan",
+   "tagline": "Geru red, rice white, hand drawn.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "a symmetrical Aipan folk-art mandala: white rice-paste dots and lines on deep geru red, lotus and wave motifs, perfectly centred",
+   "line": "cultural"
+  },
+  {
+   "key": "pichhoda-pattern",
+   "title": "Pichhoda",
+   "tagline": "Saffron, red and a lot of love.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "an abstract Pichhoda pattern: saffron yellow field with crimson circles and white dot rings, symmetrical folk textile motif",
+   "line": "cultural"
+  },
+  {
+   "key": "chholiya-dancers",
+   "title": "Chholiya",
+   "tagline": "Swords, drums and a wedding procession.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "two Chholiya folk dancers in white robes and red turbans crossing swords and round shields mid-leap, dynamic action, bold flat colours",
+   "line": "cultural"
+  },
+  {
+   "key": "hurka-beat",
+   "title": "Hurka",
+   "tagline": "The pahadi beat.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a traditional hourglass-shaped hudka drum with leather straps and red tassels, sound waves rippling into mountain silhouettes",
+   "line": "cultural"
+  },
+  {
+   "key": "jhoda-circle",
+   "title": "Jhoda",
+   "tagline": "Arms linked, the whole village dancing.",
+   "type": "hoodie",
+   "collection": "kumaon",
+   "prompt": "a circle of villagers in Kumaoni dress linking arms and dancing the Jhoda around a bonfire, seen from above, folk-art style",
+   "line": "cultural"
+  },
+  {
+   "key": "bal-mithai",
+   "title": "Bal Mithai",
+   "tagline": "Almora sweet, sugar-ball coated.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "a stack of brown Almora bal mithai sweets coated in tiny white sugar balls on a green leaf, delicious food illustration",
+   "line": "cultural"
+  },
+  {
+   "key": "singori-leaf",
+   "title": "Singori",
+   "tagline": "Wrapped in maalu leaf.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "cone-shaped singori sweets wrapped in green maalu leaves, tied with thin thread, arranged on a brass plate",
+   "line": "cultural"
+  },
+  {
+   "key": "pahadi-chai",
+   "title": "Pahadi Chai",
+   "tagline": "Kettle on the chulha.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a dented brass kettle on a clay chulha with smoke curling into the shape of mountain peaks, two steel tumblers of chai",
+   "line": "cultural"
+  },
+  {
+   "key": "slate-village",
+   "title": "Slate Roof Village",
+   "tagline": "Stone, slate and carved wood.",
+   "type": "hoodie",
+   "collection": "kumaon",
+   "prompt": "a cluster of traditional Kumaoni houses with grey slate roofs and carved wooden likhai windows on a terraced hillside, warm lit windows at dusk",
+   "line": "cultural"
+  },
+  {
+   "key": "likhai-window",
+   "title": "Likhai",
+   "tagline": "Carved by hand, kept for generations.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "an ornate carved wooden Kumaoni likhai window frame with floral and geometric carvings, warm lamplight inside",
+   "line": "cultural"
+  },
+  {
+   "key": "terrace-fields",
+   "title": "Seedhi Khet",
+   "tagline": "Steps of green on the mountain.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "layered terraced fields of green and golden crops curving around a hill, a small stone house, Himalayan peaks above",
+   "line": "cultural"
+  },
+  {
+   "key": "panchachuli-dawn",
+   "title": "Panchachuli",
+   "tagline": "Five peaks, one sunrise.",
+   "type": "hoodie",
+   "collection": "kumaon",
+   "prompt": "the five Panchachuli peaks glowing pink and gold at sunrise above dark pine ridges, bold graphic poster style",
+   "line": "cultural"
+  },
+  {
+   "key": "nanda-ridge",
+   "title": "Nanda Ridge",
+   "tagline": "The snow wall of Kumaon.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a long wall of snow peaks at golden hour seen from a deodar forest ridge, a lone hiker with a walking stick",
+   "line": "cultural"
+  },
+  {
+   "key": "deodar-forest",
+   "title": "Deodar",
+   "tagline": "Old trees, cold air.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "tall layered deodar cedar trees in mist with a narrow stone path and a small mountain dog walking on it",
+   "line": "cultural"
+  },
+  {
+   "key": "pahadi-cow",
+   "title": "Pahadi Gaay",
+   "tagline": "Small cow, big attitude.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "a small sturdy brown Himalayan hill cow with a bell and a red cloth on its neck, cute bold illustration",
+   "line": "cultural"
+  },
+  {
+   "key": "ringal-basket",
+   "title": "Ringal Craft",
+   "tagline": "Woven from mountain bamboo.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "a woven ringal bamboo basket (doka) full of red apples and orange malta, craft texture, warm light",
+   "line": "cultural"
+  },
+  {
+   "key": "kumaoni-topi",
+   "title": "Pahadi Topi",
+   "tagline": "Worn with pride.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a Kumaoni black cap with a small embroidered band, placed on a folded shawl with a sprig of buransh flower",
+   "line": "cultural"
+  },
+  {
+   "key": "nath-jewel",
+   "title": "Nath",
+   "tagline": "Gold, pearls and family stories.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "an ornate large Kumaoni nath nose ring in gold with red stones and pearl strings, jewellery illustration on its own",
+   "line": "cultural"
+  },
+  {
+   "key": "harela-sprouts",
+   "title": "Harela",
+   "tagline": "Green sprouts, green promise.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "bright green barley and maize sprouts growing in a small clay pot with leaf vines spiraling around it",
+   "line": "cultural"
+  },
+  {
+   "key": "phool-dei",
+   "title": "Phool Dei",
+   "tagline": "Flowers on every doorstep.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a wooden village doorstep covered in yellow and red spring flowers and rice grains, a small brass plate, joyful",
+   "line": "cultural"
+  },
+  {
+   "key": "uttarayani-mela",
+   "title": "Uttarayani Mela",
+   "tagline": "The fair by the river.",
+   "type": "hoodie",
+   "collection": "kumaon",
+   "prompt": "a riverside mountain fair with colourful stalls, swings and people, a suspension bridge, flat folk-poster style",
+   "line": "cultural"
+  },
+  {
+   "key": "mountain-bus",
+   "title": "Pahad Ki Bus",
+   "tagline": "Hairpins and window seats.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a colourful old mountain bus with luggage on the roof climbing a zig-zag hairpin road between pine trees",
+   "line": "cultural"
+  },
+  {
+   "key": "almora-bazaar",
+   "title": "Almora Bazaar",
+   "tagline": "Stone street, old shops.",
+   "type": "hoodie",
+   "collection": "kumaon",
+   "prompt": "a narrow stone-paved old hill bazaar street with wooden shop fronts and hanging lanterns, evening blue hour",
+   "line": "cultural"
+  },
+  {
+   "key": "binsar-night",
+   "title": "Binsar Night",
+   "tagline": "Stars over the sanctuary.",
+   "type": "hoodie",
+   "collection": "kumaon",
+   "prompt": "a dense starry night sky with the milky way over dark oak forest silhouettes and a tiny tent glowing orange",
+   "line": "cultural"
+  },
+  {
+   "key": "munsiyari-snow",
+   "title": "Munsiyari",
+   "tagline": "Where the snow starts.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a snowy mountain meadow with a stone hut, smoke from its chimney, enormous white peaks behind, crisp cold blue light",
+   "line": "cultural"
+  },
+  {
+   "key": "himalayan-monal",
+   "title": "Monal",
+   "tagline": "The rainbow bird of the hills.",
+   "type": "oversized-tee",
+   "collection": "kumaon",
+   "prompt": "a Himalayan monal pheasant with iridescent green, copper and blue feathers and its crest, standing proud on a rock",
+   "line": "cultural"
+  },
+  {
+   "key": "malta-orange",
+   "title": "Malta",
+   "tagline": "Winter sun, hill oranges.",
+   "type": "tote",
+   "collection": "kumaon",
+   "prompt": "a bunch of bright orange pahadi malta citrus fruits with leaves, one cut open, juicy and sunny",
+   "line": "cultural"
+  },
+  {
+   "key": "chrome-mountains",
+   "title": "Chrome Peaks",
+   "tagline": "Y2K shine, mountain soul.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "liquid chrome Y2K-style mountain range with glossy reflections and sparkle stars, futuristic metallic 3D look"
+  },
+  {
+   "key": "passport-stamps",
+   "title": "Stamp Collector",
+   "tagline": "Collect stamps, not things.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a collage of colourful round and square passport-style travel stamps with planes, palm trees and mountains, all invented, no real country names"
+  },
+  {
+   "key": "retro-jet",
+   "title": "Retro Jet Set",
+   "tagline": "First class vibes, economy budget.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a 1970s retro jet airliner flying through a sunset with bold orange and teal stripes, vintage travel poster style"
+  },
+  {
+   "key": "neon-city-night",
+   "title": "Neon Night",
+   "tagline": "The city never sleeps, neither do we.",
+   "type": "hoodie",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a neon cyberpunk city skyline at night with glowing magenta and cyan signs without readable text, rain reflections"
+  },
+  {
+   "key": "astronaut-chai",
+   "title": "Space Chai",
+   "tagline": "Chai break in zero gravity.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a cute astronaut floating in space holding a steaming glass of masala chai, planets and stars around, playful"
+  },
+  {
+   "key": "vinyl-sunset",
+   "title": "Analog Heart",
+   "tagline": "Some feelings only play on vinyl.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a vinyl record melting into a vaporwave sunset with palm trees and a grid floor, pink and purple"
+  },
+  {
+   "key": "cat-traveller",
+   "title": "Cat Nomad",
+   "tagline": "Nine lives, ninety countries.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a cool cat wearing sunglasses and a tiny backpack sitting on a vintage suitcase covered in stickers, cartoon style"
+  },
+  {
+   "key": "skate-sunset",
+   "title": "Skate Till Sunset",
+   "tagline": "Four wheels, zero worries.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a skateboarder silhouette mid-ollie in front of a huge orange sun, bold retro halftone shading"
+  },
+  {
+   "key": "coffee-galaxy",
+   "title": "Brewed In Space",
+   "tagline": "Coffee with a cosmic aftertaste.",
+   "type": "tote",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a coffee cup with a swirling galaxy inside instead of coffee, steam forming stars, dreamy illustration"
+  },
+  {
+   "key": "robot-dj",
+   "title": "Robot DJ",
+   "tagline": "Beats by the machine.",
+   "type": "hoodie",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a friendly retro robot DJ with headphones behind a turntable, glowing equalizer bars around, neon colours"
+  },
+  {
+   "key": "anime-rider",
+   "title": "Night Rider",
+   "tagline": "Original anime-style motorbike girl on a neon highway.",
+   "type": "hoodie",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "an original anime-style girl in a leather jacket riding a sleek motorbike on a neon-lit highway at night, motion lines, no logos"
+  },
+  {
+   "key": "minimal-wave",
+   "title": "Wave Line",
+   "tagline": "Minimal, calm, always moving.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a single continuous line drawing of an ocean wave turning into a mountain, white line art with one gold accent"
+  },
+  {
+   "key": "desi-future",
+   "title": "Desi Futurism",
+   "tagline": "Rickshaw to the future.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a futuristic flying auto-rickshaw with neon lights over a sci-fi Indian city skyline, synthwave colours"
+  },
+  {
+   "key": "gym-panda",
+   "title": "Gym Panda",
+   "tagline": "Lift, eat, nap, repeat.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a muscular cartoon panda lifting a bamboo barbell, confident grin, bold sticker style"
+  },
+  {
+   "key": "code-coffee",
+   "title": "Code And Coffee",
+   "tagline": "Compiled with caffeine.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a laptop with glowing abstract code shapes and a coffee mug, steam forming curly brackets, neon green and black"
+  },
+  {
+   "key": "ai-brain",
+   "title": "Human Made AI",
+   "tagline": "Ideas by humans, speed by AI.",
+   "type": "hoodie",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a glowing brain made of circuit lines blending into organic flower petals, half tech half nature, cyan and pink"
+  },
+  {
+   "key": "pixel-mountain",
+   "title": "8-Bit Escape",
+   "tagline": "Level up: the mountains.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "an 8-bit pixel art mountain landscape with a tiny pixel hiker, clouds and a sun, retro video game look"
+  },
+  {
+   "key": "surf-sticker",
+   "title": "Salt Life",
+   "tagline": "Sea salt in the hair.",
+   "type": "tote",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a retro surf sticker illustration: a wave, a surfboard and a sun with rays, bold outlines, 70s colours"
+  },
+  {
+   "key": "tropical-tiger",
+   "title": "Tropical Tiger",
+   "tagline": "Wild at heart.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a fierce tiger face surrounded by tropical monstera leaves and hibiscus flowers, rich saturated tattoo-flash style"
+  },
+  {
+   "key": "moon-rabbit",
+   "title": "Moon Mood",
+   "tagline": "Soft, sleepy and slightly dramatic.",
+   "type": "hoodie",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a cute rabbit sleeping on a crescent moon with tiny stars, soft pastel colours with glow"
+  },
+  {
+   "key": "global-citizen",
+   "title": "World Citizen",
+   "tagline": "Home is wherever the WiFi connects.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a stylised globe made of patchwork travel patterns with a small paper plane orbiting it, modern flat illustration"
+  },
+  {
+   "key": "street-art-heart",
+   "title": "Street Heart",
+   "tagline": "Painted loud.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a graffiti-style heart with spray-paint drips and splashes, bold street-art colours, no readable letters"
+  },
+  {
+   "key": "butterfly-y2k",
+   "title": "Y2K Butterfly",
+   "tagline": "Glitter era.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a holographic Y2K butterfly with chrome wings and sparkles, iridescent pink and blue"
+  },
+  {
+   "key": "mushroom-trip",
+   "title": "Shroom Forest",
+   "tagline": "Cottagecore with a twist.",
+   "type": "tote",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a cluster of whimsical colourful mushrooms with tiny glowing spores, cottagecore fairy-tale style"
+  },
+  {
+   "key": "sneaker-cloud",
+   "title": "Cloud Walker",
+   "tagline": "Walking on clouds.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "an original chunky sneaker design (no logos) floating on fluffy clouds, pastel streetwear illustration"
+  },
+  {
+   "key": "flame-heart",
+   "title": "On Fire",
+   "tagline": "Burning bright.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a heart engulfed in stylised orange and blue flames, old-school tattoo flash style"
+  },
+  {
+   "key": "retro-camera",
+   "title": "Film Not Filter",
+   "tagline": "Shot on film.",
+   "type": "tote",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a vintage film camera with a rainbow light leak streak and film strip curling around it"
+  },
+  {
+   "key": "dragon-noodles",
+   "title": "Noodle Dragon",
+   "tagline": "Slurp responsibly.",
+   "type": "oversized-tee",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a playful dragon made of noodles rising from a steaming bowl with chopsticks, bold cartoon style"
+  },
+  {
+   "key": "sunset-van",
+   "title": "Van Life",
+   "tagline": "Home on four wheels.",
+   "type": "hoodie",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a retro camper van parked under a giant sunset with mountains, a surfboard on the roof, warm gradients"
+  },
+  {
+   "key": "lofi-desk",
+   "title": "Lo-fi Nights",
+   "tagline": "Study beats and city lights.",
+   "type": "hoodie",
+   "collection": "modern",
+   "line": "modern",
+   "prompt": "a cozy lo-fi desk by a window at night: lamp, plant, headphones, a sleeping cat and city lights outside, soft purple tones"
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+name: Shop engine — art inbox
+# Turns art the founder uploaded at /shop/art/ (e.g. made in ChatGPT) into print files + mockups with the
+# shop engine's QC, registers them as designs (status 'review') and marks the inbox rows. The Worker's
+# daily cron then puts QC-passed designs on sale (SHOP_ENGINE_AUTOPUBLISH). Exits in seconds when the
+# inbox is empty. Pause with the repository variable SHOP_ART_INBOX = 'off'.
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shop-art-inbox
+  cancel-in-progress: false
+
+jobs:
+  inbox:
+    if: github.event_name == 'workflow_dispatch' || vars.SHOP_ART_INBOX != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anything queued?
+        id: peek
+        run: |
+          npm i -g wrangler@4 >/dev/null
+          n=$(wrangler d1 execute roamwise-db --remote --json --command "SELECT COUNT(*) AS n FROM shop_art_inbox WHERE status = 'new'" | python3 -c "import json,sys;d=json.load(sys.stdin);d=d[0] if isinstance(d,list) else d;print(d['results'][0]['n'])" || echo 0)
+          echo "queued=$n" >> "$GITHUB_OUTPUT"; echo "queued: $n"
+      - uses: actions/setup-python@v5
+        if: steps.peek.outputs.queued != '0'
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        if: steps.peek.outputs.queued != '0'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr >/dev/null
+          python -m pip install --disable-pip-version-check -q 'pillow==12.0.0' 'opencv-contrib-python-headless==4.10.0.84'
+      - name: Make designs from the inbox
+        if: steps.peek.outputs.queued != '0'
+        env:
+          MEDIA_BASE: ${{ vars.SHOP_MEDIA_BASE || 'https://roamwise-api.founder-f53.workers.dev/media/r2' }}
+        run: python tools/shop-engine/inbox.py --out build/shop-engine --media-base "$MEDIA_BASE"
+      - name: Upload to R2 and register in D1
+        if: steps.peek.outputs.queued != '0' && hashFiles('build/shop-engine/*/design.json') != ''
+        run: python tools/shop-engine/publish.py build/shop-engine
+      - name: Mark inbox rows
+        if: steps.peek.outputs.queued != '0' && hashFiles('build/shop-engine/inbox-updates.sql') != ''
+        run: wrangler d1 execute roamwise-db --remote --file build/shop-engine/inbox-updates.sql -y
+      - uses: actions/upload-artifact@v4
+        if: steps.peek.outputs.queued != '0' && hashFiles('build/shop-engine/*/design.json') != ''
+        with:
+          name: shop-art-inbox-${{ github.run_id }}
+          path: build/shop-engine/
+          retention-days: 30
