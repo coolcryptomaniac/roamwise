@@ -1343,6 +1343,806 @@
     "#e0a43a",
     "#f7d38a"
    ]
+  },
+  {
+   "key": "road-heist-crew",
+   "title": "Road Heist Crew",
+   "tagline": "Four friends. One plan. Zero brakes on fun.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "ROAD HEIST",
+   "sub": "CREW · EST. ALMORA",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#fdf1ff",
+    "#ff3d7f",
+    "#7c6bff"
+   ]
+  },
+  {
+   "key": "hairpin-47",
+   "title": "Hairpin 47",
+   "tagline": "Every turn is a plot twist.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "HAIRPIN 47",
+   "sub": "A ROAD PICTURE",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "midnight-run",
+   "title": "Midnight Run",
+   "tagline": "The road does not sleep. Neither do we.",
+   "collection": "trend",
+   "type": "hoodie",
+   "text": "MIDNIGHT RUN",
+   "sub": "HILLS AFTER DARK",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "getaway-driver",
+   "title": "Getaway Driver",
+   "tagline": "Designated driver for the whole gang.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "GETAWAY DRIVER",
+   "sub": "OF THE GROUP TRIP",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#fdf1ff",
+    "#ff3d7f",
+    "#7c6bff"
+   ]
+  },
+  {
+   "key": "full-throttle-himalaya",
+   "title": "Full Throttle Himalaya",
+   "tagline": "Engines on, worries off.",
+   "collection": "travel",
+   "type": "hoodie",
+   "text": "FULL THROTTLE",
+   "sub": "HIMALAYA",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "the-pass-is-ours",
+   "title": "The Pass Is Ours",
+   "tagline": "We took the mountain. Politely.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "THE PASS",
+   "sub": "IS OURS",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "mission-mountains",
+   "title": "Mission Mountains",
+   "tagline": "Briefing: pack light, leave early.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "MISSION: MOUNTAINS",
+   "sub": "ACCEPTED",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "plan-b-is-pahad",
+   "title": "Plan B Is Pahad",
+   "tagline": "When plan A fails, go uphill.",
+   "collection": "kumaon",
+   "type": "oversized-tee",
+   "text": "PLAN B",
+   "sub": "IS PAHAD",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "hairpin-hunter",
+   "title": "Hairpin Hunter",
+   "tagline": "Collecting bends since forever.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "HAIRPIN HUNTER",
+   "sub": "SWITCHBACK CLUB",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
+  },
+  {
+   "key": "fog-mode",
+   "title": "Fog Mode On",
+   "tagline": "Low visibility, high vibes.",
+   "collection": "travel",
+   "type": "hoodie",
+   "text": "FOG MODE",
+   "sub": "ON",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "snowline-society",
+   "title": "Snowline Society",
+   "tagline": "Members only above 2,000 m.",
+   "collection": "travel",
+   "type": "hoodie",
+   "text": "SNOWLINE SOCIETY",
+   "sub": "EST. ABOVE 2000 M",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "altitude-attitude",
+   "title": "Altitude Attitude",
+   "tagline": "The higher the road, the better the mood.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "ALTITUDE",
+   "sub": "ATTITUDE",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "deodar-club",
+   "title": "Deodar Club",
+   "tagline": "Forest bathing, every weekend.",
+   "collection": "kumaon",
+   "type": "oversized-tee",
+   "text": "DEODAR CLUB",
+   "sub": "TREE HUGGERS UNITED",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
+  },
+  {
+   "key": "pahadi-pace",
+   "title": "Pahadi Pace",
+   "tagline": "Slow is a speed too.",
+   "collection": "kumaon",
+   "type": "oversized-tee",
+   "text": "PAHADI PACE",
+   "sub": "SLOW IS A SPEED",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "maggi-at-3000m",
+   "title": "Maggi at 3000 m",
+   "tagline": "Best meal of the trek, every time.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "MAGGI",
+   "sub": "AT 3000 M",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "chai-break-champion",
+   "title": "Chai Break Champion",
+   "tagline": "One more stop, one more chai.",
+   "collection": "travel",
+   "type": "tote",
+   "text": "CHAI BREAK",
+   "sub": "CHAMPION",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "window-seat-only",
+   "title": "Window Seat Only",
+   "tagline": "Non-negotiable on mountain roads.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "WINDOW SEAT",
+   "sub": "ONLY",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "bus-sick-but-happy",
+   "title": "Motion Sick But Happy",
+   "tagline": "Worth every hairpin.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "MOTION SICK",
+   "sub": "BUT HAPPY",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
+  },
+  {
+   "key": "trek-eat-repeat",
+   "title": "Trek Eat Repeat",
+   "tagline": "The only routine we follow.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "TREK EAT",
+   "sub": "REPEAT",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "sunrise-chaser",
+   "title": "Sunrise Chaser",
+   "tagline": "Alarms at 4 am, zero regrets.",
+   "collection": "travel",
+   "type": "hoodie",
+   "text": "SUNRISE",
+   "sub": "CHASER",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "stargazer-binsar",
+   "title": "Stargazer",
+   "tagline": "Dark skies, bright thoughts.",
+   "collection": "travel",
+   "type": "hoodie",
+   "text": "STARGAZER",
+   "sub": "NO CITY LIGHTS",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "offline-is-luxury",
+   "title": "Offline Is Luxury",
+   "tagline": "No signal, all peace.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "OFFLINE",
+   "sub": "IS THE NEW LUXURY",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "weekend-warrior-hills",
+   "title": "Weekend Warrior",
+   "tagline": "Monday to Friday is just the waiting room.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "WEEKEND",
+   "sub": "WARRIOR",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "ghar-ka-khana-pahad",
+   "title": "Pahad Ka Khana",
+   "tagline": "Mountain food hits different.",
+   "collection": "kumaon",
+   "type": "tote",
+   "text": "PAHAD KA KHANA",
+   "sub": "HITS DIFFERENT",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "mountain-mode",
+   "title": "Mountain Mode",
+   "tagline": "Notifications off, mountains on.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "MOUNTAIN MODE",
+   "sub": "ACTIVATED",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
+  },
+  {
+   "key": "chalo-pahad",
+   "title": "Chalo Pahad",
+   "tagline": "Bags packed in five minutes.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "CHALO PAHAD",
+   "sub": "BAGS ARE PACKED",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "roam-more-scroll-less",
+   "title": "Roam More",
+   "tagline": "Scroll less, roam more.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "ROAM MORE",
+   "sub": "SCROLL LESS",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#fdf1ff",
+    "#ff3d7f",
+    "#7c6bff"
+   ]
+  },
+  {
+   "key": "passport-pending",
+   "title": "Passport Pending",
+   "tagline": "Domestic legend, global loading.",
+   "collection": "trend",
+   "type": "tote",
+   "text": "PASSPORT",
+   "sub": "PENDING",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "wanderlust-desi",
+   "title": "Desi Wanderlust",
+   "tagline": "Ghoomna is a lifestyle.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "DESI",
+   "sub": "WANDERLUST",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "bonfire-stories",
+   "title": "Bonfire Stories",
+   "tagline": "Best told after midnight.",
+   "collection": "travel",
+   "type": "hoodie",
+   "text": "BONFIRE",
+   "sub": "STORIES",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "homestay-hopper",
+   "title": "Homestay Hopper",
+   "tagline": "Collecting hosts, not hotels.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "HOMESTAY",
+   "sub": "HOPPER",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "rain-on-tin-roof",
+   "title": "Rain On Tin Roof",
+   "tagline": "Our favourite playlist.",
+   "collection": "kumaon",
+   "type": "hoodie",
+   "text": "RAIN ON",
+   "sub": "TIN ROOF",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "apple-orchard-crew",
+   "title": "Orchard Crew",
+   "tagline": "Picked fresh in the hills.",
+   "collection": "kumaon",
+   "type": "tote",
+   "text": "ORCHARD CREW",
+   "sub": "PICKED IN THE HILLS",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "river-rafting-ready",
+   "title": "Rapid Ready",
+   "tagline": "Grade III and grinning.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "RAPID",
+   "sub": "READY",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "camp-hair-dont-care",
+   "title": "Camp Hair",
+   "tagline": "Do not care.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "CAMP HAIR",
+   "sub": "DO NOT CARE",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
+  },
+  {
+   "key": "sleep-under-stars",
+   "title": "Sleep Under Stars",
+   "tagline": "Five-star rating, zero walls.",
+   "collection": "travel",
+   "type": "tote",
+   "text": "5 STAR",
+   "sub": "NO WALLS",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "ridge-runner",
+   "title": "Ridge Runner",
+   "tagline": "Lungs full of mountain air.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "RIDGE RUNNER",
+   "sub": "TRAIL CLUB",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
+  },
+  {
+   "key": "cloud-nine-literally",
+   "title": "Cloud Nine",
+   "tagline": "Literally above the clouds.",
+   "collection": "travel",
+   "type": "hoodie",
+   "text": "CLOUD NINE",
+   "sub": "LITERALLY",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "big-pahadi-energy",
+   "title": "Big Pahadi Energy",
+   "tagline": "Calm, kind and unstoppable.",
+   "collection": "kumaon",
+   "type": "oversized-tee",
+   "text": "BIG PAHADI",
+   "sub": "ENERGY",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "local-guide",
+   "title": "Ask a Local",
+   "tagline": "Best tips are never on maps.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "ASK A",
+   "sub": "LOCAL",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "road-trip-dj",
+   "title": "Road Trip DJ",
+   "tagline": "Aux cord is mine.",
+   "collection": "rave",
+   "type": "oversized-tee",
+   "text": "ROAD TRIP",
+   "sub": "DJ",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#fdf1ff",
+    "#ff3d7f",
+    "#7c6bff"
+   ]
+  },
+  {
+   "key": "rave-in-the-hills",
+   "title": "Rave In The Hills",
+   "tagline": "Bass drops, temperature too.",
+   "collection": "rave",
+   "type": "hoodie",
+   "text": "RAVE IN",
+   "sub": "THE HILLS",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#fdf1ff",
+    "#ff3d7f",
+    "#7c6bff"
+   ]
+  },
+  {
+   "key": "night-drive-playlist",
+   "title": "Night Drive",
+   "tagline": "Playlist on, headlights on.",
+   "collection": "rave",
+   "type": "oversized-tee",
+   "text": "NIGHT DRIVE",
+   "sub": "PLAYLIST ON",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#fdf1ff",
+    "#ff3d7f",
+    "#7c6bff"
+   ]
+  },
+  {
+   "key": "ai-travel-buddy",
+   "title": "AI Travel Buddy",
+   "tagline": "Planned by AI, lived by me.",
+   "collection": "trend",
+   "type": "oversized-tee",
+   "text": "PLANNED BY AI",
+   "sub": "LIVED BY ME",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#eef6ff",
+    "#7cc4ff",
+    "#f6efe2"
+   ]
+  },
+  {
+   "key": "go-where-wifi-weak",
+   "title": "Weak WiFi Strong Views",
+   "tagline": "The right trade-off.",
+   "collection": "trend",
+   "type": "tote",
+   "text": "WEAK WIFI",
+   "sub": "STRONG VIEWS",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
+  },
+  {
+   "key": "morning-person-hills",
+   "title": "Morning Person",
+   "tagline": "Only in the mountains.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "MORNING PERSON",
+   "sub": "ONLY IN THE HILLS",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "kumaon-explorer",
+   "title": "Kumaon Explorer",
+   "tagline": "Almora, Binsar, Munsiyari and beyond.",
+   "collection": "kumaon",
+   "type": "hoodie",
+   "text": "KUMAON",
+   "sub": "EXPLORER",
+   "art": null,
+   "ornament": "aipan",
+   "palette": [
+    "#f6efe2",
+    "#e8ba6c",
+    "#c8443c"
+   ]
+  },
+  {
+   "key": "uttarakhand-on-repeat",
+   "title": "Uttarakhand On Repeat",
+   "tagline": "Some trips are worth repeating.",
+   "collection": "travel",
+   "type": "oversized-tee",
+   "text": "UTTARAKHAND",
+   "sub": "ON REPEAT",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#f6efe2",
+    "#c8443c",
+    "#f0b35a"
+   ]
+  },
+  {
+   "key": "lost-but-loving-it",
+   "title": "Lost But Loving It",
+   "tagline": "Wrong turns, right places.",
+   "collection": "travel",
+   "type": "tote",
+   "text": "LOST",
+   "sub": "BUT LOVING IT",
+   "art": null,
+   "ornament": "stars",
+   "palette": [
+    "#fff4d6",
+    "#ffb347",
+    "#ff5a36"
+   ]
+  },
+  {
+   "key": "one-more-viewpoint",
+   "title": "One More Viewpoint",
+   "tagline": "Said every five minutes.",
+   "collection": "travel",
+   "type": "tote",
+   "text": "ONE MORE",
+   "sub": "VIEWPOINT",
+   "art": null,
+   "ornament": "peaks",
+   "palette": [
+    "#eafff5",
+    "#5fd3a0",
+    "#e8ba6c"
+   ]
   }
  ]
 }
