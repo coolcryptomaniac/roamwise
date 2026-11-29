@@ -20,6 +20,7 @@ import { createShopWallet } from './shop-wallet.js';
 import { walletKeyFromRequest, spendWallet } from './wallet.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
+import { liveProducts, mergeCatalogue } from '../lib/shop-d1-catalogue.js';
 import { catalogueFor as engineCatalogue, recordShippedOrder, popularFor } from '../lib/shop-engine.js';
 import {
   ORDER_ID_RE, hex, newOrderId, priceCart, sha256Hex, timingSafeEqualHex, upiIntent,
@@ -69,7 +70,12 @@ export function createShopHandlers(overrides) {
   const deps = Object.assign({
     catalogue: SHOP_CATALOGUE, context: serviceContext,
     /* Static catalogue plus live shop-engine designs (identical to `catalogue` while the engine is off). */
-    loadCatalogue: (env, opts) => engineCatalogue(env, deps.catalogue, opts),
+    /* Code catalogue + founder-managed D1 products (shop/manage) + shop-engine designs. Prices are server-side only. */
+    loadCatalogue: async (env, opts) => {
+      let base = deps.catalogue;
+      if (base === SHOP_CATALOGUE && env && env.DB) { try { base = mergeCatalogue(base, await liveProducts(env)); } catch (_) { base = deps.catalogue; } }
+      return engineCatalogue(env, base, opts);
+    },
     recordShipped: (env, order) => recordShippedOrder(env, order),
     popular: (env) => popularFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
     qikinkFetch: (...a) => fetch(...a),
