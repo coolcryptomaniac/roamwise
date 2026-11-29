@@ -17,7 +17,7 @@
    ========================================================================= */
 export const TUSK_FACTS = {
   v: 1,
-  reviewedAt: '2026-11-15',
+  reviewedAt: '2026-11-29',
   items: [
     {
       id: 'emergency-india',
@@ -84,12 +84,12 @@ export const TUSK_FACTS = {
       keys: ['kedarnath', 'badrinath', 'char dham', 'chardham', 'gangotri', 'yamunotri', 'kedar'],
       facts: [
         'The 2026 Kedarnath season ran 22 April to 11 November 2026 (closed on Bhai Dooj). In winter Lord Kedarnath is worshipped at Omkareshwar Temple, Ukhimath.',
-        'Gangotri closed on 10 November and Yamunotri on 11 November 2026. Badrinath was announced to close on 16 November 2026.',
+        'Gangotri closed on 10 November and Yamunotri on 11 November 2026. Badrinath closed for winter on 16 November 2026, ending the 2026 Char Dham yatra.',
         'The shrines reopen around Akshaya Tritiya (April–May). The Kedarnath opening date is announced on Mahashivratri, so the 2027 date is not yet fixed.',
         'Pilgrim registration with the Uttarakhand government is required for the yatra; register only on the official Uttarakhand tourism portal.'
       ],
-      sources: ['https://badrinath-kedarnath.gov.in', 'https://newsonair.gov.in/portals-of-gangotri-dham-to-close-for-winter-season/', 'https://registrationandtouristcare.uk.gov.in'],
-      checkedAt: '2026-11-14',
+      sources: ['https://badrinath-kedarnath.gov.in', 'https://newsonair.gov.in/portals-of-gangotri-dham-to-close-for-winter-season/', 'https://newsonair.gov.in/char-dham-yatra-concludes-with-closure-of-badrinath-dham-for-winter/', 'https://registrationandtouristcare.uk.gov.in'],
+      checkedAt: '2026-11-29',
       validUntil: '2027-03-31'
     },
     {
