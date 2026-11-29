@@ -63,10 +63,13 @@ export function acceptTranslation(src, out){
 }
 
 const KEEP = ['RoamWise', 'Ailon Tusk', 'Tusk', 'KumAIonyX', 'Kumaon', 'Garhwal', 'Uttarakhand', 'Almora', 'UPI', 'Pro', 'Elite', 'Plus'];
-export function llmPrompt(lang, src){
+export function llmPrompt(lang, src, ctx = {}){
+  const ex = (ctx.examples || []).length ? '\nReal examples from a ' + lang.label.replace(/ \(beta\)/, '') + ' dictionary (use these words and endings where they fit):\n' + ctx.examples.join('\n') : '';
+  const grammar = lang.code === 'kfy' ? '\nKumaoni grammar: postpositions le (by), kani/kai (to), bati/hai (from), ko/ka/ki (of), ma (in); "is/are" = chha/chhan, "am" = chhu; nouns ending -o in Hindi -a (chelo, son); polite imperative ends -o/-la.'
+    : lang.code === 'gbm' ? '\nGarhwali grammar: postpositions le/na (by, agent), tain/thain (to), bati/bitin (from), ku/ki/ka (of), ma (in); "is/are" = chha/chhan, "am" = chhaun; masculine nouns end -u/-o.' : '';
   return [
-    { role: 'system', content: 'You translate short user-interface text for an Indian travel app into ' + lang.name + '. Use natural, everyday words a local person would say, the purest native vocabulary rather than Hindi where the language differs. Keep these names unchanged: ' + KEEP.join(', ') + '. Keep numbers, ₹ amounts and emoji exactly. Reply with the translation only, no quotes, no notes.' },
-    { role: 'user', content: src },
+    { role: 'system', content: 'You translate short user-interface text for an Indian travel app into ' + lang.name + '. Use natural, everyday words a local person would say, the purest native vocabulary rather than Hindi where the language differs. Keep these names unchanged: ' + KEEP.join(', ') + '. Keep numbers, ₹ amounts and emoji exactly. Write in Devanagari. Reply with the translation only, no quotes, no notes.' + grammar + ex },
+    { role: 'user', content: ctx.hindi ? 'English: ' + src + '\nHindi: ' + ctx.hindi + '\nNow write it in ' + lang.label.replace(/ \(beta\)/, '') + ':' : src },
   ];
 }
 

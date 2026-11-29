@@ -14,6 +14,18 @@ import { overLimit, clientIp } from '../lib/rate-limit.js';
 import { parseServiceAccount } from '../lib/service-account.js';
 import { requireAdmin } from './push.js';
 import { LANGS, LANG, norm, keyOf, translatable, acceptTranslation, llmPrompt, suggestFor } from '../lib/i18n-core.js';
+import { fromKumaoni, fromGarhwali, retrieve } from '../lib/pahari-lexicon.js';
+
+const SITE = 'https://www.roamwise.co.in';
+const LEX = {};   // per-isolate cache of the Kumaoni/Garhwali example indexes
+async function lexicon(lang, fetcher){
+  if(LEX[lang] !== undefined) return LEX[lang];
+  try{
+    const r = await (fetcher || fetch)(SITE + '/data/lexicon/' + (lang === 'kfy' ? 'kumaoni' : 'garhwali') + '.json', { cf: { cacheTtl: 86400, cacheEverything: true } });
+    LEX[lang] = r.ok ? (lang === 'kfy' ? fromKumaoni : fromGarhwali)(await r.json()) : null;
+  }catch(_){ LEX[lang] = null; }
+  return LEX[lang];
+}
 
 const M2M = '@cf/meta/m2m100-1.2b';
 const INDIC = '@cf/ai4bharat/indictrans2-en-indic-1B';
@@ -105,7 +117,14 @@ async function translateOne(env, lang, src, run){
     const out = await run(M2M, { text: src, source_lang: 'en', target_lang: L.m2m });
     return acceptTranslation(src, out && (out.translated_text || out.result && out.result.translated_text));
   }
-  const out = await run(LLM, { messages: llmPrompt(L, src), max_tokens: Math.min(400, 40 + src.length * 3), temperature: 0.2 });
+  /* Kumaoni/Garhwali: Hindi first (already translated, or IndicTrans2), then rewrite with dictionary examples. */
+  let hindi = '';
+  if(L.fallback === 'hi'){
+    const have = env.DB ? await env.DB.prepare("SELECT text FROM i18n_strings WHERE lang = 'hi' AND h = ?").bind(keyOf(src)).first().catch(() => null) : null;
+    hindi = (have && have.text) || (await translateIndic('hi', [src], run).catch(() => ['']))[0] || '';
+  }
+  const examples = retrieve(await lexicon(lang, env.__fetch), hindi, src);
+  const out = await run(LLM, { messages: llmPrompt(L, src, { hindi, examples }), max_tokens: Math.min(400, 40 + src.length * 3), temperature: 0.2 });
   return acceptTranslation(src, out && (out.response || (out.result && out.result.response)));
 }
 
