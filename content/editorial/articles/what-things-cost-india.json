@@ -20,7 +20,30 @@
   ],
   "photoQueries": [
     "vegetable market India",
-    "chai stall",
     "auto rickshaw Delhi"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/what-things-cost-india/1.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "Mir Alam Mandi (A vegetable market in Hyderabad)",
+      "author": "Iijjccoo at Dutch Wikipedia",
+      "license": "Public domain",
+      "licenseUrl": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Market_Hyderabad.jpg",
+      "file": "Market Hyderabad.jpg"
+    },
+    {
+      "src": "/assets/editorial/what-things-cost-india/3.webp",
+      "width": 1400,
+      "height": 933,
+      "alt": "Auto Rickshaws outside Purana Qila, Delhi",
+      "author": "Slyronit",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Auto_Rickshaws_outside_Purana_Qila,_Delhi.jpg",
+      "file": "Auto Rickshaws outside Purana Qila, Delhi.jpg"
+    }
   ]
 }

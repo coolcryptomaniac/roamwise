@@ -28,5 +28,40 @@
     "Mehrangarh Fort Jodhpur",
     "Jodhpur blue city",
     "Umaid Bhawan Palace"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/jodhpur-india/1.webp",
+      "width": 1400,
+      "height": 931,
+      "alt": "Interior of the Mehrangarh Fort",
+      "author": "Jakub Hałun",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:20191210_Mehrangarh_Fort,_Jodhpur_1016_7834.jpg",
+      "file": "20191210 Mehrangarh Fort, Jodhpur 1016 7834.jpg"
+    },
+    {
+      "src": "/assets/editorial/jodhpur-india/2.webp",
+      "width": 1400,
+      "height": 933,
+      "alt": "Jodhpur, India, Panorama of Jodhpur 3",
+      "author": "Vyacheslav Argenberg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Jodhpur,_India,_Panorama_of_Jodhpur_3.jpg",
+      "file": "Jodhpur, India, Panorama of Jodhpur 3.jpg"
+    },
+    {
+      "src": "/assets/editorial/jodhpur-india/3.webp",
+      "width": 1400,
+      "height": 1042,
+      "alt": "Umaid Bhawan palace , Jodhpur.",
+      "author": "Yann ( talk )",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Umaid_Bhawan,_Jodhpur.jpg",
+      "file": "Umaid Bhawan, Jodhpur.jpg"
+    }
   ]
 }

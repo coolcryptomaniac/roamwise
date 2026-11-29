@@ -34,5 +34,29 @@
     "Indian Railways train",
     "Rajdhani Express",
     "Indian railway reservation counter"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/tatkal-10am-hack-irctc/1.webp",
+      "width": 1400,
+      "height": 1054,
+      "alt": "An Indian Railways train captured at coordinates 26°20'47\"N 90°38'54\"E.",
+      "author": "Ash7876",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Indian_Railways_Train_in_2025.jpg",
+      "file": "Indian Railways Train in 2025.jpg"
+    },
+    {
+      "src": "/assets/editorial/tatkal-10am-hack-irctc/2.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "12309 Rajdhani Express - AC 1st Class - H1",
+      "author": "Superfast1111",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:12309_Rajdhani_Express_-_AC_1st_Class_-_H1.jpg",
+      "file": "12309 Rajdhani Express - AC 1st Class - H1.jpg"
+    }
   ]
 }

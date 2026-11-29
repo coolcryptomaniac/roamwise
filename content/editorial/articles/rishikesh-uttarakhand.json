@@ -23,5 +23,40 @@
     "Ram Jhula Rishikesh",
     "Ganges Rishikesh",
     "Triveni Ghat Rishikesh"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/rishikesh-uttarakhand/1.webp",
+      "width": 1400,
+      "height": 933,
+      "alt": "Ram Jhula footbridge in Rishikesh",
+      "author": "Paradise Chronicle",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ram_Jhula_footbridge_-_Rishikesh.jpg",
+      "file": "Ram Jhula footbridge - Rishikesh.jpg"
+    },
+    {
+      "src": "/assets/editorial/rishikesh-uttarakhand/2.webp",
+      "width": 1400,
+      "height": 937,
+      "alt": "Rishikesh (Ganges View)",
+      "author": "Arpan Mahajan",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rishikesh_(Ganges_View).jpg",
+      "file": "Rishikesh (Ganges View).jpg"
+    },
+    {
+      "src": "/assets/editorial/rishikesh-uttarakhand/3.webp",
+      "width": 1400,
+      "height": 647,
+      "alt": "Triveni Ghat is the biggest and most famous ghat in Rishikesh at the banks of Ganges. The famous Ganga aarti is performed here every day.",
+      "author": "Bhuvi Uniyal",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ganga_Arti_At_Triveni_Ghat_In_Rishikesh.jpg",
+      "file": "Ganga Arti At Triveni Ghat In Rishikesh.jpg"
+    }
   ]
 }

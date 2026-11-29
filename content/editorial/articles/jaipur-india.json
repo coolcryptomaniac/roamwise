@@ -29,5 +29,40 @@
     "Hawa Mahal Jaipur",
     "Amber Fort Jaipur",
     "Jaipur City Palace"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/jaipur-india/1.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "East facade of Hawa Mahal, Jaipur, Rajasthan",
+      "author": "Chainwit.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg",
+      "file": "East facade Hawa Mahal Jaipur from ground level (July 2022) - img 01.jpg"
+    },
+    {
+      "src": "/assets/editorial/jaipur-india/2.webp",
+      "width": 1400,
+      "height": 1787,
+      "alt": "Eastern wall of Amber Fort in Jaipur",
+      "author": "Jakub Hałun",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Amber_Fort,_Jaipur,_20191219_1045_9589.jpg",
+      "file": "Amber Fort, Jaipur, 20191219 1045 9589.jpg"
+    },
+    {
+      "src": "/assets/editorial/jaipur-india/3.webp",
+      "width": 1400,
+      "height": 1703,
+      "alt": "Portal at Pitam Niwas Chowk, City Palace, Jaipur",
+      "author": "Jakub Hałun",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Portal,_Pitam_Niwas_Chowk,_City_Palace,_Jaipur,_20191218_1000_9059.jpg",
+      "file": "Portal, Pitam Niwas Chowk, City Palace, Jaipur, 20191218 1000 9059.jpg"
+    }
   ]
 }

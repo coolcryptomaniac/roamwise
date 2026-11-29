@@ -23,5 +23,40 @@
     "Electric vehicle charging station India",
     "Tata Nexon EV",
     "Indian national highway"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/ev-road-trips-india/1.webp",
+      "width": 1400,
+      "height": 2489,
+      "alt": "Electric Car",
+      "author": "Shagil Kannur",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Electric_Vehicle_Charging_Station_at_Government_Secretariat,_Thiruvananthapuram.jpg",
+      "file": "Electric Vehicle Charging Station at Government Secretariat, Thiruvananthapuram.jpg"
+    },
+    {
+      "src": "/assets/editorial/ev-road-trips-india/2.webp",
+      "width": 1400,
+      "height": 872,
+      "alt": "2018 Tata Nexon XM Taken in Leamington Spa",
+      "author": "Vauxford",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2018_Tata_Nexon_XM.jpg",
+      "file": "2018 Tata Nexon XM.jpg"
+    },
+    {
+      "src": "/assets/editorial/ev-road-trips-india/3.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "Road network near Delhi India",
+      "author": "Balaji.B ( 1.5 Million Views and Growing) from Chennai, India",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:An_Indian_National_Highway_at_the_outskirts_of_Delhi.jpg",
+      "file": "An Indian National Highway at the outskirts of Delhi.jpg"
+    }
   ]
 }

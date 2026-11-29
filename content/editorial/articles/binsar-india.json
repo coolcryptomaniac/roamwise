@@ -29,5 +29,40 @@
     "Binsar forest",
     "Binsar sanctuary",
     "Binsar Zero Point"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/binsar-india/1.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "Oak forests on the mountain slopes of Binsar Wildlife Sanctuary",
+      "author": "SudiptoDutta",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Binsar_Oak_Forests.JPG",
+      "file": "Binsar Oak Forests.JPG"
+    },
+    {
+      "src": "/assets/editorial/binsar-india/2.webp",
+      "width": 1280,
+      "height": 2276,
+      "alt": "View from Brahmadhungi",
+      "author": "Rohit Gosain",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:View_from_Brahmadhungi,_Binsar_wildlife_sanctuary_20160520.jpg",
+      "file": "View from Brahmadhungi, Binsar wildlife sanctuary 20160520.jpg"
+    },
+    {
+      "src": "/assets/editorial/binsar-india/3.webp",
+      "width": 1400,
+      "height": 636,
+      "alt": "A panoramic view from the Zero Point above the Binsar Wildlife Sanctuary of the Jhandi Dhar Hills.",
+      "author": "Kshitijjjj",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Jhandi_Dhar_Hills.jpg",
+      "file": "Jhandi Dhar Hills.jpg"
+    }
   ]
 }

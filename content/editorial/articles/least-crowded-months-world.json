@@ -28,5 +28,40 @@
     "Kerala backwaters",
     "Kumarakom backwaters",
     "Alleppey houseboat"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/least-crowded-months-world/1.webp",
+      "width": 1400,
+      "height": 933,
+      "alt": "Kerala backwaters, Canal, Palm trees, India",
+      "author": "Vyacheslav Argenberg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Kerala_backwaters,_Canal,_Palm_trees,_India.jpg",
+      "file": "Kerala backwaters, Canal, Palm trees, India.jpg"
+    },
+    {
+      "src": "/assets/editorial/least-crowded-months-world/2.webp",
+      "width": 1400,
+      "height": 506,
+      "alt": "Near Kumarakom bird sanctuary",
+      "author": "Vis M",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Kumarakom_backwaters_panorama.jpg",
+      "file": "Kumarakom backwaters panorama.jpg"
+    },
+    {
+      "src": "/assets/editorial/least-crowded-months-world/3.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "This is an image file which displays houseboat in Alleppey Kerala",
+      "author": "Henkelz",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Houseboat_in_the_town_of_Alleppey_Kerala,_Dec_2011.jpg",
+      "file": "Houseboat in the town of Alleppey Kerala, Dec 2011.jpg"
+    }
   ]
 }
