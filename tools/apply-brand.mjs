@@ -21,7 +21,7 @@ for (const f of files) {
   const p = path.join(ROOT, f), s = fs.readFileSync(p, 'utf8');
   if (!/<form\b|<input\b|<textarea\b|<select\b/i.test(s) || !/<\/head>/i.test(s)) continue;
   if (/http-equiv=["']?Content-Security-Policy/i.test(s)) continue;   // strict-CSP pages curate their own assets and design
-  if (s.includes('/assets/brand/rw-brand.js')) continue;
+  if (s.includes('/assets/brand/rw-brand.js') || s.includes('roamwise-logo-176.webp')) continue;   // already branded (kit, or its own logo header)
   if (check) { missing.push(f); continue; }
   fs.writeFileSync(p, s.replace(/<\/head>/i, TAGS + '</head>'));
   changed.push(f);
