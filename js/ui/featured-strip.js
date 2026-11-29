@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* js/ui/featured-strip.js - "Featured" strip under the planner on the home page.
-   Reads /featured/featured.json (edited only after a payment and listing are confirmed). Shows paid partners labelled "Featured",
+   Reads the Worker's live list (/featured, paid via Cashfree) plus /featured/featured.json. Shows paid partners labelled "Featured",
    highest slot first, hides anything past its end date. When nobody is featured it shows a single invitation tile instead.
    Nothing is collected here and no personal data is read. */
 (function(){
@@ -22,5 +22,7 @@
     if(!cards.length)cards=['<a class="fs-c" href="/feature/"><span class="fs-t">YOUR SPOT</span><b>Be featured here</b><small>Stays, artists, creators, music, transport, colleges and local businesses. From ₹500.</small></a>'];
     host.innerHTML='<div class="fs-h"><b>FEATURED ON ROAMWISE</b><a href="/feature/">Get featured &rarr;</a></div><div class="fs-r">'+cards.join('')+'</div>';
   }
-  fetch('/featured/featured.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():{items:[]};}).catch(function(){return {items:[]};}).then(function(d){render(d&&d.items);});
+  /* Paid slots go live by themselves through the Worker (worker/handlers/direct-pay.js); the static file keeps older hand-added ones. */
+  var get=function(u){return fetch(u,{cache:'no-cache'}).then(function(r){return r.ok?r.json():{items:[]};}).catch(function(){return {items:[]};});};
+  Promise.all([get('https://roamwise-api.founder-f53.workers.dev/featured'),get('/featured/featured.json')]).then(function(d){var seen={};render([].concat((d[0]&&d[0].items)||[],(d[1]&&d[1].items)||[]).filter(function(i){var k=i&&(i.id||i.name);if(!k||seen[k])return false;seen[k]=1;return true;}));});
 })();

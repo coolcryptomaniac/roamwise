@@ -12,8 +12,8 @@
 
 export const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',   // PUT/DELETE: stay-partner photo and video uploads
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Caption',
 };
 
 export const json = (o, s = 200) =>

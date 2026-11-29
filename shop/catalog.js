@@ -29,6 +29,16 @@
     {id:'rave-rise-buransh-hoodie',fulfilment:'pod',name:'Rave to Rise × Buransh — Hoodie',type:'Oversized hoodie',category:'rave',motif:'BURANSH RISE',tone:'red',sizes:true,visual:'hoodie',image:'/shop/img/rave-rise-buransh-back.svg',alt:'Rave to Rise Buransh concept artwork for hoodie back, not a manufactured sample',status:'design-review',description:'Same original Buransh print proposed for a heavyweight hoodie; chest emblem and sleeve band prepared as vector previews. Production specs and size variants pending.'},
 
   ];
-  root.RWShopCatalog = products;
-  if (typeof module !== 'undefined') module.exports = products;
+  /* Only ready-to-buy items reach the live shop (founder decision, 29 Nov 2026): on sale, a real product image,
+     a price, an order link and a proper description. Concepts and designs still in review stay here, in
+     RWShopCatalogAll, for the design pipeline (shop/DESIGN-PIPELINE.md) until they pass this check. */
+  function ready(p) {
+    return p.live === true && typeof p.image === 'string' && /^\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(p.image)
+      && typeof p.price === 'string' && /^₹[\d,]+$/.test(p.price) && typeof p.href === 'string' && p.href.length > 1
+      && typeof p.description === 'string' && p.description.length >= 40 && typeof p.alt === 'string' && p.alt.length >= 10;
+  }
+  root.RWShopReady = ready;
+  root.RWShopCatalogAll = products;
+  root.RWShopCatalog = products.filter(ready);
+  if (typeof module !== 'undefined') { module.exports = products.filter(ready); module.exports.all = products; module.exports.ready = ready; }
 })(typeof window !== 'undefined' ? window : globalThis);

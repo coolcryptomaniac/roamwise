@@ -66,7 +66,8 @@ import { handleDesignCatalogue } from './handlers/design-catalogue.js';
 import { handleTuskWebSearch } from './handlers/tusk-web-search.js';
 import { handleTrekMarketplace } from './handlers/treks-marketplace.js';
 import { createStayOrder, stayOrderStatus, handleStayCashfreeWebhook, stayRates, stayQuote, stayRatesKey } from './handlers/stay-cashfree.js';
-import { handleStayDecide, runStayDeadlines } from './handlers/stay-lifecycle.js';
+import { handleStayDecide, runStayDeadlines, handleStayArrived, runStayHandovers } from './handlers/stay-lifecycle.js';
+import { sendMail } from './lib/mailer.js';
 import { handleWallet, runWalletReleases } from './handlers/wallet.js';
 import { handleCompanyLedger, runCompanyLedger } from './handlers/company-ledger.js';
 import { handleReferral, runReferralRewards } from './handlers/referrals.js';
@@ -78,6 +79,11 @@ import { handleOnboard, runOnboardingAI } from './handlers/onboard.js';
 import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
 import { handleOnboardAdmin } from './handlers/onboard-admin.js';
 import { handlePromos } from './handlers/promos.js';
+import { handlePartnerPlan, runPartnerPlansDaily } from './handlers/partner-plan.js';
+import { handlePartnerMedia } from './handlers/partner-media.js';
+import { handlePartnerPayout } from './handlers/partner-payout.js';
+import { handleStayAvailability, runCalendarWatch } from './handlers/stay-availability.js';
+import { handleDirectPay, runDirectPayDaily } from './handlers/direct-pay.js';
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
 import { runKvBackup, handleMediaGet } from './lib/records.js';
 import { handleShopCatalog } from './handlers/shop-catalog-admin.js';
@@ -195,6 +201,10 @@ export default {
     if(path === 'credit/cashfree/webhook') return handleCreditWebhook(request, env);
     if(path === 'treks/cashfree/webhook') return handleTrekMarketplace(request, env, path);
     if(path === 'onboard/cashfree/webhook') return handleOnboardPay(request, env, path);
+    if(path === 'partner/plan/cashfree/webhook') return handlePartnerPlan(request, env, path);
+    if(path === 'directpay/cashfree/webhook') return handleDirectPay(request, env, path);
+    if((path === 'featured' || path.startsWith('media/f/')) && request.method === 'GET') return handleDirectPay(request, env, path);   // home-page Featured strip + card photos
+    if(path.startsWith('media/p/') && request.method === 'GET') return handlePartnerMedia(request, env, path);   // public property photos/videos
 
     /* Flood / per-route limits and body-size cap (additive; see lib/rate-limit.js). */
     const refused = await abuseGuard(request, path);
@@ -325,6 +335,15 @@ export default {
     if(path === 'admin/advisory-alerts/run') return handleAdvisoryAlerts(request, env);
 
     if(path === 'partner/self-list') return handlePartnerSelfList(request, env);
+    /* Stay partners: paid plan checkout, photo/video uploads, payout details (partner-plan/-media/-payout.js). */
+    if(path.startsWith('partner/plan/')) return handlePartnerPlan(request, env, path);
+    if(path === 'partner/media' || path.startsWith('partner/media/')) return handlePartnerMedia(request, env, path);
+    if(path === 'partner/payout') return handlePartnerPayout(request, env);
+    /* Instant booking: calendars in, RoamWise's calendar out, live availability (stay-availability.js). */
+    if(path === 'partner/calendar' || path === 'admin/stay-calendar' || path === 'stays/availability' || path.startsWith('stays/ical/')) return handleStayAvailability(request, env, path);
+    if(path === 'stays/arrived' && request.method === 'GET') return handleStayArrived(request, env);
+    /* Featured slots and agreed payments: Cashfree checkout instead of "pay by UPI and email us" (direct-pay.js). */
+    if(path.startsWith('featured/') || path === 'pay/agreed' || path === 'pay/status') return handleDirectPay(request, env, path);
     /* Self-onboarding for every partner role (onboard/*.mjs rules; payments + refunds in onboard-pay.js). */
     if(path === 'onboard/pay' || path === 'onboard/pay/status' || path === 'onboard/refund') return handleOnboardPay(request, env, path);
     if(path.startsWith('onboard/')) return handleOnboard(request, env, path);
@@ -358,6 +377,9 @@ export default {
       try{ await runQikinkAutosetup(env, { hourly: true }); }catch(e){ /* retried next hour */ }
       /* Paid stays nobody confirmed in time go to the guest wallet; wallet credit past its hold goes back to the bank. */
       try{ await runStayDeadlines(env); }catch(e){ /* retried next hour */ }
+      /* Fair-dealing watch (dates re-sold after a host-side cancellation) and guest details to hosts 48 h before check-in. */
+      try{ await runCalendarWatch(env, { sendMail: (e2, m) => sendMail(e2, m) }); }catch(e){ /* retried next hour */ }
+      try{ await runStayHandovers(env); }catch(e){ /* retried next hour */ }
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runShopRefundCron(env); }catch(e){ /* retried next hour */ }
       try{ await runWalletReleases(env); }catch(e){ /* retried next hour */ }
       /* Partner net-rate payouts after acceptance, and invoice records waiting for Firestore. */
@@ -378,6 +400,8 @@ export default {
     try{ await runCreditExpiry(env); }catch(e){ /* retried tomorrow */ }
     /* Self-onboarding: reminders, unpaid checkout expiry, 30-day document deadline, plan expiry, undelivered-plan refunds. */
     try{ await runOnboardingDaily(env); }catch(e){ /* retried tomorrow */ }
+    try{ await runPartnerPlansDaily(env); }catch(e){ /* paid stay-partner plans: renewals and lapses; retried tomorrow */ }
+    try{ await runDirectPayDaily(env); }catch(e){ /* Featured slots: 72 h refunds and ended slots; retried tomorrow */ }
     try{ await runOnboardingAI(env); }catch(e){ /* AI second looks + document expiry; retried tomorrow */ }
     /* 1st of the month: last month's sales, GSTR-1, payouts and margin files for the CA (signed links). */
     try{ await runMonthlyBooks(env); }catch(e){ /* retried tomorrow */ }

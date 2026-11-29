@@ -61,7 +61,7 @@
       card.append(art, type, title, description, status, button); grid.append(card);
     });
     const nLive = products.filter(p => p.live).length;
-    document.getElementById('count').textContent = (nLive ? nLive + ' available now · ' : '') + (products.length - nLive) + ' concepts · Enquiries open';
+    document.getElementById('count').textContent = nLive ? nLive + ' available now · printed for you after payment' : 'New pieces are on their way. Check back soon.';
   }
   document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
@@ -102,16 +102,8 @@
       && typeof p.description === 'string' && p.description.length <= 350
       && /^\/shop\/img\/daily-[0-9]{4}-[0-9]{2}-[0-9]{2}\.svg$/.test(p.image)
       && p.live !== true && p.status === 'design-review').slice(-30);
-    for (const p of safe) if (!catalog.some(x => x.id === p.id)) {
-      catalog.push({
-        id:p.id,name:p.name,description:p.description,
-        type: typeof p.type === 'string' ? p.type.slice(0,80) : 'Graphic apparel',
-        image:p.image,alt:'Original apparel concept artwork, not a finished product',
-        category:p.category === 'rave' ? 'rave' : 'wear',motif:'ROAMWISE ORIGINAL',
-        tone:'red',visual:p.visual === 'hoodie' ? 'hoodie' : 'tee',
-        sizes:true,status:'design-review'
-      });
-    }
+    /* Daily designs stay in review (shop/DESIGN-PIPELINE.md) and are not shown until they are ready to buy. */
+    void safe;
     render(activeFilter);
     window.dispatchEvent(new Event('rw-shop-catalogue-updated'));
   }).catch(() => { /* Static catalogue still works when offline. */ });
