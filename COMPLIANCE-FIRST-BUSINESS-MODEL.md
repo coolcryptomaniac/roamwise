@@ -1,3 +1,5 @@
+> **Update 29 Nov 2026:** the Income-tax Act 2025 replaced the 1961 Act on 1 April 2026; all TDS sections (194-O, 194R, 194J…) are now section 393. The country-aware law register is `compliance/registry.mjs` (checked weekly by `npm run compliance:check`).
+
 # RoamWise compliance-first business model and stay ledger
 
 Research checked 7 October 2026. This is an operating plan, not legal or tax

@@ -8,7 +8,7 @@ import { $, esc, rs, api, onUser, googleSignIn, emailSignIn, resetPassword, curr
 const q = new URLSearchParams(location.search);
 const S = { role: '', step: 0, plans: [], cfg: null, readMou: false };
 const PAYOUT = COMMON.payout.map((f) => f.k);
-const STEP_RX = [/PIN|GSTIN|Business name|role in the business|permanent email|WhatsApp/, /FSSAI|Vehicle|Operating since|Local providers/, /UPI|Bank account|IFSC|account holder/];
+const STEP_RX = [/PIN|GSTIN|Business name|role in the business|permanent email|WhatsApp|country|sanctions|Indian state/, /FSSAI|Vehicle|Operating since/, /UPI|Bank account|IFSC|account holder|PAN|Date of birth|18 or older|taxpayer/];
 const draftKey = () => 'rwOnboardDraft:' + S.role;
 
 function fieldHtml(f) {
@@ -111,10 +111,12 @@ function pickRole(id) {
   const cfgRole = S.cfg && S.cfg.roles && S.cfg.roles.find((r) => r.id === id);
   S.plans = cfgRole ? cfgRole.plans : plansFor(id);
   renderPlans();
-  $('fld_entity').value = 'Individual'; $('fld_lang').value = 'English';
+  $('fld_entity').value = 'Individual'; $('fld_lang').value = 'English'; $('fld_country').value = 'India';
   try { fillForm(JSON.parse(localStorage.getItem(draftKey()) || '{}')); } catch (_) { /* no draft */ }
   fillForm({ fullName: q.get('n') || q.get('name'), whatsapp: q.get('p') || q.get('phone'), town: q.get('town') || q.get('city'), businessName: q.get('biz'), primaryHandle: q.get('handle'), portfolio: q.get('handle'), email: q.get('e') });
   if (q.get('state') && ROLES[id]) $('fld_state').value = q.get('state');
+  if (q.get('country')) $('fld_country').value = q.get('country');
+  $('fld_country').addEventListener('change', () => { if ($('fld_country').value !== 'India') $('fld_state').value = 'Outside India'; });
   applyUser(currentUser());
   $('pickRole').hidden = true; $('hero').hidden = true; $('obForm').hidden = false; $('done').hidden = true;
   show(0);

@@ -20,6 +20,14 @@ const NEXT = {
   withdrawn: 'You left this programme. You can join again any time.',
 };
 
+function complianceHtml(c) {
+  if (!c) return '';
+  const req = (c.require || []).filter((r) => r.when !== 'before_threshold');
+  const money = c.money === 'hold' ? '<p class="ob-hint">💱 Payouts for your country are sent by hand after the required tax paperwork — not instantly.</p>' : '';
+  return money + (req.length ? '<p class="ob-hint"><b>Needed before your first payout:</b> ' + req.map((r) => esc(r.label)).join(', ') + ' — add it under "Payout details" below.</p>' : '') +
+    ((c.tds || []).some((t) => t.applies) ? '<p class="ob-hint">Tax is deducted at source on your earnings this year (Income-tax Act 2025, s.393). A certificate is issued.</p>' : '') +
+    ((c.notices || []).length ? '<details><summary class="ob-hint">Laws that apply to you</summary><ul class="ob-hint">' + c.notices.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></details>' : '');
+}
 function appCard(a) {
   const R = ROLES[a.role] || {}, plans = ((CFG && CFG.roles.find((r) => r.id === a.role)) || { plans: [] }).plans.filter((p) => p.inr > 0);
   const docRows = (a.requiredDocs || []).map((d) => { const have = a.docs.find((x) => x.k === d.k); return '<tr><td>' + esc(d.label) + (d.req ? ' <b style="color:var(--gold)">*</b>' : '') + '</td><td>' + (have ? '✓ ' + esc(ist(have.at)) : '—') + '</td><td><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" data-up="' + esc(d.k) + '" data-role="' + esc(a.role) + '" aria-label="Upload ' + esc(d.label) + '"><em data-upmsg="' + esc(a.role + d.k) + '" class="ob-hint"></em></td></tr>'; }).join('');
@@ -27,7 +35,7 @@ function appCard(a) {
   const open = !['withdrawn', 'rejected'].includes(a.stage);
   return '<section class="ob-card" data-app="' + esc(a.appId) + '">' +
     '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>' + esc((R.icon || '') + ' ' + (a.roleLabel || a.role)) + '</h2><span class="ob-pill ' + esc(a.stage) + '">' + esc(STAGE_TEXT[a.stage] || a.stage) + (a.badge === 'verified' ? ' · Verified' : '') + '</span></div>' +
-    '<p>' + esc(NEXT[a.stage] || '') + '</p>' + ((a.reasons || []).length ? '<ul class="ob-hint">' + a.reasons.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' : '') +
+    '<p>' + esc(NEXT[a.stage] || '') + '</p>' + complianceHtml(a.compliance) + ((a.reasons || []).length ? '<ul class="ob-hint">' + a.reasons.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' : '') +
     '<dl class="ob-kv"><dt>MOU</dt><dd>' + (a.mou ? esc(a.mou.id) + ' · signed ' + esc(ist(a.mou.signedAt)) + (a.mou.current ? '' : ' · <b>a new version is ready — <a href="../?role=' + esc(a.role) + '">review and re-sign</a></b>') : '—') + '</dd><dt>Plan</dt><dd>' + esc(a.plan ? a.plan.label : 'Free') + (a.plan && a.plan.activeUntil ? ' · until ' + esc(ist(a.plan.activeUntil)) : '') + '</dd>' + (a.earns ? '<dt>Payouts</dt><dd>' + (a.payoutReady ? esc(a.payoutHint) + ' ✓' : '<b>not added yet</b>') + '</dd>' : '') + '</dl>' +
     '<div class="ob-btns">' + (a.mouUrl ? '<a class="ob-btn small" href="' + esc(a.mouUrl) + '" target="_blank" rel="noopener">Download signed MOU</a>' : '') + '<button class="ob-btn alt small" data-recheck="' + esc(a.role) + '">Check my status again</button><a class="ob-btn alt small" href="../?role=' + esc(a.role) + '">Update my details</a></div>' +
     (docRows ? '<h3>Documents</h3><table class="ob-table">' + docRows + '</table>' : '') +

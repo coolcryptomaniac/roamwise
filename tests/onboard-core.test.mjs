@@ -5,7 +5,7 @@ import { validate, plansFor, priceFor, decide, refundDecision, reminderDue, sign
 import { buildMou, mouPlainText, mouHtml } from '../onboard/mou.mjs';
 
 const consents = { adult: true, truth: true, mou: true, privacy: true };
-const base = { fullName: 'Asha Bisht', email: 'asha@example.com', whatsapp: '9876543210', town: 'Almora', state: 'Uttarakhand', pin: '263601', lang: 'English', entity: 'Individual', consents, signature: 'asha  BISHT' };
+const base = { fullName: 'Asha Bisht', email: 'asha@example.com', whatsapp: '9876543210', country: 'India', town: 'Almora', state: 'Uttarakhand', pin: '263601', lang: 'English', entity: 'Individual', consents, signature: 'asha  BISHT' };
 const creator = { ...base, primaryHandle: 'instagram.com/asha', followers: '1K–10K', niches: ['Travel'], deliverables: ['Reels'], dealModes: ['Barter (stay / meal in exchange)'] };
 
 test('every role has a valid definition and a free plan', () => {

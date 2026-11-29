@@ -12,6 +12,7 @@
    memorandum of collaboration; it creates no employment, agency or partnership.
    ========================================================================= */
 import { ROLES, mouVersion, EARNINGS_CAP_INR, REFUND_WINDOW_DAYS } from './roles.mjs';
+import { regionOf, COUNTRY_NAMES } from '../compliance/countries.mjs';
 
 export const ROAMWISE = Object.freeze({
   name: 'RoamWise Technologies',
@@ -91,7 +92,7 @@ const COMMON_TERMS = (role, r) => [
     ROLES[role].earns ? 'Money RoamWise owes the Partner is paid to the UPI ID or bank account in the Partner\'s status page, after the guest service is delivered or the brief is approved. If those details change, RoamWise confirms the change before paying.' : 'The Partner does not receive payouts under this memorandum.',
     ROLES[role].capped ? 'To keep compliance simple, RoamWise pays any one person at most ' + rs(EARNINGS_CAP_INR) + ' in a calendar month under this programme for now; anything above waits for the next month. RoamWise will tell you before this cap changes.' : 'Payouts follow the rates agreed for each booking.',
     'Any plan fee is shown, with GST, before payment and paid only through RoamWise\'s payment gateway. A plan can be cancelled within ' + REFUND_WINDOW_DAYS + ' days of payment for a full automatic refund from the status page, provided its paid benefit has not yet been delivered. A paid benefit that is not delivered is always refunded in full. Refunds go back to the original payment method.',
-    'The Partner is responsible for their own income tax and GST. RoamWise may deduct tax at source where the law requires and will issue a certificate.',
+    'The Partner is responsible for their own income tax and GST. RoamWise deducts tax at source where the law requires (for partners in India, section 393 of the Income-tax Act 2025; a PAN is needed to avoid the higher no-PAN rate) and issues a certificate.',
   ] },
   { h: 'Listing, data and privacy', p: [
     ROLES[role].publicListing ? 'RoamWise may show the Partner\'s name, business name, town, photos, links and public description on RoamWise pages, maps and in Ailon Tusk. Phone numbers, email, payout details and documents are never shown publicly.' : 'RoamWise does not publish the Partner\'s details without asking first.',
@@ -105,9 +106,15 @@ const COMMON_TERMS = (role, r) => [
     'This memorandum starts on the date it is signed and continues until either side ends it. The Partner can end it any time from the status page; RoamWise will give 15 days\' notice by email except in the cases under "Quality and trust". Bookings already confirmed are honoured.',
     'RoamWise may update these terms with 15 days\' email notice; the Partner can accept the new version or end the memorandum without any charge.',
   ] },
+  ...(r.countryCode && r.countryCode !== 'IN' ? [{ h: 'Partners outside India', p: [
+    'The Partner is based in ' + (COUNTRY_NAMES[r.countryCode] || 'a country outside India') + '. The mandatory consumer, employment, data-protection and tax laws of that country continue to apply where they cannot be excluded by agreement.',
+    'Payouts to a Partner outside India are sent by international bank transfer after the tax paperwork Indian law requires (Form 15CA/15CB and any withholding under the Income-tax Act 2025 or the applicable tax treaty). RoamWise may hold payouts until the tax identification details the Partner\'s country requires have been provided.',
+    regionOf(r.countryCode) === 'EU' || regionOf(r.countryCode) === 'UK' ? 'Personal data is processed in India under Standard Contractual Clauses (EU) / the UK International Data Transfer Addendum. Where RoamWise must report seller information to tax authorities (EU DAC7 / UK platform reporting rules), the Partner\'s details are reported as the law requires.' : 'Personal data is processed in India with the same safeguards as for Indian partners.',
+    'No payment or service may involve a person or place under UN, US, EU or UK sanctions. RoamWise may suspend money movements while screening is completed.',
+  ] }] : []),
   { h: 'Liability and disputes', p: [
     'Each side is responsible for its own acts. Neither side is liable to the other for indirect or lost-profit losses. Nothing limits liability for fraud or for death or injury caused by negligence.',
-    'Both sides will first try to settle any disagreement by talking in good faith within 30 days. Indian law applies and courts at Almora, Uttarakhand have jurisdiction.',
+    'Both sides will first try to settle any disagreement by talking in good faith within 30 days. Indian law applies and courts at Almora, Uttarakhand have jurisdiction, without taking away any mandatory protection the Partner has under the law of their own country.',
   ] },
 ];
 
@@ -129,7 +136,7 @@ export function buildMou(role, r, meta = {}) {
     ['Partner', r.fullName || ''],
     ['Business', r.businessName || '—'],
     ['Joining as', R.label + ' · ' + (r.entity || 'Individual')],
-    ['Based in', [r.town, r.state, r.pin].filter(Boolean).join(', ')],
+    ['Based in', [r.town, r.state !== 'Outside India' ? r.state : '', r.pin, r.country].filter(Boolean).join(', ')],
     ['Email', r.email || ''],
     ['Plan', (meta.planLabel || 'Free') + (meta.planInr ? ' · ' + rs(meta.planInr) + ' incl. GST' : ' · free')],
     ['MOU version', mouVersion(role)],

@@ -37,7 +37,10 @@
     "lite:build": "node tools/build-lite.cjs",
     "lite:check": "node tools/build-lite.cjs --check",
     "android:web": "node tools/build-android-www.cjs",
-    "android:sync": "npm run android:web && npx cap sync android"
+    "android:sync": "npm run android:web && npx cap sync android",
+    "compliance:check": "node tools/compliance-check.mjs",
+    "compliance:online": "node tools/compliance-check.mjs --online",
+    "law:watch": "node tools/law-watch.mjs"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^7.0.1",

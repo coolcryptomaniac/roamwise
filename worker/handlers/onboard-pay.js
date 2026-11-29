@@ -22,6 +22,7 @@ import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-ver
 import { inclusiveTax, SELLER_STATE } from '../lib/principal-tax.js';
 import { ROLES } from '../../onboard/roles.mjs';
 import { refundDecision, orderExpired, reminderDue, DOCS_DEADLINE_DAYS } from '../../onboard/core.mjs';
+import { checkMoney } from '../../compliance/engine.mjs';
 import { realDeps, bearerUser, randomId, safeMail, FOUNDER, API, SITE } from '../lib/onboard-store.js';
 import { receiptMail, refundMail, reminderMail, stageMail, founderAlert } from '../lib/onboard-mail.js';
 
@@ -31,8 +32,10 @@ const SAC_LISTING = '998365';   // listing / promotional services on a platform:
 
 export async function createPlanOrder(env, deps, app, plan, user) {
   if (!cfConfigured(env)) return { error: 'payments_off', message: 'Online payment is not switched on yet. You are on the free plan; nothing was charged.' };
+  const gate = checkMoney({ cc: (app.record && app.record.countryCode) || 'IN', dir: 'in', town: app.record && app.record.town });
+  if (gate.run !== 'auto') return { error: 'country_hold', message: 'Online payment for your country is checked by a person first (' + gate.why + ') You stay on the free plan; nothing was charged.' };
   const nowMs = deps.now(), id = 'onb_' + randomId(16), at = new Date(nowMs).toISOString();
-  const order = { id, appId: app.appId, uid: app.uid, role: app.role, planId: plan.id, label: plan.label, amountPaise: plan.paise, days: plan.days, status: 'created', createdAt: at, email: app.record.email, name: app.record.fullName, refunds: [], env: String(env.CASHFREE_ENV || 'sandbox') };
+  const order = { id, appId: app.appId, uid: app.uid, role: app.role, planId: plan.id, label: plan.label, amountPaise: plan.paise, days: plan.days, status: 'created', createdAt: at, email: app.record.email, name: app.record.fullName, refunds: [], refundDays: (app.compliance && app.compliance.refundDays) || 7, country: (app.record && app.record.countryCode) || 'IN', env: String(env.CASHFREE_ENV || 'sandbox') };
   await deps.create('onboardingOrders', id, order);
   const body = { order_id: id, order_amount: plan.paise / 100, order_currency: 'INR', order_note: 'RoamWise ' + plan.label,
     customer_details: { customer_id: app.uid.slice(0, 40), customer_name: app.record.fullName.slice(0, 100), customer_email: app.record.email, customer_phone: String(app.record.whatsapp || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10) },

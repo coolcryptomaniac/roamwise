@@ -21,7 +21,9 @@
    - property commission 7% free plan / 5% paid plans (handled by /partner/join/)
    ========================================================================= */
 
-export const ONBOARD_VERSION = '2026-11-29-V1';
+import { COUNTRY_OPTIONS } from '../compliance/countries.mjs';
+
+export const ONBOARD_VERSION = '2026-11-29-V2';   // V2: country-aware compliance (sanctions, TDS/PAN, GDPR, DAC7, W-9)
 export const EARNINGS_CAP_INR = 10000;          // per person per calendar month (creators, artists)
 export const REFUND_WINDOW_DAYS = 7;            // matches refund-policy.html §7
 export const ORDER_TTL_HOURS = 24;              // an unpaid checkout expires after this
@@ -37,8 +39,9 @@ export const COMMON = {
     { k: 'fullName', label: 'Your full name (as on your ID)', type: 'text', req: true, max: 80 },
     { k: 'email', label: 'Email', type: 'email', req: true, max: 120, help: 'Your signed MOU, receipts and every update come here.' },
     { k: 'whatsapp', label: 'WhatsApp number', type: 'tel', req: true, max: 16, help: 'Indian mobile (10 digits) or +country code.' },
+    { k: 'country', label: 'Country you live / work in', type: 'select', req: true, opts: COUNTRY_OPTIONS },
     { k: 'town', label: 'Town / city you are based in', type: 'text', req: true, max: 60 },
-    { k: 'state', label: 'State', type: 'select', req: true, opts: STATES },
+    { k: 'state', label: 'State (India) — choose "Outside India" otherwise', type: 'select', req: true, opts: STATES },
     { k: 'pin', label: 'PIN code', type: 'text', req: false, max: 6, help: 'Leave blank if outside India.' },
     { k: 'lang', label: 'Language you prefer', type: 'select', req: true, opts: LANGS },
     { k: 'heard', label: 'How did you hear about RoamWise?', type: 'select', req: false, opts: HEARD },
@@ -54,6 +57,10 @@ export const COMMON = {
     { k: 'payoutName', label: 'Account holder name', type: 'text', req: false, max: 100 },
     { k: 'payoutAccount', label: 'Bank account number (if no UPI)', type: 'text', req: false, max: 18 },
     { k: 'payoutIfsc', label: 'IFSC (if bank account)', type: 'text', req: false, max: 11 },
+    { k: 'pan', label: 'PAN (India) — needed once tax must be deducted', type: 'text', req: false, max: 10, help: 'Without PAN the law sets a higher TDS rate. Stored privately, never shown.' },
+    { k: 'taxId', label: 'Tax ID of your country (outside India)', type: 'text', req: false, max: 30, help: 'EU and UK partners: required before the first payout (DAC7 / UK platform reporting).' },
+    { k: 'dob', label: 'Date of birth (EU/UK partners)', type: 'text', req: false, max: 10, help: 'YYYY-MM-DD' },
+    { k: 'usTin', label: 'US taxpayer ID for Form W-9 (US partners)', type: 'text', req: false, max: 11 },
   ],
 };
 

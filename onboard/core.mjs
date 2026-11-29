@@ -10,6 +10,8 @@
    signatureMatches() typed signature vs full name
    ========================================================================= */
 import { ROLES, COMMON, REFUND_WINDOW_DAYS, ORDER_TTL_HOURS } from './roles.mjs';
+import { nameToCode } from '../compliance/countries.mjs';
+import { checkPartner, PAN_RE } from '../compliance/engine.mjs';
 
 const DAY = 86400000;
 export const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 120);
@@ -78,9 +80,11 @@ export function validate(role, input = {}, opts = {}) {
   const errors = [], warnings = [], record = { role };
   fieldsFor(role).forEach((f) => { record[f.k] = checkField(f, input[f.k], errors); });
 
+  record.countryCode = nameToCode(record.country) || '';
+  if (record.countryCode && record.countryCode !== 'IN') { record.state = 'Outside India'; record.pin = ''; }
+  if (record.countryCode === 'IN' && record.state === 'Outside India') errors.push('Choose your Indian state, or change your country.');
   if (record.pin && !RE.pin.test(record.pin)) errors.push('PIN code must be 6 digits.');
-  if (record.state && record.state !== 'Outside India' && !record.pin && R.regulated) errors.push('PIN code is required for local providers in India.');
-  if (R.regulated && record.state === 'Outside India') errors.push('Local providers must operate in India.');
+  if (record.countryCode === 'IN' && !record.pin && R.regulated) errors.push('PIN code is required for local providers in India.');
   if (record.gstin) { record.gstin = record.gstin.toUpperCase(); if (!RE.gstin.test(record.gstin)) errors.push('That GSTIN does not look right (15 characters, e.g. 05ABCDE1234F1Z5).'); }
   if (record.entity && record.entity !== 'Individual' && !record.businessName) errors.push('Business name is required when joining as a business.');
   if (record.entity && record.entity !== 'Individual' && !record.signerRole) errors.push('Tell us your role in the business (owner, director, manager…).');
@@ -101,6 +105,17 @@ export function validate(role, input = {}, opts = {}) {
     if ((upi || acct) && clip(record.payoutName, 100).length < 2) errors.push('Enter the account holder name for payouts.');
     if (record.payoutName && record.fullName && !looseNameMatch(record.payoutName, record.fullName) && !(record.businessName && looseNameMatch(record.payoutName, record.businessName))) warnings.push('The payout account name is different from your name or business — payouts to a third party are checked by RoamWise first.');
     record.payoutReady = !!(upi || (acct && ifsc));
+    record.pan = String(record.pan || '').toUpperCase().replace(/\s/g, '');
+    if (record.pan && !PAN_RE.test(record.pan)) errors.push('PAN should look like ABCDE1234F.');
+    if (record.dob) { const d = Date.parse(record.dob + 'T00:00:00Z'); if (!/^\d{4}-\d{2}-\d{2}$/.test(record.dob) || isNaN(d)) errors.push('Date of birth: use YYYY-MM-DD.'); else if (Date.now() - d < 18 * 365.25 * 86400000) errors.push('You must be 18 or older to join.'); }
+    if (record.usTin && !/^\d{3}-?\d{2}-?\d{4}$|^\d{2}-?\d{7}$/.test(record.usTin)) errors.push('US taxpayer ID should be 9 digits (SSN/ITIN or EIN).');
+  }
+  /* Country law: sanctions, payouts, tax IDs, privacy notices, refund window (compliance/engine.mjs). */
+  if (record.countryCode) {
+    const c = checkPartner({ cc: record.countryCode, role, earns: !!R.earns, town: record.town, pan: record.pan, ytd: opts.ytd || {} });
+    if (!c.allow) errors.push(c.block);
+    record.compliance = { money: c.money, refundDays: c.refundDays, require: c.require, notices: c.notices.map((n) => n.text), tds: c.tds, laws: c.laws };
+    c.notices.forEach((n) => warnings.push(n.text));
   }
 
   /* consents + signature (always required) */
@@ -177,14 +192,14 @@ export function refundDecision(order, reason, nowMs = Date.now()) {
   const already = (order.refunds || []).reduce((t, r) => t + (Number(r.paise) || 0), 0);
   const left = Math.max(0, (order.amountPaise || 0) - already);
   if (!left) return { action: 'refuse', paise: 0, why: 'This payment has already been refunded.' };
-  const age = nowMs - Date.parse(order.paidAt || 0);
+  const age = nowMs - Date.parse(order.paidAt || 0), WIN = Math.max(REFUND_WINDOW_DAYS, Number(order.refundDays) || 0);
   if (reason === 'admin') return { action: 'refund', paise: left, why: 'Refund approved by RoamWise.' };
   if (reason === 'duplicate' || reason === 'application_closed') return { action: 'refund', paise: left, why: reason === 'duplicate' ? 'Duplicate payment for a plan already paid.' : 'The application was closed, so the plan cannot be delivered.' };
   if (reason === 'not_delivered') return age > REFUND_WINDOW_DAYS * DAY && !order.benefitDeliveredAt ? { action: 'refund', paise: left, why: 'The paid benefit was not delivered within ' + REFUND_WINDOW_DAYS + ' days.' } : { action: 'review', paise: left, why: 'Delivery is still within its window; a person will check.' };
   if (reason === 'requested' || reason === 'withdrawn') {
-    if (age <= REFUND_WINDOW_DAYS * DAY && !order.benefitDeliveredAt) return { action: 'refund', paise: left, why: 'Cancelled within ' + REFUND_WINDOW_DAYS + ' days, before the paid benefit started.' };
-    if (age <= REFUND_WINDOW_DAYS * DAY) return { action: 'review', paise: left, why: 'The paid benefit has already started; a person will decide a fair partial refund.' };
-    return { action: 'refuse', paise: 0, why: 'The ' + REFUND_WINDOW_DAYS + '-day cancellation window has passed. If something did not work as promised, reply to your receipt and we will look into it.' };
+    if (age <= WIN * DAY && !order.benefitDeliveredAt) return { action: 'refund', paise: left, why: 'Cancelled within ' + WIN + ' days, before the paid benefit started.' };
+    if (age <= WIN * DAY) return { action: 'review', paise: left, why: 'The paid benefit has already started; a person will decide a fair partial refund.' };
+    return { action: 'refuse', paise: 0, why: 'The ' + WIN + '-day cancellation window has passed. If something did not work as promised, reply to your receipt and we will look into it.' };
   }
   return { action: 'review', paise: left, why: 'Unrecognised refund reason.' };
 }

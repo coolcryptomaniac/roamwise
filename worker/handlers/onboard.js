@@ -26,7 +26,7 @@ import { realDeps, bearerUser, sha256, randomId, mouLink, mouKeyOk, safeMail, FO
 import { welcomeMail, stageMail, founderAlert } from '../lib/onboard-mail.js';
 import { createPlanOrder, refundOrder } from './onboard-pay.js';
 
-const PAYOUT_KEYS = ['payoutUpi', 'payoutName', 'payoutAccount', 'payoutIfsc'];
+const PAYOUT_KEYS = ['payoutUpi', 'payoutName', 'payoutAccount', 'payoutIfsc', 'pan', 'taxId', 'dob', 'usTin'];   // KV only, never Firestore
 const DOC_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const MAX_DOC = 4 * 1024 * 1024;
 const DAY = 86400000;
@@ -46,18 +46,21 @@ export function ownerView(app, orders = []) {
     docs: Object.keys(app.docs || {}).map((k) => ({ k, at: app.docs[k].at, type: app.docs[k].type })), requiredDocs: (R.docs || []).map((d) => ({ k: d.k, label: d.label, req: !!d.req })),
     plan: app.plan || null, pendingOrder: app.pendingOrder || null, payoutReady: !!app.payoutReady, payoutHint: app.payoutHint || '', earns: !!R.earns,
     mou: app.mou ? { id: app.mou.id, version: app.mou.version, signedAt: app.mou.signedAt, hash: app.mou.hash, current: app.mou.version === mouVersion(app.role) } : null,
-    signedAt: app.signedAt, slug: app.slug, record: app.record, orders: orders.map((o) => ({ id: o.id, label: o.label, amountPaise: o.amountPaise, status: o.status, paidAt: o.paidAt || '', refundedPaise: (o.refunds || []).reduce((t, r) => t + (r.paise || 0), 0) })) };
+    signedAt: app.signedAt, slug: app.slug, record: app.record, compliance: app.compliance || null, orders: orders.map((o) => ({ id: o.id, label: o.label, amountPaise: o.amountPaise, status: o.status, paidAt: o.paidAt || '', refundedPaise: (o.refunds || []).reduce((t, r) => t + (r.paise || 0), 0) })) };
 }
 
 /* Payout details go to KV only (same record the payout engine reads), never to Firestore. */
 export async function storePayee(deps, slug, rec, app) {
   const vpa = rec.payoutUpi || '', acct = vpa ? '' : rec.payoutAccount || '', ifsc = vpa ? '' : rec.payoutIfsc || '';
   if (!vpa && !acct) return { stored: false };
-  const old = await deps.kvGet('payee:' + slug);
+  /* Domestic India payouts go where the payout engine reads them (payee:). Anything held by country law
+     (cross-border, restricted country) goes to payeehold:, which no automatic payout ever reads. */
+  const auto = !rec.compliance || rec.compliance.money === 'auto', key = (auto ? 'payee:' : 'payeehold:') + slug;
+  const old = await deps.kvGet(key);
   const changed = !!old && (old.vpa !== vpa || old.account !== acct);
-  await deps.kvPut('payee:' + slug, { name: clip(rec.payoutName, 100), vpa, account: acct, ifsc, gstin: rec.gstin || '', state: '', email: rec.email, phone: rec.whatsapp,
+  await deps.kvPut(key, { name: clip(rec.payoutName, 100), vpa, account: acct, ifsc, gstin: rec.gstin || '', pan: rec.pan || '', taxId: clip(rec.taxId, 30), dob: rec.dob || '', usTin: rec.usTin || '', country: rec.countryCode || 'IN', crossBorder: !auto, state: '', email: rec.email, phone: rec.whatsapp,
     verified: changed ? false : !!(old && old.verified), submittedAt: new Date(deps.now()).toISOString(), viaOnboarding: app.appId });
-  return { stored: true, changed, hint: vpa ? vpa.replace(/^(.{2}).*(@.*)$/, '$1•••$2') : 'A/c ••••' + acct.slice(-4) };
+  return { stored: true, changed, held: !auto, hint: (vpa ? vpa.replace(/^(.{2}).*(@.*)$/, '$1•••$2') : 'A/c ••••' + acct.slice(-4)) + (auto ? '' : ' (held: ' + (rec.compliance.money === 'blocked' ? 'blocked' : 'sent by hand after tax paperwork') + ')') };
 }
 
 function stripPayout(rec) { const r = { ...rec }; PAYOUT_KEYS.forEach((k) => delete r[k]); return r; }
@@ -198,7 +201,7 @@ async function submit(env, deps, user, role, id, body, request) {
   }
   const payee = ROLES[role].earns ? await storePayee(deps, slug, rec, { appId: id }) : { stored: false };
   const app = {
-    uid: user.uid, appId: id, role, slug, phone: rec.whatsapp, email: rec.email, handle: dup.handle, record: stripPayout(rec),
+    uid: user.uid, appId: id, role, slug, country: rec.countryCode || 'IN', compliance: rec.compliance || null, phone: rec.whatsapp, email: rec.email, handle: dup.handle, record: stripPayout(rec),
     mou, mouHistory: resign && old && old.mou ? [...(old.mouHistory || []), old.mou].slice(-5) : (old && old.mouHistory) || [],
     plan: old && old.plan && old.plan.inr > 0 ? old.plan : { id: 'free', label: 'Free', inr: 0, days: 0, chosen: plan.id },   // a paid plan starts only when Cashfree confirms payment
     payoutReady: payee.stored || !!(old && old.payoutReady), payoutHint: payee.hint || (old && old.payoutHint) || '', docs: (old && old.docs) || {},

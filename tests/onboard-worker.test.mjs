@@ -48,7 +48,7 @@ function world({ verified = true, uid = 'uidAsha1', admin = false, cfg = {} } = 
 }
 
 const consents = { adult: true, truth: true, mou: true, privacy: true };
-const creatorForm = { fullName: 'Asha Bisht', email: 'ignored@x.com', whatsapp: '9876543210', town: 'Almora', state: 'Uttarakhand', pin: '263601', lang: 'English', entity: 'Individual', primaryHandle: 'https://instagram.com/asha', followers: '1K–10K', niches: ['Travel'], deliverables: ['Reels'], dealModes: ['Barter (stay / meal in exchange)'], payoutUpi: 'asha@okaxis', payoutName: 'Asha Bisht', consents, signature: 'Asha Bisht' };
+const creatorForm = { fullName: 'Asha Bisht', email: 'ignored@x.com', whatsapp: '9876543210', country: 'India', town: 'Almora', state: 'Uttarakhand', pin: '263601', lang: 'English', entity: 'Individual', primaryHandle: 'https://instagram.com/asha', followers: '1K–10K', niches: ['Travel'], deliverables: ['Reels'], dealModes: ['Barter (stay / meal in exchange)'], payoutUpi: 'asha@okaxis', payoutName: 'Asha Bisht', consents, signature: 'Asha Bisht' };
 const guideForm = { ...creatorForm, guideTypes: ['Treks'], areas: 'Binsar', experienceYears: 6, groupMax: 12, dayRate: 1500, languages: 'Hindi, English', firstAid: 'Valid certificate' };
 const pdf = () => { const fd = new FormData(); fd.append('doc', 'idProof'); fd.append('file', new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31])], { type: 'application/pdf' }), 'id.pdf'); return fd; };
 
@@ -187,4 +187,23 @@ test('config is public and lists every role with the property role pointing to i
   assert.ok(c.data.roles.length >= 11);
   assert.equal(c.data.roles.find((r) => r.id === 'property').external, '/partner/join/');
   assert.deepEqual(c.data.roles.find((r) => r.id === 'artist').plans.map((p) => p.id), ['free']);
+});
+
+test('country law in the Worker: German guide listed, payout details held outside the payout engine; Russian creator cannot pay online', async () => {
+  const w = world({ cfg: { plans: { artist: { autopilot: { on: true } } } } });
+  const de = { ...guideForm, country: 'Germany', whatsapp: '+4915112345678', pin: '', payoutAccount: '123456789012', payoutIfsc: 'SBIN0001234', payoutUpi: '', taxId: 'DE123', dob: '1990-01-01' };
+  const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'guide', form: de } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.stage, 'live_unverified');
+  const app = w.db['onboarding/uidAsha1__guide'];
+  assert.equal(app.country, 'DE'); assert.equal(app.compliance.money, 'hold');
+  assert.equal(w.kv['payee:' + app.slug], undefined, 'never reaches the automatic payout engine');
+  const held = JSON.parse(w.kv['payeehold:' + app.slug]); assert.equal(held.crossBorder, true); assert.equal(held.taxId, 'DE123');
+  assert.ok(!JSON.stringify(app).includes('DE123') && !JSON.stringify(app).includes('1990-01-01'), 'tax ID and DOB stay out of Firestore');
+  assert.match(w.r2['onboarding/mou/' + app.mou.id + '.html'].body, /Partners outside India/);
+  const ru = { ...creatorForm, country: 'Russia', whatsapp: '+79161234567', pin: '', artForms: ['Painting'], portfolio: 'https://instagram.com/x.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, worldwide', bio: 'Art.' };
+  const p = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'artist', plan: 'autopilot', form: ru } });
+  assert.equal(p.status, 200); assert.equal(p.data.payment.error, 'country_hold'); assert.equal(Object.keys(w.cf.orders).length, 0);
+  const ir = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', form: { ...creatorForm, country: 'Iran', whatsapp: '+989121234567', pin: '' } } });
+  assert.equal(ir.status, 422); assert.match(ir.data.message, /sanctions/);
 });
