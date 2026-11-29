@@ -3,12 +3,23 @@
  * 4: optional licensed Brave Search. No scraping, automatic publishing or LLM
  * synthesis from third-party snippets. Default route uses zero paid calls. */
 import { json } from '../lib/http.js';
+import { planOf } from '../lib/plan-of.js';
+import { reserve } from '../lib/metered-services.js';
 import { approvedDestinationAnswer } from '../lib/tusk-approved-reader.js';
 import { geographicAnswer } from '../lib/tusk-geographic-brain.js';
 import { atlasAnswer } from '../lib/tusk-atlas-answer.js';
 import { parsePublicQuery, isDynamicQuery, curatedMatches, getExactCache, putExactCache,
   approvedVectorMatch, status } from '../lib/tusk-hybrid-knowledge.js';
 
+/* Brave costs money past a small monthly credit, so it is a members' feature: the caller's plan allowance
+   (worker/lib/tier-matrix.js liveSearch) and the app-wide monthly cap are checked before any call. */
+async function gatedLiveSearch(request,env,query,deps){
+ if(!status(env).liveBrave)return {hit:null,status:'off'};
+ const who=await (deps.planOf||planOf)(request,env,deps);
+ const r=await (deps.reserve||reserve)(env,{service:'brave',uid:who.uid,tier:who.tier});
+ if(!r.ok)return {hit:null,status:r.reason==='signin_required'?'signin':r.reason==='upgrade_required'?'upgrade':r.reason==='daily_limit'?'limit':'busy'};
+ return {hit:await (deps.liveSearch||liveSearch)(env,query),status:'ok',left:r.left};
+}
 async function liveSearch(env,query){
  if(!status(env).liveBrave)return null;
  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),6500);
@@ -26,7 +37,7 @@ async function liveSearch(env,query){
  }catch(e){return null;}
  finally{clearTimeout(timeout);}
 }
-export async function handleTuskWebSearch(request,env){
+export async function handleTuskWebSearch(request,env,deps={}){
  if(request.method!=='GET')return json({error:'Method not allowed'},405);
  const url=new URL(request.url);
  if(url.searchParams.get('capabilities')==='1')return json({available:true,capabilities:status(env)});
@@ -64,11 +75,12 @@ export async function handleTuskWebSearch(request,env){
  if(geographic)return json({...geographic,query});
  // On dynamic questions check the provider first; a stale curated fact must
  // never be presented as current availability or a live ticket quote.
- const live=url.searchParams.get('localOnly')==='1'?null:await liveSearch(env,query);
- if(live)return json({...live,query,context:curated||undefined});
- if(curated)return json({...curated,query,cache:'none',requiresLiveVerification:true,
+ const gate=url.searchParams.get('localOnly')==='1'?{hit:null,status:'local'}:await gatedLiveSearch(request,env,query,deps);
+ const live=gate.hit, membersOnly=['signin','upgrade','limit'].includes(gate.status)?gate.status:undefined;
+ if(live)return json({...live,query,context:curated||undefined,liveSearchesLeft:gate.left});
+ if(curated)return json({...curated,query,cache:'none',requiresLiveVerification:true,liveSearch:membersOnly,
    note:'No live source connected. Background information only; verify with the official site.'});
  if(atlas)return json({...atlas,query,requiresLiveVerification:true,note:'Editorial context only; live conditions and bookings require official verification.'});
- return json({available:false,route:'not-configured',query,hits:[],requiresLiveVerification:true,
+ return json({available:false,route:'not-configured',query,hits:[],requiresLiveVerification:true,liveSearch:membersOnly,
    error:'No validated answer is available. Live search requires explicit provider configuration.'},503);
 }

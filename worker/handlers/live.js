@@ -15,10 +15,8 @@
    ========================================================================= */
 import { json, CORS } from '../lib/http.js';
 import { MET_UA, MET_CACHE_SECONDS, ESSENTIAL_CATEGORIES, routeSummary, nearbySummary, km, cell, metNow, metDays, dayFlags, openMeteoCompat, wmoLabel, parseSachetRss, parseUsgs, alertsFor, roadsFor, trafficSummary } from '../lib/live-core.js';
-import { reserve, tierOf } from '../lib/metered-services.js';
-import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
-import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
-import { getDoc } from '../lib/firestore-rest.js';
+import { reserve } from '../lib/metered-services.js';
+import { planOf } from '../lib/plan-of.js';
 
 const ALERTS_KEY = 'live:alerts:v1';
 const SITE = 'https://www.roamwise.co.in';
@@ -46,19 +44,7 @@ async function conditions(fetcher){
   }).catch(() => ({ advisories: [] }));
 }
 
-/* Who is asking, and on which plan. Tier lookups are edge-cached for 10 minutes (no KV writes). */
-async function whoIs(request, env, deps){
-  const m = /^Bearer\s+(.+)$/i.exec(request.headers.get('authorization') || '');
-  if(!m) return { uid: '', tier: 'anon' };
-  let sa; try{ sa = parseServiceAccount(env); }catch(e){ return { uid: '', tier: 'anon' }; }
-  let claims; try{ claims = await (deps.verify || verifyFirebaseIdToken)(m[1], sa.project_id); }catch(e){ return { uid: '', tier: 'anon' }; }
-  const tier = await edge('tier/' + claims.uid, 600, async () => {
-    const token = await (deps.token || getServiceAccountAccessToken)(env);
-    const doc = await (deps.getDoc || getDoc)(env, token, sa.project_id, 'users/' + claims.uid);
-    return { tier: tierOf(doc) };
-  }).catch(() => ({ tier: 'free' }));
-  return { uid: claims.uid, tier: tier.tier };
-}
+const whoIs = (request, env, deps) => planOf(request, env, deps);
 
 /* Paid-only TomTom call: plan allowance first (signed-out and free get none), then the edge cache, then the
    app-wide cap (only a real TomTom call counts against it). build() returns the payload or throws. */

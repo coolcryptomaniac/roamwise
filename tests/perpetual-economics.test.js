@@ -26,7 +26,7 @@ function economics(){
 test('lifetime policy preserves unlimited zero-marginal-cost paths and bounds hosted AI', () => {
   const p = pricing();
   const founder = p.usagePolicyFor('founder', 'elite');
-  assert.equal(founder.managedAIRequests, 12);
+  assert.equal(founder.managedAIRequests, p.USAGE_POLICIES.elite.managedAIRequests, 'Founder lifetime = Elite limits');
   assert.match(p.usageFeatureLabels('founder', 'elite').join(' | '), /Unlimited Smart Planner/);
   assert.match(p.usageFeatureLabels('founder', 'elite').join(' | '), /own provider key/);
   assert.doesNotMatch(p.usageFeatureLabels('founder', 'elite').join(' | '), /Unlimited RoamWise-hosted/);
@@ -40,11 +40,11 @@ test('browser and Worker managed-AI allowances stay in sync', async () => {
   }
 });
 
-test('legacy Founder and partner entitlements get the cost-capped Founder pool', async () => {
+test('legacy Founder and partner entitlements get the Founder (Elite-level) pool', async () => {
   const { managedAITier, managedAILimit } = await import(path.join(root, 'worker/lib/ai-entitlements.js'));
   const paidFounder = {pro:true,proMethod:'manual-paid',proAmount:100,tier:'elite'};
   assert.equal(managedAITier(paidFounder), 'founder');
-  assert.equal(managedAILimit(paidFounder), 12);
+  assert.equal(managedAILimit(paidFounder), 100);
   assert.equal(managedAITier({pro:true,proMethod:'partner'}), 'founder');
   assert.equal(managedAITier({pro:true,tier:'pro'}), 'pro');
   assert.equal(managedAITier({pro:false,tier:'elite'}), 'free');

@@ -46,9 +46,12 @@ function rwTuskWorkerSearch(q,out){
  if(!rwTuskIsPublicQuery(question))return Promise.resolve();
  var language='en-IN';
  try{var picker=document.getElementById('rwHomeVoiceLang');if(picker)language=picker.value||language;}catch(e){}
- return fetch(endpoint+'?q='+encodeURIComponent(question)+'&lang='+encodeURIComponent(language)+(rwTuskExternalSourcesEnabled()?'':'&localOnly=1'),{
-   credentials:'omit',referrerPolicy:'no-referrer',mode:'cors',cache:'no-store'
- })
+ // Live web search is a members' feature: send the sign-in token (if any) so the Worker can apply the plan allowance.
+ var tokenP=Promise.resolve('');
+ try{var u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(u&&rwTuskExternalSourcesEnabled())tokenP=u.getIdToken().catch(function(){return '';});}catch(e){}
+ return tokenP.then(function(t){return fetch(endpoint+'?q='+encodeURIComponent(question)+'&lang='+encodeURIComponent(language)+(rwTuskExternalSourcesEnabled()?'':'&localOnly=1'),{
+   credentials:'omit',referrerPolicy:'no-referrer',mode:'cors',cache:'no-store',headers:t?{Authorization:'Bearer '+t}:{}
+ });})
  .then(function(r){if(!r.ok)throw new Error('Search unavailable');return r.json();})
  .then(function(data){
    if(!data||!data.available)return;

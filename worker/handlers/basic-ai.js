@@ -1,6 +1,8 @@
 import { json } from '../lib/http.js';
 import { parseServiceAccount } from '../lib/service-account.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
+import { tierForUid } from '../lib/plan-of.js';
+import { limit } from '../lib/tier-matrix.js';
 import { matchFacts, factsBlock, directFactAnswer, guardAnswer } from '../lib/tusk-facts.js';
 import { workersAIText } from './ai.js';
 import { BASIC_AI_MODEL, BASIC_AI_OUTPUT_TOKENS, BASIC_AI_SYSTEM, basicAIAccount,
@@ -42,9 +44,11 @@ export async function handleBasicAI(request,env,deps={}){
   }catch(e){return reply({error:'unauthorized',message:'Please sign in again.'},401);}
   if(!basicAIAccount(claims)) return reply({error:'verified_account_required',message:'Use a verified email or phone account for included AI answers.'},403);
   const uid=await hash(claims.uid), day=new Date().toISOString().slice(0,10);
+  // Higher plans get more included answers a day (worker/lib/tier-matrix.js basicAI); Founder = Elite.
+  const planLimit=limit('basicAI',await (deps.tier||tierForUid)(env,claims.uid,deps));
   const meter=env.BASIC_AI_QUOTA.get(env.BASIC_AI_QUOTA.idFromName('basic-v1:'+day));
   const quota=async data=>{
-    const r=await meter.fetch('https://quota.internal/',{method:'POST',body:JSON.stringify({uid,...data})});
+    const r=await meter.fetch('https://quota.internal/',{method:'POST',body:JSON.stringify({uid,...data,limit:planLimit})});
     if(!r.ok) throw new Error('quota_unavailable');return r.json();
   };
   try{

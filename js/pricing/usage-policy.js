@@ -7,12 +7,15 @@
    spend forever. This module describes the contract; it does not reduce any
    existing tier feature or block the local/BYOK paths. */
 (function(){
+  /* Browser copy of worker/lib/tier-matrix.js (tests/tier-matrix.test.mjs keeps them identical).
+     Every limit rises with price; Founder lifetime (first 1,000 members) = Elite. -1 = unlimited.
+     managedAIRequests and premiumPdf are per month; basicAI, liveTravel and liveSearch are per day. */
   var POLICIES = {
-    free:    { managedAIRequests:0,   premiumPdf:0,  label:'Free' },
-    plus:    { managedAIRequests:10,  premiumPdf:10, label:'Plus' },
-    pro:     { managedAIRequests:40,  premiumPdf:-1, label:'Pro' },
-    elite:   { managedAIRequests:100, premiumPdf:-1, label:'Elite' },
-    founder: { managedAIRequests:12,  premiumPdf:-1, label:'Founder lifetime' }
+    free:    { managedAIRequests:0,   basicAI:10, liveTravel:0,  liveSearch:0,  premiumPdf:0,  label:'Free' },
+    plus:    { managedAIRequests:10,  basicAI:15, liveTravel:6,  liveSearch:2,  premiumPdf:10, label:'Plus' },
+    pro:     { managedAIRequests:40,  basicAI:20, liveTravel:20, liveSearch:5,  premiumPdf:-1, label:'Pro' },
+    elite:   { managedAIRequests:100, basicAI:30, liveTravel:50, liveSearch:10, premiumPdf:-1, label:'Elite' },
+    founder: { managedAIRequests:100, basicAI:30, liveTravel:50, liveSearch:10, premiumPdf:-1, label:'Founder lifetime (Elite limits)' }
   };
 
   function policyFor(planId, tierId){
@@ -22,10 +25,10 @@
     return POLICIES[tier] || POLICIES.free;
   }
 
-  function allowanceLabel(value, unit){
+  function allowanceLabel(value, unit, period){
     if(value < 0) return 'Unlimited ' + unit;
     if(value === 0) return 'No included ' + unit;
-    return value + ' ' + unit + ' / month';
+    return value + ' ' + unit + ' / ' + (period || 'month');
   }
 
   function featureLabels(planId, tierId){
@@ -33,7 +36,10 @@
     return [
       'Unlimited Smart Planner searches',
       'Unlimited AI with your own provider key',
+      allowanceLabel(p.basicAI, 'included AI answers', 'day'),
       allowanceLabel(p.managedAIRequests, 'RoamWise-hosted AI enhancements'),
+      allowanceLabel(p.liveTravel, 'live travel checks (traffic, drive times, nearby essentials)', 'day'),
+      allowanceLabel(p.liveSearch, 'live web searches', 'day'),
       allowanceLabel(p.premiumPdf, 'premium PDF exports')
     ];
   }

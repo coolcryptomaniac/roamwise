@@ -11,8 +11,10 @@ export class BasicAIQuota {
     const resetsAt=basicAIReset(now), minute=Math.floor(now/60000);
     if(typeof b.uid!=='string'||!/^[a-f0-9]{64}$/.test(b.uid)) return Response.json({error:'invalid_subject'},{status:400});
     const result=await this.storage.transaction(async tx=>{
+      // Per-plan daily limit from the Worker (worker/lib/tier-matrix.js basicAI); the env value is the fallback.
+      const lim=Number.isSafeInteger(b.limit)&&b.limit>0&&b.limit<=100?b.limit:cfg.dailyLimit;
       const key='u:'+b.uid, user=await tx.get(key)||{used:0,attempts:0,minute:0,burst:0};
-      const view=()=>({used:user.used,limit:cfg.dailyLimit,remaining:Math.max(0,cfg.dailyLimit-user.used),period:'day',resetsAt});
+      const view=()=>({used:user.used,limit:lim,remaining:Math.max(0,lim-user.used),period:'day',resetsAt});
       if(b.op==='status') return {ok:true,...view()};
       if(b.op==='settle'){
         const rk='r:'+String(b.id||''), record=await tx.get(rk);
@@ -28,8 +30,8 @@ export class BasicAIQuota {
       if(b.op!=='reserve'||typeof b.id!=='string'||!/^[-a-zA-Z0-9]{1,64}$/.test(b.id)
         ||!Number.isSafeInteger(b.estimate)||b.estimate<=0) return {ok:false,reason:'invalid_reservation'};
       if(!cfg.enabled) return {ok:false,reason:'basic_ai_disabled',...view()};
-      if(user.used>=cfg.dailyLimit) return {ok:false,reason:'daily_limit',...view()};
-      if(user.attempts>=cfg.dailyLimit*2) return {ok:false,reason:'retry_limit',...view()};
+      if(user.used>=lim) return {ok:false,reason:'daily_limit',...view()};
+      if(user.attempts>=lim*2) return {ok:false,reason:'retry_limit',...view()};
       if(user.minute===minute&&user.burst>=3) return {ok:false,reason:'slow_down',retryAfter:60,...view()};
       const global=await tx.get('global')||{neurons:0,requests:0,minute:0,burst:0};
       if(global.neurons+b.estimate>cfg.neuronBudget || global.requests>=cfg.requestCap)
