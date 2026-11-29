@@ -50,5 +50,8 @@
   "Distances are straight-line (as the crow flies), not road distance.",
   "Tags are computed from elevation and nearby mapped features; RoamWise has not visited or verified each village.",
   "\"Less-visited\" means far from towns with no hotel mapped nearby — not that nobody has been there."
- ]
+ ],
+ "photos": "photos.json",
+ "photoCount": 138,
+ "photoChecked": 150
 }
