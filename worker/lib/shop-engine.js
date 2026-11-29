@@ -3,6 +3,7 @@
  * behaves exactly as before until the founder switches the engine on. Rules live in shop-engine-core.js. */
 import { LIMITS, istDay, lifecycle, mergeCatalogue, popularity, salesStats } from './shop-engine-core.js';
 import { SHOP_ENGINE_BLANKS } from './shop-engine-blanks.js';
+import { blanksFor } from './qikink-autosetup.js';
 
 export const enabled = (env) => !!(env && env.DB && env.SHOP_ENGINE_ENABLED === 'true');
 
@@ -27,7 +28,7 @@ export async function catalogueFor(env, base, opts = {}) {
   if (!enabled(env)) return base;
   try {
     const rows = await designs(env, (opts.now || Date.now)(), !!opts.includeRetired);
-    return mergeCatalogue(base, rows, opts.blanks || SHOP_ENGINE_BLANKS, { includeRetired: !!opts.includeRetired });
+    return mergeCatalogue(base, rows, opts.blanks || await blanksFor(env, SHOP_ENGINE_BLANKS), { includeRetired: !!opts.includeRetired });
   } catch (_) {
     return base; // D1 trouble never breaks the static shop
   }
@@ -47,8 +48,9 @@ export async function recordShippedOrder(env, order, nowMs = Date.now()) {
 }
 
 /* Daily cron: promote reviewed designs (autopublish), retire unsold ones. */
-export async function runShopEngineCron(env, base, nowMs = Date.now(), blanks = SHOP_ENGINE_BLANKS) {
+export async function runShopEngineCron(env, base, nowMs = Date.now(), blanks = null) {
   if (!enabled(env)) return { skipped: 'engine_off' };
+  if (!blanks) blanks = await blanksFor(env, SHOP_ENGINE_BLANKS, nowMs);
   const all = ((await env.DB.prepare('SELECT * FROM shop_designs ORDER BY created_at DESC LIMIT 1000').all()) || {}).results || [];
   const since = istDay(nowMs - 365 * 86400000);
   const lines = ((await env.DB.prepare('SELECT product_id, units, revenue_paise, day FROM shop_sales_lines WHERE day >= ?').bind(since).all()) || {}).results || [];
