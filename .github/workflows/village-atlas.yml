@@ -1,0 +1,71 @@
+name: Village atlas refresh
+# Rebuilds the Village Atlas (itinerary-library/villages) from open data, finds openly licensed Commons photos,
+# copies them into the R2 bucket "roamwise-media" under villages/photos/, archives a dated snapshot to the
+# private "roamwise-records" bucket (long-term copy of record), and opens a pull request with the data changes.
+# Runs once a year, when the team edits curated.json (homestays, fixes, hidden villages), or by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      max_photos:
+        description: 'Villages to look up on Commons this run (1 request per second)'
+        default: '900'
+  schedule:
+    - cron: '17 3 2 1 *'   # 2 January every year, 08:47 IST
+  push:
+    branches: [main]
+    paths:
+      - 'itinerary-library/villages/curated.json'
+      - 'tools/village-atlas/**'
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: roamwise-village-atlas
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install tools
+        run: pip install pillow==11.* && npm i -g wrangler@4
+      - name: Rebuild atlas from GeoNames (CC BY 4.0) + curated edits
+        run: python3 tools/village-atlas/build_atlas.py --geonames /tmp/geonames
+      - name: Find licensed Commons photos (incremental)
+        run: python3 tools/village-atlas/fetch_photos.py --max "${{ github.event.inputs.max_photos || '900' }}" --download /tmp/village-photos
+      - name: Copy photos and a dated snapshot to R2
+        run: |
+          set -e
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Cloudflare secrets missing; photos stay as Commons links until they are added."; exit 0
+          fi
+          if [ -d /tmp/village-photos ]; then
+            for f in /tmp/village-photos/*.webp; do
+              [ -e "$f" ] || continue
+              wrangler r2 object put "roamwise-media/villages/photos/$(basename "$f")" --file "$f" --content-type image/webp --remote >/dev/null
+            done
+          fi
+          day=$(date -u +%F)
+          for f in itinerary-library/villages/*.json; do
+            wrangler r2 object put "roamwise-records/village-atlas/$day/$(basename "$f")" --file "$f" --content-type application/json --remote >/dev/null
+          done
+      - name: Open a pull request with the refreshed data
+        run: |
+          set -e
+          if git diff --quiet -- itinerary-library/villages; then echo "No data changes."; exit 0; fi
+          branch="atlas/refresh-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "roamwise-atlas-bot"; git config user.email "support@roamwise.co.in"
+          git checkout -b "$branch"; git add itinerary-library/villages; git commit -m "Village atlas refresh $(date -u +%F)"
+          git push origin "$branch"
+          gh pr create --title "Village atlas refresh $(date -u +%F)" --body "Automatic refresh from GeoNames + Wikimedia Commons (licences recorded per photo). Review counts in manifest.json before merging." --base main --head "$branch"
