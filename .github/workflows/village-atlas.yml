@@ -51,7 +51,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install tools
-        run: pip install pillow==11.* scipy==1.*
+        run: pip install pillow==11.* scipy==1.* netCDF4==1.*
       - name: Rebuild atlas from GeoNames (CC BY 4.0) + curated edits
         if: env.REBUILD == 'true'
         run: python3 tools/village-atlas/build_atlas.py --geonames /tmp/geonames

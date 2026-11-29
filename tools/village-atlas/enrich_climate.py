@@ -44,6 +44,11 @@ class Grid:
 
 
 def read_nc(path, var):
+    head = Path(path).read_bytes()[:400]
+    if head[:4] == b'\x89HDF':  # the climatology/ files arrive as NetCDF-4 (HDF5) even when netcdf3 is asked for
+        return read_nc4(path, var)
+    if head[:3] != b'CDF':
+        raise ValueError('Not a NetCDF file from the climate server: ' + head[:200].decode('utf-8', 'replace'))
     from scipy.io import netcdf_file
     f = netcdf_file(str(path), 'r', mmap=False)
     v = f.variables[var]; data = v.data.astype('float64')
@@ -61,6 +66,17 @@ def read_nc(path, var):
             rows.append(row)
         vals.append(rows)
     f.close()
+    return Grid(lats, lons, vals)
+
+
+def read_nc4(path, var):
+    import netCDF4  # pip netCDF4; applies scale_factor/add_offset and masks fill values itself
+    ds = netCDF4.Dataset(str(path)); v = ds.variables[var]; v.set_auto_maskandscale(True)
+    arr = v[:]; lats = [float(x) for x in ds.variables['lat'][:]]; lons = [float(x) for x in ds.variables['lon'][:]]
+    mask = arr.mask if hasattr(arr, 'mask') else None; data = arr.data if hasattr(arr, 'data') else arr
+    vals = [[[None if (mask is not None and mask.shape and mask[m, i, j]) else float(data[m, i, j]) for j in range(data.shape[2])]
+             for i in range(data.shape[1])] for m in range(data.shape[0])]
+    ds.close()
     return Grid(lats, lons, vals)
 
 
