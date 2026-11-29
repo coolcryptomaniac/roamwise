@@ -27,6 +27,7 @@ import { getDoc, updateDoc, listDocs, queryEqualsString, createDocIfAbsent } fro
 import { buildRoster } from '../../creators/roster-core.mjs';
 import { SEED_POLICIES, mergePolicies, policyFromPartner } from '../../creators/property-terms-core.mjs';
 import { fromCreatorRow, messageTier } from '../../admin/people/people-core.mjs';
+import { pushToUid, uidForVerifiedEmail } from '../lib/push-notify.js';
 
 const DAY = 864e5;
 const API = (env) => String(env.PUBLIC_API_BASE || 'https://roamwise-api.founder-f53.workers.dev').replace(/\/+$/, '');
@@ -63,6 +64,8 @@ export function defaultDeps(env){
     kvGet: (k) => env.RW_KV ? env.RW_KV.get(k) : null,
     kvPut: (k, v, ttl) => env.RW_KV ? env.RW_KV.put(k, v, { expirationTtl: ttl }) : null,
     send: (m) => sendMail(env, { ...m, channel: 'partner' }),
+    /* creators who also have a RoamWise account (same VERIFIED email) get the match on their phone too */
+    pushMatch: async (email, msg) => { const uid = await uidForVerifiedEmail(env, email); return uid ? pushToUid(env, uid, msg) : { sent: 0, reason: 'no_account' }; },
   };
 }
 
@@ -120,6 +123,11 @@ export async function runPartnerInform(env, { deps, now = Date.now() } = {}){
     await d.outbox(id, { status: res.ok ? 'sent' : 'failed', tier, kind: msg.kind, crmId, toName: firstName(person.name), propertyName: msg.propertyName || '', subject: mail.subject, provider: res.provider || '', reason: res.ok ? '' : res.reason, createdAt: at, channel: 'email' }).catch(() => null);
     if (!res.ok) { out.failed++; if (res.reason === 'cap') break; continue; }
     out.sent++; out[tier]++;
+    if (msg.kind === 'match' && d.pushMatch) {
+      const p = await d.pushMatch(person.email, { category: 'partner', tag: 'match-' + matchKey.slice(-10), title: 'New property match for you',
+        body: (msg.propertyName ? msg.propertyName + ' fits' : 'A RoamWise partner property fits') + ' your creator profile. Details are in your email.', url: '/creators/' }).catch(() => null);
+      if (p && p.sent) out.pushed = (out.pushed || 0) + 1;
+    }
     await d.kvPut(matchKey, 'sent', 30 * 86400);
     await d.kvPut(weekKey, '1', 7 * 86400);
     if (tier === 'routine') { used++; await d.kvPut(capKey, String(used), 2 * 86400); } else perfectThisRun++;

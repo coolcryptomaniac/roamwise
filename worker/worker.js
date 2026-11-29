@@ -128,6 +128,7 @@ import { cashfreeTransportFetch } from './lib/cashfree-transport.js';
 import { handlePartnerCashfreeOrder, handlePartnerCashfreeStatus } from './handlers/partner-cashfree.js';
 import { handlePushSend } from './handlers/push.js';
 import { handleNotificationDispatch, runNotificationDispatch } from './handlers/notification-dispatch.js';
+import { handleNearPush, runNearPush } from './handlers/near-push.js';
 import { handleCreatorRating } from './handlers/creator-rating.js';
 import { handleCreatorPublicCheck } from './handlers/creator-public-check.js';
 import { handleNomadAdvise } from './handlers/nomad-ai.js';
@@ -331,6 +332,7 @@ export default {
     if(path.indexOf('bot/') === 0) return handleBot(request, env, path);
 
     if(path === 'push/send' && request.method === 'POST') return handlePushSend(request, env);
+    if(path === 'push/near') return handleNearPush(request, env);
     if(path === 'admin/notifications/run') return handleNotificationDispatch(request, env);
 
     if(path === 'email/unsubscribe' || path === 'admin/reminders/run') return handleReminders(request, env, path);
@@ -368,7 +370,7 @@ export default {
 
     if(path === 'nomad/advise' && request.method === 'POST') return handleNomadAdvise(request, env);
 
-    return json({ error: 'not found', try: ['/health', '/live', '/live/forecast', '/live/route', '/live/nearby', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
+    return json({ error: 'not found', try: ['/health', '/live', '/live/forecast', '/live/route', '/live/nearby', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/push/near', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
   },
 
   /* ONE scheduled handler. News daily; events on Mondays only, to stay well
@@ -425,6 +427,8 @@ export default {
     /* Company ledger: read-only daily snapshot of money held for guests and partners. */
     /* Referral rewards: bonus coins to both people once the friend's first paid stay is finished. Off unless REFERRALS_ENABLED. */
     try{ await runReferralRewards(env); }catch(e){ /* retried tomorrow */ }
+    /* "Near you" picks for people who switched on Suggestions near me (11:00 IST; plan sets how many a week). */
+    try{ await runNearPush(env); }catch(e){ /* retried tomorrow */ }
     try{ await runCompanyLedger(env); }catch(e){ /* rebuilt tomorrow or on demand */ }
     /* Shop engine: go-live of reviewed designs, retire unsold ones, write today's promotion plan. Off unless SHOP_ENGINE_ENABLED. */
     /* Qikink autosetup: proves blank SKUs with free sandbox orders until done, so engine designs become buyable. */

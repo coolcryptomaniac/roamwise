@@ -100,7 +100,7 @@ export async function requireAdmin(request, env, projectId) {
 
 export async function sendOne(accessToken, projectId, token, notification, data, url) {
   const category = data && data.rw_category;
-  const channels = { booking:'rw_booking', account:'rw_account', safety:'rw_safety',
+  const channels = { booking:'rw_booking', account:'rw_account', safety:'rw_safety', partner:'rw_partner',
     travel:'rw_travel', offers:'rw_offers', operations:'rw_operations' };
   const message = {
     token,

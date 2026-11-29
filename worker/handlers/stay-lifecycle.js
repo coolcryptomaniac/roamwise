@@ -18,6 +18,7 @@ import { recordStayInvoice, queuePayout, onStayRefunded } from './stay-finance.j
 import { decideOnPayment, releaseHold, setHold, CONFIRM_MINUTES } from './stay-availability.js';
 import { scheduleEscalation, offerRescue } from './stay-rescue.js';
 import { sendWhatsAppTemplate } from '../lib/whatsapp.js';
+import { pushToUid } from '../lib/push-notify.js';
 
 export const DECIDE_FIRST_MS = 24 * 3600 * 1000;
 export const DECIDE_MAX_MS = 72 * 3600 * 1000;
@@ -220,7 +221,13 @@ export async function runStayDeadlines(env, nowMs = Date.now(), deps = {}) {
 
 /* The host's own notice. No guest phone or email here: those go out 48 h before check-in (MOU Annexure B5). */
 async function hostNotice(env, cal, record, L, deps = {}) {
-  if (!cal || !cal.hostEmail) return;
+  if (!cal) return;
+  /* Real-time push to the host's own RoamWise app (category 'partner'; no guest contact details in it). */
+  if (cal.uid) await (deps.push || pushToUid)(env, cal.uid, { category: 'partner', tag: 'stay-' + record.id.slice(-8),
+    title: L ? 'Confirm in ' + CONFIRM_MINUTES + ' min: new booking' : 'New booking confirmed',
+    body: record.property + ' · ' + record.checkin + ' to ' + record.checkout + ' · ' + (record.guests || 2) + ' guests' + (L ? '. Open the email or partner studio to confirm.' : '. Dates are blocked for you.'),
+    url: '/partner/' }).catch(() => null);
+  if (!cal.hostEmail) return;
   const send = deps.sendMail || sendMail;
   await send(env, { to: cal.hostEmail, subject: (L ? 'Confirm in ' + CONFIRM_MINUTES + ' minutes: ' : 'New booking confirmed: ') + record.checkin + ' to ' + record.checkout, text: [
     'Namaste,', '',

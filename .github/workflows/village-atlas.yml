@@ -56,7 +56,9 @@ jobs:
         run: pip install pillow==11.* scipy==1.* netCDF4==1.*
       - name: Rebuild atlas from GeoNames (CC BY 4.0) + curated edits
         if: env.REBUILD == 'true'
-        run: python3 tools/village-atlas/build_atlas.py --geonames /tmp/geonames
+        run: |
+          python3 tools/village-atlas/build_atlas.py --geonames /tmp/geonames
+          python3 tools/village-atlas/build_near_index.py
       - name: Add monthly climate normals (TerraClimate 1991-2020, CC0) when missing or rebuilding
         # Not on every chained batch: once a day (and on rebuilds) is kind to the university server.
         if: env.CLIMATE == 'true'

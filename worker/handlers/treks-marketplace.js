@@ -10,6 +10,7 @@ import {cfBase,cfHeaders} from '../lib/cashfree-pg.js';
 import {verifyCashfreeWorkerWebhook} from '../lib/cashfree-booking-webhook-verify.js';
 import {calculateTrekQuote} from '../../treks/price-policy.mjs';
 import {sendMail} from '../lib/mailer.js';
+import {pushToUid} from '../lib/push-notify.js';
 
 const FOUNDER_EMAIL='founder@roamwise.co.in';
 const SITE='https://roamwise.co.in/treks/';
@@ -118,6 +119,7 @@ export async function handleTrekMarketplace(request,env,path){
    const record={ownerUid:entry.pkg.ownerUid,packageId:entry.pkg.id,packageName:entry.pkg.name,
      name,email,phone,message:note,consent:true,status:'new',createdAt:utcNow(),source:'roamwise-treks'};
    await create(ctx,'trekEnquiries',id,record);
+   await pushToUid(env,record.ownerUid,{category:'partner',tag:'trek-'+id.slice(-8),title:'New trek enquiry',body:name.split(' ')[0]+' asked about '+entry.pkg.name+' ('+entry.pkg.start+'). Reply from your email or partner studio.',url:'/#studio'});
    await notify(env,entry.owner.email,'New enquiry: '+entry.pkg.name,['Hello '+entry.owner.name+',','',name+' asked about '+entry.pkg.name+' ('+entry.pkg.start+'):','"'+note+'"','',
      'Reply to them directly: '+email+(phone?' · '+phone:''),'They agreed to share these details with you for this trek only.','',
      'When you have replied, mark it "contacted" in your partner studio: '+SITE+'#studio']);
@@ -409,6 +411,7 @@ async function notifyPaid(env,ctx,record,id){
   'Your price for this booking: Rs '+Number(record.operatorTotal||0).toLocaleString('en-IN'),'Reference: '+id,
   record.shareContactWithOperator?'Traveller: '+record.guestEmail+(record.guestPhone?' · '+record.guestPhone:''):'The traveller chose not to share contact details; RoamWise will coordinate.','',
   'Please confirm the seats (or say you cannot) in your partner studio: '+SITE+'#studio'];
+ if(record.ownerUid)await pushToUid(env,record.ownerUid,{category:'partner',tag:'trekpaid-'+String(id).slice(-8),title:'Paid booking to confirm',body:record.packageName+' · '+record.departure+' · '+record.travellers+' traveller(s). Confirm the seats in your partner studio.',url:'/#studio'});
  if(owner)await notify(env,owner.email,'Paid booking to confirm: '+record.packageName,['Hello '+owner.name+',','','A traveller has paid through RoamWise.',...lines]);
  await notify(env,FOUNDER_EMAIL,'Paid trek booking: '+record.packageName,[...lines,'Operator: '+(owner?owner.name+' · '+owner.email:'unknown')]);
 }

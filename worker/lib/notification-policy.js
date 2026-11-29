@@ -2,9 +2,11 @@
    Booking/account/safety updates are useful once a user enables push.
    Travel discovery and offers require separate, affirmative opt-in.
    No invented discounts, no broadcast, and no admin digests for travellers. */
-export const NOTIFICATION_CATEGORIES = Object.freeze(['booking','account','safety','travel','offers','operations']);
+/* partner: work updates for hosts, operators and creators (a guest booked you, a new property match).
+   Only ever sent to the partner's own account, so it is on by default like bookings. */
+export const NOTIFICATION_CATEGORIES = Object.freeze(['booking','account','safety','partner','travel','offers','operations']);
 export const DEFAULT_NOTIFICATION_PREFS = Object.freeze({
-  booking: true, account: true, safety: true, travel: false, offers: false
+  booking: true, account: true, safety: true, partner: true, travel: false, offers: false
 });
 export function notificationCategory(value) {
   if (value == null || value === '') return null; // backwards-compatible legacy admin sender
