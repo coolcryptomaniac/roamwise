@@ -21,6 +21,7 @@ import { walletKeyFromRequest, spendWallet } from './wallet.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
 import { liveProducts, mergeCatalogue } from '../lib/shop-d1-catalogue.js';
+import { catalogueFor as engineCatalogue, recordShippedOrder, popularFor } from '../lib/shop-engine.js';
 import {
   ORDER_ID_RE, hex, newOrderId, priceCart, sha256Hex, timingSafeEqualHex, upiIntent,
   validateCustomer, validateShipTo,
@@ -67,24 +68,27 @@ const bearer = (request) => { const m = /^Bearer\s+(.+)$/i.exec(request.headers.
 
 export function createShopHandlers(overrides) {
   const deps = Object.assign({
-    catalogue: SHOP_CATALOGUE, context: serviceContext, getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
+    catalogue: SHOP_CATALOGUE, context: serviceContext,
+    /* Static catalogue plus live shop-engine designs (identical to `catalogue` while the engine is off). */
+    /* Code catalogue + founder-managed D1 products (shop/manage) + shop-engine designs. Prices are server-side only. */
+    loadCatalogue: async (env, opts) => {
+      let base = deps.catalogue;
+      if (base === SHOP_CATALOGUE && env && env.DB) { try { base = mergeCatalogue(base, await liveProducts(env)); } catch (_) { base = deps.catalogue; } }
+      return engineCatalogue(env, base, opts);
+    },
+    recordShipped: (env, order) => recordShippedOrder(env, order),
+    popular: (env) => popularFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
     qikinkFetch: (...a) => fetch(...a),
     fetchImpl: (...a) => fetch(...a),
     now: () => new Date(),
     randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
   }, overrides || {});
 
-  /* Code catalogue plus live products managed in D1 (founder screen). Prices still come only from here. */
-  let current = deps.catalogue;
-  async function cat(env) {
-    if (deps.catalogue !== SHOP_CATALOGUE || !env || !env.DB) return (current = deps.catalogue);
-    try { current = mergeCatalogue(deps.catalogue, await (deps.liveProducts || liveProducts)(env)); } catch (_) { current = deps.catalogue; }
-    return current;
-  }
-
   const fulfil = createFulfilment({
     getDoc: (...a) => deps.getDoc(...a), updateDoc: (...a) => deps.updateDoc(...a), queryEqualsString: (...a) => deps.queryEqualsString(...a),
-    fetchImpl: (...a) => deps.qikinkFetch(...a), now: () => deps.now(), catalogue: () => current,
+    fetchImpl: (...a) => deps.qikinkFetch(...a), now: () => deps.now(), catalogue: deps.catalogue,
+    catalogueFor: (env) => deps.loadCatalogue(env, { includeRetired: true }),
+    onSubmitted: (env, order) => deps.recordShipped(env, order),
   });
 
   const shopWallet = createShopWallet({
@@ -108,7 +112,6 @@ export function createShopHandlers(overrides) {
 
   /* Looks the order up at Cashfree and marks it paid only if id, amount and currency all match. */
   async function verifyAndMarkPaid(env, ctx, id, order) {
-    await cat(env);
     let got;
     try { got = await cfGetOrder(env, order.cashfreeOrderId); }
     catch (_) { return { state: 'unverified' }; }
@@ -141,7 +144,8 @@ export function createShopHandlers(overrides) {
         checkoutOpen = m.cashfree || m.upi;
       }
     } catch (_) { checkoutOpen = false; }
-    return new Response(JSON.stringify({ ...publicCatalogue(await cat(env)), checkoutOpen }), {
+    const popular = await deps.popular(env).catch(() => []);
+    return new Response(JSON.stringify({ ...publicCatalogue(await deps.loadCatalogue(env)), popular, checkoutOpen }), {
       status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', ...CORS },
     });
   }
@@ -154,7 +158,7 @@ export function createShopHandlers(overrides) {
     if (ctx.error) return ctx.error;
     const state = await loadMethods(env, ctx);
     if (state.error) return state.error;
-    const priced = priceCart(body.items, body.pin, await cat(env));
+    const priced = priceCart(body.items, body.pin, await deps.loadCatalogue(env));
     if (priced.error) return json({ error: priced.error, message: priced.message }, 422);
     return json({ ok: true, currency: 'INR', ...priced, methods: { cashfree: state.methods.cashfree, upi: state.methods.upi } });
   }
@@ -175,7 +179,7 @@ export function createShopHandlers(overrides) {
     if (customer.error) return json({ error: customer.error, message: customer.message }, 422);
     const ship = validateShipTo(body.ship);
     if (ship.error) return json({ error: ship.error, message: ship.message }, 422);
-    const priced = priceCart(body.items, ship.value.pin, await cat(env));
+    const priced = priceCart(body.items, ship.value.pin, await deps.loadCatalogue(env));
     if (priced.error) return json({ error: priced.error, message: priced.message }, 422);
 
     if(Object.prototype.hasOwnProperty.call(body,'expectedAmountPaise')&&(!Number.isSafeInteger(body.expectedAmountPaise)||body.expectedAmountPaise!==priced.totalPaise))return json({error:'quote_changed',message:'Price changed. Review a fresh quote before paying.'},409);
@@ -296,7 +300,6 @@ export function createShopHandlers(overrides) {
   async function runShopFulfilmentCron(env) {
     const ctx = await deps.context(env);
     if (ctx.error) return { skipped: 'backend_unavailable' };
-    await cat(env);
     return fulfil.runFulfilmentCron(env, ctx);
   }
 

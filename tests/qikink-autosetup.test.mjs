@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runQikinkAutosetup, blanksFor, qikinkStatus, testOrder, _test } from '../worker/lib/qikink-autosetup.js';
+import { productFromDesign } from '../worker/lib/shop-engine-core.js';
+import { buildQikinkOrder } from '../worker/lib/qikink-core.js';
+
+const r2 = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? { text: async () => m.get(k) } : null; }, async put(k, v) { m.set(k, v); } }; };
+const db = () => ({ prepare: () => ({ bind: (t) => ({ first: async () => ({ id: 'auto-20261128-kafal-pako', print_url: 'https://x/p.png', mockup_url: 'https://x/m.jpg', print_w_in: t === 'tote' ? 10 : 12, print_h_in: 14 }) }) }) });
+/* Fake Qikink sandbox: accepts these SKUs only; tote only with print_type_id 1. */
+function qikink(accept, sent) {
+  return async (url, init) => {
+    if (url.endsWith('/api/token')) return new Response(JSON.stringify({ Accesstoken: 'tok', expires_in: 3600 }), { status: 200 });
+    const b = JSON.parse(init.body); sent.push(b);
+    const li = b.line_items[0];
+    assert.equal(init.headers.Accesstoken, 'tok'); assert.equal(li.search_from_my_products, 0);
+    assert.ok(b.order_number.length <= 15 && /^[a-z0-9_]+$/i.test(b.order_number));
+    if (li.sku.startsWith('UTb') && li.print_type_id !== '1') return new Response(JSON.stringify({ error: 'Invalid print type for this sku', status_code: '400' }), { status: 400 });
+    return accept.some((p) => li.sku.startsWith(p)) ? new Response(JSON.stringify({ order_id: 900 + sent.length, status_code: '200' }), { status: 200 })
+      : new Response(JSON.stringify({ error: 'Invalid sku', status_code: '400' }), { status: 400 });
+  };
+}
+
+test('needs credentials, then sandbox secret, before doing anything', async () => {
+  const env = { RECORDS: r2(), DB: db() };
+  assert.equal((await runQikinkAutosetup(env)).state, 'needs_credentials');
+  const bad = { ...env, QIKINK_CLIENT_ID: 'id', QIKINK_CLIENT_SECRET: 'live' };
+  const s = await runQikinkAutosetup(bad, { fetchImpl: async () => new Response('{}', { status: 401 }) });
+  assert.equal(s.state, 'needs_sandbox_secret');
+  assert.match((await qikinkStatus(bad)).next, /QIKINK_SANDBOX_CLIENT_SECRET/);
+});
+
+test('proves blanks with sandbox orders and the engine then sells on them', async () => {
+  _test.reset();
+  const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
+  const s = await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsRnHs', 'UOsHd', 'UTb', 'MRnHs', 'USw-'], sent) });
+  assert.deepEqual(s.missing, []);
+  assert.equal(s.state, 'done');
+  const blanks = await blanksFor(env, { 'oversized-tee': [], hoodie: [], tote: [] });
+  assert.deepEqual(blanks['oversized-tee'].map((b) => b.sku), ['UOsRnHs-Bk-S', 'UOsRnHs-Bk-M', 'UOsRnHs-Bk-L', 'UOsRnHs-Bk-XL', 'UOsRnHs-Bk-XXL']);
+  assert.equal(blanks.hoodie[0].sku, 'UOsHd-Bk-S');
+  assert.deepEqual(blanks.tote, [{ id: 'black-na', label: 'Black · NA', sku: 'UTb-Bk-NA', printTypeId: '1' }]);
+  assert.ok((await qikinkStatus(env)).sandboxOrdersAccepted >= 3);
+  /* print type carries through to the real order body */
+  const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'tote', status: 'live', print_url: 'https://x/p.png', mockup_url: 'https://x/m.jpg' }, blanks);
+  const v = p.variants[0];
+  const built = buildQikinkOrder({ orderId: 'RWS-AB12CD34', customer: { name: 'A B', email: 'a@b.co', phone: '9876543210' },
+    ship: { line1: 'x', city: 'Almora', pin: '263601', state: 'Uttarakhand' }, lines: [{ id: p.id, variant: v.id, qty: 1, unitPaise: 59900 }] },
+  () => ({ sku: v.qikinkSku, design: v.design }));
+  assert.ok(built.body, JSON.stringify(built)); assert.equal(built.body.line_items[0].print_type_id, '1');
+  /* a second run does nothing */
+  const before = sent.length; await runQikinkAutosetup(env, { fetchImpl: qikink([], sent) }); assert.equal(sent.length, before);
+});
+
+test('static blanks win over proven ones; hourly runs do not re-search SKUs', async () => {
+  _test.reset();
+  const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
+  await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsHd'], sent) });
+  assert.equal((await qikinkStatus(env)).state, 'partial');
+  const n = sent.length; await runQikinkAutosetup(env, { hourly: true, fetchImpl: qikink(['UOsHd'], sent) }); assert.equal(sent.length, n);
+  _test.reset();
+  const b = await blanksFor(env, { hoodie: [{ id: 'black-s', label: 'Black · S', sku: 'STATIC' }], 'oversized-tee': [] });
+  assert.equal(b.hoodie[0].sku, 'STATIC'); assert.deepEqual(b['oversized-tee'], []);
+});
+
+test('test order body follows the documented shape', () => {
+  const o = testOrder('UOsHd-Bk-S', { id: 'auto-20261128-very-long-design-name-here', print: 'https://x/p.png', mockup: 'https://x/m.jpg', w: 12, h: 14 }, null, 3);
+  assert.equal(o.line_items[0].designs[0].design_code.length <= 25, true);
+  assert.equal(o.shipping_address.country_code, 'IN'); assert.equal(o.qikink_shipping, '1');
+  assert.ok(!('print_type_id' in o.line_items[0]));
+});
+
+test('extra candidate codes from R2 are tried first; a SKU Qikink called invalid is not retried', async () => {
+  _test.reset();
+  const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
+  await env.RECORDS.put('shop-engine/qikink-candidates.json', JSON.stringify({ sweatshirt: [{ code: 'UH26X', label: 'Black' }] }));
+  await runQikinkAutosetup(env, { fetchImpl: qikink(['UH26X'], sent) });
+  const sw = sent.filter((b) => /^(UH26X|USwt|USw|USs)-/.test(b.line_items[0].sku));
+  assert.equal(sw[0].line_items[0].sku, 'UH26X-Bk-S');
+  const b = await blanksFor(env, {});
+  assert.equal(b.sweatshirt.length, 5);
+  /* next daily run: tee candidates already rejected as invalid SKUs are skipped */
+  const before = sent.length;
+  const st = JSON.parse(await (await env.RECORDS.get('shop-engine/qikink-probe.json')).text()); st.at = '2000-01-01T00:00:00Z';
+  await env.RECORDS.put('shop-engine/qikink-probe.json', JSON.stringify(st));
+  await runQikinkAutosetup(env, { fetchImpl: qikink([], sent) });
+  assert.ok(!sent.slice(before).some((x) => x.line_items[0].sku === 'UOsJsRnHs-Bk-S'));
+});

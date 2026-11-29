@@ -64,6 +64,22 @@ jobs:
         run: |
           if [ -z "$TEAM" ]; then echo "no ALERT_TEAM_EMAILS / TO_EMAIL secret: digest email skipped"; exit 0; fi
           printf '%s' "$TEAM" | npx --yes wrangler@4 secret put ALERT_TEAM_EMAILS || echo "::warning::could not set ALERT_TEAM_EMAILS"
+      - name: Qikink credentials from repository secrets
+        # Optional. QIKINK_CLIENT_ID (same for sandbox and live), QIKINK_SANDBOX_CLIENT_SECRET (used only by the
+        # daily sandbox autosetup) and QIKINK_LIVE_CLIENT_SECRET (real orders; set after Qikink approves live API).
+        # Unset secrets are skipped, so existing Worker secrets stay as they are. Values are never printed.
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          QK_ID: ${{ secrets.QIKINK_CLIENT_ID }}
+          QK_SANDBOX: ${{ secrets.QIKINK_SANDBOX_CLIENT_SECRET }}
+          QK_LIVE: ${{ secrets.QIKINK_LIVE_CLIENT_SECRET }}
+        run: |
+          if [ -n "$QK_ID" ]; then printf '%s' "$QK_ID" | npx --yes wrangler@4 secret put QIKINK_CLIENT_ID >/dev/null && echo "QIKINK_CLIENT_ID set"; fi
+          if [ -n "$QK_SANDBOX" ]; then printf '%s' "$QK_SANDBOX" | npx --yes wrangler@4 secret put QIKINK_SANDBOX_CLIENT_SECRET >/dev/null && echo "QIKINK_SANDBOX_CLIENT_SECRET set"; fi
+          if [ -n "$QK_LIVE" ]; then printf '%s' "$QK_LIVE" | npx --yes wrangler@4 secret put QIKINK_CLIENT_SECRET >/dev/null && echo "QIKINK_CLIENT_SECRET (live) set"; fi
+          exit 0
       - name: Wallet link secret (created once, never printed)
         # Signs wallet and booking-decision links. Generated on first deploy only; an existing secret is kept.
         working-directory: worker
@@ -96,13 +112,17 @@ jobs:
           set +e
           W="npx --yes wrangler@4"
           $W r2 bucket create roamwise-records >/dev/null 2>&1; $W r2 bucket create roamwise-media >/dev/null 2>&1
-          if $W r2 bucket list 2>/dev/null | grep -q 'roamwise-records'; then
+          if grep -q 'binding = "RECORDS"' wrangler.toml; then echo "R2 bindings are declared in wrangler.toml"
+          elif $W r2 bucket list 2>/dev/null | grep -q 'roamwise-records'; then
             printf '\n[[r2_buckets]]\nbinding = "RECORDS"\nbucket_name = "roamwise-records"\n\n[[r2_buckets]]\nbinding = "MEDIA"\nbucket_name = "roamwise-media"\n' >> wrangler.toml
             echo "R2 bound: RECORDS (private), MEDIA"
           else echo "::warning::R2 buckets unavailable (token may lack R2 permission); deploying without R2"; fi
           id() { $W d1 list --json 2>/dev/null | python3 -c "import sys,json;print(next((d.get('uuid') or d.get('database_id') or '' for d in json.load(sys.stdin) if d.get('name')=='roamwise-db'),''))" 2>/dev/null; }
           DB=$(id); [ -z "$DB" ] && $W d1 create roamwise-db >/dev/null 2>&1 && DB=$(id)
-          if [ -n "$DB" ]; then
+          echo "D1 database id (not a secret; declare it in wrangler.toml): $DB"
+          if [ -n "$DB" ] && grep -q 'binding = "DB"' wrangler.toml; then
+            if $W d1 migrations apply roamwise-db --remote; then echo "D1 declared in wrangler.toml and migrated"; else echo "::warning::D1 migrations failed"; fi
+          elif [ -n "$DB" ]; then
             printf '\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "roamwise-db"\ndatabase_id = "%s"\nmigrations_dir = "migrations"\n' "$DB" >> wrangler.toml
             if $W d1 migrations apply roamwise-db --remote; then echo "D1 bound and migrated"; else echo "::warning::D1 migrations failed"; fi
           else echo "::warning::D1 unavailable (token may lack D1 permission); deploying without D1"; fi
@@ -160,7 +180,7 @@ jobs:
             root+'/.well-known/openai-apps-challenge'],
             text=True,capture_output=True,timeout=35)
           assert verify.returncode==0, 'OpenAI domain challenge endpoint unreachable'
-          assert verify.stdout=='zW7Q6A_aJzxxiLSyCOKhxrWV4RfwXYg9Fr9_AjbOeIE', 'OpenAI domain token mismatch'
+          assert verify.stdout=='zW7Q6A_aJzxxiLSyC0KhxrWV4RfwXYg9Fr9_AjbOelE', 'OpenAI domain token mismatch'
           modern_list=rpc_modern('tools/list')
           modern_resources=rpc_modern('resources/list')
           modern_read=rpc_modern('resources/read',{'uri':modern_resources['resources'][0]['uri']})

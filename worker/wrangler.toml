@@ -52,6 +52,10 @@ id = "be31e0935be843219cea1edf2203877b"   # <-- the ONLY line you edit in this f
 # unless PAYMENT_PROVIDER=cashfree and CASHFREE_ENVIRONMENT=live there too.
 # ---------------------------------------------------------------------------
 [vars]
+# Shop engine (shop/ENGINE.md): auto designs + in-site "Popular now" by clicks and purchases. No paid ads.
+# Safe before setup: nothing new is sellable until worker/lib/shop-engine-blanks.js has Qikink blank SKUs.
+SHOP_ENGINE_ENABLED = "true"
+SHOP_ENGINE_AUTOPUBLISH = "true"
 # Corporate CRM stays off until access rules, retention and lead delivery are verified.
 CORPORATE_INTAKE_ENABLED = "false"
 # No broadcast is generated. Only admin-reviewed status=approved messages send.
@@ -153,6 +157,22 @@ id = "be31e0935be843219cea1edf2203877b"
 # CLOUDFLARE-MIGRATION-SETUP.md section D). Uncomment once a real bucket
 # exists:
 #
+# Long-term storage (#916). Declared here, not only added by the GitHub deploy, because Cloudflare's Git
+# integration (Workers Builds: roamwise-api) also deploys from main and would otherwise drop the bindings.
+[[r2_buckets]]
+binding = "RECORDS"
+bucket_name = "roamwise-records"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "roamwise-media"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "roamwise-db"
+database_id = "95dc00cf-c693-466f-99cf-695f5dc28bc5"
+migrations_dir = "migrations"
+
 # [[r2_buckets]]
 # binding = "RW_BUCKET"
 # bucket_name = "roamwise-data"
