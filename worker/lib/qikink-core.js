@@ -58,6 +58,7 @@ export function buildQikinkOrder(order, skuFor) {
     if (!https(design.link) || !https(design.mockup) || !design.code) return { error: 'bad_design', detail: l.id };
     line_items.push({
       search_from_my_products: 0, quantity: l.qty, sku, price: Number(rupees(l.unitPaise)),
+      ...(design.printTypeId ? { print_type_id: String(design.printTypeId) } : {}),
       designs: [{
         design_code: String(design.code).slice(0, 50),
         width_inches: Number(design.widthIn) || 12, height_inches: Number(design.heightIn) || 14,

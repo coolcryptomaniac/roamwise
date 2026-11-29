@@ -50,6 +50,7 @@ export function productFromDesign(row, blanks, opts = {}) {
       design: Object.freeze({
         code: row.id.slice(0, 50), placement, link: row.print_url, mockup: row.mockup_url,
         widthIn: Number(row.print_w_in) || type.printW, heightIn: Number(row.print_h_in) || type.printH,
+        ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
       }),
     }));
   if (!variants.length) return null;
