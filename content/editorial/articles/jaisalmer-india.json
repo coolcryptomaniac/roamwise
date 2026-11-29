@@ -29,5 +29,40 @@
     "Jaisalmer Fort",
     "Sam sand dunes Jaisalmer",
     "Patwon ki Haveli"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/jaisalmer-india/1.webp",
+      "width": 1400,
+      "height": 818,
+      "alt": "Jaisalmer Fort, India",
+      "author": "Clément Bardot",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Jaisalmer_Fort,_India.jpg",
+      "file": "Jaisalmer Fort, India.jpg"
+    },
+    {
+      "src": "/assets/editorial/jaisalmer-india/2.webp",
+      "width": 1400,
+      "height": 930,
+      "alt": "Sam sand dunes near Jaisalmer at sunset, Rajasthan, India",
+      "author": "This Photo was taken by Timothy A. Gonsalves . Feel free to use my photos, but please mention me as the author. I would ",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sunset_Sand_Dunes_Jaisalmer_Dec14_DSC_6540.jpg",
+      "file": "Sunset Sand Dunes Jaisalmer Dec14 DSC 6540.jpg"
+    },
+    {
+      "src": "/assets/editorial/jaisalmer-india/3.webp",
+      "width": 1400,
+      "height": 928,
+      "alt": "View from Jaisalmer Fort to the Patwon ki Haveli complex in Jaisalmer, Rajasthan, India",
+      "author": "Ashwin Kumar",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Patwon_Ki_Haveli_-_26140771308.jpg",
+      "file": "Patwon Ki Haveli - 26140771308.jpg"
+    }
   ]
 }

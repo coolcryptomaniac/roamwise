@@ -22,5 +22,29 @@
     "Folding bicycle",
     "Brompton bicycle",
     "Bicycle touring Ladakh"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/folding-cycle-travel-guide/1.webp",
+      "width": 1400,
+      "height": 1400,
+      "alt": "Lulu Bike City fully folded",
+      "author": "Glurois",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lulu_Bike_City_fully_folded.jpg",
+      "file": "Lulu Bike City fully folded.jpg"
+    },
+    {
+      "src": "/assets/editorial/folding-cycle-travel-guide/2.webp",
+      "width": 1400,
+      "height": 1400,
+      "alt": "2021-10-23-idra-presse-brompton-bicycle-giga-press",
+      "author": "Paul Sladen",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:2021-10-23-idra-presse-brompton-bicycle-giga-press.jpg",
+      "file": "2021-10-23-idra-presse-brompton-bicycle-giga-press.jpg"
+    }
   ]
 }

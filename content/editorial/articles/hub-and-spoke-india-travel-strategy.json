@@ -28,5 +28,40 @@
     "Almora",
     "Kumaon Himalaya",
     "Haldwani bus"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/hub-and-spoke-india-travel-strategy/1.webp",
+      "width": 1400,
+      "height": 630,
+      "alt": "Almora Sunset Skyline",
+      "author": "ArmouredCyborg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Almora_Sunset_Skyline.jpg",
+      "file": "Almora Sunset Skyline.jpg"
+    },
+    {
+      "src": "/assets/editorial/hub-and-spoke-india-travel-strategy/2.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "The mountains in Dharchula, Kumaon region of the Himalayas.",
+      "author": "Bheinskitang",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Kumaon_Himalaya_1.jpg",
+      "file": "Kumaon Himalaya 1.jpg"
+    },
+    {
+      "src": "/assets/editorial/hub-and-spoke-india-travel-strategy/3.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "Roadways Bus Station, Hadwani",
+      "author": "ArmouredCyborg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Haldwani_Bus_Station.jpg",
+      "file": "Haldwani Bus Station.jpg"
+    }
   ]
 }

@@ -28,5 +28,40 @@
     "Volvo bus India",
     "KSRTC Airavat Volvo",
     "Volvo B9R bus"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/premium-volvo-buses-india/1.webp",
+      "width": 1400,
+      "height": 1050,
+      "alt": "A Volvo B7RLE bus managed by the Bangalore Metropolitan Transport Corporation in Bangalore (Bengaluru), India.",
+      "author": "Indianhilbilly (Nikhil K.) .",
+      "license": "CC BY-SA 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+      "source": "https://commons.wikimedia.org/wiki/File:Bangalore_Metropolitan_Transport_Corporation_Volvo_B7RLE_bus,_India.jpg",
+      "file": "Bangalore Metropolitan Transport Corporation Volvo B7RLE bus, India.jpg"
+    },
+    {
+      "src": "/assets/editorial/premium-volvo-buses-india/2.webp",
+      "width": 1400,
+      "height": 837,
+      "alt": "KSRTC Airavat Club Class Volvo B9R.",
+      "author": "Rsrikanth05",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:KSRTC-Airavat-Club-Class-Volvo-B9R.jpg",
+      "file": "KSRTC-Airavat-Club-Class-Volvo-B9R.jpg"
+    },
+    {
+      "src": "/assets/editorial/premium-volvo-buses-india/3.webp",
+      "width": 1400,
+      "height": 787,
+      "alt": "Interior of Paul's Bus Company 1DXT503 - Volvo B9R/Irizar Century.",
+      "author": "ZidaneHartono",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Paul%27s_Bus_Company_Volvo_B9R_(Irizar_Century)_1DXT503-Interior.jpg",
+      "file": "Paul's Bus Company Volvo B9R (Irizar Century) 1DXT503-Interior.jpg"
+    }
   ]
 }

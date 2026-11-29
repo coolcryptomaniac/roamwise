@@ -161,5 +161,40 @@
     "Kumaon hill road",
     "Indian Railways platform",
     "Dehradun railway station"
+  ],
+  "photos": [
+    {
+      "src": "/assets/editorial/best-ai-travel-planners-india-2026/1.webp",
+      "width": 1400,
+      "height": 1656,
+      "alt": "Junonia lemonias",
+      "author": "J N Fitch (art); Frederic C Moore (text)",
+      "license": "Public domain",
+      "licenseUrl": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Junonia_lemonias_313.png",
+      "file": "Junonia lemonias 313.png"
+    },
+    {
+      "src": "/assets/editorial/best-ai-travel-planners-india-2026/2.webp",
+      "width": 1400,
+      "height": 1103,
+      "alt": "A platform ticket for Lokmanya Tilak Terminus (LTT).",
+      "author": "தகவலுழவன்",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ticket-platform-Indian_railways-Mumbai-India633.jpg",
+      "file": "Ticket-platform-Indian railways-Mumbai-India633.jpg"
+    },
+    {
+      "src": "/assets/editorial/best-ai-travel-planners-india-2026/3.webp",
+      "width": 1400,
+      "height": 1102,
+      "alt": "The Dehradun Railway Station",
+      "author": "Aditya Oberai",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Dehradun_Railway.jpg",
+      "file": "Dehradun Railway.jpg"
+    }
   ]
 }
