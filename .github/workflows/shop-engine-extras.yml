@@ -1,0 +1,45 @@
+name: Shop engine — mug & poster files
+# Makes mug.png and poster.png (plus mockups) for designs that do not have them yet, uploads them to R2 and
+# marks the design in D1 (extras = 'mug,poster'), so the Worker can also sell each design as a black mug and a
+# framed A3 poster. New designs get these files at design time; this catches older ones. Safe to re-run.
+on:
+  schedule:
+    - cron: '50 4 * * *' # 10:20 IST, after the art inbox and before the 11:00 IST go-live cron
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Most designs to process this run'
+        required: false
+        default: '200'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shop-engine-extras
+  cancel-in-progress: false
+
+jobs:
+  extras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          python -m pip install --disable-pip-version-check -q 'pillow==12.0.0'
+          npm i -g wrangler@4 >/dev/null
+      - name: Make and upload mug + poster files
+        run: python tools/shop-engine/extras.py --backfill --out build/extras --limit "${{ inputs.limit || '200' }}"
+      - name: Mark designs in D1
+        if: hashFiles('build/extras/extras-updates.sql') != ''
+        run: |
+          if [ -s build/extras/extras-updates.sql ] && grep -q UPDATE build/extras/extras-updates.sql; then
+            wrangler d1 execute roamwise-db --remote --file build/extras/extras-updates.sql -y
+          else echo "nothing to mark"; fi

@@ -7,7 +7,7 @@ import json, pathlib, subprocess, sys
 
 BUCKET, DB = 'roamwise-media', 'roamwise-db'
 COLS = ['id', 'product_type', 'title', 'tagline', 'collection', 'print_url', 'mockup_url', 'placement',
-        'print_w_in', 'print_h_in', 'status', 'source', 'qc_json']
+        'print_w_in', 'print_h_in', 'status', 'source', 'qc_json', 'extras']
 
 
 def q(v):
@@ -26,7 +26,11 @@ def main(root):
         row = json.loads((d / 'design.json').read_text())
         if json.loads(row['qc_json']).get('passed') is not True:
             row['status'] = 'rejected'
-        for name, ctype in (('print.png', 'image/png'), ('mockup.jpg', 'image/jpeg')):
+        row.setdefault('extras', '')
+        files = [('print.png', 'image/png'), ('mockup.jpg', 'image/jpeg')]
+        if row['extras']:
+            files += [('mug.png', 'image/png'), ('poster.png', 'image/png'), ('mug-mockup.jpg', 'image/jpeg'), ('poster-mockup.jpg', 'image/jpeg')]
+        for name, ctype in files:
             run('wrangler', 'r2', 'object', 'put', f"{BUCKET}/shop/designs/{row['id']}/{name}", '--remote',
                 '--file', str(d / name), '--content-type', ctype, '--cache-control', 'public, max-age=31536000, immutable')
         inserts.append('INSERT OR IGNORE INTO shop_designs (' + ', '.join(COLS) + ') VALUES (' + ', '.join(q(row[c]) for c in COLS) + ');')

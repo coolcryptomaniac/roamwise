@@ -13,20 +13,24 @@ const SANDBOX = 'https://sandbox.qikink.com';
 const STATUS_KEY = 'shop-engine/qikink-probe.json';
 const BLANKS_KEY = 'shop-engine/qikink-blanks.json';
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
-/* Catalogue SKU patterns: <Product code>-<Colour>-<Size>. Hoodie code taken from RoamWise's own Qikink
- * product (UOsHd-Bk-S); the rest are Qikink's published naming. The probe keeps only what Qikink accepts. */
+/* Exact Qikink catalogue codes, from Qikink's own SKU sheet (sku_descriptions.xlsx, shared by the founder on
+ * 29 Nov 2026). SKU = <code>-Bk-<size>. Print types are tried in order until the sandbox accepts one. */
+const APPAREL_PT = ['1', '17'];
 export const CANDIDATES = Object.freeze({
-  'oversized-tee': [{ code: 'UOsJsRnHs', label: 'Black' }, { code: 'UOsRnHs', label: 'Black' }, { code: 'UOvRnHs', label: 'Black' }],
-  'hoodie': [{ code: 'UOsHd', label: 'Black' }, { code: 'UHd', label: 'Black' }, { code: 'MHd', label: 'Black' }],
-  'tote': [{ code: 'UTb', label: 'Black', sizes: ['NA'] }, { code: 'UTtB', label: 'Black', sizes: ['NA'] }, { code: 'UTote', label: 'Black', sizes: ['NA'] }],
-  'classic-tee': [{ code: 'MRnHs', label: 'Black' }, { code: 'URnHs', label: 'Black' }],
-  'sweatshirt': [{ code: 'USwt', label: 'Black' }, { code: 'USw', label: 'Black' }, { code: 'USs', label: 'Black' }],
+  'oversized-tee': [{ code: 'UOsMRnHs', label: 'Black', printTypes: APPAREL_PT }],           // Oversized Classic T-Shirt | UC22
+  'hoodie': [{ code: 'UOsHd', label: 'Black', printTypes: APPAREL_PT }],                     // TriLayer Comfort Oversized Hoodie | UH32
+  'sweatshirt': [{ code: 'USs', label: 'Black', printTypes: APPAREL_PT }],                   // TriLayer Comfort Sweatshirt | UH26
+  'classic-tee': [{ code: 'MRnHs', label: 'Black', printTypes: APPAREL_PT }],                // Classic Crew T-Shirt (male cut)
+  'tote': [{ code: 'ULargeTb', label: 'Black', sizes: ['NA'], printTypes: ['1', '17'], placement: 'fr' }], // Everyday Large Tote bag
+  'mug': [{ code: 'UBCM', label: 'Black · 11 oz', sizes: ['11 OZ'], printTypes: ['23', '5', '1', '17'], placement: 'fr', extra: 'mug' }],        // Black Coffee Mug
+  'framed-poster': [{ code: 'UFPos', label: 'Black frame · A3', sizes: ['A3 Frame poster'], printTypes: ['5', '1', '23', '17'], placement: 'fr', extra: 'poster' }], // Framed Poster
 });
+const EXTRA_FILES = { mug: ['mug.png', 'mug-mockup.jpg', 9, 3.5], poster: ['poster.png', 'poster-mockup.jpg', 11.7, 16.5] };
+const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 18);
 /* Extra codes copied from Qikink's catalogue can be added without a deploy: R2 shop-engine/qikink-candidates.json
  * = { "<type>": [{ "code": "UH26", "label": "Black", "sizes": ["S","M"] }] }. They are tried first. */
 const EXTRA_KEY = 'shop-engine/qikink-candidates.json';
-const PRINT_TYPES = ['1', '17']; // Qikink requires one: DTG, then DTF
-const VERSION = 2; // bump when the probe changes, so a fixed probe re-runs without waiting a day
+const VERSION = 3; // bump when the probe changes, so a fixed probe re-runs without waiting a day
 const MAX_ORDERS_PER_RUN = 25;
 
 let cache = null;
@@ -54,7 +58,7 @@ export async function blanksFor(env, staticBlanks, nowMs = Date.now()) {
   return out;
 }
 
-export function testOrder(sku, design, printTypeId, n) {
+export function testOrder(sku, design, printTypeId, n, placement = 'bk') {
   const stamp = Date.now().toString(36).slice(-6);
   return {
     order_number: ('rwt' + stamp + n).replace(/[^a-z0-9_]/gi, '').slice(0, 15),
@@ -63,16 +67,20 @@ export function testOrder(sku, design, printTypeId, n) {
       search_from_my_products: 0, quantity: '1', price: '899', sku,
       ...(printTypeId ? { print_type_id: printTypeId } : {}),
       designs: [{ design_code: qikinkDesignCode(design.id), width_inches: String(design.w), height_inches: String(design.h),
-        placement_sku: 'bk', design_link: design.print, mockup_link: design.mockup }],
+        placement_sku: placement, design_link: design.print, mockup_link: design.mockup }],
     }],
     shipping_address: { first_name: 'RoamWise', last_name: 'Sandbox', address1: 'Mall Road', phone: '9876543210',
       email: 'founder@roamwise.co.in', city: 'Almora', zip: '263601', province: 'Uttarakhand', country_code: 'IN' },
   };
 }
 
-async function sampleDesign(env, type) {
-  const r = await env.DB.prepare("SELECT id, print_url, mockup_url, print_w_in, print_h_in FROM shop_designs WHERE product_type = ? AND status IN ('review','live') ORDER BY created_at DESC LIMIT 1").bind(type).first();
-  return r ? { id: r.id, print: r.print_url, mockup: r.mockup_url, w: r.print_w_in || 12, h: r.print_h_in || 14 } : null;
+async function sampleDesign(env, type, extra) {
+  const r = extra
+    ? await env.DB.prepare("SELECT id, print_url, mockup_url FROM shop_designs WHERE extras LIKE ? AND status IN ('review','live') ORDER BY created_at DESC LIMIT 1").bind('%' + extra + '%').first()
+    : await env.DB.prepare("SELECT id, print_url, mockup_url, print_w_in, print_h_in FROM shop_designs WHERE product_type = ? AND status IN ('review','live') ORDER BY created_at DESC LIMIT 1").bind(type).first();
+  if (!r) return null;
+  if (extra) { const [f, m, w, h] = EXTRA_FILES[extra]; return { id: r.id, print: r.print_url.replace(/[^/]+$/, f), mockup: r.mockup_url.replace(/[^/]+$/, m), w, h }; }
+  return { id: r.id, print: r.print_url, mockup: r.mockup_url, w: r.print_w_in || 12, h: r.print_h_in || 14 };
 }
 
 export async function runQikinkAutosetup(env, deps = {}) {
@@ -96,10 +104,10 @@ export async function runQikinkAutosetup(env, deps = {}) {
   } catch (_) { token = null; }
   if (!token) { status.state = 'needs_sandbox_secret'; await writeJson(env, STATUS_KEY, status); return status; }
   let sent = 0;
-  async function place(sku, design, pt) {
+  async function place(sku, design, pt, placement) {
     if (sent >= MAX_ORDERS_PER_RUN) return { stop: true };
     sent++;
-    const body = testOrder(sku, design, pt, sent);
+    const body = testOrder(sku, design, pt, sent, placement || 'bk');
     let ok = false, err = '', id = null;
     try {
       const r = await f(SANDBOX + '/api/order/create', { method: 'POST', headers: { 'content-type': 'application/json', ClientId: String(env.QIKINK_CLIENT_ID), Accesstoken: token }, body: JSON.stringify(body) });
@@ -113,27 +121,30 @@ export async function runQikinkAutosetup(env, deps = {}) {
   }
   const extra = (await readJson(env, EXTRA_KEY)) || {};
   for (const type of todo) {
-    /* companions (sweatshirt, classic tee) borrow an apparel design for the test print */
-    const design = (await sampleDesign(env, type)) || (['sweatshirt', 'classic-tee'].includes(type) ? await sampleDesign(env, 'oversized-tee') : null);
+    const first = CANDIDATES[type][0];
+    /* sweatshirt / classic tee borrow an apparel design; mug and poster need a design with those files */
+    const design = (await sampleDesign(env, type, first.extra)) || (!first.extra && ['sweatshirt', 'classic-tee', 'oversized-tee'].includes(type)
+      ? (await sampleDesign(env, 'oversized-tee')) || (await sampleDesign(env, 'hoodie')) : null);
     if (!design) { status['missing_design_' + type] = true; continue; }
     let found = null;
     const tried = new Set((status.orders || []).filter((o) => !o.ok && o.v === VERSION && /invalid.*sku|sku.*invalid/i.test(o.error)).map((o) => o.sku));
     const cands = [...(Array.isArray(extra[type]) ? extra[type].filter((c) => c && /^[A-Za-z0-9]{2,20}$/.test(c.code)) : []), ...CANDIDATES[type]];
     outer: for (const c of cands) {
-      if (tried.has(c.code + '-Bk-' + (c.sizes || SIZES)[0])) continue; // Qikink already said this SKU does not exist
-      const sizes = c.sizes || SIZES;
-      for (const pt of PRINT_TYPES) {
-        const r = await place(c.code + '-Bk-' + sizes[0], design, pt);
+      const sizes = c.sizes || SIZES, place_ = c.placement || 'bk';
+      if (tried.has(c.code + '-Bk-' + sizes[0])) continue; // Qikink already said this SKU does not exist
+      for (const pt of (c.printTypes || APPAREL_PT)) {
+        const r = await place(c.code + '-Bk-' + sizes[0], design, pt, place_);
         if (r.stop) break outer;
         if (r.ok) { found = { c, pt, sizes }; break outer; }
         if (!/print.?type/i.test(r.err)) break; // only retry print types when Qikink complains about them
       }
     }
     if (!found) continue;
-    const list = [{ id: 'black-' + found.sizes[0].toLowerCase(), label: found.c.label + ' · ' + found.sizes[0], sku: found.c.code + '-Bk-' + found.sizes[0], ...(found.pt ? { printTypeId: found.pt } : {}) }];
-    for (const s of found.sizes.slice(1)) {
-      const r = await place(found.c.code + '-Bk-' + s, design, found.pt);
-      if (r.ok) list.push({ id: 'black-' + s.toLowerCase(), label: found.c.label + ' · ' + s, sku: found.c.code + '-Bk-' + s, ...(found.pt ? { printTypeId: found.pt } : {}) });
+    const entry = (s) => ({ id: 'black-' + slug(s), label: found.sizes.length > 1 ? found.c.label + ' · ' + s : found.c.label, sku: found.c.code + '-Bk-' + s, printTypeId: found.pt });
+    const list = [entry(found.sizes[0])];
+    for (const sz of found.sizes.slice(1)) {
+      const r = await place(found.c.code + '-Bk-' + sz, design, found.pt, found.c.placement || 'bk');
+      if (r.ok) list.push(entry(sz));
     }
     proven[type] = list;
   }

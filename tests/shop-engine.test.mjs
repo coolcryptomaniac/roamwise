@@ -163,3 +163,17 @@ test('art bridge needs a fresh one-time nonce from the private bucket, then uses
   assert.equal((await ok.json()).image, 'QUJD');
   assert.equal((await handleShopArt(req('a'.repeat(64)), env)).status, 403); // single use
 });
+
+test('a design with mug and poster files is also sold as a mug and a framed poster, printing its own files', () => {
+  const blanks = { 'oversized-tee': BLANKS['oversized-tee'], mug: [{ id: 'black-11-oz', label: 'Black · 11 oz', sku: 'UBCM-Bk-11 OZ', printTypeId: '23' }],
+    'framed-poster': [{ id: 'black-a3-frame-poster', label: 'Black frame · A3', sku: 'UFPos-Bk-A3 Frame poster', printTypeId: '5' }] };
+  const r = row({ id: 'auto-20261127-paanch-sitaare', status: 'live', extras: 'mug,poster' });
+  const ids = mergeCatalogue({ products: [] }, [r], blanks).products.map((p) => p.id);
+  assert.deepEqual(ids, ['auto-20261127-paanch-sitaare', 'auto-20261127-paanch-sitaare--mg', 'auto-20261127-paanch-sitaare--fp']);
+  const mug = productFromDesign(r, blanks, { type: 'mug' });
+  assert.match(mug.variants[0].design.link, /\/mug\.png$/); assert.match(mug.image, /mug-mockup\.jpg$/);
+  assert.equal(mug.variants[0].design.placement, 'front'); assert.equal(mug.variants[0].design.printTypeId, '23');
+  assert.equal(mug.pricePaise, PRODUCT_TYPES.mug.pricePaise);
+  /* no extras files yet -> no mug product */
+  assert.equal(productFromDesign(row({ status: 'live' }), blanks, { type: 'mug' }), null);
+});

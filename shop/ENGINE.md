@@ -29,6 +29,19 @@ Mohit's brief (27 Nov 2026): an AI shop that designs, lists and promotes print-o
 `worker/lib/qikink-autosetup.js` proves the blank SKUs by itself with free **sandbox** test orders (hourly until credentials work, then daily until every product type is proven). Proven blanks are saved to R2 `shop-engine/qikink-blanks.json` and the engine sells on them automatically; entries in `shop-engine-blanks.js` still win. Progress and the next human step: `GET /shop/qikink/status`.
 Human steps, once each: GitHub secrets `QIKINK_CLIENT_ID` and `QIKINK_SANDBOX_CLIENT_SECRET` → run "Deploy Worker"; after ≥3 accepted sandbox orders tap **Request Live API Credentials** in Qikink; when approved add `QIKINK_LIVE_CLIENT_SECRET` → run "Deploy Worker".
 
+## Product line-up (29 Nov 2026, from Qikink's own SKU sheet)
+Each passing design is sold as up to 6 products, all black blanks, all made on demand:
+| Type | Qikink product | SKU pattern | Print file |
+|---|---|---|---|
+| oversized-tee | Oversized Classic T-Shirt, UC22 | `UOsMRnHs-Bk-<size>` | print.png |
+| hoodie | TriLayer Comfort Oversized Hoodie, UH32 | `UOsHd-Bk-<size>` | print.png |
+| sweatshirt | TriLayer Comfort Sweatshirt, UH26 | `USs-Bk-<size>` | print.png |
+| classic-tee | Classic Crew T-Shirt | `MRnHs-Bk-<size>` | print.png |
+| tote | Everyday Large Tote bag | `ULargeTb-Bk-NA` | print.png |
+| mug | Black Coffee Mug 11 oz | `UBCM-Bk-11 OZ` | mug.png (`tools/shop-engine/extras.py`) |
+| framed-poster | Framed Poster A3 | `UFPos-Bk-A3 Frame poster` | poster.png |
+The autosetup proves each SKU and its print type with sandbox orders before anything is sold. Costs and margins are kept outside this public repo.
+
 ## One-time setup before switching on
 1. **Blank SKUs.** In the Qikink dashboard, copy the blank SKUs for each colour and size into `worker/lib/shop-engine-blanks.js`. A product type with no blanks is never sold.
 2. **Sandbox order.** Place one order per product type in Qikink **sandbox** to confirm the design-line fields: `design_code`, `width_inches`, `height_inches`, `placement_sku` (`fr`/`bk`), `design_link`, `mockup_link`. These follow Qikink's create-order API but have not yet been run against it.

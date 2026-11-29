@@ -46,7 +46,7 @@ def main():
     tmp = pathlib.Path(a.out) / '_inbox'; tmp.mkdir(parents=True, exist_ok=True)
     updates = []
     for r in rows:
-        if not ID.match(str(r.get('id', ''))) or r.get('product_type') not in ('oversized-tee', 'hoodie', 'tote'):
+        if not ID.match(str(r.get('id', ''))) or r.get('product_type') not in ('oversized-tee', 'hoodie', 'tote', 'sweatshirt', 'classic-tee'):
             continue
         img = (pathlib.Path(a.images) / r['id']) if a.images else tmp / r['id']
         if not a.images:

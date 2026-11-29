@@ -16,6 +16,7 @@ token the run stops with exit code 3 and changes nothing (never a low-quality fa
 import argparse, base64, datetime, io, json, os, pathlib, re, subprocess, sys, urllib.request, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 THEMES = ROOT / 'shop/engine/themes.json'
 USED = ROOT / 'shop/engine/used.json'
 FONTS = ROOT / 'build/fonts'
@@ -371,12 +372,17 @@ def make_one(theme, a, fdir, ai_left):
         method = (theme.get('source') or MODEL) + ' + ' + method
     pr.save(out / 'print.png', dpi=(300, 300), optimize=True)
     mockup(pr, theme['type']).save(out / 'mockup.jpg', quality=90)
+    try:  # mug + framed-poster versions of the same art (tools/shop-engine/extras.py)
+        import extras as _extras
+        extras = _extras.make(out / 'print.png', out) if report.get('passed') else ''
+    except Exception as e:
+        print('extras skipped:', e); extras = ''
     base = a.media_base.rstrip('/') + '/shop/designs/' + design_id
     row = {
         'id': design_id, 'product_type': theme['type'], 'title': theme['title'], 'tagline': theme['tagline'],
         'collection': theme.get('collection', 'drops'), 'print_url': base + '/print.png', 'mockup_url': base + '/mockup.jpg',
         'placement': theme.get('placement', 'back'), 'print_w_in': 12, 'print_h_in': 14, 'status': 'review',
-        'source': method + ' + engine typography', 'qc_json': json.dumps(report),
+        'source': method + ' + engine typography', 'qc_json': json.dumps(report), 'extras': extras,
     }
     (out / 'design.json').write_text(json.dumps(row, indent=1))
     if not theme.get('inbox'):  # uploaded art (art inbox) is not a queue theme

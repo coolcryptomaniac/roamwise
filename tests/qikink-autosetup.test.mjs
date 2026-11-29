@@ -5,7 +5,7 @@ import { productFromDesign } from '../worker/lib/shop-engine-core.js';
 import { buildQikinkOrder } from '../worker/lib/qikink-core.js';
 
 const r2 = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? { text: async () => m.get(k) } : null; }, async put(k, v) { m.set(k, v); } }; };
-const db = () => ({ prepare: () => ({ bind: (t) => ({ first: async () => ({ id: 'auto-20261128-kafal-pako', print_url: 'https://x/p.png', mockup_url: 'https://x/m.jpg', print_w_in: t === 'tote' ? 10 : 12, print_h_in: 14 }) }) }) });
+const db = () => ({ prepare: () => ({ bind: (t) => ({ first: async () => ({ id: 'auto-20261128-kafal-pako', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg', print_w_in: t === 'tote' ? 10 : 12, print_h_in: 14 }) }) }) });
 /* Fake Qikink sandbox: accepts these SKUs only; tote only with print_type_id 1. */
 function qikink(accept, sent) {
   return async (url, init) => {
@@ -16,7 +16,7 @@ function qikink(accept, sent) {
     if (!li.print_type_id) return new Response(JSON.stringify({ error: 'print_type_id  field is missing for one or more products', status_code: '400' }), { status: 400 });
     if (li.designs[0].design_code.length > 20) return new Response(JSON.stringify({ error: 'Design code cannot exceed 20 chars', status_code: '400' }), { status: 400 });
     assert.ok(b.order_number.length <= 15 && /^[a-z0-9_]+$/i.test(b.order_number));
-    if (li.sku.startsWith('UTb') && li.print_type_id !== '17') return new Response(JSON.stringify({ error: 'Invalid print type for this sku', status_code: '400' }), { status: 400 });
+    if (li.sku.startsWith('ULargeTb') && li.print_type_id !== '17') return new Response(JSON.stringify({ error: 'Invalid print type for this sku', status_code: '400' }), { status: 400 });
     return accept.some((p) => li.sku.startsWith(p)) ? new Response(JSON.stringify({ order_id: 900 + sent.length, status_code: '200' }), { status: 200 })
       : new Response(JSON.stringify({ error: 'Invalid sku', status_code: '400' }), { status: 400 });
   };
@@ -34,17 +34,21 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const s = await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsRnHs', 'UOsHd', 'UTb', 'MRnHs', 'USw-'], sent) });
+  const s = await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos'], sent) });
   assert.deepEqual(s.missing, []);
   assert.equal(s.state, 'done');
   const blanks = await blanksFor(env, { 'oversized-tee': [], hoodie: [], tote: [] });
-  assert.deepEqual(blanks['oversized-tee'].map((b) => b.sku), ['UOsRnHs-Bk-S', 'UOsRnHs-Bk-M', 'UOsRnHs-Bk-L', 'UOsRnHs-Bk-XL', 'UOsRnHs-Bk-XXL']);
+  assert.deepEqual(blanks['oversized-tee'].map((b) => b.sku), ['UOsMRnHs-Bk-S', 'UOsMRnHs-Bk-M', 'UOsMRnHs-Bk-L', 'UOsMRnHs-Bk-XL', 'UOsMRnHs-Bk-XXL']);
+  assert.deepEqual(blanks.mug, [{ id: 'black-11-oz', label: 'Black · 11 oz', sku: 'UBCM-Bk-11 OZ', printTypeId: '23' }]);
+  assert.equal(blanks['framed-poster'][0].sku, 'UFPos-Bk-A3 Frame poster');
+  const mugOrder = sent.find((b) => b.line_items[0].sku === 'UBCM-Bk-11 OZ');
+  assert.equal(mugOrder.line_items[0].designs[0].placement_sku, 'fr'); assert.match(mugOrder.line_items[0].designs[0].design_link, /mug\.png$/);
   assert.equal(blanks.hoodie[0].sku, 'UOsHd-Bk-S');
-  assert.deepEqual(blanks.tote, [{ id: 'black-na', label: 'Black · NA', sku: 'UTb-Bk-NA', printTypeId: '17' }]);
+  assert.deepEqual(blanks.tote, [{ id: 'black-na', label: 'Black', sku: 'ULargeTb-Bk-NA', printTypeId: '17' }]);
   assert.equal(blanks.hoodie[0].printTypeId, '1');
   assert.ok((await qikinkStatus(env)).sandboxOrdersAccepted >= 3);
   /* print type carries through to the real order body */
-  const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'tote', status: 'live', print_url: 'https://x/p.png', mockup_url: 'https://x/m.jpg' }, blanks);
+  const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'tote', status: 'live', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks);
   const v = p.variants[0];
   const built = buildQikinkOrder({ orderId: 'RWS-AB12CD34', customer: { name: 'A B', email: 'a@b.co', phone: '9876543210' },
     ship: { line1: 'x', city: 'Almora', pin: '263601', state: 'Uttarakhand' }, lines: [{ id: p.id, variant: v.id, qty: 1, unitPaise: 59900 }] },
@@ -78,7 +82,7 @@ test('extra candidate codes from R2 are tried first; a SKU Qikink called invalid
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
   await env.RECORDS.put('shop-engine/qikink-candidates.json', JSON.stringify({ sweatshirt: [{ code: 'UH26X', label: 'Black' }] }));
   await runQikinkAutosetup(env, { fetchImpl: qikink(['UH26X'], sent) });
-  const sw = sent.filter((b) => /^(UH26X|USwt|USw|USs)-/.test(b.line_items[0].sku));
+  const sw = sent.filter((b) => /^(UH26X|USs)-/.test(b.line_items[0].sku));
   assert.equal(sw[0].line_items[0].sku, 'UH26X-Bk-S');
   const b = await blanksFor(env, {});
   assert.equal(b.sweatshirt.length, 5);
@@ -87,7 +91,7 @@ test('extra candidate codes from R2 are tried first; a SKU Qikink called invalid
   const st = JSON.parse(await (await env.RECORDS.get('shop-engine/qikink-probe.json')).text()); st.at = '2000-01-01T00:00:00Z';
   await env.RECORDS.put('shop-engine/qikink-probe.json', JSON.stringify(st));
   await runQikinkAutosetup(env, { fetchImpl: qikink([], sent) });
-  assert.ok(!sent.slice(before).some((x) => x.line_items[0].sku === 'UOsJsRnHs-Bk-S'));
+  assert.ok(!sent.slice(before).some((x) => x.line_items[0].sku === 'UOsMRnHs-Bk-S'));
 });
 
 test('design codes are short, stable and distinct; real orders always carry a print type', async () => {

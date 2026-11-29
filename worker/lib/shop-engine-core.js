@@ -17,12 +17,17 @@ export const PRODUCT_TYPES = Object.freeze({
   /* Added 29 Nov 2026 (Qikink's most-ordered apparel after oversized tees): same 12x14 print file. */
   'sweatshirt': Object.freeze({ label: 'Crewneck sweatshirt', pricePaise: 149900, maxQty: 5, printW: 12, printH: 14 }),
   'classic-tee': Object.freeze({ label: 'Classic round-neck tee', pricePaise: 69900, maxQty: 5, printW: 12, printH: 14 }),
+  /* Added 29 Nov 2026 from Qikink's catalogue: the same art as a black 11 oz mug and a black-framed A3 poster.
+   * They use their own print files (mug.png, poster.png) made by tools/shop-engine/extras.py. */
+  'mug': Object.freeze({ label: 'Black coffee mug (11 oz)', pricePaise: 54900, maxQty: 6, printW: 9, printH: 3.5, file: 'mug.png', mockup: 'mug-mockup.jpg', placement: 'front', extra: 'mug' }),
+  'framed-poster': Object.freeze({ label: 'Framed A3 poster', pricePaise: 149900, maxQty: 3, printW: 11.7, printH: 16.5, file: 'poster.png', mockup: 'poster-mockup.jpg', placement: 'front', extra: 'poster' }),
 });
+export const EXTRAS = Object.freeze(['mug', 'framed-poster']);
 
 /* One apparel design is offered on every apparel blank that has proven SKUs (same print file), so each
  * design becomes up to 4 products. Companion product id = <design id>--<short>. Totes keep their own art. */
 export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', 'classic-tee']);
-const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct' });
+const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp' });
 export const designOf = (productId) => String(productId || '').split('--')[0];
 
 export const LIMITS = Object.freeze({
@@ -47,20 +52,24 @@ export function productFromDesign(row, blanks, opts = {}) {
   if (!row || !DESIGN_ID.test(String(row.id || ''))) return null;
   const typeKey = opts.type || row.product_type;
   const companion = typeKey !== row.product_type;
-  if (companion && !(APPAREL.includes(typeKey) && APPAREL.includes(row.product_type))) return null;
   const type = PRODUCT_TYPES[typeKey];
+  const isExtra = !!(type && type.extra);
+  if (isExtra && !String(row.extras || '').split(',').includes(type.extra)) return null;
+  if (companion && !isExtra && !(APPAREL.includes(typeKey) && APPAREL.includes(row.product_type))) return null;
   const typeBlanks = blanks && blanks[typeKey];
   if (!type || !Array.isArray(typeBlanks) || !typeBlanks.length) return null;
   if (!httpsUrl(row.print_url) || !httpsUrl(row.mockup_url)) return null;
   const sellable = row.status === 'live' || (opts.includeRetired && row.status === 'retired');
   if (!sellable) return null;
-  const placement = row.placement === 'front' ? 'front' : 'back';
+  const placement = type.placement || (row.placement === 'front' ? 'front' : 'back');
+  const swap = (u, f) => (isExtra ? String(u).replace(/[^/]+$/, f) : u);
+  const link = swap(row.print_url, type.file), mockup = swap(row.mockup_url, type.mockup);
   const variants = typeBlanks
     .filter((b) => b && /^[a-z0-9-]{1,24}$/.test(b.id || '') && typeof b.sku === 'string' && b.sku.length > 0 && b.sku.length <= 50)
     .map((b) => Object.freeze({
       id: b.id, label: String(b.label || b.id).slice(0, 60), qikinkSku: b.sku,
       design: Object.freeze({
-        code: row.id.slice(0, 50), placement, link: row.print_url, mockup: row.mockup_url,
+        code: (isExtra ? row.id + '-' + SHORT[typeKey] : row.id).slice(0, 50), placement, link, mockup,
         widthIn: (companion ? type.printW : Number(row.print_w_in)) || type.printW, heightIn: (companion ? type.printH : Number(row.print_h_in)) || type.printH,
         ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
       }),
@@ -72,7 +81,7 @@ export function productFromDesign(row, blanks, opts = {}) {
     name: String(row.title || '').slice(0, 80) + ' · ' + type.label,
     type: type.label,
     description: String(row.tagline || '').slice(0, 240) || 'An original RoamWise design, printed on demand for you.',
-    image: row.mockup_url,
+    image: mockup,
     pricePaise: type.pricePaise,
     maxQty: type.maxQty,
     fulfilment: 'qikink',
@@ -90,7 +99,7 @@ export function mergeCatalogue(base, rows, blanks, opts = {}) {
   for (const r of rows || []) {
     if (ids.has(r && r.id)) continue;
     if (!opts.includeRetired && designs >= LIMITS.maxLive) break;
-    const types = APPAREL.includes(r && r.product_type) ? [r.product_type, ...APPAREL.filter((t) => t !== r.product_type)] : [r && r.product_type];
+    const types = [...(APPAREL.includes(r && r.product_type) ? [r.product_type, ...APPAREL.filter((t) => t !== r.product_type)] : [r && r.product_type]), ...EXTRAS];
     let any = false;
     for (const t of types) {
       const p = productFromDesign(r, blanks, { ...opts, type: t });
