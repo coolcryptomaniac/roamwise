@@ -33,7 +33,7 @@ test('voice commands understand Hindi, Hinglish and English and pick the deity',
   const long = 'ॐ नमः शिवाय। '.repeat(60); assert.ok(voice.chunks(long).every(c => c.length <= 180)); assert.equal(voice.chunks(long).join(' ').replace(/\s/g, ''), long.replace(/\s/g, ''));
 });
 test('temple registry validates data and rejects remote or unsafe assets', () => {
-  assert.equal(temples.all().length, 6); temples.all().forEach(t => assert.equal(temples.validate(t), '', t.id));
+  assert.equal(temples.all().length, 8); temples.all().forEach(t => assert.equal(temples.validate(t), '', t.id));
   assert.ok(temples.all().every(t => /not a replica|home altar/i.test(t.noteEn)), 'every scene says it is not a replica');
   const ok = Object.assign({}, temples.get('kedar'), { id: 'kedar-pano', pano: './panos/kedar.webp' }); assert.equal(temples.register(ok), 'kedar-pano');
   assert.throws(() => temples.register(Object.assign({}, ok, { id: 'x1', pano: 'https://evil.example/p.jpg' })), /self-hosted/);
@@ -70,7 +70,7 @@ test('page ships only the mandir loader, paints the chosen temple and keeps paid
   const html = fs.readFileSync(path.join(root, 'bhakti/index.html'), 'utf8');
   assert.equal((html.match(/features\/digital-bhakti\/mandir\/[a-z]+\.js/g) || []).join(), '../features/digital-bhakti/mandir/boot.js'.slice(3));
   const d = page(0), doc = d.window.document, $ = id => doc.getElementById(id);
-  assert.equal(d.window.RWMandir.ui.temple.id, 'kedar'); assert.equal($('mandir-temples').children.length, 6);
+  assert.equal(d.window.RWMandir.ui.temple.id, 'kedar'); assert.equal($('mandir-temples').children.length, 8);
   assert.match($('mandir-note').textContent, /not a replica/); assert.equal($('mandir-deity').value, 'shiva');
   $('mandir-depth').value = 'shodasha'; $('mandir-start').click();
   assert.match($('mandir-caption').textContent, /included with the ₹30/); assert.equal($('mandir-depth').value, 'pancha');

@@ -10,6 +10,7 @@
     shiva: { mantra: 'ॐ नमः शिवाय', hi: 'भगवान शिव', en: 'Lord Shiva', vastra: 'श्वेत वस्त्र', vastraEn: 'a white cloth', bhog: 'बेलपत्र और फल', bhogEn: 'bilva leaves and fruit' },
     rama: { mantra: 'श्री राम जय राम जय जय राम', hi: 'प्रभु श्री राम', en: 'Lord Rama', vastra: 'पीतांबर', vastraEn: 'yellow silk', bhog: 'खीर', bhogEn: 'kheer' },
     devi: { mantra: 'ॐ दुं दुर्गायै नमः', hi: 'माँ दुर्गा', en: 'Maa Durga', vastra: 'लाल चुनरी', vastraEn: 'a red chunari', bhog: 'हलवा-पूरी', bhogEn: 'halwa and puri' },
+    vishnu: { mantra: 'ॐ नमो भगवते वासुदेवाय', hi: 'श्री हरि', en: 'Shri Hari (Vishnu)', vastra: 'पीतांबर', vastraEn: 'yellow pitambar silk', bhog: 'पंचामृत और तुलसी-दल', bhogEn: 'panchamrit with tulsi leaves' },
     ganesha: { mantra: 'ॐ गं गणपतये नमः', hi: 'श्री गणेश', en: 'Shri Ganesha', vastra: 'लाल वस्त्र', vastraEn: 'a red cloth', bhog: 'मोदक', bhogEn: 'modak' }
   };
   // [id, action, seconds, hindi template, english template]  {d}=deity name {v}=vastra {b}=bhog

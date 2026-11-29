@@ -54,8 +54,8 @@ export function build(THREE, t, tex) {
       mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 16), gold, x, h + 0.02, 0, deity).rotation.x = Math.PI / 2;
     });
   } else {
-    // Rama and Ganesha: gilded plaques carrying their name and the sacred syllable (no figurative idol).
-    const text = t.deity === 'rama' ? ['श्री राम', 'जय सिया राम'] : ['ॐ', 'श्री गणेशाय नमः'];
+    // Rama, Vishnu and Ganesha: gilded plaques carrying their name and the sacred syllable (no figurative idol).
+    const text = t.deity === 'rama' ? ['श्री राम', 'जय सिया राम'] : t.deity === 'vishnu' ? ['श्री हरि', 'ॐ नमो नारायणाय'] : ['ॐ', 'श्री गणेशाय नमः'];
     const plaque = mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshStandardMaterial({ map: glyph(THREE, text, P.glow), roughness: 0.3, metalness: 0.6, emissive: 0x332200, emissiveMap: null }), 0, 0.72, -0.05, deity);
     mesh(new THREE.BoxGeometry(1.0, 1.2, 0.05), gold, 0, 0.72, -0.09, deity); anchors.plaque = plaque;
     if (t.deity === 'rama') { const bow = mesh(new THREE.TorusGeometry(0.55, 0.015, 6, 40, Math.PI * 0.9), gold, 0.62, 0.75, 0, deity); bow.rotation.z = -Math.PI * 0.45; }

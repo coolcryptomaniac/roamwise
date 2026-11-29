@@ -22,7 +22,7 @@
     ['temple', /\b(temple|mandir|dham)\b|मंदिर|धाम/i]
   ];
   var DEITY = [['hanuman', /hanuman|bajrang|maruti|हनुमान|बजरंग|मारुति/i], ['shiva', /shiv|mahadev|bhole|शिव|महादेव|भोले/i],
-    ['rama', /\bram\b|rama|raghu|राम|रघु/i], ['ganesha', /ganesh|ganpati|vinayak|गणेश|गणपति|विनायक/i], ['devi', /devi|durga|mata|maa\b|देवी|दुर्गा|माता|माँ/i]];
+    ['rama', /\bram\b|rama|raghu|राम|रघु/i], ['ganesha', /ganesh|ganpati|vinayak|गणेश|गणपति|विनायक/i], ['vishnu', /vishnu|narayan|\bhari\b|krishna|venkatesh|jagannath|विष्णु|नारायण|हरि|कृष्ण|वेंकटेश|जगन्नाथ/i], ['devi', /devi|durga|mata|maa\b|देवी|दुर्गा|माता|माँ/i]];
 
   function parse(text) {
     var s = String(text || '').slice(0, 200), i;

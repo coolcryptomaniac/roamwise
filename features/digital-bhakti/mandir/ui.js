@@ -8,6 +8,7 @@
   if (!M || !$('mandir')) return;
   var audio = new M.Audio(), voice = new M.voice.Voice(), engine = null, loading = null, temple = M.temples.get(new URLSearchParams(root.location.search).get('mandir'));
   var run = { gen: 0, steps: [], i: 0, active: false, skip: null }, opts = { voice: false, muted: false }, look = {};
+  var params = new URLSearchParams(root.location.search), wantDeity = params.get('deity'), forTemple = null;
   function lang() { return doc.documentElement.lang === 'hi' ? 'hi' : 'en'; }
   function t(k, v) { return M.t(k, lang(), v); }
   function el(tag, text, cls) { var e = doc.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
@@ -34,7 +35,13 @@
     M.katha.byDeity(temple.deity).forEach(function (k) { var o = el('option', (lang() === 'hi' ? k.hi : k.en) + ' · ' + k.source); o.value = k.id; lib.appendChild(o); });
     if (keep && M.katha.get(keep)) lib.value = keep;
     var ai = $('mandir-ai-topic'); if (!ai.options.length) M.katha.AI_TOPICS.forEach(function (x) { var o = el('option', x); o.value = x; ai.appendChild(o); });
-    $('mandir-deity').value = temple.deity; minutes();
+    $('mandir-deity').value = M.pooja.DEITIES[wantDeity] ? wantDeity : temple.deity; minutes(); yatra();
+  }
+  /* Arriving from a planner/Tusk offer (?for=kedarnath): name the yatra and point to the temple's official site. */
+  function yatra() {
+    var box = $('mandir-yatra'), y = forTemple; box.textContent = ''; box.hidden = !y; if (!y) return;
+    box.appendChild(el('strong', t('yatra', { place: lang() === 'hi' ? y.hi : y.en }) + ' '));
+    if (y.official) { box.appendChild(doc.createTextNode(t('yatra_official') + ' ')); var a = el('a', y.official.name + ' ↗'); a.href = y.official.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; box.appendChild(a); }
   }
   function minutes() {
     var steps = poojaSteps(); $('mandir-minutes').textContent = t('minutes', { n: Math.max(1, Math.round(M.pooja.duration(steps) / 60)) });
@@ -181,5 +188,6 @@
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) { voice.stopAll(); stopRun(); audio.droneOff(); } });
   root.addEventListener('pagehide', function () { voice.stopAll(); stopRun(); audio.stop(); if (engine) { engine.dispose(); engine = null; } });
   paint();
+  if (params.get('for') && root.RWSacredOffer) root.RWSacredOffer.load().then(function () { forTemple = root.RWSacredOffer.find(params.get('for')); yatra(); }, function () { /* offline: no note */ });
   M.ui = { open: open, play: play, stop: stopRun, command: command, get engine() { return engine; }, get temple() { return temple; }, poojaSteps: poojaSteps };
 })(window);

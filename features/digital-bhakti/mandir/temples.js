@@ -7,7 +7,7 @@
    Register more at runtime with RWMandir.temples.register({...}); entries are validated. */
 (function (root) {
   'use strict';
-  var SCHEMA = 1, STYLES = ['hill', 'himalayan', 'nagara', 'cave', 'dravida', 'home'], DEITIES = ['hanuman', 'shiva', 'rama', 'devi', 'ganesha'];
+  var SCHEMA = 1, STYLES = ['hill', 'himalayan', 'nagara', 'cave', 'dravida', 'home'], DEITIES = ['hanuman', 'shiva', 'rama', 'devi', 'ganesha', 'vishnu'];
   var list = [
     { id: 'kainchi', deity: 'hanuman', style: 'hill', page: '../kainchi/', tonic: 138.59,
       en: 'Hill shrine of Hanuman', hi: 'पहाड़ी हनुमान मंदिर',
@@ -34,6 +34,16 @@
       noteEn: 'Inspired by long pillared mandapas and gopuram towers of South Indian temples — not a replica of any temple.',
       noteHi: 'दक्षिण भारतीय मंदिरों के लंबे स्तंभ-मंडप और गोपुरम से प्रेरित — किसी मंदिर की प्रतिकृति नहीं।',
       palette: { wall: 0xc9a36b, trim: 0x8e2b2b, floor: 0x7d6a55, roof: 0xd9b26f, sky: 0x1a1410, glow: 0xffc061 } },
+    { id: 'badri', deity: 'vishnu', style: 'himalayan', page: '../char-dham/', tonic: 146.83,
+      en: 'Himalayan shrine of Shri Hari', hi: 'हिमालयी श्री हरि मंदिर',
+      noteEn: 'Inspired by Himalayan stone shrines of Narayan — not a replica of Badrinath or any temple.',
+      noteHi: 'नारायण के हिमालयी पाषाण मंदिरों से प्रेरित — बदरीनाथ या किसी मंदिर की प्रतिकृति नहीं।',
+      palette: { wall: 0x8a8d91, trim: 0xc9962e, floor: 0x55585c, roof: 0xb0412e, sky: 0x0e1622, glow: 0xffd27a } },
+    { id: 'tirumala', deity: 'vishnu', style: 'dravida', page: '../tirupati/', tonic: 155.56,
+      en: 'Dravida hall of Shri Hari', hi: 'द्रविड़ मंडप श्री हरि',
+      noteEn: 'Inspired by pillared South Indian Vaishnava mandapas — not a replica of Tirumala or any temple.',
+      noteHi: 'दक्षिण भारतीय वैष्णव स्तंभ-मंडपों से प्रेरित — तिरुमला या किसी मंदिर की प्रतिकृति नहीं।',
+      palette: { wall: 0xc9a36b, trim: 0x8e2b2b, floor: 0x7d6a55, roof: 0xd9b26f, sky: 0x1a1410, glow: 0xffd27a } },
     { id: 'home', deity: 'ganesha', style: 'home', page: '../pilgrimage/', tonic: 146.83,
       en: 'Home pooja corner', hi: 'घर का पूजा स्थान',
       noteEn: 'A simple wooden home altar for daily remembrance anywhere.', noteHi: 'कहीं भी दैनिक स्मरण के लिए सरल लकड़ी का घरेलू पूजा-स्थान।',

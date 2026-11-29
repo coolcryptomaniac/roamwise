@@ -83,3 +83,21 @@ The look is now learned from real, openly licensed photos instead of flat colour
   a ChatGPT-generated backdrop; provenance goes to `assets/plates.json`; the builder never overwrites an ingested plate.
 This is not a neural model running in the browser: it is a learned-asset + generative-scene engine, free on every phone.
 Verified: Bhakti/Kainchi suites, headless-Chrome render of all six temples across eight looks with no CSP/console errors.
+
+## Sacred travel → Digital Bhakti offers, 29 November 2026
+
+- **Map**: `itinerary-library/data/sacred-temples.json` — 31 famous Hindu temple destinations (Kedarnath, Badrinath,
+  Kashi, Ayodhya, Kainchi, Jageshwar, Vaishno Devi, Amarnath, Somnath, Mahakaleshwar, Tirupati, Puri, Dwarka, Rameswaram,
+  Madurai…) with aliases (English + Devanagari), deity, matching mandir, itinerary-library presets and the temple's
+  **official** site (only links verified on 29 Nov 2026; `null` otherwise). It lives in the itinerary library, so
+  `.github/workflows/r2-mirror-site-media.yml` mirrors it to R2 (`roamwise-media`) on every push — no new bucket or secret.
+  Sikh, Buddhist, Jain, Muslim and Christian holy places are deliberately not mapped.
+- **Engine**: `features/digital-bhakti/sacred-offer.js` (pure): pilgrimage places always match; mixed cities (Mumbai,
+  Nainital, Kashmir, Rishikesh…) only when the plan/question shows spiritual intent. Prices are read live from `catalog.js`.
+- **Where it shows**: `js/ui/bhakti-offer.js` adds one dismissible card under planner results, Ailon Tusk itinerary cards and
+  Tusk answers (Tusk replies are tagged `data-who="tusk"` in `js/copilot/core.js`). Additive: it never changes the plan.
+  Shiva → Parthiv ₹300, Hanuman → Chalisa ₹60, Ram → mantra ₹10, Devi/Ganesha/Vishnu → free 5-offering pooja
+  (16-offering from ₹30). Every card says it is RoamWise digital content, not affiliated with the temple, and links the
+  official site for real puja/darshan. **Disabled when `PLAY_MODE` is on** (Play billing policy).
+- **Deep link**: `/bhakti/?mandir=…&deity=…&for=<temple>&product=…#mandir` preselects the mandir, deity and programme and
+  shows "Prepared for your … yatra" with the official link. New deity Shri Hari (Vishnu) with two mandirs (`badri`, `tirumala`).
