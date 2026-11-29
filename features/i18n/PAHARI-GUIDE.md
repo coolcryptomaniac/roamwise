@@ -56,3 +56,16 @@ given the 10 dictionary examples that share the most words with the sentence, pl
   exists yet; RoamWise voice uses Hindi (hi-IN) for both.
 - Apps: *Hello Uttarakhand* (phrasebook translator, 2019), *Speak Kumaoni* (learning app), Khabar Uttarakhand
   (news videos in both). None offers an API.
+
+## Voice (added 30 Nov 2026)
+- Page: **/speak-pahari/** — Kumaoni and Garhwali traveller phrases (`data/lexicon/phrasebook.json`), each with a play button.
+- Worker: `GET /voice/pahari?lang=kfy|gbm&text=...` (`worker/handlers/pahari-voice.js`). It speaks only phrasebook lines
+  and translated app strings, makes each one once with **Sarvam Bulbul v3** (Hindi voice, hi-IN, speaker shubh) and keeps
+  the MP3 in R2 `MEDIA`, so every later play is free. Client: `features/i18n/pahari-voice.js` (`RWPahariVoice.speak`).
+- Free tier only: Sarvam gives ₹100 of credits once (no card); Bulbul v3 costs ₹3 per 1,000 characters, so about
+  33,000 characters in all. `SARVAM_TTS_MONTHLY_CHARS` (5,000) caps new audio a month; a 402 pauses Sarvam for 30 days.
+- Turn it on: create a free Sarvam account at dashboard.sarvam.ai, copy the API key, add it in GitHub → Settings →
+  Secrets and variables → Actions as **`SARVAM_TTS_KEY`** (a separate name, so Sarvam chat stays off). Without it the
+  device's own Hindi voice reads the phrases.
+- Next: Bulbul v3's pronunciation dictionary (`dict_id`) can teach the voice Kumaoni sounds such as *myoro*; a native
+  recording of each phrase by the founder would beat any model.

@@ -19,6 +19,7 @@ export function handleHealth(env){
       aiCreditSales: env.AI_CREDITS_ENABLED === 'true',
       workersAI: !!env.AI?.run,
       sarvamAI: !!env.SARVAM_API_KEY,
+      pahariVoice: !!env.SARVAM_TTS_KEY,
       aiKey:  !!env.GROQ_API_KEY,
       aiModel: !!env.GROQ_MODEL,
       aiMeter: !!env.AI_USAGE,

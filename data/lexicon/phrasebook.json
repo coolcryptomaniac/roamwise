@@ -1,0 +1,31 @@
+{
+  "note": "Traveller phrases for the Speak Pahari page and its voice. Kumaoni lines are taken (lightly trimmed) from the Hindi-Kumaoni corpus (data/lexicon/kumaoni.json, CC BY 4.0); Garhwali lines are single words from the garhwali package (data/lexicon/garhwali.json, MIT). status 'source' = as in the source, not yet checked by a native speaker; 'reviewed' = checked by the founder. Add or correct lines here; the voice only speaks text that is in this file or in a translated app string.",
+  "kfy": [
+    { "en": "Respectful greeting (touching the feet)", "hi": "प्रणाम", "say": "पैलाग", "status": "source" },
+    { "en": "How are things?", "hi": "और कैसे हैं हालचाल?", "say": "और कस छन हालचाल?", "status": "source" },
+    { "en": "My name is Ramesh.", "hi": "मेरा नाम रमेश है।", "say": "मेर नाम रमेश छ्।", "status": "source" },
+    { "en": "Where do you have to go?", "hi": "तुम्हें कहाँ जाना है?", "say": "तुमल का्ं जा्ंण छ्?", "status": "source" },
+    { "en": "Where has he gone?", "hi": "वह कहाँ गया है?", "say": "उ कां गोछ?", "status": "source" },
+    { "en": "From where?", "hi": "कहाँ से?", "say": "का बटि?", "status": "source" },
+    { "en": "Road, path", "hi": "रास्ता", "say": "बाटो", "status": "source" },
+    { "en": "Walk slowly.", "hi": "धीरे धीरे चलो।", "say": "मांठुमा्ंठ हिटौ।", "status": "source" },
+    { "en": "How much will you give?", "hi": "आप कितना देंगे?", "say": "तुम कतुक देला?", "status": "source" },
+    { "en": "Sit, sit, relax.", "hi": "बैठो बैठो आराम से।", "say": "भैटौ भैटौ ऐरामै्ल।", "status": "source" },
+    { "en": "He is a good man.", "hi": "अच्छा आदमी है।", "say": "भल आदिम छ्।", "status": "source" },
+    { "en": "Have patience, slowly all will be fine.", "hi": "धीरज रखो, धीरे धीरे सब ठीक हो जायेगा।", "say": "धीरज धरौ, मा्ंठु मा्ंठु सब ठीक है् जा्ल।", "status": "source" },
+    { "en": "Come home soon.", "hi": "जल्दी घर आओ।", "say": "बेरे घर ऐै जया।", "status": "source" },
+    { "en": "Mother, when will you come?", "hi": "ओ माँ, तुम कब आओगी?", "say": "ओ इज, तू कब आली?", "status": "source" }
+  ],
+  "gbm": [
+    { "en": "Water", "hi": "पानी", "say": "पाणि", "status": "source" },
+    { "en": "Where?", "hi": "कहाँ?", "say": "कख?", "status": "source" },
+    { "en": "Path, road", "hi": "रास्ता", "say": "बाट", "status": "source" },
+    { "en": "Good (for a man or thing)", "hi": "अच्छा", "say": "भल्लु", "status": "source" },
+    { "en": "Good (for a woman)", "hi": "अच्छी", "say": "भल्ली", "status": "source" },
+    { "en": "To come", "hi": "आना", "say": "औणु", "status": "source" },
+    { "en": "Hill market, weekly bazaar", "hi": "हाट", "say": "हाट", "status": "source" },
+    { "en": "Temple", "hi": "मंदिर", "say": "देवाल", "status": "source" },
+    { "en": "Morning breakfast", "hi": "नाश्ता", "say": "कलेऊ", "status": "source" },
+    { "en": "Natural spring", "hi": "प्राकृतिक जल स्रोत", "say": "पंधेरा", "status": "source" }
+  ]
+}

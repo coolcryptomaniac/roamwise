@@ -1,0 +1,23 @@
+.sp-body{margin:0;font-family:Outfit,system-ui,sans-serif;background:linear-gradient(180deg,#0f2a22 0%,#173d31 40%,#f6f1e7 40%);color:#1d2621;min-height:100vh}
+.sp-top{display:flex;align-items:center;padding:14px 18px}
+.sp-brand{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-size:18px}
+.sp-brand img{width:30px;height:30px;border-radius:8px}.sp-brand span{color:#f5b942}
+.sp-main{max-width:720px;margin:0 auto;padding:0 16px 48px}
+.sp-hero{color:#fff;padding:10px 4px 22px}
+.sp-kicker{margin:0;color:#f5b942;font-weight:700;letter-spacing:.04em;font-family:'Noto Sans Devanagari',Outfit,sans-serif}
+.sp-hero h1{margin:6px 0 8px;font-size:clamp(26px,6vw,38px);line-height:1.1}
+.sp-hero p{margin:0 0 16px;opacity:.85;line-height:1.5}
+.sp-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.sp-tabs button{font:600 15px 'Noto Sans Devanagari',Outfit,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer}
+.sp-tabs button[aria-selected="true"]{background:#f5b942;color:#1d2621;border-color:#f5b942}
+.sp-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sp-item{display:flex;gap:14px;align-items:center;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 6px 20px rgba(15,42,34,.08)}
+.sp-play{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#0f2a22;color:#fff;font-size:20px;cursor:pointer;transition:transform .15s}
+.sp-play:active{transform:scale(.92)}.sp-play.is-on{background:#f5b942;animation:sp-pulse 1s infinite}
+@keyframes sp-pulse{50%{box-shadow:0 0 0 8px rgba(245,185,66,.25)}}
+.sp-text{display:flex;flex-direction:column;gap:2px}
+.sp-say{font:700 20px 'Noto Sans Devanagari',sans-serif;color:#0f2a22}
+.sp-hi{font-family:'Noto Sans Devanagari',sans-serif;color:#4a5a52}.sp-en{color:#6b7a72;font-size:14px}
+.sp-ok{color:#2f8a5b;font-size:12px;font-style:normal}
+.sp-note{margin-top:24px;color:#5a675f;font-size:13px;line-height:1.5}
+@media (prefers-reduced-motion:reduce){.sp-play.is-on{animation:none}}
