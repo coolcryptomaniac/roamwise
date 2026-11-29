@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Onboarding queue · RoamWise admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../onboard/onboard.css">
+</head>
+<body>
+<nav class="ob-nav"><a class="ob-brand" href="../"><img src="../../icons/icon-192.png" alt=""><b>Roam<span>Wise</span></b> <small>admin</small></a><small id="who"></small></nav>
+<main>
+  <span class="ob-kicker">Self-onboarding</span>
+  <h1>Only what <em>needs you.</em></h1>
+  <p class="ob-sub">Everything else (signing, listing, reminders, payments, refunds within policy) runs on its own. This page shows the few cases a person must decide.</p>
+  <section class="ob-card" id="signin" hidden><button class="ob-btn" id="g">Sign in with Google (admin)</button></section>
+  <p id="msg" class="ob-msg"></p>
+
+  <section class="ob-card">
+    <h2>Send a join link</h2>
+    <p class="ob-hint">Prefills the form. Paste it into WhatsApp or email — nothing else is needed from you after that.</p>
+    <div class="ob-fields">
+      <label class="ob-f">Role<select id="lRole"></select></label>
+      <label class="ob-f">Name<input id="lName"></label>
+      <label class="ob-f">WhatsApp<input id="lPhone" inputmode="tel"></label>
+      <label class="ob-f">Town<input id="lTown"></label>
+      <label class="ob-f">Business (optional)<input id="lBiz"></label>
+      <label class="ob-f">Source tag (optional)<input id="lSrc" placeholder="e.g. rbi-almora"></label>
+    </div>
+    <p><input id="lOut" readonly style="width:100%;padding:10px;border-radius:10px;background:#0f0b16;border:1px solid #4a3b5c"></p>
+    <div class="ob-btns"><button class="ob-btn small" id="lCopy">Copy link</button><a class="ob-btn alt small" id="lWa" target="_blank" rel="noopener">Send on WhatsApp</a><a class="ob-btn alt small" id="lMail">Send by email</a></div>
+  </section>
+
+  <section class="ob-card"><h2>Counts</h2><div id="counts" class="ob-hint">—</div></section>
+  <section class="ob-card"><h2>Needs a decision</h2><div id="review"></div></section>
+  <section class="ob-card"><h2>Documents to verify</h2><div id="docs"></div></section>
+  <section class="ob-card"><h2>Refund decisions</h2><div id="refunds"></div></section>
+  <section class="ob-card"><h2>Premium plans to deliver</h2><div id="deliveries"></div></section>
+  <section class="ob-card"><h2>Partners abroad (pay by international bank transfer when owed)</h2><p class="ob-hint">Their bank details are kept apart from the automatic Indian payout engine. Pay through your bank; it prepares Form 15CA/15CB.</p><div id="abroad"></div></section>
+  <section class="ob-card"><h2>Latest sign-ups</h2><div id="recent"></div></section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="../../partner/config.js"></script>
+<script type="module">
+import { ROLES } from '../../onboard/roles.mjs';
+import { $, esc, api, onUser, googleSignIn, initAuth, API, STAGE_TEXT } from '../../onboard/client.js';
+const SITE = 'https://roamwise.co.in';
+initAuth();
+$('lRole').innerHTML = Object.keys(ROLES).map((k) => '<option value="' + k + '">' + ROLES[k].icon + ' ' + esc(ROLES[k].label) + '</option>').join('');
+function link() {
+  const p = new URLSearchParams({ role: $('lRole').value }); const add = (k, v) => { if (v.trim()) p.set(k, v.trim()); };
+  add('n', $('lName').value); add('p', $('lPhone').value); add('town', $('lTown').value); add('biz', $('lBiz').value); add('src', $('lSrc').value);
+  const url = SITE + '/onboard/?' + p.toString(), R = ROLES[$('lRole').value], first = $('lName').value.trim().split(' ')[0] || '';
+  const text = 'Namaste' + (first ? ' ' + first : '') + ', this is Mohit Pandey, Founder of RoamWise. You can join RoamWise as a ' + R.label.toLowerCase() + ' here — it takes a few minutes, it is free, and your signed MOU is emailed to you instantly: ' + url;
+  $('lOut').value = url; $('lWa').href = 'https://wa.me/' + $('lPhone').value.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1') + '?text=' + encodeURIComponent(text);
+  $('lMail').href = 'mailto:?subject=' + encodeURIComponent('Join RoamWise as a ' + R.label) + '&body=' + encodeURIComponent(text + '\n\nWarm regards,\nMohit Pandey\nFounder, RoamWise Technologies');
+}
+document.querySelectorAll('#lRole,#lName,#lPhone,#lTown,#lBiz,#lSrc').forEach((el) => el.addEventListener('input', link)); link();
+$('lCopy').onclick = () => navigator.clipboard.writeText($('lOut').value).then(() => { $('lCopy').textContent = 'Copied'; });
+$('g').onclick = () => googleSignIn().catch((e) => { $('msg').textContent = e.message; });
+
+const row = (a, actions) => '<div class="ob-card" style="padding:14px;margin:8px 0"><b>' + esc(a.name || '') + '</b> ' + (a.business ? '· ' + esc(a.business) + ' ' : '') + '· ' + esc(a.roleLabel || a.role) + ' · ' + esc(a.town || '') + ' <span class="ob-pill ' + esc(a.stage) + '">' + esc(STAGE_TEXT[a.stage] || a.stage) + '</span>' + (a.record && a.record.compliance && a.record.compliance.money !== 'auto' ? ' <span class="ob-pill review">money: ' + esc(a.record.compliance.money) + ' · ' + esc(a.record.countryCode || '') + '</span>' : '') + '<br><small class="ob-hint">' + esc(a.email || '') + ' · ' + esc(a.phone || '') + ' · MOU ' + esc(a.mouId || '') + '</small>' +
+  (a.ai && a.ai.summary ? '<p class="ob-hint">🤖 AI (' + esc(a.ai.action) + ', ' + Math.round((a.ai.confidence || 0) * 100) + '%): ' + esc(a.ai.summary) + '</p>' : '') +
+  ((a.reasons || []).concat(a.warnings || []).length ? '<ul class="ob-hint">' + a.reasons.concat(a.warnings || []).map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' : '') +
+  (a.docs && Object.keys(a.docs).length ? '<p class="ob-hint">' + Object.keys(a.docs).map((k) => '<a href="#" data-doc="' + esc(a.docs[k].key) + '">' + esc(k) + '</a>').join(' · ') + '</p>' : '') +
+  '<div class="ob-btns">' + actions.map(([act, label, cls]) => '<button class="ob-btn small ' + (cls || '') + '" data-act="' + act + '" data-app="' + esc(a.appId) + '">' + label + '</button>').join('') + '</div></div>';
+const orow = (o, actions) => '<div class="ob-card" style="padding:14px;margin:8px 0"><b>' + esc(o.name) + '</b> · ' + esc(o.label) + ' · ₹' + ((o.amountPaise || 0) / 100) + ' · paid ' + esc(String(o.paidAt || '').slice(0, 10)) + (o.why ? '<p class="ob-hint">' + esc(o.why) + '</p>' : '') + '<div class="ob-btns">' + actions.map(([act, label, cls]) => '<button class="ob-btn small ' + (cls || '') + '" data-act="' + act + '" data-order="' + esc(o.order) + '">' + label + '</button>').join('') + '</div></div>';
+
+async function load() {
+  const r = await api('admin/onboarding', { fresh: true });
+  if (!r.ok) { $('msg').textContent = r.status === 403 ? 'This account is not an admin.' : (r.data.message || 'Could not load.'); return; }
+  const d = r.data, empty = '<p class="ob-hint">Nothing here. ✓</p>';
+  $('counts').innerHTML = 'Total ' + d.total + ' · ' + Object.keys(d.counts).map((role) => esc((ROLES[role] || {}).label || role) + ': ' + Object.entries(d.counts[role]).map(([s, n]) => esc(STAGE_TEXT[s] || s) + ' ' + n).join(', ')).join(' · ');
+  $('review').innerHTML = d.review.map((a) => row(a, [['approve', 'Approve'], ['reject', 'Reject', 'danger']])).join('') || empty;
+  $('docs').innerHTML = d.verifyDocs.map((a) => row(a, [['verify', 'Documents OK — verify'], ['pause', 'Pause', 'danger']])).join('') || empty;
+  $('refunds').innerHTML = d.refunds.map((o) => orow(o, [['refund', 'Refund'], ['refuse_refund', 'Refuse', 'danger']])).join('') || empty;
+  $('abroad').innerHTML = (d.payoutsAbroad || []).map((a) => row(a, [])).join('') || empty;
+  $('deliveries').innerHTML = d.deliveries.map((o) => orow(o, [['deliver', 'Mark delivered']])).join('') || empty;
+  $('recent').innerHTML = d.recent.map((a) => row(a, a.stage === 'paused' ? [['unpause', 'Unpause']] : [['pause', 'Pause', 'danger']])).join('') || empty;
+}
+document.querySelector('main').addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.dataset.doc) { e.preventDefault(); const u = firebase.auth().currentUser; const res = await fetch(API + '/admin/onboarding/doc?key=' + encodeURIComponent(t.dataset.doc), { headers: { authorization: 'Bearer ' + await u.getIdToken() } }); if (!res.ok) return; window.open(URL.createObjectURL(await res.blob()), '_blank'); return; }
+  if (!t.dataset.act) return;
+  const note = ['reject', 'pause', 'refuse_refund'].includes(t.dataset.act) ? prompt('Reason (sent to the partner):') : '';
+  if (note === null) return;
+  t.disabled = true;
+  const r = await api('admin/onboarding/decide', { method: 'POST', body: { action: t.dataset.act, appId: t.dataset.app, order: t.dataset.order, note } });
+  $('msg').textContent = r.ok ? 'Done.' : (r.data.message || r.data.error || 'Failed.'); load();
+});
+onUser((u) => { $('signin').hidden = !!u; $('who').textContent = u ? u.email : ''; if (u) load(); });
+</script>
+</body>
+</html>

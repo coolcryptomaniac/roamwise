@@ -1,0 +1,61 @@
+name: Compliance watch — law register, code drift and regulator feeds
+
+# Weekly: checks that every law RoamWise depends on was reviewed on time, that code
+# still matches the register (refund windows, GST rate, sanctions list, 18+ rule,
+# no card data, server-side prices), that official source links answer, and scans
+# RBI / PIB / EU / OFAC feeds for new rules. Opens one issue only when a person
+# has to act. Free: GitHub Actions minutes only, no API keys.
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'   # Monday 08:47 IST
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'compliance/**'
+      - 'onboard/**'
+      - 'worker/handlers/onboard*.js'
+      - 'refund-policy.html'
+      - 'tools/compliance-check.mjs'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: compliance-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compliance tests
+        run: node --test tests/compliance-global.test.mjs tests/onboard-core.test.mjs tests/onboard-worker.test.mjs
+      - name: Register and code drift check
+        id: check
+        run: |
+          set +e
+          if [ "${{ github.event_name }}" = "pull_request" ]; then node tools/compliance-check.mjs > compliance-report.md; else node tools/compliance-check.mjs --online > compliance-report.md; fi
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat compliance-report.md
+      - name: Regulator feeds
+        id: watch
+        if: github.event_name != 'pull_request'
+        run: node tools/law-watch.mjs
+      - name: Open an issue when a person has to act
+        if: github.event_name != 'pull_request' && (steps.check.outputs.status != '0' || steps.watch.outputs.hits != '0')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          { cat compliance-report.md; echo; cat law-watch-report.md 2>/dev/null || true; } > issue.md
+          gh issue create --title "[Compliance] Weekly law & code check $(date -u +%Y-%m-%d)" --body-file issue.md
+      - name: Fail the PR check on a compliance FAIL
+        if: github.event_name == 'pull_request' && steps.check.outputs.status != '0'
+        run: exit 1

@@ -54,6 +54,7 @@ export const ROUTE_LIMITS = {
   'trek-status':             ['trek-status', 2000, 600, 120],
   'leads':                   ['leads', 12, 600, 0],
   'b2b-mou':                 ['b2b-mou', 30, 600, 0],
+  'onboard':                 ['onboard', 120, 600, 12],
   'wallet-link':             ['wallet-link', 10, 600, 0],
   'wallet':                  ['wallet', 600, 600, 60],
   'stay-order':              ['stay-order', 300, 600, 0],
@@ -75,6 +76,7 @@ export function routeKey(path, method){
   if(method === 'GET' && /^music\/(order\/[^/]+\/status|download\/[^/]+|licence\/[^/]+)$/.test(path)) return 'status';
   if(path === 'leads') return 'leads';
   if(method === 'POST' && path === 'b2b/mou-signed') return 'b2b-mou';
+  if(method === 'POST' && (path === 'onboard/submit' || path === 'onboard/pay' || path === 'onboard/refund' || path === 'onboard/withdraw' || path === 'onboard/payout' || path === 'onboard/ask')) return 'onboard';
   if(method === 'POST' && path === 'wallet/link') return 'wallet-link';
   if(path === 'wallet' || /^wallet\/(keep|bank)$/.test(path) || path === 'stays/decide' || path === 'shop/decide') return 'wallet';
   if(method === 'POST' && (path === 'stays/checkout' || path === 'stays/quote')) return 'stay-order';

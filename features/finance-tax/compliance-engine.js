@@ -86,7 +86,7 @@ function evaluate(input){
 
   var ecom=s.facilitatesAccommodationBookings||s.bookingCommissionEnabled;
   if(ecom && (s.paysIndianSuppliers||s.directGuestPaymentToSupplier)){
-    add(out,'warn','income_tax_194o','Review section 194-O TDS before settlements','The Income-tax law can treat an e-commerce operator as responsible for 194-O deduction on sales/services facilitated through the platform; the statute also addresses direct customer payments to the participant. Current published rate is 0.1%, subject to participant-specific exceptions and higher-rate rules. Configure TAN/TDS workflow with a CA before scale.',SOURCES.incomeTax194O);
+    add(out,'warn','income_tax_194o','Review e-commerce TDS before settlements (Income-tax Act 2025 s.393(1), old 194-O)','From 1 April 2026 quote section 393 of the Income-tax Act 2025, not 194-O. The Income-tax law can treat an e-commerce operator as responsible for 194-O deduction on sales/services facilitated through the platform; the statute also addresses direct customer payments to the participant. Current published rate is 0.1%, subject to participant-specific exceptions and higher-rate rules. Configure TAN/TDS workflow with a CA before scale.',SOURCES.incomeTax194O);
   }
 
   if(!s.currentAccountActive) add(out,'warn','bank_trail','Use the business current account for operating flows','Keep listing fees, platform revenue, refunds and operating expenses in a dedicated business account once activated. Avoid mixing personal spending with RoamWise flows.');

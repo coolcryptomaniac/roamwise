@@ -65,6 +65,8 @@ const TOP_LEVEL_URLS = [
   `${SITE}/shop/`,
   `${SITE}/map/`,
   `${SITE}/providers/join/`,
+  `${SITE}/onboard/`,
+  `${SITE}/onboard/countries/`,
   `${SITE}/compare/`,
   `${SITE}/local-business/`,
   `${SITE}/creators/join-artist.html`,
