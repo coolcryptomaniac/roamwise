@@ -11,11 +11,11 @@
      Every limit rises with price; Founder lifetime (first 1,000 members) = Elite. -1 = unlimited.
      managedAIRequests and premiumPdf are per month; basicAI, liveTravel and liveSearch are per day; nearbyPicks per week. */
   var POLICIES = {
-    free:    { managedAIRequests:0,   basicAI:10, liveTravel:0,  liveSearch:0,  premiumPdf:0, nearbyPicks:1,  label:'Free' },
-    plus:    { managedAIRequests:10,  basicAI:15, liveTravel:6,  liveSearch:2,  premiumPdf:10, nearbyPicks:2, label:'Plus' },
-    pro:     { managedAIRequests:40,  basicAI:20, liveTravel:20, liveSearch:5,  premiumPdf:-1, nearbyPicks:3, label:'Pro' },
-    elite:   { managedAIRequests:100, basicAI:30, liveTravel:50, liveSearch:10, premiumPdf:-1, nearbyPicks:4, label:'Elite' },
-    founder: { managedAIRequests:100, basicAI:30, liveTravel:50, liveSearch:10, premiumPdf:-1, nearbyPicks:4, label:'Founder lifetime (Elite limits)' }
+    free:    { managedAIRequests:0,   basicAI:10, liveTravel:0,  liveSearch:0,  premiumPdf:0, nearbyPicks:1, matchLikes:10, matchPriority:1, matchRewinds:0, matchSeeLikes:0,  label:'Free' },
+    plus:    { managedAIRequests:10,  basicAI:15, liveTravel:6,  liveSearch:2,  premiumPdf:10, nearbyPicks:2, matchLikes:25, matchPriority:3, matchRewinds:3, matchSeeLikes:5, label:'Plus' },
+    pro:     { managedAIRequests:40,  basicAI:20, liveTravel:20, liveSearch:5,  premiumPdf:-1, nearbyPicks:3, matchLikes:50, matchPriority:5, matchRewinds:10, matchSeeLikes:20, label:'Pro' },
+    elite:   { managedAIRequests:100, basicAI:30, liveTravel:50, liveSearch:10, premiumPdf:-1, nearbyPicks:4, matchLikes:100, matchPriority:10, matchRewinds:-1, matchSeeLikes:-1, label:'Elite' },
+    founder: { managedAIRequests:100, basicAI:30, liveTravel:50, liveSearch:10, premiumPdf:-1, nearbyPicks:4, matchLikes:100, matchPriority:10, matchRewinds:-1, matchSeeLikes:-1, label:'Founder lifetime (Elite limits)' }
   };
 
   function policyFor(planId, tierId){
@@ -40,6 +40,8 @@
       allowanceLabel(p.managedAIRequests, 'RoamWise-hosted AI enhancements'),
       allowanceLabel(p.liveTravel, 'live travel checks (traffic, drive times, nearby essentials)', 'day'),
       allowanceLabel(p.nearbyPicks, '"near you" picks by notification', 'week'),
+      allowanceLabel(p.matchLikes, 'RoamWise Match collab likes', 'day'),
+      allowanceLabel(p.matchPriority, 'priority likes', 'week'),
       allowanceLabel(p.liveSearch, 'live web searches', 'day'),
       allowanceLabel(p.premiumPdf, 'premium PDF exports')
     ];

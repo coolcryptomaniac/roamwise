@@ -24,6 +24,12 @@ export const LIMITS = Object.freeze({
   // "Near you" push picks (villages, itineraries, partner stays, shop and offers) for people who switch on
   // Suggestions near me. Push is free (FCM); paid plans' picks also carry a live drive time (TomTom, from liveTravel).
   nearbyPicks: { unit: 'week', label: 'Personal "near you" picks by notification', free: 1, plus: 2, pro: 3, elite: 4 },
+  // RoamWise Match (creator <-> property swipe deck, worker/handlers/match-swipe.js). Free to run (Firestore + D1),
+  // so the limits are about quality: scarce likes keep every like meaningful, like Tinder / CoffeeSpace.
+  matchLikes: { unit: 'day', label: 'RoamWise Match collab likes', free: 10, plus: 25, pro: 50, elite: 100 },
+  matchPriority: { unit: 'week', label: 'Priority likes (pinned to the top, with a notification)', free: 1, plus: 3, pro: 5, elite: 10 },
+  matchRewinds: { unit: 'day', label: 'Rewinds (undo a pass)', free: 0, plus: 3, pro: 10, elite: -1 },
+  matchSeeLikes: { unit: 'day', label: '"Liked you" revealed first in your deck', free: 0, plus: 5, pro: 20, elite: -1 },
 });
 
 /* limit('liveTravel', 'founder') -> Elite's number. Unknown tiers get Free. */

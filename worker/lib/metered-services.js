@@ -21,6 +21,10 @@ export const SERVICES = Object.freeze({
   },
   // Brave Search API: no free plan since Feb 2026, only a $5 monthly credit (~1,000 searches) and the card
   // is billed above it. RoamWise stops at 800 a month (and 40 a day so one busy day cannot use the month).
+  // RoamWise Match: no outside provider (Firestore + D1 only), so no provider cap; calls pass provider:false.
+  'match-like': { label: 'RoamWise Match collab likes', providerDailyCap: Infinity, perDay: perDay('matchLikes') },
+  // Counted per week: callers pass date = Monday of the week (match-swipe-core.js weekStart).
+  'match-priority': { label: 'Priority likes', providerDailyCap: Infinity, perDay: perDay('matchPriority') },
   'brave': {
     label: 'Live web searches',
     providerDailyCap: 40,

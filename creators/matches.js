@@ -25,6 +25,7 @@ async function card(k){try{const s=await db.collection('contactCards').doc(k).ge
 async function refresh(){
  const [o,i]=await Promise.all([db.collection('matchInterest').where('from','==',me).limit(200).get(),db.collection('matchInterest').where('to','==',me).limit(200).get()]);
  const c=classify(me,[...o.docs,...i.docs].map(d=>d.data()));
+ try{const ks=[...c.mutual,...c.incoming,...c.outgoing].filter(k=>!names[k]);if(ks.length){const t=await auth.currentUser.getIdToken(),r=await fetch('https://roamwise-api.founder-f53.workers.dev/match/names?keys='+encodeURIComponent(ks.join(',')),{headers:{authorization:'Bearer '+t}});const j=await r.json();for(const k in (j.names||{}))names[k]=j.names[k].name+(j.names[k].place?' · '+j.names[k].place:'')}}catch(_){}
  $('mxMutual').innerHTML=(await Promise.all(c.mutual.map(async k=>'<article class="mx-item ok"><h3>'+label(k)+'</h3>'+await card(k)+'</article>'))).join('')||'<p class="mx-hint">No mutual matches yet.</p>';
  $('mxIncoming').innerHTML=c.incoming.map(k=>'<article class="mx-item"><h3>'+label(k)+'</h3><p class="mx-hint">📞 +91 ••••• •••••</p><button class="mx-btn" data-yes="'+esc(k)+'">Say yes</button></article>').join('')||'<p class="mx-hint">Nobody waiting.</p>';
  $('mxOutgoing').innerHTML=c.outgoing.map(k=>'<article class="mx-item"><h3>'+label(k)+'</h3><p class="mx-hint">Waiting for their yes · 📞 +91 ••••• •••••</p></article>').join('')||'<p class="mx-hint">No open requests.</p>';

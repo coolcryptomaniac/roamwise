@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08070d">
+  <title>RoamWise Match · swipe to collab, creators × stays</title>
+  <meta name="description" content="Swipe through RoamWise creators and partner stays. Like to collab; when both sides say yes, contact cards unlock. Verified profiles, report and block, nothing shared before a mutual yes.">
+  <link rel="icon" href="../icons/favicon-32.png">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="swipe.css?v=20261129">
+  <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
+</head>
+<body class="sw-body">
+  <header class="sw-top">
+    <a href="../" class="sw-brand"><img src="../icons/icon-192.png" alt=""><b>Roam<span>Wise</span></b> <em>Match</em></a>
+    <div class="sw-top-r">
+      <span class="sw-pill" id="swStreak" title="Days in a row you swiped" hidden>🔥 <b>0</b></span>
+      <span class="sw-pill" id="swLeft" title="Collab likes left today" hidden>♥ <b>0</b></span>
+      <button class="sw-icon" id="swSafetyBtn" aria-label="Safety centre" title="Safety centre">🛡</button>
+      <a class="sw-icon sw-matches" href="matches.html" aria-label="My matches" title="My matches">💬<i id="swBadge" hidden>0</i></a>
+    </div>
+  </header>
+
+  <main class="sw-main">
+    <div class="sw-role" id="swRole" hidden>
+      <p>Take a look first. Who are you?</p>
+      <div><button data-role="creator">🎬 I'm a creator</button><button data-role="property">🏡 I host a stay</button></div>
+    </div>
+    <p class="sw-status" id="swStatus" role="status">Shuffling the deck…</p>
+    <div class="sw-taste" id="swTaste" hidden></div>
+    <section class="sw-deck" id="swDeck" aria-label="Match cards" aria-live="polite"></section>
+    <div class="sw-empty" id="swEmpty" hidden></div>
+    <nav class="sw-actions" id="swActions" aria-label="Swipe actions" hidden>
+      <button class="sw-b sm rewind" id="swRewind" aria-label="Rewind last pass" title="Rewind (Backspace)">↺</button>
+      <button class="sw-b pass" id="swPass" aria-label="Pass" title="Pass (←)">✕</button>
+      <button class="sw-b prio" id="swPrio" aria-label="Priority like" title="Priority like (↑)">★</button>
+      <button class="sw-b like" id="swLike" aria-label="Collab like" title="Collab like (→)">♥</button>
+      <button class="sw-b sm info" id="swInfo" aria-label="Details" title="Details (Space)">i</button>
+    </nav>
+    <p class="sw-foot">Contact details unlock only when <b>both</b> sides say yes. <a href="#" id="swSafetyLink">Safety centre</a> · <a href="/pricing.html#match-limits">Plan limits</a></p>
+  </main>
+
+  <div class="sw-sheet" id="swSheet" hidden><div class="sw-sheet-in" role="dialog" aria-modal="true" aria-labelledby="swSheetH"><button class="sw-x" data-close aria-label="Close">×</button><div id="swSheetBody"></div></div></div>
+  <div class="sw-match" id="swMatch" hidden><canvas id="swConfetti"></canvas><div class="sw-match-in"><h2>It's a match!</h2><div class="sw-match-av" id="swMatchAv"></div><p id="swMatchText"></p><a class="sw-cta" href="matches.html">Open contact cards</a><button class="sw-ghost" data-close>Keep swiping</button></div></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+  <script type="module" src="swipe.js?v=20261129"></script>
+</body>
+</html>
