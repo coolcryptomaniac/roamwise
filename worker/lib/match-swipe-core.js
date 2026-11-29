@@ -88,11 +88,52 @@ export function artistCard(a = {}){
   };
 }
 
-/* A public property (config/partners) joined with its creator terms (config/creatorPolicies + seed). */
+/* Same rule as partners-data.js rwStayPublicEligible: only stays the website already shows to guests. */
+const SELF_MOU = 'RW-PMOU-2026-09-27-V4';
+const FOUNDER_OK = new Set(['Mohit Pandey · 2026-10-18', 'Mohit Pandey · 2026-11-06']);
+export function publicEligible(p){
+  return !!p && p.listingReady === true && (p.verified === 'signed'
+    || (p.verified === 'self-listed' && p.enquiryOnly === true && !!p.selfListed && p.selfListed.mouVersion === SELF_MOU)
+    || (p.verified === 'founder-approved' && p.enquiryOnly === true && FOUNDER_OK.has(p.founderApproval)));
+}
+
+/* Live config/partners + the website's seed (data/partner-seed-public.json), merged the way js/misc/partners.js does:
+   the same property under two ids (admin p_hotel_milan_heights, seed p_milan_heights) becomes one, with the seed id;
+   live fields win, the seed fills what live lacks (photos, property type). */
+const twinKey = (p) => String((p && p.zone) || '').toLowerCase() + '|' + String((p && p.name) || '').toLowerCase().replace(/^hotel\s+/, '').replace(/[^a-z0-9]+/g, '');
+export function mergePartners(live, seed){
+  const S = Array.isArray(seed) ? seed : [], out = [], used = new Set();
+  for(const p of Array.isArray(live) ? live : []){
+    if(!p) continue;
+    const s = S.find((x) => x.id === p.id) || S.find((x) => twinKey(x) === twinKey(p));
+    const m = { ...(s || {}) };
+    for(const [k, v] of Object.entries(p)) if(v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length)) m[k] = v;
+    if(s){ m.id = s.id; used.add(s.id); }
+    out.push(m);
+  }
+  for(const s of S) if(!used.has(s.id) && !out.some((x) => x.id === s.id)) out.push({ ...s });
+  return out;
+}
+
+export function propertyKind(p = {}){
+  const t = String(p.propertyType || p.type || '').trim();
+  if(t) return t.slice(0, 40).replace(/^./, (c) => c.toUpperCase());
+  const n = String(p.name || '');
+  if(/^hotel\b|\bhotel$/i.test(n)) return 'Hotel';
+  for(const [re, k] of [[/homestay/i, 'Homestay'], [/resort/i, 'Resort'], [/villa/i, 'Villa'], [/cottage/i, 'Cottage'], [/camp/i, 'Camp'], [/hostel/i, 'Hostel'], [/retreat/i, 'Retreat']]) if(re.test(n)) return k;
+  return 'Stay';
+}
+function photoUrl(x){
+  const s = String((x && typeof x === 'object' ? x.src : x) || '').trim();
+  if(/^assets\/[A-Za-z0-9/_.-]+\.(jpe?g|png|webp)$/i.test(s)) return '/' + s;
+  return /^(\/assets\/[A-Za-z0-9/_.-]+|https:\/\/[^\s"'<>]+)$/i.test(s) ? s : '';
+}
+
+/* A public property (config/partners merged with the seed) joined with its creator terms (config/creatorPolicies + seed). */
 export function propertyCard(p = {}, policy = null, nowMs = Date.now()){
   if(!p || !p.id || !p.name || (p.cat && p.cat !== 'stay')) return null;
-  const signed = p.verified === 'signed' && p.listingReady === true, self = p.verified === 'self-listed' && p.listingReady === true;
-  if(!signed && !self) return null;
+  if(!publicEligible(p)) return null;
+  const signed = p.verified === 'signed', self = p.verified === 'self-listed';
   if(policy && policy.status === 'closed') return null;
   const badges = Array.isArray(p.badges) ? p.badges : [];
   const tags = [];
@@ -103,11 +144,14 @@ export function propertyCard(p = {}, policy = null, nowMs = Date.now()){
   if(policy && policy.status === 'open') tags.push('open');
   if((Number(fs.nights) || 0) > 0) tags.push('hosted', 'barter');
   if(cash > 0) tags.push('paid');
-  if(p.founding === true || badges.includes('founder')) tags.push('founding');
-  const photo = (Array.isArray(p.photos) ? p.photos : []).map((x) => (typeof x === 'string' ? x : x && x.src)).filter((u) => /^(https:\/\/|\/)/.test(String(u || '')))[0] || '';
+  if(p.founding === true) tags.push('founding');
+  const photos = (Array.isArray(p.photos) ? p.photos : []).concat(p.heroImage ? [p.heroImage] : []).map(photoUrl).filter(Boolean);
+  const photo = photos[0] || '';
+  const kind = propertyKind(p);
+  const name = kind === 'Hotel' ? String(p.name).replace(/^hotel\s+/i, '') : p.name;
   const needs = list(policy && policy.needs && policy.needs.niches, 5);
   return {
-    key: 'property-' + safeId(p.id), role: 'property', name: clip(p.name, 80), kind: clip(p.type || 'Stay', 40),
+    key: 'property-' + safeId(p.id), role: 'property', name: clip(name, 80), kind: clip(kind, 40), photos: photos.slice(0, 4),
     place: clip(p.area || (policy && policy.location && policy.location.town) || '', 60), region: clip(p.zone || p.state || '', 40),
     themes: uniq(list(p.tags || p.segments, 6).concat(list(policy && policy.niches, 6))).slice(0, 8), platforms: [],
     modes: uniq([(Number(fs.nights) || 0) > 0 ? 'barter' : '', cash > 0 ? 'paid' : ''].filter(Boolean)),

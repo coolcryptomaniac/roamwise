@@ -32,7 +32,10 @@ button{font:inherit;cursor:pointer}
 .sw-card.liked-you{box-shadow:0 0 0 2px var(--gold),0 0 40px rgba(245,197,66,.35),0 20px 50px rgba(0,0,0,.55)}
 .sw-card.wild::after{content:"";position:absolute;inset:0;border-radius:var(--r);pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);background-size:250% 100%;animation:sw-shine 3.2s infinite}
 .sw-media{position:absolute;inset:0}
-.sw-media img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.sw-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .25s}
+.sw-media img.on{opacity:1}
+.sw-bars{position:absolute;top:10px;left:12px;right:12px;z-index:3;display:flex;gap:4px}.sw-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}.sw-bars i.on{background:#fff}
+.sw-card.nudge{animation:sw-nudge .3s}@keyframes sw-nudge{25%{margin-left:-6px}75%{margin-left:6px}}
 .sw-art{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;padding-bottom:38%;background:radial-gradient(circle at 30% 20%,hsl(var(--h) 80% 62%),hsl(calc(var(--h) + 60) 70% 30%) 55%,#120f1c);}
 .sw-art b{font-size:86px;font-weight:800;letter-spacing:-.03em;color:rgba(255,255,255,.92);text-shadow:0 8px 30px rgba(0,0,0,.35)}
 .sw-art span{font-size:34px}
@@ -49,7 +52,7 @@ button{font:inherit;cursor:pointer}
 .sw-tag.t-new{background:rgba(122,162,255,.2);border-color:rgba(122,162,255,.55)}
 .sw-tag.t-likedYou,.sw-tag.t-top{background:rgba(245,197,66,.2);border-color:rgba(245,197,66,.6);color:#ffe6a3}
 .sw-tag.t-founding,.sw-tag.t-ambassador{background:rgba(255,107,139,.18);border-color:rgba(255,107,139,.5)}
-.sw-wild{position:absolute;top:14px;right:14px;z-index:2;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+.sw-wild{position:absolute;top:22px;right:14px;z-index:2;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
 .sw-stamp{position:absolute;top:34px;z-index:4;font:800 30px/1 Outfit;letter-spacing:.08em;padding:6px 14px;border:4px solid;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .08s}
 .s-like{left:22px;color:var(--like);transform:rotate(-14deg);opacity:var(--like)}
 .s-pass{right:22px;color:var(--pass);transform:rotate(14deg);opacity:var(--pass)}

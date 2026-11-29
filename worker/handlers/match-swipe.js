@@ -22,7 +22,7 @@ import { limit as tierLimit } from '../lib/tier-matrix.js';
 import { reserve, remaining } from '../lib/metered-services.js';
 import { pushToUid, pushDeps } from '../lib/push-notify.js';
 import { SEED_POLICIES, mergePolicies } from '../../creators/property-terms-core.mjs';
-import { TAGS, validKey, roleOf, opposite, pairId, safeId, canLike, creatorCard, artistCard, propertyCard, policyFor, deckFor, classify, viewerProfile, REPORT_REASONS, weekStart } from '../lib/match-swipe-core.js';
+import { TAGS, validKey, roleOf, opposite, pairId, safeId, canLike, creatorCard, artistCard, propertyCard, policyFor, mergePartners, deckFor, classify, viewerProfile, REPORT_REASONS, weekStart } from '../lib/match-swipe-core.js';
 
 const SITE = 'https://www.roamwise.co.in';
 const CACHE_SECONDS = 1800;
@@ -71,19 +71,19 @@ export async function resolveMe(c, claims){
 /* All public-safe cards, built once per half hour and shared by everyone (edge cache). */
 async function allCards(c, env, deps, nowMs){
   const build = async () => {
-    const [partners, pol, artists, crm] = await Promise.all([
-      c.get('config/partners').catch(() => null), c.get('config/creatorPolicies').catch(() => null),
+    const [partners, seed, pol, artists, crm] = await Promise.all([
+      c.get('config/partners').catch(() => null), c.site('/data/partner-seed-public.json').catch(() => null), c.get('config/creatorPolicies').catch(() => null),
       c.site('/creators/artists-data.json').catch(() => null), c.query('crm', 'seg', 'creator', 400).catch(() => []),
     ]);
     const policies = mergePolicies(SEED_POLICIES, (pol && Array.isArray(pol.list)) ? pol.list : []);
-    const props = ((partners && partners.list) || []).map((p) => propertyCard(p, policyFor(p, policies), nowMs)).filter(Boolean);
+    const props = mergePartners((partners && partners.list) || [], (seed && seed.list) || []).map((p) => propertyCard(p, policyFor(p, policies), nowMs)).filter(Boolean);
     const arts = ((artists && artists.artists) || []).map(artistCard).filter(Boolean);
     const creators = (crm || []).map((r) => creatorCard(r.id, r, nowMs)).filter(Boolean);
     const seen = new Set();
     return [...props, ...arts, ...creators].filter((x) => (seen.has(x.key) ? false : seen.add(x.key)));
   };
   if(deps.cards) return deps.cards();
-  const cache = typeof caches !== 'undefined' ? caches.default : null, ck = 'https://rw-cache.internal/match/cards/v1';
+  const cache = typeof caches !== 'undefined' ? caches.default : null, ck = 'https://rw-cache.internal/match/cards/v2';
   if(cache){ const hit = await cache.match(ck).catch(() => null); if(hit) return hit.json(); }
   const cards = await build();
   if(cache) await cache.put(ck, new Response(JSON.stringify(cards), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + CACHE_SECONDS } })).catch(() => null);

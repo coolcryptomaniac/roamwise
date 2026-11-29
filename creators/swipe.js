@@ -45,8 +45,10 @@ function why(c){
   return out.slice(0, 3);
 }
 function cardHtml(c, i){
-  const img = c.photo ? `<img src="${esc(c.photo)}" alt="" loading="${i ? 'lazy' : 'eager'}" draggable="false">`
-    : `<div class="sw-art" style="--h:${hue(c.key)}"><b>${esc(initials(c.name))}</b><span>${(c.themes || []).slice(0, 3).map((t) => EMOJI[t] || '').join(' ')}</span></div>`;
+  const pics = (c.photos && c.photos.length ? c.photos : c.photo ? [c.photo] : []).slice(0, 4);
+  const bars = pics.length > 1 ? `<div class="sw-bars">${pics.map((_, n) => `<i class="${n ? '' : 'on'}"></i>`).join('')}</div>` : '';
+  const art = `<div class="sw-art" style="--h:${hue(c.key)}"><b>${esc(initials(c.name))}</b><span>${(c.themes || []).slice(0, 3).map((t) => EMOJI[t] || '').join(' ')}</span></div>`;
+  const img = art + (pics.length ? bars + pics.map((p, n) => `<img src="${esc(p)}" alt="" class="${n ? '' : 'on'}" loading="${i || n ? 'lazy' : 'eager'}" draggable="false" referrerpolicy="no-referrer" onerror="this.remove()">`).join('') : '');
   const chips = (c.tags || []).slice(0, 4).map(tagChip).join('');
   const reasons = why(c).map((r) => `<li>${esc(r)}</li>`).join('');
   return `<article class="sw-card${(c.tags || []).includes('likedYou') ? ' liked-you' : ''}${c._explore ? ' wild' : ''}" data-key="${esc(c.key)}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-label="${esc(c.name)}">
@@ -114,7 +116,16 @@ function bindDrag(el){
   el.addEventListener('pointermove', (e) => { if(!down) return; dx = e.clientX - x0; dy = e.clientY - y0; if(Math.hypot(dx, dy) > 6) moved = true; requestAnimationFrame(set); });
   const up = () => {
     if(!down) return; down = false; el.classList.remove('drag');
-    if(!moved){ details(queue[0]); dx = dy = 0; set(); return; }
+    if(!moved){
+      /* Tinder-style: tap the left or right edge of the photo to flip photos, the middle for details. */
+      const imgs = el.querySelectorAll('.sw-media img'), r = el.getBoundingClientRect(), fx = (x0 - r.left) / r.width;
+      if(imgs.length > 1 && (fx < 0.3 || fx > 0.7) && (y0 - r.top) / r.height < 0.6){
+        let cur = [...imgs].findIndex((m) => m.classList.contains('on')); const nx = Math.max(0, Math.min(imgs.length - 1, cur + (fx > 0.5 ? 1 : -1)));
+        if(nx === cur){ el.classList.add('nudge'); setTimeout(() => el.classList.remove('nudge'), 300); }
+        imgs.forEach((m, k) => m.classList.toggle('on', k === nx)); el.querySelectorAll('.sw-bars i').forEach((b, k) => b.classList.toggle('on', k === nx)); buzz(6);
+      } else details(queue[0]);
+      dx = dy = 0; set(); return;
+    }
     if(dx > 110) return decide('like'); if(dx < -110) return decide('pass'); if(dy < -130) return decide('priority');
     el.classList.add('spring'); dx = dy = 0; set(); setTimeout(() => el.classList.remove('spring'), 400);
   };

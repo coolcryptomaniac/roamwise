@@ -142,3 +142,28 @@ test('swipe flow: preview for visitors, like, mutual match pushes both, plan lim
   assert.equal(last.status, 429);
   assert.equal(last.upgrade, '/pricing.html#match-limits');
 });
+
+test('live partner list + website seed: one Milan Heights, shown as a Hotel with its photos', async () => {
+  const { mergePartners, propertyKind } = await import('../worker/lib/match-swipe-core.js');
+  const seed = JSON.parse(readFileSync(new URL('../data/partner-seed-public.json', import.meta.url), 'utf8')).list;
+  const live = [{ id: 'p_hotel_milan_heights', name: 'Hotel Milan Heights', cat: 'stay', zone: 'Almora', area: 'Milan Chowk', verified: 'signed', listingReady: true, badges: ['signature', 'local'] }];
+  const merged = mergePartners(live, seed).filter((p) => /milan/i.test(p.name));
+  assert.equal(merged.length, 1);
+  const c = propertyCard(merged[0], policyFor(merged[0], SEED_POLICIES), NOW);
+  assert.equal(c.key, 'property-p_milan_heights');
+  assert.equal(c.name, 'Milan Heights');
+  assert.equal(c.kind, 'Hotel');
+  assert.match(c.photo, /^\/assets\/property-photos\/milan-heights/);
+  assert.ok(c.photos.length >= 2);
+  assert.equal(propertyKind({ name: 'Soulmate Homestay' }), 'Homestay');
+  assert.equal(propertyKind({ name: 'X', propertyType: 'forest resort' }), 'Forest resort');
+  assert.ok(!c.tags.includes('founding'));
+});
+
+test('data/partner-seed-public.json matches partners-data.js', async () => {
+  const { buildPublicSeed } = await import('../tools/build-partner-public.mjs');
+  const fresh = buildPublicSeed(readFileSync(new URL('../partners-data.js', import.meta.url), 'utf8'));
+  const file = JSON.parse(readFileSync(new URL('../data/partner-seed-public.json', import.meta.url), 'utf8')).list;
+  assert.deepEqual(file, JSON.parse(JSON.stringify(fresh)), 'run node tools/build-partner-public.mjs');
+  assert.ok(!JSON.stringify(file).match(/supportEmail|wa\.me|\+91|[0-9]{10}|[a-z0-9._-]+@[a-z0-9-]+\./i), 'no contact details');
+});

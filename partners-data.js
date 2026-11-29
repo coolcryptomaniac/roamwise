@@ -39,7 +39,7 @@ window.rwStayPublicEligible = function(p){
    rates and the final reservation are still confirmed directly with the hotel. */
 window.RW_PARTNER_SEED = [{
   id:'p_milan_heights', cat:'stay', zone:'Almora', area:'Milan Chowk, Almora',
-  name:'Milan Heights', verified:'signed', listingReady:true, bookingMode:'roamwise', supportEmail:'support@roamwise.co.in',
+  name:'Milan Heights', propertyType:'Hotel', verified:'signed', listingReady:true, bookingMode:'roamwise', supportEmail:'support@roamwise.co.in',
   badges:['partner'],
   photos:[
     {src:'assets/property-photos/milan-heights-front.jpg',alt:'Milan Heights building and restaurant entrance at Milan Chowk, Almora',caption:'Milan Heights frontage · photo shared for this listing'},
