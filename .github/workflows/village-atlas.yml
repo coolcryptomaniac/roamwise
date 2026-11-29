@@ -20,6 +20,7 @@ on:
   schedule:
     - cron: '17 3 2 1 *'   # 2 January every year, 08:47 IST: full rebuild, then batches
     - cron: '41 21 * * 6'  # Sundays 03:11 IST: restarts the batch chain if it ever stopped
+    - cron: '23 20 * * *'  # daily 01:53 IST: climate normals while still missing (the climate server is flaky), plus a batch
   push:
     branches: [main]
     paths:
@@ -42,6 +43,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BATCH: ${{ github.event.inputs.batch || '150' }}
       CHAIN: ${{ github.event.inputs.chain || 'true' }}
+      CLIMATE: ${{ (github.event_name == 'schedule' || github.event_name == 'push' || github.event.inputs.rebuild == 'true') && 'true' || 'false' }}
       REBUILD: ${{ (github.event.inputs.rebuild == 'true' || github.event.schedule == '17 3 2 1 *' || github.event_name == 'push') && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v7
@@ -56,7 +58,9 @@ jobs:
         if: env.REBUILD == 'true'
         run: python3 tools/village-atlas/build_atlas.py --geonames /tmp/geonames
       - name: Add monthly climate normals (TerraClimate 1991-2020, CC0) when missing or rebuilding
-        timeout-minutes: 15
+        # Not on every chained batch: once a day (and on rebuilds) is kind to the university server.
+        if: env.CLIMATE == 'true'
+        timeout-minutes: 30
         run: |
           has=$(python3 -c "import json;print(bool(json.load(open('itinerary-library/villages/manifest.json')).get('climate')))")
           if [ "$REBUILD" = "true" ] || [ "$has" != "True" ]; then
