@@ -298,6 +298,7 @@ function rwTuskPreAnswer(bubble, intents, t){
   if(typeof rwTuskOffersReply === 'function' && rwTuskOffersReply(bubble, intents, t)) return true;   /* bookable packages: live prices, no AI */
   if(typeof rwTuskBookingReply === 'function' && rwTuskBookingReply(bubble, intents, t)) return true;
   if(typeof rwEventTripReply === 'function' && rwEventTripReply(bubble, intents, t)) return true;
+  if(window.RWVillageTusk && RWVillageTusk.reply(bubble, intents, t)) return true; /* Village Atlas: computed facts + partner stays, no AI */
   if(typeof rwAtlasReply === 'function' && rwAtlasReply(bubble, intents, t)) return true;
   return (typeof rwStayDeskReply === 'function') ? rwStayDeskReply(bubble, intents, t) : false;
 }
