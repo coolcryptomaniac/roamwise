@@ -25,8 +25,9 @@ import { buildMou, mouPlainText, mouHtml } from '../../onboard/mou.mjs';
 import { realDeps, bearerUser, sha256, randomId, mouLink, mouKeyOk, safeMail, FOUNDER } from '../lib/onboard-store.js';
 import { welcomeMail, stageMail, founderAlert } from '../lib/onboard-mail.js';
 import { createPlanOrder, refundOrder } from './onboard-pay.js';
+import { aiTriage, aiDocCheck, aiAsk } from '../lib/onboard-ai.js';
 
-const PAYOUT_KEYS = ['payoutUpi', 'payoutName', 'payoutAccount', 'payoutIfsc', 'pan', 'taxId', 'dob', 'usTin'];   // KV only, never Firestore
+const PAYOUT_KEYS = ['payoutUpi', 'payoutName', 'payoutAccount', 'payoutIfsc', 'pan'];   // KV only, never Firestore
 const DOC_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const MAX_DOC = 4 * 1024 * 1024;
 const DAY = 86400000;
@@ -58,26 +59,27 @@ export async function storePayee(deps, slug, rec, app) {
   const auto = !rec.compliance || rec.compliance.money === 'auto', key = (auto ? 'payee:' : 'payeehold:') + slug;
   const old = await deps.kvGet(key);
   const changed = !!old && (old.vpa !== vpa || old.account !== acct);
-  await deps.kvPut(key, { name: clip(rec.payoutName, 100), vpa, account: acct, ifsc, gstin: rec.gstin || '', pan: rec.pan || '', taxId: clip(rec.taxId, 30), dob: rec.dob || '', usTin: rec.usTin || '', country: rec.countryCode || 'IN', crossBorder: !auto, state: '', email: rec.email, phone: rec.whatsapp,
+  await deps.kvPut(key, { name: clip(rec.payoutName, 100), vpa, account: acct, ifsc, gstin: rec.gstin || '', pan: rec.pan || '', country: rec.countryCode || 'IN', crossBorder: !auto, state: '', email: rec.email, phone: rec.whatsapp,
     verified: changed ? false : !!(old && old.verified), submittedAt: new Date(deps.now()).toISOString(), viaOnboarding: app.appId });
-  return { stored: true, changed, held: !auto, hint: (vpa ? vpa.replace(/^(.{2}).*(@.*)$/, '$1•••$2') : 'A/c ••••' + acct.slice(-4)) + (auto ? '' : ' (held: ' + (rec.compliance.money === 'blocked' ? 'blocked' : 'sent by hand after tax paperwork') + ')') };
+  return { stored: true, changed, held: !auto, hint: (vpa ? vpa.replace(/^(.{2}).*(@.*)$/, '$1•••$2') : 'A/c ••••' + acct.slice(-4)) + (auto ? '' : ' (international bank transfer)') };
 }
 
 function stripPayout(rec) { const r = { ...rec }; PAYOUT_KEYS.forEach((k) => delete r[k]); return r; }
 
 async function duplicateFlags(deps, uid, rec) {
-  const out = { duplicatePhoneOtherUid: false, duplicateHandleOtherUid: false };
-  try { out.duplicatePhoneOtherUid = (await deps.query('onboarding', 'phone', rec.whatsapp, 10)).some((a) => a.uid !== uid && a.stage !== 'withdrawn'); } catch (_) { /* fail open: not a security boundary */ }
+  const out = { duplicatePhoneOtherUid: false, duplicateHandleOtherUid: false }, others = [];
+  const mine = (a) => a.uid !== uid && a.stage !== 'withdrawn';
+  try { const o = (await deps.query('onboarding', 'phone', rec.whatsapp, 10)).filter(mine); out.duplicatePhoneOtherUid = o.length > 0; others.push(...o); } catch (_) { /* fail open: not a security boundary */ }
   const handle = String(rec.primaryHandle || rec.portfolio || '').toLowerCase().replace(/\/+$/, '');
-  if (handle) { try { out.duplicateHandleOtherUid = (await deps.query('onboarding', 'handle', handle, 10)).some((a) => a.uid !== uid && a.stage !== 'withdrawn'); } catch (_) { /* as above */ } }
-  return { ...out, handle };
+  if (handle) { try { const o = (await deps.query('onboarding', 'handle', handle, 10)).filter(mine); out.duplicateHandleOtherUid = o.length > 0; others.push(...o); } catch (_) { /* as above */ } }
+  return { ...out, handle, others: others.slice(0, 5) };
 }
 
 /* Re-run the automatic decision for an application and persist the result. Returns the new app. */
 export async function applyDecision(deps, app, ctx) {
   const nowMs = deps.now();
   const deadline = nowMs - Date.parse(app.signedAt || nowMs) > DOCS_DEADLINE_DAYS * DAY;
-  const d = decide(app.role, app.record, { ...ctx, docs: app.docs || {}, docsDeadlinePassed: deadline, suspended: app.stage === 'paused' });
+  const d = decide(app.role, { ...app.record, payoutName: app.payoutName || '', payoutReady: !!app.payoutReady }, { ...ctx, docs: app.docs || {}, docsDeadlinePassed: deadline, suspended: app.stage === 'paused' });
   let stage = d.stage;
   if (app.stage === 'paused' || app.stage === 'withdrawn' || app.stage === 'rejected') stage = app.stage;            // only a person or the partner can undo these
   if (app.approvedOverride && stage === 'review') stage = ROLES[app.role].regulated ? 'live_unverified' : 'live';   // founder approved once; same flags do not re-block
@@ -131,6 +133,18 @@ export async function handleOnboard(request, env, path, deps, cacheImpl) {
     return json({ email: user.email, emailVerified: user.emailVerified, applications: views });
   }
 
+  if (path === 'onboard/ask' && request.method === 'POST') {
+    let b = {}; try { b = await readJson(request, 4000); } catch (_) { return err('bad_request', 'Could not read your question.'); }
+    const q = clip(b.question, 600);
+    if (q.length < 3) return err('empty', 'Type your question.');
+    if (await overLimit('onb-ask', user.uid, 15, 86400, cacheImpl)) return json({ answer: 'You have asked a lot today — please email support@roamwise.co.in and we will reply.', escalate: false });
+    const role = ROLES[b.role] && !ROLES[b.role].external ? b.role : '';
+    const app = role ? await deps.get('onboarding/' + makeAppId(user.uid, role)) : null;
+    const a = await aiAsk(env, deps, app, q);
+    if (a.escalate) await safeMail(deps, 'support@roamwise.co.in', { subject: 'Partner question needs a person: ' + (user.email || user.uid), text: 'From: ' + user.email + (app ? ' (' + app.role + ', ' + app.stage + ', ' + app.appId + ')' : '') + '\n\nQuestion: ' + q + '\n\nAI reply shown: ' + a.answer });
+    return json(a);
+  }
+
   let body = {};
   if (path !== 'onboard/docs') { try { body = await readJson(request, 20000); } catch (_) { return err('bad_request', 'Could not read the form. Please try again.'); } }
   const role = String((body && body.role) || url.searchParams.get('role') || '');
@@ -149,7 +163,7 @@ export async function handleOnboard(request, env, path, deps, cacheImpl) {
   }
 
   if (path === 'onboard/payout' && request.method === 'POST') {
-    const v = validate(role, { ...app.record, ...pick(body, PAYOUT_KEYS), consents: { adult: true, truth: true, mou: true, privacy: true, authority: true }, signature: app.record.fullName });
+    const v = validate(role, { ...app.record, ...pick(body, PAYOUT_KEYS), consents: { adult: true, truth: true, mou: true, privacy: true, authority: true, localLaw: true }, signature: app.record.fullName });
     const payoutErrs = v.errors.filter((e) => /UPI|account|IFSC|holder/i.test(e));
     if (payoutErrs.length || !v.record.payoutReady) return err('invalid_payout', payoutErrs.join(' ') || 'Enter a UPI ID, or a bank account with IFSC.', 422);
     const res = await storePayee(deps, app.slug, v.record, app);
@@ -158,7 +172,7 @@ export async function handleOnboard(request, env, path, deps, cacheImpl) {
     return json({ ok: true, payoutHint: res.hint });
   }
 
-  if (path === 'onboard/docs' && request.method === 'POST') return uploadDoc(deps, request, app, role, user);
+  if (path === 'onboard/docs' && request.method === 'POST') return uploadDoc(env, deps, request, app, role, user);
 
   if (path === 'onboard/withdraw' && request.method === 'POST') {
     if (body.confirm !== true) return err('confirm', 'Please confirm that you want to leave.');
@@ -204,12 +218,19 @@ async function submit(env, deps, user, role, id, body, request) {
     uid: user.uid, appId: id, role, slug, country: rec.countryCode || 'IN', compliance: rec.compliance || null, phone: rec.whatsapp, email: rec.email, handle: dup.handle, record: stripPayout(rec),
     mou, mouHistory: resign && old && old.mou ? [...(old.mouHistory || []), old.mou].slice(-5) : (old && old.mouHistory) || [],
     plan: old && old.plan && old.plan.inr > 0 ? old.plan : { id: 'free', label: 'Free', inr: 0, days: 0, chosen: plan.id },   // a paid plan starts only when Cashfree confirms payment
-    payoutReady: payee.stored || !!(old && old.payoutReady), payoutHint: payee.hint || (old && old.payoutHint) || '', docs: (old && old.docs) || {},
+    payoutName: clip(rec.payoutName, 100) || (old && old.payoutName) || '', payoutReady: payee.stored || !!(old && old.payoutReady), payoutHint: payee.hint || (old && old.payoutHint) || '', docs: (old && old.docs) || {},
     signedAt: resign ? at : old.signedAt, createdAt: (old && old.createdAt) || at, updatedAt: at, remindersSent: resign ? {} : (old && old.remindersSent) || {},
     listedRole: ROLES[role].publicListing ? role : '', ref: rec.ref, src: rec.src, warnings: v.warnings, stage: old && old.stage === 'withdrawn' ? 'new' : (old && old.stage) || 'new', badge: (old && old.badge) || 'none', approvedOverride: !!(old && old.approvedOverride),
   };
   if (old) await deps.patch('onboarding/' + id, app); else await deps.create('onboarding', id, app);
-  const decided = await applyDecision(deps, app, { emailVerified: user.emailVerified, duplicatePhoneOtherUid: dup.duplicatePhoneOtherUid, duplicateHandleOtherUid: dup.duplicateHandleOtherUid });
+  let decided = await applyDecision(deps, app, { emailVerified: user.emailVerified, duplicatePhoneOtherUid: dup.duplicatePhoneOtherUid, duplicateHandleOtherUid: dup.duplicateHandleOtherUid });
+  /* AI second look at flagged applications: clear low-risk cases are approved with no human. */
+  let ai = null;
+  if (decided.stage === 'review') {
+    ai = await aiTriage(env, deps, { ...app, ...decided }, { others: dup.others });
+    await deps.patch('onboarding/' + id, { ai });
+    if (ai.action === 'approve') { await deps.patch('onboarding/' + id, { approvedOverride: true }); decided = await applyDecision(deps, { ...app, ...decided, stage: 'new', approvedOverride: true }, { emailVerified: user.emailVerified }); }
+  }
 
   /* A copy in the existing CRM / People Hub so matching, outreach and the roster see the partner at once. */
   try { await deps.create('crm', 'onb_' + id, { seg: role, src: rec.src || 'onboarding', name: rec.fullName, email: rec.email, phone: rec.whatsapp, handle: dup.handle, consent: true, marketingConsent: rec.consents.marketing, source: 'onboarding hub', stage: 'new', tier: 'applied', refSales: 0, refRevenue: 0, code: '', town: rec.town, state: rec.state, note: clip(ROLES[role].label + ' · MOU ' + mou.id + ' · ' + rec.town, 1200), onboardingId: id, createdAt: at }); } catch (_) { /* CRM copy is best-effort */ }
@@ -221,11 +242,11 @@ async function submit(env, deps, user, role, id, body, request) {
   }
   const mouUrl = await mouLink(env, mou.id);
   if (resign) await safeMail(deps, rec.email, welcomeMail({ name: rec.fullName, roleLabel: ROLES[role].label, mouId: mou.id, mouUrl, stage: decided.stage, missing: decided.missingDocs, planLabel: plan.label, payoutReady: app.payoutReady, earns: ROLES[role].earns, payment: payment && payment.payment_session_id ? { paise: plan.paise, label: plan.label } : null }));
-  if (decided.stage === 'review' || payee.changed) await safeMail(deps, FOUNDER, founderAlert({ kind: payee.changed ? 'payout details changed' : 'application review', name: rec.fullName, roleLabel: ROLES[role].label, appId: id, reasons: decided.reasons }));
+  if (decided.stage === 'review' || payee.changed) await safeMail(deps, FOUNDER, founderAlert({ kind: payee.changed ? 'payout details changed' : 'application review', name: rec.fullName, roleLabel: ROLES[role].label, appId: id, reasons: [...decided.reasons, ...(ai && ai.summary ? ['AI: ' + ai.summary] : [])] }));
   return json({ ok: true, appId: id, stage: decided.stage, reasons: decided.reasons, missingDocs: decided.missingDocs, warnings: v.warnings, mou: { id: mou.id, signedAt: mou.signedAt, hash: mou.hash, url: mouUrl, new: resign }, payment });
 }
 
-async function uploadDoc(deps, request, app, role, user) {
+async function uploadDoc(env, deps, request, app, role, user) {
   const R = ROLES[role];
   let fd; try { fd = await request.formData(); } catch (_) { return err('bad_upload', 'Could not read the file. Please try again.'); }
   const k = String(fd.get('doc') || ''), file = fd.get('file');
@@ -237,11 +258,22 @@ async function uploadDoc(deps, request, app, role, user) {
   if (!type) return err('bad_type', 'Upload a JPG, PNG, WebP photo or a PDF.', 415);
   const nowMs = deps.now(), key = 'onboarding/docs/' + app.appId + '/' + k + '-' + nowMs + '.' + DOC_TYPES[type];
   if (!(await deps.r2Put(key, buf, type))) return err('storage_unavailable', 'Uploads are unavailable right now. Please try again later.', 503);
-  const docs = { ...(app.docs || {}), [k]: { at: new Date(nowMs).toISOString(), key, type, size: buf.length, sha256: await sha256(buf) } };
+  const label = ((R.docs || []).find((d) => d.k === k) || {}).label || k;
+  const check = await aiDocCheck(env, deps, { bytes: buf, type, docLabel: label, fullName: app.record.fullName, businessName: app.record.businessName });
+  const docs = { ...(app.docs || {}), [k]: { at: new Date(nowMs).toISOString(), key, type, size: buf.length, sha256: await sha256(buf), ai: { verified: check.verified, checked: check.checked, expiry: check.expiry || '', summary: check.summary, at: new Date(nowMs).toISOString() } } };
   await deps.patch('onboarding/' + app.appId, { docs });
-  const next = await applyDecision(deps, { ...app, docs }, { emailVerified: user.emailVerified });
-  if (next.badge === 'pending' && app.badge !== 'pending') await safeMail(deps, FOUNDER, founderAlert({ kind: 'documents to verify', name: app.record.fullName, roleLabel: R.label, appId: app.appId, reasons: Object.keys(docs).map((d) => 'Uploaded: ' + d) }));
-  return json({ ok: true, stage: next.stage, badge: next.badge, missingDocs: next.missingDocs });
+  let next = await applyDecision(deps, { ...app, docs }, { emailVerified: user.emailVerified });
+  /* Every required document passed the AI check → Verified badge with no human. Otherwise one look from the founder. */
+  const required = (R.docs || []).filter((d) => d.req);
+  const allAi = required.length > 0 && required.every((d) => docs[d.k] && docs[d.k].ai && docs[d.k].ai.verified);
+  if (next.badge === 'pending' && allAi && /^live/.test(next.stage)) {
+    await deps.patch('onboarding/' + app.appId, { badge: 'verified', badgeBy: 'ai', verifiedAt: new Date(nowMs).toISOString() });
+    next = { ...next, badge: 'verified' };
+    await safeMail(deps, app.record.email, stageMail({ name: app.record.fullName, stage: 'verified', roleLabel: R.label }));
+  } else if (next.badge === 'pending' && app.badge !== 'pending') {
+    await safeMail(deps, FOUNDER, founderAlert({ kind: 'documents to verify', name: app.record.fullName, roleLabel: R.label, appId: app.appId, reasons: Object.keys(docs).map((d) => d + ': ' + ((docs[d].ai && docs[d].ai.summary) || 'uploaded')) }));
+  }
+  return json({ ok: true, stage: next.stage, badge: next.badge, missingDocs: next.missingDocs, check: { verified: check.verified, summary: check.summary, expired: !!check.expired } });
 }
 
 /* Trust the bytes, not the browser's file type. */
@@ -253,3 +285,27 @@ export function sniff(b) {
   return '';
 }
 export { RE };
+
+/* Daily: AI second look at review cases that have none yet, and document expiry (badge falls back to pending). */
+export async function runOnboardingAI(env, deps) {
+  deps = deps || realDeps(env);
+  if (!deps.configured()) return { skipped: true };
+  const out = { triaged: 0, approved: 0, expired: 0 }, nowMs = deps.now(), today = new Date(nowMs).toISOString().slice(0, 10);
+  let apps = []; try { apps = await deps.list('onboarding', 2000); } catch (_) { return out; }
+  for (const a of apps) {
+    try {
+      if (a.stage === 'review' && !(a.ai && a.ai.at)) {
+        const ai = await aiTriage(env, deps, a, {}); out.triaged++;
+        await deps.patch('onboarding/' + a.id, { ai });
+        if (ai.action === 'approve') { await deps.patch('onboarding/' + a.id, { approvedOverride: true }); await applyDecision(deps, { ...a, appId: a.id, stage: 'new', approvedOverride: true }, { emailVerified: a.emailVerified !== false }); out.approved++; }
+      }
+      const exp = Object.keys(a.docs || {}).filter((k) => a.docs[k].ai && a.docs[k].ai.expiry && a.docs[k].ai.expiry <= today && a.docs[k].ai.verified);
+      if (exp.length && a.badge === 'verified' && a.badgeBy === 'ai') {
+        const docs = { ...a.docs }; exp.forEach((k) => { docs[k] = { ...docs[k], ai: { ...docs[k].ai, verified: false, summary: 'Expired on ' + docs[k].ai.expiry } }; });
+        await deps.patch('onboarding/' + a.id, { docs, badge: 'pending', badgeBy: '' }); out.expired++;
+        await safeMail(deps, a.record.email, { subject: 'RoamWise: a document has expired', text: 'Hi ' + a.record.fullName + ',\n\n' + exp.join(', ') + ' has expired. Upload the renewed one from your status page to keep the Verified badge: https://roamwise.co.in/onboard/status/\n\nMohit Pandey\nFounder, RoamWise Technologies' });
+      }
+    } catch (_) { /* next */ }
+  }
+  return out;
+}

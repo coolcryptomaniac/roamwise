@@ -6,18 +6,11 @@ Laws as code, so RoamWise can grow country by country without guessing.
 - `countries.mjs`: the country list in the join form, sanctions (`block` or `restricted`), and regions (IN, EU/EEA, UK, US, OTHER).
 - `engine.mjs`: `checkPartner`, `checkMoney`, `tdsFor`, `refundWindowDays`. Onboarding and payments call these functions, so a rule change is a one-line edit.
 
-## What it enforces today
-| Situation | Automatic result |
-|---|---|
-| Iran, North Korea, Cuba, Syria, or Crimea / Donetsk / Luhansk | Sign-up refused, no money in or out |
-| Russia, Belarus, Venezuela, Myanmar and other restricted countries | May join and be listed; payments and payouts are held for a person |
-| Partner outside India | Payout details go to a held store the payout engine never reads; sent by bank transfer after Form 15CA/15CB and withholding |
-| EU partner | GDPR notice; tax ID and date of birth are required before payout (DAC7) |
-| UK partner | UK GDPR notice; tax reference and date of birth (platform reporting) |
-| US partner | W-9 taxpayer ID before payout |
-| Indian earner near a TDS threshold (₹20k barter / ₹50k fees / ₹5L e-commerce) | PAN requested; s.393 rate computed, higher rate without PAN |
-| EU / UK consumer | 14-day refund window instead of 7 |
-| Anyone under 18 | Cannot join (DPDP parental consent; COPPA) |
+## Model (founder decision 29 Nov 2026, GitLab-style)
+- **One public blocked list** (`countries.mjs` → `/onboard/countries/`): Iran, North Korea, Cuba, Syria, Russia, Belarus, Myanmar, Afghanistan, Sudan, Somalia, Libya, Yemen, Venezuela, Pakistan (Indian trade prohibition), and the Crimea/Donetsk/Luhansk regions. Software refuses them with a polite reason, the way GitLab's hiring software rejects locations it cannot work in.
+- **Everyone else joins as an independent partner.** Partners outside India tick a box confirming they follow their own country's laws, taxes, permits and licences and are not on a sanctions list. EU, EEA and UK partners also see a short GDPR privacy note. No foreign tax IDs are collected.
+- **Indian duties that fall on RoamWise stay automatic:** PAN and TDS for Indian earners (Income-tax Act 2025 s.393), and the bank remittance paperwork when RoamWise pays someone abroad. Partners abroad are listed on the admin page under "pay by international bank transfer".
+- **EU DAC7, EU DSA, UK platform reporting and US W-9** have status `watch`. They are recorded with a "revisit when…" note but not enforced in code.
 
 ## Keeping it current
 - `npm run compliance:check`: fails if any review is overdue, if code drifts from the register (refund days, GST rate, sanctions list, 18+ rule, server-side prices), if code starts handling card data, or if onboarding text cites pre-2026 TDS section numbers.

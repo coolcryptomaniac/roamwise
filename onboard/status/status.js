@@ -23,7 +23,7 @@ const NEXT = {
 function complianceHtml(c) {
   if (!c) return '';
   const req = (c.require || []).filter((r) => r.when !== 'before_threshold');
-  const money = c.money === 'hold' ? '<p class="ob-hint">💱 Payouts for your country are sent by hand after the required tax paperwork — not instantly.</p>' : '';
+  const money = c.money === 'bank_transfer' ? '<p class="ob-hint">💱 Payouts to your country go by international bank transfer in INR.</p>' : '';
   return money + (req.length ? '<p class="ob-hint"><b>Needed before your first payout:</b> ' + req.map((r) => esc(r.label)).join(', ') + ' — add it under "Payout details" below.</p>' : '') +
     ((c.tds || []).some((t) => t.applies) ? '<p class="ob-hint">Tax is deducted at source on your earnings this year (Income-tax Act 2025, s.393). A certificate is issued.</p>' : '') +
     ((c.notices || []).length ? '<details><summary class="ob-hint">Laws that apply to you</summary><ul class="ob-hint">' + c.notices.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></details>' : '');
@@ -55,6 +55,7 @@ async function load() {
   $('verifyBox').hidden = r.data.emailVerified || !apps.length; $('vEmail').textContent = r.data.email;
   $('apps').innerHTML = apps.length ? apps.map(appCard).join('') : '<section class="ob-card"><h2>No applications yet</h2><p><a class="ob-btn" href="../">Join RoamWise</a></p></section>';
   $('who').textContent = 'Signed in as ' + r.data.email;
+  $('askBox').hidden = false; $('askBox').dataset.role = (apps[0] && apps[0].role) || '';
 }
 
 async function act(e) {
@@ -93,6 +94,13 @@ async function init() {
   try { initAuth(); } catch (err) { return tell(err.message, true); }
   const c = await api('onboard/config'); if (c.ok) CFG = c.data;
   $('apps').addEventListener('click', act); $('apps').addEventListener('change', up);
+  $('askBtn').onclick = async () => {
+    const q = $('askQ').value.trim(); if (q.length < 3) return;
+    $('askBtn').disabled = true; $('askA').className = 'ob-msg'; $('askA').textContent = 'Thinking…';
+    const r = await api('onboard/ask', { method: 'POST', body: { role: $('askBox').dataset.role, question: q } });
+    $('askBtn').disabled = false; $('askA').className = 'ob-msg ' + (r.ok ? 'ok' : 'bad');
+    $('askA').textContent = r.ok ? r.data.answer + (r.data.escalate ? ' (Passed to the team — reply by email.)' : '') : (r.data.message || 'Could not ask right now.');
+  };
   const busy = async (fn) => { try { await fn(); } catch (err) { tell(err.message, true); } };
   $('googleBtn').onclick = () => busy(googleSignIn);
   $('loginBtn').onclick = () => busy(() => emailSignIn($('authEmail').value.trim(), $('authPass').value, false));

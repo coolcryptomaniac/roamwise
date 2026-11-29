@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08070d">
+<title>Where RoamWise partners can join — country list</title>
+<meta name="description" content="The single public list of countries RoamWise partners can and cannot join from, and how partners abroad work with RoamWise.">
+<link rel="canonical" href="https://roamwise.co.in/onboard/countries/">
+<link rel="icon" href="../../icons/favicon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../onboard.css">
+</head>
+<body>
+<nav class="ob-nav"><a class="ob-brand" href="../../"><img src="../../icons/icon-192.png" alt=""><b>Roam<span>Wise</span></b></a><small><a href="../">Join RoamWise</a></small></nav>
+<main>
+  <span class="ob-kicker">One list, kept up to date</span>
+  <h1>Where partners <em>can join from.</em></h1>
+  <p class="ob-sub">RoamWise welcomes creators, artists, guides, hosts and businesses from almost every country. This page is the single source of truth: the join form uses the same list.</p>
+  <section class="ob-card">
+    <h2>How it works if you are outside India</h2>
+    <ul>
+      <li><b>You are an independent partner.</b> We agree the outcome of each brief or booking; you decide how you work.</li>
+      <li><b>Your country's rules are yours to follow</b> — taxes, permits, licences, registrations and consumer law. Please check them before you start; we cannot give advice on them.</li>
+      <li><b>Privacy:</b> everyone's data is handled to GDPR standards, processed in India with standard safeguards, and can be downloaded or erased from your status page.</li>
+      <li><b>Payouts</b> go by international bank transfer in Indian rupees. Your bank converts the currency; its fees are yours. We handle the Indian paperwork.</li>
+      <li><b>Contract language</b> is English, with a Hindi summary. Indian law applies, without removing any protection your own country's law gives you.</li>
+    </ul>
+  </section>
+  <section class="ob-card">
+    <h2>Not available right now</h2>
+    <p class="ob-hint">Countries and regions where international sanctions, bank restrictions or Indian law make working together a real legal risk. The form refuses them automatically. We review this list at least every 90 days.</p>
+    <table class="ob-table" id="blocked"></table>
+  </section>
+  <section class="ob-card">
+    <h2>Open for partners</h2>
+    <p class="ob-hint" id="open"></p>
+    <p class="ob-hint">Not listed? Choose "Other country" in the form — anywhere not in the blocked list above is welcome.</p>
+  </section>
+  <p class="ob-hint">Last reviewed: <span id="rev"></span>. Questions: <a href="mailto:support@roamwise.co.in">support@roamwise.co.in</a></p>
+</main>
+<script type="module">
+import { BLOCKED, COUNTRY_NAMES } from '../../compliance/countries.mjs';
+import { REVIEWED } from '../../compliance/registry.mjs';
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+document.getElementById('blocked').innerHTML = Object.keys(BLOCKED).map((c) => '<tr><td><b>' + esc(COUNTRY_NAMES[c]) + '</b></td><td>' + esc(BLOCKED[c]) + '</td></tr>').join('') + '<tr><td><b>Crimea, Donetsk, Luhansk</b></td><td>Comprehensive sanctions on these regions</td></tr>';
+document.getElementById('open').textContent = Object.keys(COUNTRY_NAMES).filter((c) => !BLOCKED[c] && c !== 'ZZ').map((c) => COUNTRY_NAMES[c]).sort().join(' · ');
+document.getElementById('rev').textContent = new Date(REVIEWED).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+</script>
+</body>
+</html>

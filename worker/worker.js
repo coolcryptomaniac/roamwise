@@ -74,7 +74,7 @@ import { handleEarnings } from './handlers/earnings.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
-import { handleOnboard } from './handlers/onboard.js';
+import { handleOnboard, runOnboardingAI } from './handlers/onboard.js';
 import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
 import { handleOnboardAdmin } from './handlers/onboard-admin.js';
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
@@ -376,6 +376,7 @@ export default {
     try{ await runCreditExpiry(env); }catch(e){ /* retried tomorrow */ }
     /* Self-onboarding: reminders, unpaid checkout expiry, 30-day document deadline, plan expiry, undelivered-plan refunds. */
     try{ await runOnboardingDaily(env); }catch(e){ /* retried tomorrow */ }
+    try{ await runOnboardingAI(env); }catch(e){ /* AI second looks + document expiry; retried tomorrow */ }
     /* 1st of the month: last month's sales, GSTR-1, payouts and margin files for the CA (signed links). */
     try{ await runMonthlyBooks(env); }catch(e){ /* retried tomorrow */ }
     /* Company ledger: read-only daily snapshot of money held for guests and partners. */

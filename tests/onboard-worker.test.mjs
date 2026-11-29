@@ -189,21 +189,75 @@ test('config is public and lists every role with the property role pointing to i
   assert.deepEqual(c.data.roles.find((r) => r.id === 'artist').plans.map((p) => p.id), ['free']);
 });
 
-test('country law in the Worker: German guide listed, payout details held outside the payout engine; Russian creator cannot pay online', async () => {
-  const w = world({ cfg: { plans: { artist: { autopilot: { on: true } } } } });
-  const de = { ...guideForm, country: 'Germany', whatsapp: '+4915112345678', pin: '', payoutAccount: '123456789012', payoutIfsc: 'SBIN0001234', payoutUpi: '', taxId: 'DE123', dob: '1990-01-01' };
+test('country rules in the Worker: German guide listed, bank-transfer payee kept outside the automatic payout engine; Pakistan and Iran refused', async () => {
+  const w = world();
+  const de = { ...guideForm, country: 'Germany', whatsapp: '+4915112345678', pin: '', payoutAccount: '123456789012', payoutIfsc: 'SBIN0001234', payoutUpi: '', consents: { ...consents, localLaw: true } };
   const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'guide', form: de } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.stage, 'live_unverified');
   const app = w.db['onboarding/uidAsha1__guide'];
-  assert.equal(app.country, 'DE'); assert.equal(app.compliance.money, 'hold');
-  assert.equal(w.kv['payee:' + app.slug], undefined, 'never reaches the automatic payout engine');
-  const held = JSON.parse(w.kv['payeehold:' + app.slug]); assert.equal(held.crossBorder, true); assert.equal(held.taxId, 'DE123');
-  assert.ok(!JSON.stringify(app).includes('DE123') && !JSON.stringify(app).includes('1990-01-01'), 'tax ID and DOB stay out of Firestore');
+  assert.equal(app.country, 'DE'); assert.equal(app.compliance.money, 'bank_transfer');
+  assert.equal(w.kv['payee:' + app.slug], undefined, 'never reaches the automatic domestic payout engine');
+  assert.equal(JSON.parse(w.kv['payeehold:' + app.slug]).crossBorder, true);
   assert.match(w.r2['onboarding/mou/' + app.mou.id + '.html'].body, /Partners outside India/);
-  const ru = { ...creatorForm, country: 'Russia', whatsapp: '+79161234567', pin: '', artForms: ['Painting'], portfolio: 'https://instagram.com/x.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, worldwide', bio: 'Art.' };
-  const p = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'artist', plan: 'autopilot', form: ru } });
-  assert.equal(p.status, 200); assert.equal(p.data.payment.error, 'country_hold'); assert.equal(Object.keys(w.cf.orders).length, 0);
-  const ir = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', form: { ...creatorForm, country: 'Iran', whatsapp: '+989121234567', pin: '' } } });
-  assert.equal(ir.status, 422); assert.match(ir.data.message, /sanctions/);
+  const noCert = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', tok: 'tokB', body: { role: 'guide', form: { ...de, whatsapp: '+4915199999999', consents } } });
+  assert.equal(noCert.status, 422);
+  for (const [country, phone] of [['Iran', '+989121234567'], ['Pakistan', '+923001234567']]) {
+    const x = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', form: { ...creatorForm, country, whatsapp: phone, pin: '', consents: { ...consents, localLaw: true } } } });
+    assert.equal(x.status, 422, country); assert.match(x.data.message, /cannot take partners/);
+  }
+});
+
+/* ---------- AI layer with a fake Workers AI ---------- */
+function withAI(w, reply) { w.env.AI = { calls: [], async run(model, input) { this.calls.push({ model, input }); return { response: typeof reply === 'function' ? reply(model, input) : reply }; } }; return w; }
+
+test('AI triage approves a clear low-risk flag (payout to own business) and the partner goes live with no founder email', async () => {
+  const w = withAI(world(), '{"action":"approve","confidence":0.93,"summary":"Payout account is the partner\'s own business."}');
+  const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', form: { ...creatorForm, entity: 'Sole proprietor', businessName: 'Pahadi Frames', signerRole: 'Owner', payoutName: 'Kumar Studios', consents: { ...consents, authority: true } } } });
+  assert.equal(r.data.stage, 'live', JSON.stringify(r.data));
+  assert.equal(w.db['onboarding/uidAsha1__creator'].ai.action, 'approve');
+  assert.ok(!w.mails.some((m) => m.to === 'founder@roamwise.co.in'));
+});
+
+test('AI never approves a flag outside its allowed set, and low confidence escalates with a summary for the founder', async () => {
+  const w = withAI(world(), '{"action":"approve","confidence":0.99,"summary":"Looks fine."}');
+  const car = { ...guideForm, vehicleTypes: ['Sedan'], fleetSize: 1, vehicleReg: 'UK01AB1234', commercialPermit: 'No, private vehicle', routes: 'Almora', perKm: 14, hillExperience: 8, driverIsOwner: 'I drive myself' };
+  const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'transport', form: car } });
+  assert.equal(r.data.stage, 'review');
+  const alert = w.mails.find((m) => m.to === 'founder@roamwise.co.in');
+  assert.ok(alert && /AI:/.test(alert.text));
+  const w2 = withAI(world(), '{"action":"approve","confidence":0.5,"summary":"Unsure."}');
+  const r2 = await w2.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', form: { ...creatorForm, payoutName: 'Someone Else' } } });
+  assert.equal(r2.data.stage, 'review');
+});
+
+test('AI document check: a matching, unexpired photo gives the Verified badge automatically; a mismatch goes to the founder', async () => {
+  const img = (k) => { const fd = new FormData(); fd.append('doc', k); fd.append('file', new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: 'image/jpeg' }), 'id.jpg'); return fd; };
+  const w = withAI(world(), (model) => /vision/.test(model) ? '{"isRequestedDocument":true,"legible":true,"nameOnDocument":"ASHA BISHT","expiryDate":"2030-01-01","looksEdited":false,"confidence":0.92}' : '{}');
+  await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'guide', form: guideForm } });
+  const up = await w.call(handleOnboard, 'onboard/docs', { method: 'POST', form: img('idProof'), qs: '?role=guide' });
+  assert.equal(up.data.badge, 'verified', JSON.stringify(up.data));
+  assert.equal(w.db['onboarding/uidAsha1__guide'].badgeBy, 'ai');
+  assert.ok(w.mails.some((m) => /Verified/i.test(m.subject)));
+  assert.ok(!w.mails.some((m) => m.to === 'founder@roamwise.co.in'));
+  const w2 = withAI(world(), '{"isRequestedDocument":true,"legible":true,"nameOnDocument":"Somebody Else","expiryDate":"","looksEdited":false,"confidence":0.9}');
+  await w2.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'guide', form: guideForm } });
+  const up2 = await w2.call(handleOnboard, 'onboard/docs', { method: 'POST', form: img('idProof'), qs: '?role=guide' });
+  assert.equal(up2.data.badge, 'pending'); assert.match(up2.data.check.summary, /name does not match/);
+  assert.ok(w2.mails.some((m) => m.to === 'founder@roamwise.co.in' && /name does not match/.test(m.text)));
+});
+
+test('AI help desk answers from RoamWise rules; escalations reach support; caps stop runaway use', async () => {
+  const w = withAI(world(), '{"answer":"Cancel within 7 days from your status page for a full refund.","escalate":false}');
+  await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', form: creatorForm } });
+  const a = await w.call(handleOnboard, 'onboard/ask', { method: 'POST', body: { role: 'creator', question: 'How do I get a refund?' } });
+  assert.match(a.data.answer, /7 days/); assert.equal(a.data.ai, true);
+  const sys = w.env.AI.calls.at(-1).input.messages[0].content;
+  assert.match(sys, /Not available from:.*Iran/); assert.match(sys, /Live|live/);
+  w.env.AI = { async run() { return { response: '{"answer":"I will pass this on.","escalate":true}' }; } };
+  await w.call(handleOnboard, 'onboard/ask', { method: 'POST', body: { role: 'creator', question: 'My payment failed twice!' } });
+  assert.ok(w.mails.some((m) => m.to === 'support@roamwise.co.in' && /payment failed/.test(m.text)));
+  w.env.ONBOARD_AI_CAPS = '{"ask":0}';
+  const capped = await w.call(handleOnboard, 'onboard/ask', { method: 'POST', body: { role: 'creator', question: 'Anything?' } });
+  assert.equal(capped.data.ai, false); assert.equal(capped.data.escalate, true);
 });

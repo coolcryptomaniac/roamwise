@@ -85,7 +85,9 @@ const COMMON_TERMS = (role, r) => [
   { h: 'What the Partner confirms', p: [
     'I am at least 18 years old. The details I gave in this form are true and I will keep them up to date from my RoamWise status page.',
     r.entity && r.entity !== 'Individual' ? 'I am authorised to sign for ' + (r.businessName || 'the business named above') + ' as ' + (r.signerRole || 'its authorised signatory') + '.' : 'I am signing for myself.',
-    'I will follow Indian law, treat guests and partners with respect, and never discriminate on religion, caste, gender, region or disability.',
+    'I will follow the law that applies to my work, treat guests and partners with respect, and never discriminate on religion, caste, gender, region or disability.',
+    'I am an independent partner, not an employee or agent of RoamWise: RoamWise agrees the outcome of each brief or booking, and I decide how I do the work.',
+    'I am not on any UN, Indian, US, EU or UK sanctions list and do not act for anyone who is, and I am not ordinarily resident in a place RoamWise lists as blocked at roamwise.co.in/onboard/countries/.',
   ] },
   { h: 'Role-specific terms', p: ROLE_TERMS[role] || [] },
   { h: 'Money', p: [
@@ -107,10 +109,9 @@ const COMMON_TERMS = (role, r) => [
     'RoamWise may update these terms with 15 days\' email notice; the Partner can accept the new version or end the memorandum without any charge.',
   ] },
   ...(r.countryCode && r.countryCode !== 'IN' ? [{ h: 'Partners outside India', p: [
-    'The Partner is based in ' + (COUNTRY_NAMES[r.countryCode] || 'a country outside India') + '. The mandatory consumer, employment, data-protection and tax laws of that country continue to apply where they cannot be excluded by agreement.',
-    'Payouts to a Partner outside India are sent by international bank transfer after the tax paperwork Indian law requires (Form 15CA/15CB and any withholding under the Income-tax Act 2025 or the applicable tax treaty). RoamWise may hold payouts until the tax identification details the Partner\'s country requires have been provided.',
-    regionOf(r.countryCode) === 'EU' || regionOf(r.countryCode) === 'UK' ? 'Personal data is processed in India under Standard Contractual Clauses (EU) / the UK International Data Transfer Addendum. Where RoamWise must report seller information to tax authorities (EU DAC7 / UK platform reporting rules), the Partner\'s details are reported as the law requires.' : 'Personal data is processed in India with the same safeguards as for Indian partners.',
-    'No payment or service may involve a person or place under UN, US, EU or UK sanctions. RoamWise may suspend money movements while screening is completed.',
+    'The Partner is based in ' + (COUNTRY_NAMES[r.countryCode] || 'a country outside India') + ' and confirms they follow the laws, taxes, permits, licences and registration rules of that country and of any place they work, and are responsible for their own tax returns there.',
+    'Payouts to a Partner outside India are sent by international bank transfer in Indian rupees; currency conversion and the Partner\'s own bank charges are borne by the Partner. RoamWise completes the Indian remittance paperwork itself.',
+    regionOf(r.countryCode) === 'EU' || regionOf(r.countryCode) === 'UK' ? 'Privacy: personal data is handled to GDPR standards and processed in India with standard contractual safeguards; the Partner can download or erase it from the status page.' : 'Personal data is processed in India with the same safeguards as for Indian partners.',
   ] }] : []),
   { h: 'Liability and disputes', p: [
     'Each side is responsible for its own acts. Neither side is liable to the other for indirect or lost-profit losses. Nothing limits liability for fraud or for death or injury caused by negligence.',

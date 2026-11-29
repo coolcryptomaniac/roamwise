@@ -37,6 +37,7 @@
   <section class="ob-card"><h2>Documents to verify</h2><div id="docs"></div></section>
   <section class="ob-card"><h2>Refund decisions</h2><div id="refunds"></div></section>
   <section class="ob-card"><h2>Premium plans to deliver</h2><div id="deliveries"></div></section>
+  <section class="ob-card"><h2>Partners abroad (pay by international bank transfer when owed)</h2><p class="ob-hint">Their bank details are kept apart from the automatic Indian payout engine. Pay through your bank; it prepares Form 15CA/15CB.</p><div id="abroad"></div></section>
   <section class="ob-card"><h2>Latest sign-ups</h2><div id="recent"></div></section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -61,6 +62,7 @@ $('lCopy').onclick = () => navigator.clipboard.writeText($('lOut').value).then((
 $('g').onclick = () => googleSignIn().catch((e) => { $('msg').textContent = e.message; });
 
 const row = (a, actions) => '<div class="ob-card" style="padding:14px;margin:8px 0"><b>' + esc(a.name || '') + '</b> ' + (a.business ? '· ' + esc(a.business) + ' ' : '') + '· ' + esc(a.roleLabel || a.role) + ' · ' + esc(a.town || '') + ' <span class="ob-pill ' + esc(a.stage) + '">' + esc(STAGE_TEXT[a.stage] || a.stage) + '</span>' + (a.record && a.record.compliance && a.record.compliance.money !== 'auto' ? ' <span class="ob-pill review">money: ' + esc(a.record.compliance.money) + ' · ' + esc(a.record.countryCode || '') + '</span>' : '') + '<br><small class="ob-hint">' + esc(a.email || '') + ' · ' + esc(a.phone || '') + ' · MOU ' + esc(a.mouId || '') + '</small>' +
+  (a.ai && a.ai.summary ? '<p class="ob-hint">🤖 AI (' + esc(a.ai.action) + ', ' + Math.round((a.ai.confidence || 0) * 100) + '%): ' + esc(a.ai.summary) + '</p>' : '') +
   ((a.reasons || []).concat(a.warnings || []).length ? '<ul class="ob-hint">' + a.reasons.concat(a.warnings || []).map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' : '') +
   (a.docs && Object.keys(a.docs).length ? '<p class="ob-hint">' + Object.keys(a.docs).map((k) => '<a href="#" data-doc="' + esc(a.docs[k].key) + '">' + esc(k) + '</a>').join(' · ') + '</p>' : '') +
   '<div class="ob-btns">' + actions.map(([act, label, cls]) => '<button class="ob-btn small ' + (cls || '') + '" data-act="' + act + '" data-app="' + esc(a.appId) + '">' + label + '</button>').join('') + '</div></div>';
@@ -74,6 +76,7 @@ async function load() {
   $('review').innerHTML = d.review.map((a) => row(a, [['approve', 'Approve'], ['reject', 'Reject', 'danger']])).join('') || empty;
   $('docs').innerHTML = d.verifyDocs.map((a) => row(a, [['verify', 'Documents OK — verify'], ['pause', 'Pause', 'danger']])).join('') || empty;
   $('refunds').innerHTML = d.refunds.map((o) => orow(o, [['refund', 'Refund'], ['refuse_refund', 'Refuse', 'danger']])).join('') || empty;
+  $('abroad').innerHTML = (d.payoutsAbroad || []).map((a) => row(a, [])).join('') || empty;
   $('deliveries').innerHTML = d.deliveries.map((o) => orow(o, [['deliver', 'Mark delivered']])).join('') || empty;
   $('recent').innerHTML = d.recent.map((a) => row(a, a.stage === 'paused' ? [['unpause', 'Unpause']] : [['pause', 'Pause', 'danger']])).join('') || empty;
 }

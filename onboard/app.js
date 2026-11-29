@@ -8,7 +8,7 @@ import { $, esc, rs, api, onUser, googleSignIn, emailSignIn, resetPassword, curr
 const q = new URLSearchParams(location.search);
 const S = { role: '', step: 0, plans: [], cfg: null, readMou: false };
 const PAYOUT = COMMON.payout.map((f) => f.k);
-const STEP_RX = [/PIN|GSTIN|Business name|role in the business|permanent email|WhatsApp|country|sanctions|Indian state/, /FSSAI|Vehicle|Operating since/, /UPI|Bank account|IFSC|account holder|PAN|Date of birth|18 or older|taxpayer/];
+const STEP_RX = [/PIN|GSTIN|Business name|role in the business|permanent email|WhatsApp|country|sanctions|Indian state/, /FSSAI|Vehicle|Operating since/, /UPI|Bank account|IFSC|account holder|PAN/];
 const draftKey = () => 'rwOnboardDraft:' + S.role;
 
 function fieldHtml(f) {
@@ -27,7 +27,7 @@ function readForm() {
   const R = ROLES[S.role], all = [...COMMON.identity, ...COMMON.business, ...R.fields, ...(R.earns ? COMMON.payout : [])];
   all.forEach((f) => { if (f.type === 'multi') out[f.k] = [...form.querySelectorAll('input[name="' + f.k + '"]:checked')].map((i) => i.value); else { const el = form.elements[f.k]; out[f.k] = el ? el.value : ''; } });
   out.plan = (form.querySelector('input[name="plan"]:checked') || {}).value || 'free';
-  out.consents = { adult: $('cAdult').checked, truth: $('cTruth').checked, mou: $('cMou').checked, privacy: $('cPrivacy').checked, marketing: $('cMarketing').checked, authority: $('cAuthority').checked };
+  out.consents = { adult: $('cAdult').checked, truth: $('cTruth').checked, mou: $('cMou').checked, privacy: $('cPrivacy').checked, marketing: $('cMarketing').checked, authority: $('cAuthority').checked, localLaw: $('cLocalLaw').checked };
   out.signature = $('signature').value;
   out.ref = q.get('ref') || q.get('r') || ''; out.src = q.get('src') || q.get('utm_source') || '';
   return out;
@@ -43,7 +43,7 @@ function fillForm(data) {
 function saveDraft() { try { const d = readForm(); PAYOUT.forEach((k) => delete d[k]); delete d.consents; delete d.signature; localStorage.setItem(draftKey(), JSON.stringify(d)); } catch (_) { /* private mode */ } }
 
 function stepErrors(step) {
-  const data = readForm(), v = validate(S.role, { ...data, consents: { adult: true, truth: true, mou: true, privacy: true, authority: true }, signature: data.fullName });
+  const data = readForm(), v = validate(S.role, { ...data, consents: { adult: true, truth: true, mou: true, privacy: true, authority: true, localLaw: true }, signature: data.fullName });
   const R = ROLES[S.role], groups = [[...COMMON.identity, ...COMMON.business], R.fields, R.earns ? COMMON.payout : []];
   const labels = groups[step] ? groups[step].map((f) => f.label) : [];
   return step > 2 ? [] : v.errors.filter((e) => labels.some((l) => e.indexOf(l) === 0) || STEP_RX[step].test(e));
@@ -66,7 +66,7 @@ function renderPlans() {
 }
 
 function renderMou() {
-  const data = readForm(), v = validate(S.role, { ...data, consents: { adult: true, truth: true, mou: true, privacy: true, authority: true }, signature: data.fullName });
+  const data = readForm(), v = validate(S.role, { ...data, consents: { adult: true, truth: true, mou: true, privacy: true, authority: true, localLaw: true }, signature: data.fullName });
   const plan = S.plans.find((p) => p.id === data.plan) || S.plans[0] || { label: 'Free', inr: 0 };
   const today = new Date().toISOString();
   const doc = buildMou(S.role, v.record, { mouId: 'Assigned when you sign', signedAtIso: today, signerName: data.signature, planLabel: plan.label, planInr: plan.inr });
@@ -77,13 +77,14 @@ function renderMou() {
   $('sigDate').textContent = 'Date: ' + dateText; $('rwDate').textContent = 'Date: ' + dateText;
   $('sigCap').textContent = data.entity && data.entity !== 'Individual' ? (data.signerRole || 'Authorised signatory') + ', ' + (data.businessName || '') : 'Signing for myself';
   $('cAuthWrap').hidden = !(data.entity && data.entity !== 'Individual');
+  $('cLocalWrap').hidden = !data.country || data.country === 'India';
   checkScroll();
 }
 function checkScroll() {
   const b = $('mouBox');
   if (!S.readMou && b.scrollTop + b.clientHeight >= b.scrollHeight - 30) {
     S.readMou = true; $('scrollHint').textContent = '✓ You have read the MOU';
-    ['cAdult', 'cTruth', 'cAuthority', 'cMou', 'cPrivacy', 'cMarketing', 'signature'].forEach((id) => { $(id).disabled = false; });
+    ['cAdult', 'cTruth', 'cAuthority', 'cLocalLaw', 'cMou', 'cPrivacy', 'cMarketing', 'signature'].forEach((id) => { $(id).disabled = false; });
   }
 }
 function signState() {
@@ -91,7 +92,7 @@ function signState() {
   $('sigPreview').textContent = d.signature;
   $('sigMatch').className = 'ob-msg ' + (d.signature ? (ok ? 'ok' : 'bad') : '');
   $('sigMatch').textContent = d.signature ? (ok ? '✓ Signature matches your name' : 'Type your name exactly as in step 1: ' + d.fullName) : '';
-  const authOk = $('cAuthWrap').hidden || $('cAuthority').checked;
+  const authOk = ($('cAuthWrap').hidden || $('cAuthority').checked) && ($('cLocalWrap').hidden || $('cLocalLaw').checked);
   $('submit').disabled = !(S.readMou && ok && authOk && $('cAdult').checked && $('cTruth').checked && $('cMou').checked && $('cPrivacy').checked);
 }
 

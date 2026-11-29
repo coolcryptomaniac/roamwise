@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LAWS, fact } from '../compliance/registry.mjs';
 import { checkPartner, checkMoney, tdsFor, refundWindowDays } from '../compliance/engine.mjs';
-import { COUNTRY_OPTIONS, regionOf, SANCTIONS } from '../compliance/countries.mjs';
+import { regionOf, SANCTIONS } from '../compliance/countries.mjs';
 import { validate, refundDecision } from '../onboard/core.mjs';
 import { buildMou, mouPlainText } from '../onboard/mou.mjs';
 
@@ -13,7 +13,7 @@ test('every law has an official https source, a review date and a cadence', () =
     assert.match(l.source, /^https:\/\//, l.id);
     assert.match(l.reviewedOn, /^\d{4}-\d{2}-\d{2}$/, l.id);
     assert.ok(l.reviewDays > 0 && l.reviewDays <= 365, l.id);
-    assert.ok(['in_force', 'phased', 'draft'].includes(l.status), l.id);
+    assert.ok(['in_force', 'phased', 'draft', 'watch', 'practice'].includes(l.status), l.id);
     assert.ok(l.rule && l.roamwise && l.title, l.id);
   }
 });
@@ -26,27 +26,25 @@ test('Indian TDS uses Income-tax Act 2025 s.393 numbers and thresholds', () => {
   assert.equal(tdsFor('fees', 45000, true).near, true);
 });
 
-test('sanctioned countries and regions are blocked; restricted ones hold money', () => {
-  assert.equal(checkPartner({ cc: 'IR', role: 'creator', earns: true }).allow, false);
+test('one blocked list: genuinely banned / high-risk countries refused, everyone else joins', () => {
+  for (const cc of ['IR', 'KP', 'CU', 'SY', 'RU', 'BY', 'MM', 'PK', 'VE']) { const r = checkPartner({ cc, role: 'creator', earns: true }); assert.equal(r.allow, false, cc); assert.match(r.block, /onboard\/countries/); }
   assert.equal(checkPartner({ cc: 'UA', role: 'guide', earns: true, town: 'Sevastopol' }).allow, false);
-  const ru = checkPartner({ cc: 'RU', role: 'creator', earns: true });
-  assert.equal(ru.allow, true); assert.equal(ru.money, 'hold');
+  for (const cc of ['UA', 'CN', 'BD', 'AE', 'US', 'IQ', 'LB']) assert.equal(checkPartner({ cc, role: 'creator', earns: true }).allow, true, cc);
   assert.equal(checkMoney({ cc: 'KP' }).run, 'blocked');
   assert.equal(checkMoney({ cc: 'IN', dir: 'out' }).run, 'auto');
-  assert.equal(checkMoney({ cc: 'DE', dir: 'out' }).run, 'hold', 'cross-border payouts need 15CA/CB');
-  for (const cc of Object.keys(SANCTIONS)) assert.ok(COUNTRY_OPTIONS.length && regionOf(cc));
+  assert.equal(checkMoney({ cc: 'DE', dir: 'out' }).run, 'bank_transfer');
+  assert.equal(checkMoney({ cc: 'DE', dir: 'in' }).run, 'auto');
+  for (const cc of Object.keys(SANCTIONS)) assert.ok(regionOf(cc));
 });
 
-test('EU, UK and US partners get the right tax-ID requirements and privacy notices', () => {
+test('foreign partners: self-certify local law; EU/UK get a GDPR notice; no foreign tax-ID demands; India keeps PAN/TDS', () => {
   const de = checkPartner({ cc: 'DE', role: 'guide', earns: true });
-  assert.deepEqual(de.require.map((r) => r.k).sort(), ['dob', 'taxId']); assert.ok(de.laws.includes('eu.dac7') && de.laws.includes('eu.gdpr'));
-  assert.equal(de.money, 'hold');
-  const no = checkPartner({ cc: 'NO', role: 'guide', earns: true });
-  assert.ok(!no.laws.includes('eu.dac7') && no.laws.includes('eu.gdpr'), 'Norway: GDPR (EEA) but not DAC7 (EU only)');
-  assert.ok(checkPartner({ cc: 'GB', role: 'creator', earns: true }).laws.includes('uk.drr'));
-  assert.deepEqual(checkPartner({ cc: 'US', role: 'creator', earns: true }).require.map((r) => r.k), ['usTin']);
+  assert.equal(de.localLaw, true); assert.deepEqual(de.require, []); assert.equal(de.money, 'bank_transfer');
+  assert.ok(de.notices.some((n) => /own country/.test(n.text)) && de.notices.some((n) => /GDPR/.test(n.text)));
+  assert.ok(!checkPartner({ cc: 'US', role: 'creator', earns: true }).notices.some((n) => /GDPR/.test(n.text)));
+  assert.ok(checkPartner({ cc: 'GB', role: 'creator', earns: true }).notices.some((n) => /UK GDPR/.test(n.text)));
   const india = checkPartner({ cc: 'IN', role: 'creator', earns: true, ytd: { fees: 45000 } });
-  assert.equal(india.money, 'auto'); assert.equal(india.require[0].k, 'pan'); assert.equal(india.require[0].when, 'now');
+  assert.equal(india.money, 'auto'); assert.equal(india.localLaw, false); assert.equal(india.require[0].k, 'pan'); assert.equal(india.require[0].when, 'now');
 });
 
 test('consumer refund window is 14 days in the EU/UK, 7 elsewhere, and the refund engine honours it', () => {
@@ -57,21 +55,21 @@ test('consumer refund window is 14 days in the EU/UK, 7 elsewhere, and the refun
   assert.equal(refundDecision({ ...paid, refundDays: 14 }, 'requested', now).action, 'refund');
 });
 
-const base = { fullName: 'Lena Weber', email: 'lena@example.de', whatsapp: '+4915112345678', country: 'Germany', town: 'Munich', state: 'Uttarakhand', lang: 'English', entity: 'Individual', consents: { adult: true, truth: true, mou: true, privacy: true }, signature: 'Lena Weber',
+const base = { fullName: 'Lena Weber', email: 'lena@example.de', whatsapp: '+4915112345678', country: 'Germany', town: 'Munich', state: 'Uttarakhand', lang: 'English', entity: 'Individual', consents: { adult: true, truth: true, mou: true, privacy: true, localLaw: true }, signature: 'Lena Weber',
   guideTypes: ['Treks'], areas: 'Kumaon', experienceYears: 5, groupMax: 8, dayRate: 3000, languages: 'German, English', firstAid: 'Valid certificate' };
 
-test('onboarding: foreign partner is accepted, state forced to Outside India, compliance stored, MOU gets the cross-border section', () => {
+test('onboarding: foreign partner accepted after self-certifying, state forced to Outside India, MOU gets the partners-abroad section', () => {
   const v = validate('guide', base);
   assert.equal(v.ok, true, v.errors.join(' '));
   assert.equal(v.record.countryCode, 'DE'); assert.equal(v.record.state, 'Outside India');
-  assert.equal(v.record.compliance.money, 'hold');
+  assert.equal(v.record.compliance.money, 'bank_transfer');
   assert.ok(v.warnings.some((w) => /GDPR/.test(w)));
+  assert.match(validate('guide', { ...base, consents: { ...base.consents, localLaw: false } }).errors.join(' '), /own country/);
   const t = mouPlainText(buildMou('guide', v.record, { mouId: 'X', signedAtIso: '2026-11-29T00:00:00Z', signerName: 'Lena Weber', planLabel: 'Free' }));
-  assert.match(t, /Partners outside India/); assert.match(t, /15CA/); assert.match(t, /DAC7/); assert.match(t, /Germany/);
+  assert.match(t, /Partners outside India/); assert.match(t, /Germany/); assert.match(t, /independent partner/); assert.match(t, /sanctions list/); assert.doesNotMatch(t, /DAC7/);
   assert.equal(validate('guide', { ...base, country: 'Iran' }).ok, false);
   assert.match(validate('guide', { ...base, country: 'India', state: 'Outside India' }).errors.join(' '), /Indian state/);
   assert.match(validate('creator', { ...base, country: 'India', state: 'Uttarakhand', pin: '263601', primaryHandle: 'https://x.com/l', followers: '1K–10K', niches: ['Travel'], deliverables: ['Reels'], dealModes: ['Paid only'], pan: 'BAD' }).errors.join(' '), /PAN/);
-  assert.match(validate('guide', { ...base, dob: '2015-01-01' }).errors.join(' '), /18/);
 });
 
 test('law watch parses RSS and Atom and keeps only recent, relevant items', async () => {

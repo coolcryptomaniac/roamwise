@@ -8,7 +8,9 @@
 
    This is decision support, not legal advice. Numbers marked `facts` are read by
    compliance/engine.mjs, so the engine and this register can never disagree.
-   Status: in_force · phased (parts not yet in force) · draft (watch, do not rely on).
+   Status: in_force · phased (parts not yet in force) · draft (watch, do not rely on) ·
+           watch (applies abroad; not enforced in code by founder decision) · practice (how global
+           remote companies such as GitLab and big marketplaces handle it; not a statute).
    Last full review: 29 Nov 2026 (sources checked that day).
    ========================================================================= */
 export const REVIEWED = '2026-11-29';
@@ -28,7 +30,7 @@ export const LAWS = [
   { id: 'in.fema.current', j: 'IN', area: 'payments', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 180,
     title: 'FEMA 1999 current-account transactions; outward remittance for services; Form 15CA/15CB',
     rule: 'Paying a foreign creator or partner for services is a permitted current-account transaction but must go through an Authorised Dealer bank, usually with Form 15CA (and 15CB from a CA above the limit) and tax withheld under section 393(2) of the Income-tax Act 2025 / the tax treaty.',
-    roamwise: 'Payouts to partners outside India are held automatically and paid by hand through the bank after the CA confirms withholding. Domestic UPI/bank payouts only run for India.',
+    roamwise: 'Payouts abroad are queued automatically with the remittance pack prepared (amount, partner, purpose, withholding note); the founder approves the bank transfer in one tap. Domestic UPI/bank payouts run automatically.',
     source: 'https://www.rbi.org.in/Scripts/Fema.aspx' },
   /* ---------------- India: tax ---------------- */
   { id: 'in.ita2025.tds', j: 'IN', area: 'tax', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 180,
@@ -73,30 +75,30 @@ export const LAWS = [
   { id: 'eu.gdpr', j: 'EU', area: 'data', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'General Data Protection Regulation (EU) 2016/679',
     rule: 'Applies to RoamWise when it offers services to people in the EU. Needs a lawful basis, clear notice, rights to access/erasure, an EU representative (Art. 27) unless processing is occasional, and safeguards (e.g. Standard Contractual Clauses) for transfers to India.',
-    roamwise: 'EU/EEA partners get the GDPR notice and erasure tools; appoint an Art. 27 representative before actively marketing in the EU.',
+    roamwise: 'EU/EEA partners see a short GDPR privacy notice; download/erasure is self-serve. Appoint an Art. 27 representative before actively marketing in the EU.',
     source: 'https://eur-lex.europa.eu/eli/reg/2016/679/oj', facts: { digitalConsentAge: 16 } },
-  { id: 'eu.dac7', j: 'EU', area: 'tax', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
+  { id: 'eu.dac7', j: 'EU', area: 'tax', status: 'watch', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'DAC7 — Council Directive (EU) 2021/514, platform operator reporting',
     rule: 'A non-EU platform that facilitates services by EU-resident sellers, or rentals of property in the EU, must register in one member state, collect each seller\'s tax ID, date of birth and address, and report yearly by 31 January. Sellers who do not provide data after two reminders must be blocked or have payouts withheld.',
-    roamwise: 'EU sellers (properties, guides, operators, organisers, wellness) must give tax ID and date of birth before any payout; RoamWise must register for DAC7 before the first EU seller is paid.',
+    roamwise: 'Not enforced in code (founder decision 29 Nov 2026: partners outside India follow their own laws, GitLab-style). The duty sits on the platform: revisit once EU partners receive regular cash payouts or EU properties take paid bookings.',
     source: 'https://eur-lex.europa.eu/eli/dir/2021/514/oj' },
   { id: 'eu.consumer', j: 'EU', area: 'consumer', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'Consumer Rights Directive 2011/83/EU and Unfair Commercial Practices Directive',
     rule: 'Consumers buying services at a distance get a 14-day right of withdrawal (with limits once the service has fully started); hidden advertising is an unfair practice.',
     roamwise: 'Refund window for EU/UK consumers is 14 days instead of 7.', source: 'https://eur-lex.europa.eu/eli/dir/2011/83/oj', facts: { withdrawalDays: 14 } },
-  { id: 'eu.dsa', j: 'EU', area: 'consumer', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
+  { id: 'eu.dsa', j: 'EU', area: 'consumer', status: 'watch', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'Digital Services Act (EU) 2022/2065 — trader traceability for marketplaces (Art. 30)',
     rule: 'Marketplaces letting EU consumers contract with traders must collect and check trader identity, contact, registration and self-certification before listing them.',
-    roamwise: 'Business partners selling to EU consumers must give registration details; listing waits until provided.', source: 'https://eur-lex.europa.eu/eli/reg/2022/2065/oj' },
+    roamwise: 'Not enforced in code (founder decision 29 Nov 2026: partners outside India follow their own laws, GitLab-style). Revisit before EU consumers book EU businesses through RoamWise at scale.', source: 'https://eur-lex.europa.eu/eli/reg/2022/2065/oj' },
   /* ---------------- United Kingdom ---------------- */
   { id: 'uk.gdpr', j: 'UK', area: 'data', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'UK GDPR and Data Protection Act 2018 (as amended by the Data (Use and Access) Act 2025)',
     rule: 'Similar to EU GDPR; UK representative needed for non-UK controllers targeting the UK; age of digital consent 13.',
     roamwise: 'UK partners get the same privacy notice and erasure tools.', source: 'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/', facts: { digitalConsentAge: 13 } },
-  { id: 'uk.drr', j: 'UK', area: 'tax', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
+  { id: 'uk.drr', j: 'UK', area: 'tax', status: 'watch', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'UK Reporting Rules for Digital Platforms (OECD model) 2023',
     rule: 'Platforms with UK-resident sellers or UK property rentals must collect seller tax data and report to HMRC annually.',
-    roamwise: 'UK sellers give tax reference and date of birth before payouts.', source: 'https://www.gov.uk/guidance/reporting-rules-for-digital-platforms' },
+    roamwise: 'Not enforced in code (founder decision 29 Nov 2026: partners outside India follow their own laws, GitLab-style). Revisit once UK partners receive regular cash payouts.', source: 'https://www.gov.uk/guidance/reporting-rules-for-digital-platforms' },
   { id: 'uk.consumer', j: 'UK', area: 'consumer', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'Consumer Contracts Regulations 2013; DMCC Act 2024 (fake reviews, drip pricing)',
     rule: '14-day cancellation for distance service contracts; banned fake reviews and hidden fees.', roamwise: '14-day refund window for UK consumers.',
@@ -106,19 +108,24 @@ export const LAWS = [
     title: 'FTC Endorsement Guides (16 CFR Part 255) and Rule on Consumer Reviews and Testimonials (16 CFR Part 465)',
     rule: 'Disclose material connections clearly; no fake or bought reviews, no suppressing negative reviews.',
     roamwise: 'Creator MOU disclosure clause; reviews only from real guests.', source: 'https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-255' },
-  { id: 'us.irs.info', j: 'US', area: 'tax', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
+  { id: 'us.irs.info', j: 'US', area: 'tax', status: 'watch', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'IRS Forms W-9 / W-8BEN and information returns',
     rule: 'Collect a W-9 from US persons (or W-8BEN/W-8BEN-E from others) before paying for US-source work; withholding may apply without them.',
-    roamwise: 'US partners must provide a W-9 before payouts; payouts are held until then.', source: 'https://www.irs.gov/forms-pubs/about-form-w-9' },
+    roamwise: 'Not enforced in code (founder decision 29 Nov 2026: partners outside India follow their own laws, GitLab-style). Revisit if RoamWise opens a US entity or pays US partners regularly.', source: 'https://www.irs.gov/forms-pubs/about-form-w-9' },
   { id: 'us.coppa', j: 'US', area: 'data', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'COPPA (children under 13) and state privacy laws (e.g. CCPA/CPRA)',
     rule: 'No collection from children under 13 without verified parental consent; state laws add notice/opt-out rights above size thresholds.',
     roamwise: 'Partners must be 18+.', source: 'https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa' },
   /* ---------------- Global ---------------- */
+  { id: 'global.local-law', j: 'GLOBAL', area: 'contracts', status: 'practice', reviewedOn: REVIEWED, reviewDays: 365,
+    title: 'Independent-partner model with local-law self-certification (GitLab and global marketplace practice)',
+    rule: 'Global remote companies publish one source-of-truth list of countries they cannot work with and let software reject those automatically; everyone else works as an independent contractor/partner who is responsible for their own local taxes, permits and law. The company defines outcomes, not working methods.',
+    roamwise: 'Partners outside India tick a self-certification (own laws, taxes, licences; not on a sanctions list); the MOU says they are independent; /onboard/countries/ is the public list.',
+    source: 'https://handbook.gitlab.com/handbook/people-group/employment-solutions/' },
   { id: 'global.sanctions', j: 'GLOBAL', area: 'sanctions', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 90,
     title: 'UN Security Council sanctions (binding in India) and OFAC/EU/UK programmes followed by banks, card networks and Cashfree',
-    rule: 'No payments or payouts involving comprehensively sanctioned places (Iran, North Korea, Cuba, and the Crimea/Donetsk/Luhansk regions); heightened checks for Russia, Belarus, Venezuela, Myanmar and others. Syria: most US and EU measures were lifted in 2025–26 but many banks still screen it — keep blocked until the founder decides.',
-    roamwise: 'compliance/countries.mjs blocks sign-up from blocked countries and holds money for restricted ones.', source: 'https://ofac.treasury.gov/sanctions-programs-and-country-information' },
+    rule: 'No dealings with comprehensively sanctioned places (Iran, North Korea, Cuba, Crimea/Donetsk/Luhansk). Banks and card networks also refuse or heavily scrutinise Russia, Belarus, Venezuela, Myanmar and conflict states. Indian law prohibits trade with Pakistan (DGFT Notification 06/2025-26). Syria: US/EU measures eased in 2025–26 but most banks still screen it.',
+    roamwise: 'One public blocked list (compliance/countries.mjs, shown at /onboard/countries/). Software refuses those sign-ups and money movements automatically; everyone else self-certifies they are not on a sanctions list.', source: 'https://ofac.treasury.gov/sanctions-programs-and-country-information' },
   { id: 'global.pci', j: 'GLOBAL', area: 'payments', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'PCI DSS and RBI card tokenisation rules',
     rule: 'Merchants must not store card numbers, CVV or card data unless certified; in India only card networks/issuers may store card data (tokenisation).',

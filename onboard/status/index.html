@@ -29,6 +29,13 @@
   <p id="msg" class="ob-msg" role="status"></p>
   <section id="verifyBox" class="ob-card" hidden><h2>Verify your email</h2><p class="ob-hint">We sent a link to <b id="vEmail"></b>. After opening it, press "I have verified".</p><div class="ob-btns"><button class="ob-btn small" id="iVerified">I have verified</button><button class="ob-btn alt small" id="resend">Resend link</button></div></section>
   <div id="apps"></div>
+  <section class="ob-card" id="askBox" hidden>
+    <h2>Ask RoamWise</h2>
+    <p class="ob-hint">Answers come instantly from RoamWise's partner rules and your own status, in any language. Anything it cannot answer goes to the team.</p>
+    <label class="ob-f">Your question<textarea id="askQ" rows="2" maxlength="600" placeholder="e.g. When will I be paid? / मेरा बैज कब आएगा?"></textarea></label>
+    <div class="ob-btns"><button class="ob-btn small" id="askBtn">Ask</button></div>
+    <p id="askA" class="ob-msg"></p>
+  </section>
   <p class="ob-hint" id="who"></p>
 </main>
 <p class="ob-foot">Questions? <a href="mailto:support@roamwise.co.in">support@roamwise.co.in</a> · RoamWise Technologies, Almora, Uttarakhand</p>

@@ -107,21 +107,20 @@ export function validate(role, input = {}, opts = {}) {
     record.payoutReady = !!(upi || (acct && ifsc));
     record.pan = String(record.pan || '').toUpperCase().replace(/\s/g, '');
     if (record.pan && !PAN_RE.test(record.pan)) errors.push('PAN should look like ABCDE1234F.');
-    if (record.dob) { const d = Date.parse(record.dob + 'T00:00:00Z'); if (!/^\d{4}-\d{2}-\d{2}$/.test(record.dob) || isNaN(d)) errors.push('Date of birth: use YYYY-MM-DD.'); else if (Date.now() - d < 18 * 365.25 * 86400000) errors.push('You must be 18 or older to join.'); }
-    if (record.usTin && !/^\d{3}-?\d{2}-?\d{4}$|^\d{2}-?\d{7}$/.test(record.usTin)) errors.push('US taxpayer ID should be 9 digits (SSN/ITIN or EIN).');
   }
   /* Country law: sanctions, payouts, tax IDs, privacy notices, refund window (compliance/engine.mjs). */
   if (record.countryCode) {
     const c = checkPartner({ cc: record.countryCode, role, earns: !!R.earns, town: record.town, pan: record.pan, ytd: opts.ytd || {} });
     if (!c.allow) errors.push(c.block);
-    record.compliance = { money: c.money, refundDays: c.refundDays, require: c.require, notices: c.notices.map((n) => n.text), tds: c.tds, laws: c.laws };
+    record.compliance = { money: c.money, localLaw: c.localLaw, refundDays: c.refundDays, require: c.require, notices: c.notices.map((n) => n.text), tds: c.tds, laws: c.laws };
+    if (c.allow && c.localLaw && (input.consents || {}).localLaw !== true) errors.push('Confirm that you follow the laws, taxes and licences of your own country and are not on a sanctions list.');
     c.notices.forEach((n) => warnings.push(n.text));
   }
 
   /* consents + signature (always required) */
   const c = input.consents || {};
   ['adult', 'truth', 'mou', 'privacy'].forEach((k) => { if (c[k] !== true) errors.push({ adult: 'Confirm you are 18 or older.', truth: 'Confirm the details are true.', mou: 'Read and accept the MOU.', privacy: 'Accept the privacy policy.' }[k]); });
-  record.consents = { adult: c.adult === true, truth: c.truth === true, mou: c.mou === true, privacy: c.privacy === true, marketing: c.marketing === true, authority: c.authority === true };
+  record.consents = { adult: c.adult === true, truth: c.truth === true, mou: c.mou === true, privacy: c.privacy === true, marketing: c.marketing === true, authority: c.authority === true, localLaw: c.localLaw === true };
   if (record.entity && record.entity !== 'Individual' && c.authority !== true) errors.push('Confirm you are authorised to sign for the business.');
   record.signature = clip(input.signature, 80);
   if (!record.signature) errors.push('Type your full name to sign the MOU.');

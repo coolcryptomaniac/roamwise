@@ -27,12 +27,13 @@ export async function handleOnboardAdmin(request, env, path, deps) {
     const [apps, orders] = await Promise.all([deps.list('onboarding', 2000), deps.list('onboardingOrders', 2000)]);
     const counts = {};
     apps.forEach((a) => { counts[a.role] = counts[a.role] || {}; counts[a.role][a.stage] = (counts[a.role][a.stage] || 0) + 1; });
-    const card = (a) => ({ appId: a.id, role: a.role, roleLabel: (ROLES[a.role] || {}).label, name: a.record && a.record.fullName, business: a.record && a.record.businessName, town: a.record && a.record.town, email: a.email, phone: a.phone, stage: a.stage, badge: a.badge, reasons: a.reasons || [], warnings: a.warnings || [], docs: a.docs || {}, signedAt: a.signedAt, mouId: a.mou && a.mou.id, record: a.record });
+    const card = (a) => ({ appId: a.id, role: a.role, roleLabel: (ROLES[a.role] || {}).label, name: a.record && a.record.fullName, business: a.record && a.record.businessName, town: a.record && a.record.town, email: a.email, phone: a.phone, stage: a.stage, badge: a.badge, reasons: a.reasons || [], warnings: a.warnings || [], docs: a.docs || {}, signedAt: a.signedAt, mouId: a.mou && a.mou.id, record: a.record, ai: a.ai || null, country: a.country || 'IN', payoutAbroad: !!(a.compliance && a.compliance.money === 'bank_transfer' && a.payoutReady) });
     return json({
       counts, total: apps.length,
       review: apps.filter((a) => a.stage === 'review').map(card),
       verifyDocs: apps.filter((a) => a.badge === 'pending' && /^live/.test(a.stage)).map(card),
       refunds: orders.filter((o) => o.status === 'paid' && (o.refundReview || o.refundError)).map((o) => ({ order: o.id, appId: o.appId, name: o.name, label: o.label, amountPaise: o.amountPaise, paidAt: o.paidAt, why: (o.refundReview && o.refundReview.why) || o.refundError })),
+      payoutsAbroad: apps.filter((a) => a.compliance && a.compliance.money === 'bank_transfer' && a.payoutReady && a.stage !== 'withdrawn').map(card),
       deliveries: orders.filter((o) => o.status === 'paid' && /premium/.test(o.planId) && !o.benefitDeliveredAt).map((o) => ({ order: o.id, appId: o.appId, name: o.name, label: o.label, paidAt: o.paidAt })),
       recent: apps.sort((x, y) => String(y.signedAt).localeCompare(String(x.signedAt))).slice(0, 30).map(card),
     });

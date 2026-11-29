@@ -24,11 +24,28 @@ export const COUNTRY_NAMES = {
   ZZ: 'Other country',
 };
 
-/* global.sanctions in registry.mjs explains these. Review every 90 days. */
-export const SANCTIONS = {
-  IR: 'block', KP: 'block', CU: 'block', SY: 'block',
-  RU: 'restricted', BY: 'restricted', VE: 'restricted', MM: 'restricted', AF: 'restricted', SD: 'restricted', SO: 'restricted', LY: 'restricted', YE: 'restricted', IQ: 'restricted', LB: 'restricted', NI: 'restricted',
+/* Founder decision 29 Nov 2026 (GitLab-style "where we can work" list): only TWO tiers.
+   Blocked = genuinely banned or so heavily sanctioned / scrutinised that banks, card networks or
+   Indian law make dealings a real legal risk. Everyone else may join and follows their own
+   country's laws (self-certified). Reasons are shown publicly on /onboard/countries/. Review every 90 days. */
+export const BLOCKED = {
+  IR: 'UN, US, EU and UK sanctions; FATF call-for-action list',
+  KP: 'UN, US, EU and UK sanctions; FATF call-for-action list',
+  CU: 'US embargo applied by banks and card networks',
+  SY: 'Sanctions still screened by most banks (US/EU measures eased in 2025–26; under review)',
+  RU: 'Extensive US, EU and UK sanctions; international cards and SWIFT largely unavailable',
+  BY: 'Extensive US, EU and UK sanctions',
+  MM: 'Sanctions and FATF call-for-action list',
+  AF: 'UN sanctions regime; banks cannot process payments reliably',
+  SD: 'Sanctions and conflict; banks cannot process payments reliably',
+  SO: 'UN sanctions regime; banks cannot process payments reliably',
+  LY: 'UN sanctions regime; banks cannot process payments reliably',
+  YE: 'UN sanctions regime; banks cannot process payments reliably',
+  VE: 'Extensive US sanctions screened by banks',
+  PK: 'Indian trade restrictions (DGFT Notification 06/2025-26, 2 May 2025) and payment scrutiny',
 };
+/* Kept for older callers: every entry is a block. */
+export const SANCTIONS = Object.fromEntries(Object.keys(BLOCKED).map((c) => [c, 'block']));
 export const BLOCKED_REGIONS = /\b(crimea|krym|sevastopol|donetsk|luhansk|lugansk)\b/i;
 
 export function regionOf(cc) {

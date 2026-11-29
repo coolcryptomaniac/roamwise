@@ -45,6 +45,12 @@ property MOU V4, payouts) instead of duplicating it. Adding a role = one entry i
     checked by file bytes), change payout details (changes are re-verified), buy/cancel plans, re-sign a new
     MOU version, leave (with optional data deletion request; eligible plans refunded automatically).
 
+## AI layer (`worker/lib/onboard-ai.js`, Workers AI free tier, daily caps)
+- **Triage:** flagged applications get an AI second look. It may approve only low-risk flags: a payout account in the partner's own business or family name, or the same person signing up again. Anything else goes to the founder with a one-paragraph summary and recommendation. The AI never rejects anyone.
+- **Documents:** photos of ID, driving licence, RC, FSSAI and similar are read by a vision model. It checks the document type, legibility, that the name matches and the expiry date. When every required document passes, the Verified badge is given automatically (`badgeBy: 'ai'`). Expired documents drop the badge and email the partner. PDFs and unclear photos go to a person.
+- **Help desk:** "Ask RoamWise" on the status page answers in any language, only from the partner rules and the partner's own status. Payment problems, complaints and exceptions are forwarded to support.
+- **Fails closed:** with no AI, over the daily cap, on an error or at low confidence, a person decides. Switch it off with `ONBOARD_AI=false`. Caps: `ONBOARD_AI_CAPS`.
+
 ## Founder: one-time setup
 Nothing new is required — the hub uses the Worker secrets already in place (`FIREBASE_SERVICE_ACCOUNT_JSON`,
 `CASHFREE_APP_ID/SECRET_KEY/ENV`, `WALLET_LINK_SECRET`, the mailer, the `RECORDS` R2 bucket and `RW_KV`).
