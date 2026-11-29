@@ -92,6 +92,18 @@ jobs:
         run: |
           if [ -n "$TT" ]; then printf '%s' "$TT" | npx --yes wrangler@4 secret put TOMTOM_KEY >/dev/null && echo "TOMTOM_KEY set"; fi
           exit 0
+      - name: Brave live search key (optional, never printed)
+        # BRAVE_SEARCH_API_KEY: Brave Search API key. Brave gives a $5 monthly credit (~1,000 searches) and bills
+        # the card above it, so the Worker stops at 800 a month and 40 a day for the whole app (metered-services.js)
+        # and only paid plans get searches (tier-matrix.js liveSearch). Unset = live search stays off.
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BK: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+        run: |
+          if [ -n "$BK" ]; then printf '%s' "$BK" | npx --yes wrangler@4 secret put BRAVE_SEARCH_API_KEY >/dev/null && echo "BRAVE_SEARCH_API_KEY set"; fi
+          exit 0
       - name: Wallet link secret (created once, never printed)
         # Signs wallet and booking-decision links. Generated on first deploy only; an existing secret is kept.
         working-directory: worker

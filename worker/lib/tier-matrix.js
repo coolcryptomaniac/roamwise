@@ -21,6 +21,9 @@ export const LIMITS = Object.freeze({
   liveSearch: { unit: 'day', label: 'Live web searches', free: 0, plus: 2, pro: 5, elite: 10 },
   // Premium PDF trip exports.
   premiumPdf: { unit: 'month', label: 'Premium PDF exports', free: 0, plus: 10, pro: -1, elite: -1 },
+  // "Near you" push picks (villages, itineraries, partner stays, shop and offers) for people who switch on
+  // Suggestions near me. Push is free (FCM); paid plans' picks also carry a live drive time (TomTom, from liveTravel).
+  nearbyPicks: { unit: 'week', label: 'Personal "near you" picks by notification', free: 1, plus: 2, pro: 3, elite: 4 },
 });
 
 /* limit('liveTravel', 'founder') -> Elite's number. Unknown tiers get Free. */

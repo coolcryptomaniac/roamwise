@@ -117,8 +117,12 @@ TUSK_KV_TTL_SECONDS = "3600"
 # Vectorize + approved R2 documents only. Nothing is auto-embedded or published.
 TUSK_VECTOR_SEARCH_ENABLED = "false"
 TUSK_VECTOR_MIN_SCORE = "0.87"
-# Licensed live search requires founder-approved Brave account and Worker secret.
-TUSK_WEB_SEARCH_ENABLED = "false"
+# Licensed live search: Brave key in the BRAVE_SEARCH_API_KEY secret (no key = off). Paid plans only,
+# capped app-wide at 800 a month / 40 a day so the $5 Brave credit is never exceeded.
+TUSK_WEB_SEARCH_ENABLED = "true"
+# "Near you" picks by push (worker/handlers/near-push.js): opt-in only, daily 11:00 IST, plan-tiered per week.
+NEAR_PUSH_ENABLED = "true"
+NEAR_PUSH_DAILY_CAP = "300"
 
 # --- Revenue-gated AI spend (worker/lib/spend-governor.js) -------------------
 # Paid AI budget this month = max(AI_MIN_PAID_BUDGET_PAISE,

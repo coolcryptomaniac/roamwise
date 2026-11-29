@@ -47,11 +47,12 @@
 var RW_PUSH_OPTIN_KEY = 'rw_push_optin';   /* '1' | '0' | '' (never asked) */
 var RW_PUSH_DEVICE_KEY = 'rw_push_device_id';
 /* Saved on the signed-in user's Firestore profile; marketing never opts in by default. */
-var RW_PUSH_CATEGORY_DEFAULTS = { booking:true, account:true, safety:true, travel:false, offers:false };
+var RW_PUSH_CATEGORY_DEFAULTS = { booking:true, account:true, safety:true, partner:true, travel:false, offers:false };
 var RW_PUSH_CATEGORY_LABELS = {
   booking:['Bookings & trip reminders','Requests, confirmations, check-in and payments'],
   account:['Account & membership','Security, Pro benefits and important account changes'],
   safety:['Journey safety','Relevant road, weather and access alerts'],
+  partner:['Partner & creator work','Hosts and operators: a guest booked you. Creators: a property matched you'],
   travel:['Travel ideas','Curated places, useful guides and trip inspiration'],
   offers:['Offers & new perks','Occasional verified deals and membership benefits']
 };
@@ -156,6 +157,7 @@ function rwPushNativeChannels(PN){
     {id:'rw_booking',name:'Bookings & trips',description:'Bookings, payments and check-in reminders',importance:4},
     {id:'rw_account',name:'Account',description:'Security and membership updates',importance:4},
     {id:'rw_safety',name:'Travel safety',description:'Relevant safety and route alerts',importance:4},
+    {id:'rw_partner',name:'Partner & creator work',description:'New bookings for your property or trek, and creator matches',importance:4},
     {id:'rw_travel',name:'Travel inspiration',description:'Opt-in guides and destination ideas',importance:2},
     {id:'rw_offers',name:'Offers & benefits',description:'Opt-in offers and verified perks',importance:2},
     {id:'rw_operations',name:'RoamWise team',description:'Staff-only operational digests',importance:2}
@@ -267,6 +269,7 @@ function rwPushMountToggle(){
     }).join('') + '</div>'
     + '<small style="display:block;color:var(--t3);margin-top:8px">Travel ideas and offers are off until you switch them on. Booking and safety alerts are never advertisements.</small></details>';
   modal.appendChild(box);
+  try{ if(window.RWNearMe) window.RWNearMe.mount(box); }catch(e){ /* optional: features/live/near-me.js */ }
   (box.querySelectorAll ? box.querySelectorAll('[data-rw-push-cat]') : []).forEach(function(el){
     el.addEventListener('change', function(){ rwPushSetCategory(el.getAttribute('data-rw-push-cat'), el.checked); });
   });
