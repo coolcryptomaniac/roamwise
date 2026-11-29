@@ -75,6 +75,7 @@ const TOP_LEVEL_URLS = [
   `${SITE}/uttarakhand-travel-rules/`,
   `${SITE}/uttarakhand-road-status/`,
   `${SITE}/booking-safety/`,
+  `${SITE}/speak-pahari/`,
   ...['kainchi', 'pilgrimage', 'char-dham', 'panch-kedar', 'kumbh', 'vaishno-devi', 'kashi', 'tirupati', 'ayodhya', 'dwarka-somnath', 'puri-konark', 'amarnath', 'shirdi', 'bodh-gaya', 'rameswaram-madurai', 'kasar-devi-almora', 'jageshwar', 'adi-kailash', 'kailash-mansarovar'].map(slug => `${SITE}/${slug}/`),
 ];
 

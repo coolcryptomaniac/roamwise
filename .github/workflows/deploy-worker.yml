@@ -104,6 +104,17 @@ jobs:
         run: |
           if [ -n "$BK" ]; then printf '%s' "$BK" | npx --yes wrangler@4 secret put BRAVE_SEARCH_API_KEY >/dev/null && echo "BRAVE_SEARCH_API_KEY set"; fi
           exit 0
+      - name: Sarvam voice key (optional, never printed)
+        # SARVAM_TTS_KEY: a Sarvam AI key used only for the Kumaoni/Garhwali voice (Rs 100 free credits, no card).
+        # The Worker caps new audio at SARVAM_TTS_MONTHLY_CHARS and stops on 402; it never buys credits.
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SK: ${{ secrets.SARVAM_TTS_KEY }}
+        run: |
+          if [ -n "$SK" ]; then printf '%s' "$SK" | npx --yes wrangler@4 secret put SARVAM_TTS_KEY >/dev/null && echo "SARVAM_TTS_KEY set"; fi
+          exit 0
       - name: Wallet link secret (created once, never printed)
         # Signs wallet and booking-decision links. Generated on first deploy only; an existing secret is kept.
         working-directory: worker
