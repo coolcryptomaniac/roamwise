@@ -48,6 +48,8 @@ FAMOUS = {
 UT_BOX = (28.7, 31.5, 77.5, 81.1)
 # Geographic sanity box per region: some GeoNames records carry a wrong state code (e.g. a Tamil Nadu village coded 18)
 BOX = {'kumaon': UT_BOX, 'garhwal': UT_BOX, 'himachal': (30.3, 33.3, 75.5, 79.1), 'northeast': (21.5, 29.6, 87.9, 97.5), 'ladakh': (32.2, 36.1, 75.2, 80.5)}  # old GeoNames records still carry the pre-2000 Uttar Pradesh code (36) here
+STATE = {'39': 'Uttarakhand', '11': 'Himachal Pradesh', '29': 'Sikkim', '30': 'Arunachal Pradesh', '18': 'Meghalaya', '20': 'Nagaland',
+         '17': 'Manipur', '31': 'Mizoram', '41': 'Ladakh'}
 KUMAON_GARHWAL_DISTRICT = {'056': 'Uttarkashi', '057': 'Chamoli', '058': 'Rudraprayag', '059': 'Tehri Garhwal', '060': 'Dehradun', '061': 'Pauri Garhwal',
                            '062': 'Pithoragarh', '063': 'Bageshwar', '064': 'Almora', '065': 'Champawat', '066': 'Nainital'}
 
@@ -194,7 +196,7 @@ def build(gdir, check=False):
             if (town_km or 0) >= 25 and hotels == 0: tags.append('less-visited')
             if p['e'] >= 2200: tags.append('snow')
             if 'temple' in kinds: tags.append('temple')
-            row = {'id': 'gn' + str(p['id']), 'n': p['n'], 'hi': p['hi'], 'r': key, 'd': KUMAON_GARHWAL_DISTRICT.get(p['a2']) if p['a1'] == '39' else A2.get(p['a1'] + '.' + p['a2'], ''),
+            row = {'id': 'gn' + str(p['id']), 'n': p['n'], 'hi': p['hi'], 'r': key, 'd': KUMAON_GARHWAL_DISTRICT.get(p['a2']) if p['a1'] == '39' else A2.get(p['a1'] + '.' + p['a2'], ''), 'st': STATE.get(p['a1'], ''),
                    'la': round(p['la'], 4), 'lo': round(p['lo'], 4), 'e': p['e'], 'tags': tags, 'near': nearby,
                    'town': [t[1]['n'], town_km] if t else None, 'rail': [r[1]['n'], round(r[0])] if r else None,
                    'air': [a[1]['n'], round(a[0])] if a else None, 'hotels': hotels, 's': round(score, 2)}

@@ -8,9 +8,10 @@ on:
     inputs:
       max_photos:
         description: 'Villages to look up on Commons this run (1 request per second)'
-        default: '900'
+        default: '1500'
   schedule:
-    - cron: '17 3 2 1 *'   # 2 January every year, 08:47 IST
+    - cron: '17 3 2 1 *'   # 2 January every year, 08:47 IST: full refresh
+    - cron: '41 21 * * 6'  # Sundays 03:11 IST: keeps collecting photos until every village has been checked
   push:
     branches: [main]
     paths:
@@ -25,7 +26,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -39,11 +40,13 @@ jobs:
         with:
           node-version: '22'
       - name: Install tools
-        run: pip install pillow==11.* && npm i -g wrangler@4
+        run: pip install pillow==11.* scipy==1.* && npm i -g wrangler@4
       - name: Rebuild atlas from GeoNames (CC BY 4.0) + curated edits
         run: python3 tools/village-atlas/build_atlas.py --geonames /tmp/geonames
+      - name: Add monthly climate normals (TerraClimate 1991-2020, CC0)
+        run: python3 tools/village-atlas/enrich_climate.py --cache /tmp/terraclimate || echo "::warning::Climate server unreachable this run; villages keep the season guide."
       - name: Find licensed Commons photos (incremental)
-        run: python3 tools/village-atlas/fetch_photos.py --max "${{ github.event.inputs.max_photos || '900' }}" --download /tmp/village-photos
+        run: python3 tools/village-atlas/fetch_photos.py --max "${{ github.event.inputs.max_photos || '1500' }}" --download /tmp/village-photos
       - name: Copy photos and a dated snapshot to R2
         run: |
           set -e

@@ -12,12 +12,16 @@
       'less-visited': 'Less-visited', search: 'Search a village or district', kumaon: 'Kumaon', garhwal: 'Garhwal', himachal: 'Himachal', northeast: 'North East', ladakh: 'Ladakh',
       plan: 'Plan with Ailon', tusk: 'Ask Ailon Tusk', host: 'Run a homestay here? List it free', map: 'Open map ↗', elev: '{e} m', best: 'Best time', avoid: 'Avoid', verify: 'Verify before you book',
       illus: 'Illustration — no licensed photo of this village yet.', photo: 'Photo', snow: 'Snow line', temple: 'Temple nearby', homestays: 'RoamWise homestays here', none: 'No villages match. Try another filter.',
-      near: 'Nearby (mapped)', count: '{m} of {t} villages', d: 'Day {n}' },
+      near: 'Nearby (mapped)', count: '{m} of {t} villages', d: 'Day {n}', reach: 'How to reach', top: 'Top attractions nearby', climate: 'Climate', culture: 'Culture (regional: {a})',
+      permits: 'Permits', cost: 'Cost guide (regional, RoamWise research {d})', plans: 'Itineraries', away: 'taken ~{k} km away', clsrc: 'Monthly normals 1991–2020 from TerraClimate (~4 km grid): a ridge-top or valley-floor village can differ by a few degrees.',
+      noclimate: 'Monthly climate data arrives with the next atlas refresh. Season guide:', hi: 'High', lo: 'Low', rain: 'Rain', months: 'JFMAMJJASOND', noattr: 'No named peaks, passes, lakes or temples are mapped within 20 km yet — your host will know the local walks.' },
     hi: { kicker: 'गाँव कोना · रहना · काम · विवाह · ट्रेक', title: 'खोजने के लिए {n} हिमालयी गाँव', all: 'सभी', 'remote-work': 'रिमोट वर्क', wedding: 'विवाह', trek: 'ट्रेकिंग',
       'less-visited': 'कम देखे गए', search: 'गाँव या ज़िला खोजें', kumaon: 'कुमाऊँ', garhwal: 'गढ़वाल', himachal: 'हिमाचल', northeast: 'पूर्वोत्तर', ladakh: 'लद्दाख',
       plan: 'Ailon से योजना', tusk: 'Ailon Tusk से पूछें', host: 'यहाँ होमस्टे चलाते हैं? निःशुल्क जोड़ें', map: 'नक्शा खोलें ↗', elev: '{e} मी', best: 'सबसे अच्छा समय', avoid: 'बचें', verify: 'बुकिंग से पहले जाँचें',
       illus: 'चित्रण — इस गाँव की लाइसेंस-युक्त फ़ोटो अभी नहीं है।', photo: 'फ़ोटो', snow: 'बर्फ़ीला क्षेत्र', temple: 'पास में मंदिर', homestays: 'यहाँ RoamWise होमस्टे', none: 'कोई गाँव नहीं मिला। दूसरा फ़िल्टर चुनें।',
-      near: 'आसपास (नक्शे पर)', count: '{t} में से {m} गाँव', d: 'दिन {n}' }
+      near: 'आसपास (नक्शे पर)', count: '{t} में से {m} गाँव', d: 'दिन {n}', reach: 'कैसे पहुँचें', top: 'आसपास के प्रमुख आकर्षण', climate: 'मौसम', culture: 'संस्कृति (क्षेत्रीय: {a})',
+      permits: 'परमिट', cost: 'ख़र्च मार्गदर्शन (क्षेत्रीय, RoamWise शोध {d})', plans: 'यात्रा योजनाएँ', away: 'लगभग {k} km दूर ली गई', clsrc: 'TerraClimate (~4 km ग्रिड) के 1991–2020 मासिक औसत: धार या घाटी के गाँव में कुछ डिग्री का अंतर हो सकता है।',
+      noclimate: 'मासिक मौसम आँकड़े अगले अपडेट में आएँगे। मौसम मार्गदर्शन:', hi: 'अधिकतम', lo: 'न्यूनतम', rain: 'वर्षा', months: 'जफमअमजजअसअनद', noattr: '20 km के भीतर कोई नामित चोटी, दर्रा, झील या मंदिर अभी नक्शे पर नहीं — स्थानीय रास्ते आपके मेज़बान जानते होंगे।' }
   };
   function lang() { try { return (typeof W.rwLang === 'function' ? W.rwLang() : D.documentElement.lang || 'en').indexOf('hi') === 0 ? 'hi' : 'en'; } catch (e) { return 'en'; } }
   function t(k, v) { var s = (T[lang()][k] || T.en[k] || k); Object.keys(v || {}).forEach(function (x) { s = s.replace('{' + x + '}', v[x]); }); return s; }
@@ -35,12 +39,14 @@
     });
     return cache[key];
   }
-  function photoOf(v) {
-    var list = (photos && photos.photos && photos.photos[v.id]) || (v.photo ? [v.photo] : []);
-    var p = list[0]; if (!p) return null;
-    var src = p.r2 && W.RW_MEDIA_BASE ? W.RW_MEDIA_BASE.replace(/\/?$/, '/') + p.r2 : p.t || p.url;
-    return /^https:\/\//.test(src || '') ? { src: src, credit: (p.a || p.credit || '') + ' · ' + (p.l || p.licence || ''), page: p.p || '' } : null;
+  function photosOf(v) {
+    var list = (v.photo ? [v.photo] : []).concat((photos && photos.photos && photos.photos[v.id]) || []);
+    return list.map(function (p) {
+      var src = p.r2 && W.RW_MEDIA_BASE ? W.RW_MEDIA_BASE.replace(/\/?$/, '/') + p.r2 : p.t || p.url;
+      return /^https:\/\//.test(src || '') ? { src: src, credit: (p.a || p.credit || '') + ' · ' + (p.l || p.licence || ''), page: p.p || '', km: p.km } : null;
+    }).filter(Boolean).slice(0, 10);
   }
+  function photoOf(v) { return photosOf(v)[0] || null; }
   /* A labelled illustration from the village's own numbers: ridges get higher with elevation, snow above 2,200 m. */
   function seed(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; }; }
   function scene(v, w, h) {
@@ -72,40 +78,77 @@
     state.sel = v; state.tab = null; hero(v, user);
     root.querySelectorAll('.rw-vc-card').forEach(function (c) { c.classList.toggle('is-on', c.dataset.id === v.id); });
   }
-  function hero(v, user) {
-    var h = root.querySelector('.rw-vc-hero'), stage = h.querySelector('.rw-vc-stage'), ph = photoOf(v);
-    var layer = el('div', 'rw-vc-layer'); // cross-fade: new layer animates in over the old one
+  var cycle = 0;
+  function showPhoto(v, k) {
+    var h = root.querySelector('.rw-vc-hero'), stage = h.querySelector('.rw-vc-stage'), list = photosOf(v), ph = list[k] || null, layer = el('div', 'rw-vc-layer');
     if (ph) { var img = el('img'); img.src = ph.src; img.alt = v.n; img.decoding = 'async'; img.onerror = function () { layer.innerHTML = scene(v, 1200, 700); }; layer.append(img); }
     else layer.innerHTML = scene(v, 1200, 700);
     stage.append(layer); W.setTimeout(function () { while (stage.children.length > 1) stage.removeChild(stage.firstElementChild); }, 900);
-    var info = h.querySelector('.rw-vc-info'); info.textContent = '';
-    info.append(el('small', 'rw-vc-where', [v.d, t(v.r), t('elev', { e: v.e })].filter(Boolean).join(' · ')), el('h3', '', v.n + (v.hi ? ' · ' + v.hi : '')));
-    var tags = el('div', 'rw-vc-taglist'); v.tags.forEach(function (x) { tags.append(el('span', '', tagLabel(x))); }); info.append(tags);
-    var credit = el('p', 'rw-vc-credit');
-    if (ph) { credit.append(D.createTextNode(t('photo') + ': ')); var a = el('a', '', ph.credit); a.href = ph.page || ph.src; a.target = '_blank'; a.rel = 'noopener noreferrer'; credit.append(a); }
+    var credit = h.querySelector('.rw-vc-credit'); if (!credit) return; credit.textContent = '';
+    if (ph) { credit.append(D.createTextNode(t('photo') + ' ' + (k + 1) + '/' + list.length + ': ')); var a = el('a', '', ph.credit); a.href = ph.page || ph.src; a.target = '_blank'; a.rel = 'noopener noreferrer'; credit.append(a);
+      if (ph.km != null && ph.km > 1.5) credit.append(D.createTextNode(' · ' + t('away', { k: Math.round(ph.km) }))); }
     else credit.textContent = t('illus');
-    info.append(credit);
-    var P = W.RWVillagePlan, purposes = P.purposes(v), pick = state.tab || purposes[0], tabs = el('div', 'rw-vc-tabs');
+    h.querySelectorAll('.rw-vc-thumbs button').forEach(function (b, n) { b.classList.toggle('is-on', n === k); });
+  }
+  function section(title, open) { var d = el('details', 'rw-vc-sec'); if (open) d.open = true; d.append(el('summary', '', title)); return d; }
+  function climateBlock(v, plan) {
+    var box = section(t('climate'), false);
+    if (!v.cl) { box.append(el('p', 'rw-vc-note', t('noclimate')), el('p', '', t('best') + ': ' + plan.season.best), el('p', '', t('avoid') + ': ' + plan.season.avoid)); return box; }
+    var chart = el('div', 'rw-vc-climate'), maxP = Math.max.apply(null, v.cl.p.concat([50])), M = t('months');
+    for (var m = 0; m < 12; m++) {
+      var col = el('div', 'rw-vc-cm'), bar = el('i', 'rw-vc-rain'); bar.style.height = Math.max(2, Math.round(v.cl.p[m] / maxP * 60)) + 'px';
+      bar.title = t('rain') + ' ' + v.cl.p[m] + ' mm';
+      col.append(el('b', '', v.cl.tx[m] + '°'), el('small', '', v.cl.tn[m] + '°'), bar, el('span', '', M.charAt(m)));
+      col.setAttribute('aria-label', M.charAt(m) + ': ' + t('hi') + ' ' + v.cl.tx[m] + '°C, ' + t('lo') + ' ' + v.cl.tn[m] + '°C, ' + t('rain') + ' ' + v.cl.p[m] + ' mm'); chart.append(col);
+    }
+    box.append(chart, el('p', '', t('best') + ': ' + plan.season.best + ' · ' + t('avoid') + ': ' + plan.season.avoid), el('p', 'rw-vc-note', t('clsrc')));
+    return box;
+  }
+  function hero(v, user) {
+    var h = root.querySelector('.rw-vc-hero'), list = photosOf(v), P = W.RWVillagePlan, G = W.RWRegionGuide;
+    var info = h.querySelector('.rw-vc-info'); info.textContent = '';
+    info.append(el('small', 'rw-vc-where', [v.d, v.st || t(v.r), t('elev', { e: v.e })].filter(Boolean).join(' · ')), el('h3', '', v.n + (v.hi ? ' · ' + v.hi : '')));
+    var tags = el('div', 'rw-vc-taglist'); v.tags.forEach(function (x) { tags.append(el('span', '', tagLabel(x))); }); info.append(tags);
+    info.append(el('p', 'rw-vc-credit'));
+    if (list.length > 1) {
+      var th = el('div', 'rw-vc-thumbs'); list.forEach(function (ph, n) { var b = el('button'); b.type = 'button'; b.style.backgroundImage = 'url("' + ph.src + '")'; b.setAttribute('aria-label', t('photo') + ' ' + (n + 1));
+        b.addEventListener('click', function () { cycle = n; showPhoto(v, n); }); th.append(b); }); info.append(th);
+    }
+    cycle = 0; showPhoto(v, 0);
+    var purposes = P.purposes(v), pick = state.tab || purposes[0], plan = P.plan(v, pick, lang()), g = G ? G.guide(v, lang()) : null;
+    var reach = section(t('reach'), true), rl = el('ul', 'rw-vc-facts'); plan.arrive.forEach(function (x) { rl.append(el('li', '', x)); }); reach.append(rl);
+    var top = section(t('top'), true);
+    if (v.near && v.near.length) { var tl = el('ol', 'rw-vc-top'); v.near.forEach(function (n) { tl.append(el('li', '', n[1] + ' — ' + (lang() === 'hi' ? P.KIND_HI[n[0]] || n[0] : n[0]) + ', ~' + Math.round(n[2]) + ' km')); }); top.append(tl); }
+    else top.append(el('p', 'rw-vc-note', t('noattr')));
+    info.append(reach, top, climateBlock(v, plan));
+    if (g) {
+      var cu = section(t('culture', { a: g.area }), false), cl = el('ul', 'rw-vc-facts'); g.culture.forEach(function (x) { cl.append(el('li', '', x)); }); cu.append(cl); info.append(cu);
+      if (g.permit) { var pe = section(t('permits'), false); pe.append(el('p', '', g.permit)); info.append(pe); }
+      var co = section(t('cost', { d: g.costChecked }), false), col = el('ul', 'rw-vc-facts'); g.cost.forEach(function (x) { col.append(el('li', '', x)); }); co.append(col); info.append(co);
+    }
+    var tabs = el('div', 'rw-vc-tabs');
     purposes.forEach(function (p) { var b = el('button', p === pick ? 'is-on' : '', t(p)); b.type = 'button'; b.addEventListener('click', function () { state.tab = p; hero(v, false); }); tabs.append(b); });
-    var plan = P.plan(v, pick, lang()), body = el('div', 'rw-vc-plan');
-    body.append(el('h4', '', plan.title));
+    var body = el('div', 'rw-vc-plan'); body.append(el('h4', '', plan.title));
     var ol = el('ol'); plan.days.forEach(function (d) { var li = el('li'); li.append(el('b', '', t('d', { n: d.day }) + ' · ' + d.title + ' — ')); li.append(D.createTextNode(d.items.join(' · '))); ol.append(li); }); body.append(ol);
-    var facts = el('ul', 'rw-vc-facts'); plan.arrive.forEach(function (x) { facts.append(el('li', '', x)); });
-    facts.append(el('li', '', t('best') + ': ' + plan.season.best), el('li', '', t('avoid') + ': ' + plan.season.avoid)); body.append(facts);
-    if (v.near && v.near.length) body.append(el('p', 'rw-vc-near', t('near') + ': ' + v.near.slice(0, 5).map(function (n) { return n[1] + ' (' + (lang() === 'hi' ? P.KIND_HI[n[0]] || n[0] : n[0]) + ', ~' + Math.round(n[2]) + ' km)'; }).join(' · ')));
     var ver = el('details', 'rw-vc-verify'); ver.append(el('summary', '', t('verify'))); var vl = el('ul'); plan.verify.forEach(function (x) { vl.append(el('li', '', x)); }); ver.append(vl); body.append(ver);
     if (v.homestays && v.homestays.length) { var hs = el('p', 'rw-vc-hs', t('homestays') + ': '); v.homestays.forEach(function (s, i) { hs.append(D.createTextNode((i ? ' · ' : '') + s.name)); }); body.append(hs); }
     body.append(el('p', 'rw-vc-basis', plan.basis));
+    var pl = section(t('plans'), true); pl.append(tabs, body);
     var acts = el('div', 'rw-vc-actions'), go = el('button', 'rw-vc-go', t('plan')); go.type = 'button';
     go.addEventListener('click', function () { var i = D.getElementById('destInput'); if (i) { i.value = v.n + ', ' + (v.d ? v.d + ', ' : '') + 'India'; i.dispatchEvent(new Event('input', { bubbles: true })); } if (typeof W.tabGo === 'function') W.tabGo('plan'); if (typeof W.runSearch === 'function') W.runSearch(); });
     var tusk = el('button', 'rw-vc-ghost', t('tusk')); tusk.type = 'button'; tusk.setAttribute('data-rw-itinerary-place', v.n); tusk.setAttribute('data-rw-itinerary-days', String(Math.min(7, plan.days.length + 1)));
     var host = el('a', 'rw-vc-ghost', t('host')); host.href = '/partner/?village=' + encodeURIComponent(v.id) + '&name=' + encodeURIComponent(v.n);
     var map = el('a', 'rw-vc-ghost', t('map')); map.href = 'https://www.openstreetmap.org/?mlat=' + v.la + '&mlon=' + v.lo + '#map=14/' + v.la + '/' + v.lo; map.target = '_blank'; map.rel = 'noopener noreferrer';
     acts.append(go, tusk, host, map);
-    info.append(tabs, body, acts);
+    info.append(pl, acts);
     h.querySelector('.rw-vc-live').textContent = v.n;
     if (user && h.getBoundingClientRect().top < 0 && h.scrollIntoView) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // Gentle slideshow through a village's photos (never with reduced motion).
+  W.setInterval(function () {
+    if (!root || !state.sel || D.hidden || (W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var n = photosOf(state.sel).length; if (n > 1) { cycle = (cycle + 1) % n; showPhoto(state.sel, cycle); }
+  }, 7000);
   function byPurpose(v) { return state.purpose === 'all' || v.tags.indexOf(state.purpose) >= 0; }
   function match(v, q) {
     if (!q) return true; q = q.toLowerCase();

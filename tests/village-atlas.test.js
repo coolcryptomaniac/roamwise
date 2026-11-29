@@ -47,13 +47,13 @@ test('curated team edits are documented and builder merges them (homestays, fixe
   const src = fs.readFileSync(path.join(root, 'tools/village-atlas/build_atlas.py'), 'utf8');
   assert.match(src, /'homestays', 'note', 'photo', 'verified'/); assert.match(src, /cur.get\('hidden'\)/);
   const wf = fs.readFileSync(path.join(root, '.github/workflows/village-atlas.yml'), 'utf8');
-  assert.match(wf, /roamwise-media\/villages\/photos/); assert.match(wf, /roamwise-records\/village-atlas/); assert.match(wf, /gh pr create/);
+  assert.match(wf, /enrich_climate\.py/); assert.match(wf, /roamwise-media\/villages\/photos/); assert.match(wf, /roamwise-records\/village-atlas/); assert.match(wf, /gh pr create/);
 });
 test('Village Corner mounts after the destination rows, filters, searches and selects without network beyond the atlas', async () => {
   const dom = new JSDOM('<!doctype html><html lang="en"><body><section id="rwDestRows"></section><input id="destInput"></body></html>', { url: 'https://roamwise.co.in/', runScripts: 'outside-only' }), w = dom.window;
   const asked = [];
   w.fetch = async url => { asked.push(url); const f = path.join(dir, String(url).split('/villages/')[1]); return fs.existsSync(f) ? { ok: true, json: async () => JSON.parse(fs.readFileSync(f, 'utf8')) } : { ok: false, status: 404 }; };
-  for (const f of ['js/ui/rail-engine.js', 'features/village-atlas/itinerary.js', 'features/village-atlas/corner.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['js/ui/rail-engine.js', 'features/village-atlas/itinerary.js', 'features/village-atlas/region-guide.js', 'features/village-atlas/corner.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
   await new Promise(r => setTimeout(r, 300));
   const d = w.document, sec = d.getElementById('rwVillageCorner');
   assert.ok(sec, 'mounted'); assert.equal(sec.previousElementSibling.id, 'rwDestRows');
@@ -69,4 +69,40 @@ test('Village Corner mounts after the destination rows, filters, searches and se
   assert.match(sec.querySelector('.rw-vc-credit').textContent, /Illustration/);
   assert.match(sec.querySelector('a.rw-vc-ghost').getAttribute('href'), /^\/partner\/\?village=gn\d+/);
   assert.equal(d.querySelector('script'), null); w.close();
+});
+
+const RG = require(path.join(root, 'features/village-atlas/region-guide.js'));
+test('regional guide: every region and North-East state has culture; costs cite RoamWise research or say none; permits where required', () => {
+  const states = new Set(regions.northeast.villages.map(v => v.st));
+  for (const st of states) assert.ok(RG.NE_STATES.includes(st), 'missing guide for ' + st);
+  for (const r of Object.keys(regions)) for (const v of regions[r].villages.slice(0, 40)) {
+    for (const L of ['en', 'hi']) {
+      const g = RG.guide(v, L); assert.ok(g.regional && g.cost.length);
+      assert.ok(g.culture.length >= 3, r + ' ' + v.st + ' ' + L);
+      assert.ok(g.cost.join(' ').match(/₹|not researched|अभी नहीं/), 'cost is sourced or says none');
+    }
+  }
+  const ku = RG.guide(regions.kumaon.villages[0], 'en'); assert.match(ku.cost[0], /RoamWise owner and partner quotes/); assert.match(ku.permit, /Inner Line Permit/);
+  assert.match(RG.guide(regions.ladakh.villages[0], 'en').cost[0], /not researched/);
+  const ar = regions.northeast.villages.find(v => v.st === 'Arunachal Pradesh'); assert.match(RG.guide(ar, 'en').permit, /Inner Line Permit/);
+});
+test('village panel shows photos with credits and distance, climate bars when normals exist, and every guide section', async () => {
+  const kumaon = JSON.parse(JSON.stringify(regions.kumaon)); const v0 = kumaon.villages.find(v => v.n === 'Kausani');
+  v0.cl = { tx: [12, 14, 18, 23, 26, 25, 22, 22, 21, 19, 16, 13], tn: [1, 3, 6, 10, 13, 16, 17, 17, 14, 9, 5, 2], p: [40, 45, 40, 25, 50, 200, 380, 360, 200, 50, 8, 15], src: 'test' };
+  const man = Object.assign({}, manifest, { photos: 'photos.json' });
+  const ph = { schema: 1, photos: { [v0.id]: [1, 2, 3].map(i => ({ f: 'K' + i + '.jpg', a: 'Author ' + i, l: 'CC BY-SA 4.0', p: 'https://commons.wikimedia.org/wiki/File:K' + i + '.jpg', t: 'https://upload.wikimedia.org/k' + i + '.jpg', km: i === 3 ? 6.2 : 0.8 })) } };
+  const dom = new JSDOM('<!doctype html><html lang="en"><body><section id="rwDestRows"></section></body></html>', { url: 'https://roamwise.co.in/', runScripts: 'outside-only' }), w = dom.window;
+  w.fetch = async url => { const n = String(url).split('/villages/')[1]; const body = n === 'manifest.json' ? man : n === 'photos.json' ? ph : n === 'kumaon.json' ? kumaon : null; return body ? { ok: true, json: async () => body } : { ok: false, status: 404 }; };
+  for (const f of ['js/ui/rail-engine.js', 'features/village-atlas/itinerary.js', 'features/village-atlas/region-guide.js', 'features/village-atlas/corner.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+  await new Promise(r => setTimeout(r, 300));
+  const sec = w.document.getElementById('rwVillageCorner'), s = sec.querySelector('.rw-vc-search'); s.value = 'Kausani'; s.dispatchEvent(new w.Event('input'));
+  await new Promise(r => setTimeout(r, 50)); w.document.querySelector('.rw-vc-card').click();
+  assert.equal(sec.querySelectorAll('.rw-vc-thumbs button').length, 3);
+  assert.match(sec.querySelector('.rw-vc-credit').textContent, /Photo 1\/3: Author 1 · CC BY-SA 4.0/);
+  sec.querySelectorAll('.rw-vc-thumbs button')[2].click(); assert.match(sec.querySelector('.rw-vc-credit').textContent, /taken ~6 km away/);
+  assert.equal(sec.querySelector('.rw-vc-stage .rw-vc-layer:last-child img').getAttribute('src'), 'https://upload.wikimedia.org/k3.jpg');
+  assert.equal(sec.querySelectorAll('.rw-vc-cm').length, 12); assert.match(sec.querySelector('.rw-vc-climate').textContent, /26°/);
+  const titles = [...sec.querySelectorAll('.rw-vc-sec summary')].map(x => x.textContent).join(' | ');
+  for (const k of ['How to reach', 'Top attractions', 'Climate', 'Culture (regional: Kumaon)', 'Permits', 'Cost guide', 'Itineraries']) assert.ok(titles.includes(k), k + ' in ' + titles);
+  w.close();
 });

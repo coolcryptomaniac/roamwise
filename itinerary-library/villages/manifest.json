@@ -7,35 +7,35 @@
    "hi": "कुमाऊँ",
    "count": 750,
    "file": "kumaon.json",
-   "sha": "28e1e45bf1f52e8d"
+   "sha": "d0dc3e2c9ba9aa1e"
   },
   "garhwal": {
    "label": "Garhwal",
    "hi": "गढ़वाल",
    "count": 750,
    "file": "garhwal.json",
-   "sha": "867233e1910bfa73"
+   "sha": "7aedd24449ea57a8"
   },
   "himachal": {
    "label": "Himachal Pradesh",
    "hi": "हिमाचल प्रदेश",
    "count": 600,
    "file": "himachal.json",
-   "sha": "555cf8dcb45f5e60"
+   "sha": "5c7a185c921eaffa"
   },
   "northeast": {
    "label": "North East",
    "hi": "पूर्वोत्तर",
    "count": 420,
    "file": "northeast.json",
-   "sha": "7e7df891d46c5cf4"
+   "sha": "4ab3bd5947b14eef"
   },
   "ladakh": {
    "label": "Ladakh",
    "hi": "लद्दाख",
    "count": 160,
    "file": "ladakh.json",
-   "sha": "5634ea5cc3c32a41"
+   "sha": "500cb93a0adb8f33"
   }
  },
  "total": 2680,
