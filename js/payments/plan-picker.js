@@ -403,14 +403,14 @@ function renderPlanGrid(founderOpen){
       +'<span class="pp-name">Founder Pro</span>'
       +'<span class="pp-price"><sup>\u20b9</sup>'+C.FOUNDER_OFFER.priceINR+'<small>once, for life</small></span>'
       +'<span class="pp-tag">Elite features. One payment, no renewals, ever.</span>'
-      + bullets('elite',['proAI','unlimitedPdf','cardStylesAll','adFree','movieFree','earlyAccess','prioritySupport'])
+      + bullets('elite',['liveTravel','proAI','unlimitedPdf','cardStylesAll','adFree','movieFree','earlyAccess','prioritySupport'])
       +'<span class="pp-cta">Get lifetime access</span></button>';
     html += '<button type="button" class="pp-card pp-second" onclick="pickPlan(\'pro_y\','+proT.priceYearly+',\'Pro Yearly\',\'pro\',\'subscription\')">'
       +(proSave>0?'<span class="pp-ribbon g">Save '+proSave+'%</span>':'')
       +'<span class="pp-name">Pro Yearly</span>'
       +'<span class="pp-price"><sup>\u20b9</sup>'+proT.priceYearly+'<small>per year</small></span>'
       +'<span class="pp-tag">Prefer a yearly plan? Everything in Pro.</span>'
-      + bullets('pro',['proAI','unlimitedPdf','cardStylesAll','adFree','squadsPost'])
+      + bullets('pro',['liveTravel','proAI','unlimitedPdf','cardStylesAll','adFree','squadsPost'])
       +'<span class="pp-cta g">Choose yearly</span></button>';
   } else {
     html += '<button type="button" class="pp-card pp-founder" onclick="pickPlan(\'pro_y\','+proT.priceYearly+',\'Pro Yearly\',\'pro\',\'subscription\')">'
@@ -418,13 +418,13 @@ function renderPlanGrid(founderOpen){
       +'<span class="pp-name">Pro Yearly</span>'
       +'<span class="pp-price"><sup>\u20b9</sup>'+proT.priceYearly+'<small>per year</small></span>'
       +'<span class="pp-tag">Everything in Pro for the whole year.</span>'
-      + bullets('pro',['proAI','unlimitedPdf','cardStylesAll','adFree','squadsPost'])
+      + bullets('pro',['liveTravel','proAI','unlimitedPdf','cardStylesAll','adFree','squadsPost'])
       +'<span class="pp-cta">Choose yearly</span></button>';
     html += '<button type="button" class="pp-card pp-second" onclick="pickPlan(\'pro_m\','+proT.priceMonthly+',\'Pro Monthly\',\'pro\',\'subscription\')">'
       +'<span class="pp-name">Pro Monthly</span>'
       +'<span class="pp-price"><sup>\u20b9</sup>'+proT.priceMonthly+'<small>per month</small></span>'
       +'<span class="pp-tag">Flexible. Cancel any time.</span>'
-      + bullets('pro',['proAI','unlimitedPdf','cardStylesAll','adFree'])
+      + bullets('pro',['liveTravel','proAI','unlimitedPdf','cardStylesAll','adFree'])
       +'<span class="pp-cta g">Choose monthly</span></button>';
   }
   html += '</div>';

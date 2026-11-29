@@ -52,8 +52,8 @@ test('RWLive: card shows now, flagged days, official alerts, roads; traffic is g
   assert.match(text, /Heavy snow over Uttarakhand/); assert.match(text, /official alert/); assert.match(text, /Earthquake M4\.7, ~120 km/); assert.match(text, /Road closed at Lohaghat/);
   assert.match(text, /MET Norway \(CC BY 4\.0\)/);
   await d.window.RWLive.get(place); assert.equal(calls.length, 1, 'remembered for 10 minutes');
-  host.querySelector('.rw-live-tbtn').click(); await new Promise(r => setTimeout(r, 20));
-  assert.match(calls[1][0], /traffic=1/); assert.match(host.textContent, /included with paid plans/);
+  host.querySelectorAll('.rw-live-tbtn')[0].click(); await new Promise(r => setTimeout(r, 20));
+  assert.match(calls[1][0], /traffic=1/); assert.match(host.textContent, /for Plus, Pro and Elite members/); assert.equal(host.querySelectorAll('.rw-live-tbtn').length, 2, 'drive time and essentials still offered');
   host.querySelector('.rw-live-up').click(); assert.equal(d.window.paid, true);
   const notes = d.window.RWLive.planNotes(LIVE, 0);
   assert.deepEqual(Array.from(notes, n => n.day), [2, 3]); assert.match(notes[0].planB, /landslides/); assert.match(notes[1].text, /Snow/);

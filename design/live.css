@@ -20,3 +20,4 @@
 .rw-vp-livenote b{display:block;margin-bottom:4px;color:#9fd4ff}.rw-vp-livenote p{margin:4px 0}.rw-vp-livenote strong{color:#ffcf8a}
 @keyframes rw-live-pulse{0%{box-shadow:0 0 0 0 #ff5a5a88}70%{box-shadow:0 0 0 9px #ff5a5a00}100%{box-shadow:0 0 0 0 #ff5a5a00}}
 @media (prefers-reduced-motion:reduce){.rw-live-dot{animation:none}}
+.rw-live-tools{display:flex;flex-wrap:wrap;gap:8px}.rw-live-members{display:block;font-size:11px;color:#ffd58a;margin:2px 0 6px}

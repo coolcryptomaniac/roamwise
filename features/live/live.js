@@ -37,25 +37,57 @@
     });
     return out;
   }
-  function trafficBlock(box, place) {
-    var b = el('button', 'rw-live-tbtn', '🚗 Check live traffic'); b.type = 'button';
+  function authed(url) {
+    return token().then(function (t) { return fetch(url, t ? { headers: { authorization: 'Bearer ' + t } } : {}); }).then(function (r) { return r.json(); });
+  }
+  /* A members-only tool button: shows the answer for paid plans, otherwise the right sign-in / upgrade note. */
+  function gatedButton(box, label, run, ok) {
+    var b = el('button', 'rw-live-tbtn', label); b.type = 'button';
     b.addEventListener('click', function () {
-      b.disabled = true; b.textContent = 'Checking traffic…';
-      get(place, { traffic: true }).then(function (d) {
-        var t = d.traffic || {}, out = el('div', 'rw-live-traffic');
-        if (t.status === 'ok') {
-          if (!t.incidents.length) out.append(el('p', '', '✅ No reported incidents within ~15 km right now.'));
-          t.incidents.forEach(function (i) { out.append(el('p', '', '• ' + i.kind + (i.road ? ' on ' + i.road : '') + (i.from ? ': ' + i.from + (i.to ? ' → ' + i.to : '') : '') + (i.delayMin ? ' (+' + i.delayMin + ' min)' : ''))); });
-          out.append(el('small', '', 'Traffic: TomTom · ' + t.left + ' checks left today on your plan'));
-        } else if (t.status === 'signin') out.append(el('p', '', 'Sign in with a paid plan to see live traffic.'));
+      b.disabled = true; var was = b.textContent; b.textContent = 'Checking…';
+      run().then(function (t) {
+        t = t || {}; var out = el('div', 'rw-live-traffic');
+        if (t.status === 'ok') { ok(out, t); out.append(el('small', '', 'TomTom · ' + t.left + ' live checks left today on your plan')); }
+        else if (t.status === 'signin') out.append(el('p', '', '🔒 Members only: sign in with a Plus, Pro or Elite plan.'));
         else if (t.status === 'upgrade' || t.status === 'limit') {
-          out.append(el('p', '', t.status === 'upgrade' ? 'Live traffic is included with paid plans: more checks on higher plans.' : "You've used today's traffic checks on your plan. Higher plans get more."));
-          var up = el('button', 'rw-live-up', 'See plans →'); up.type = 'button'; up.addEventListener('click', function () { if (typeof W.openPay === 'function') W.openPay(); }); out.append(up);
-        } else out.append(el('p', '', t.status === 'off' ? 'Live traffic is coming soon.' : 'Traffic is busy right now. Try again in a few minutes.'));
+          out.append(el('p', '', t.status === 'upgrade' ? '🔒 Live traffic, drive times and nearby essentials are for Plus, Pro and Elite members (6, 20 or 50 checks a day).' : "You've used today's live checks on your plan. Higher plans get more."));
+          var up = el('button', 'rw-live-up', 'See plans →'); up.type = 'button'; up.addEventListener('click', function () { if (typeof W.openPay === 'function') W.openPay(); else W.location.href = '/pricing.html'; }); out.append(up);
+        } else out.append(el('p', '', t.status === 'off' ? 'Coming soon.' : t.message || 'Busy right now. Try again in a few minutes.'));
         b.replaceWith(out);
-      }).catch(function () { b.disabled = false; b.textContent = '🚗 Check live traffic'; });
+      }).catch(function () { b.disabled = false; b.textContent = was; });
     });
     box.append(b);
+  }
+  function hm(min) { return min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60) + ' min' : min + ' min'; }
+  function here() {
+    return new Promise(function (ok, no) {
+      if (!navigator.geolocation) return no(new Error('no_geo'));
+      navigator.geolocation.getCurrentPosition(function (p) { ok(p.coords); }, no, { timeout: 10000, maximumAge: 600000 });
+    });
+  }
+  function memberTools(box, place) {
+    var tools = el('div', 'rw-live-tools');
+    gatedButton(tools, '🚗 Live traffic', function () { return get(place, { traffic: true }).then(function (d) { return d.traffic; }); }, function (out, t) {
+      if (!t.incidents.length) out.append(el('p', '', '✅ No reported incidents within ~15 km right now.'));
+      t.incidents.forEach(function (i) { out.append(el('p', '', '• ' + i.kind + (i.road ? ' on ' + i.road : '') + (i.from ? ': ' + i.from + (i.to ? ' → ' + i.to : '') : '') + (i.delayMin ? ' (+' + i.delayMin + ' min)' : ''))); });
+    });
+    gatedButton(tools, '🧭 Drive time from me', function () {
+      return here().then(function (c) { return authed(API + '/live/route?from=' + c.latitude.toFixed(3) + ',' + c.longitude.toFixed(3) + '&to=' + Number(place.la).toFixed(3) + ',' + Number(place.lo).toFixed(3)); },
+        function () { return { status: 'busy', message: 'Allow location access to see the drive time from where you are.' }; });
+    }, function (out, r) {
+      out.append(el('p', '', '🧭 About ' + hm(r.minutes) + ' by road now (' + r.km + ' km)' + (r.delayMin ? ', including ' + r.delayMin + ' min of traffic delay' : ', no traffic delay') + '.'));
+      if (r.noTrafficMin && r.noTrafficMin !== r.minutes) out.append(el('p', '', 'Without traffic: ' + hm(r.noTrafficMin) + '. Hill roads: add time for stops and weather.'));
+    });
+    gatedButton(tools, '⛽ Nearby essentials', function () { return authed(API + '/live/nearby?lat=' + Number(place.la).toFixed(3) + '&lon=' + Number(place.lo).toFixed(3)); }, function (out, r) {
+      var names = { fuel: '⛽ Fuel', atm: '🏧 ATM', hospital: '🏥 Hospital', pharmacy: '💊 Pharmacy' }, any = false;
+      Object.keys(names).forEach(function (k) {
+        var g = (r.groups && r.groups[k]) || []; if (!g.length) return; any = true;
+        out.append(el('p', '', names[k] + ': ' + g.map(function (x) { return x.name + ' (~' + x.km + ' km)'; }).join(', ')));
+      });
+      if (!any) out.append(el('p', '', 'No fuel, ATM, hospital or pharmacy is mapped within 25 km. Plan ahead and carry cash.'));
+      out.append(el('p', '', 'Straight-line distances; opening hours not guaranteed.'));
+    });
+    box.append(el('small', 'rw-live-members', '✨ Members: Plus, Pro, Elite'), tools);
   }
   function card(data, place) {
     var box = el('div', 'rw-live'), w = data.weather, head = el('div', 'rw-live-head');
@@ -80,8 +112,8 @@
     (data.roads || []).forEach(function (r) { var p = el(r.sourceUrl ? 'a' : 'p', 'rw-live-alert is-road', '🚧 ' + r.title + (r.until ? ' (until ' + r.until + ')' : '')); if (r.sourceUrl) { p.href = r.sourceUrl; p.target = '_blank'; p.rel = 'noopener noreferrer'; } alerts.append(p); });
     if (!alerts.children.length) alerts.append(el('p', 'rw-live-ok', '✅ No official alerts or RoamWise road advisories for this area right now.'));
     box.append(alerts);
-    trafficBlock(box, place);
-    box.append(el('p', 'rw-live-src', 'Weather: MET Norway (CC BY 4.0) · Alerts: NDMA SACHET, USGS · Roads: RoamWise advisories. Conditions change fast in the hills: confirm locally before you set off.'));
+    memberTools(box, place);
+    box.append(el('p', 'rw-live-src', 'Weather: MET Norway (CC BY 4.0) · Alerts: NDMA SACHET, USGS · Roads: RoamWise advisories · Traffic, drive times, places: TomTom. Conditions change fast in the hills: confirm locally before you set off.'));
     return box;
   }
   function attach(host, place, onData) {

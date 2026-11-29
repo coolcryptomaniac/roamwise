@@ -5,13 +5,16 @@
      weather (MET Norway, cached 3 h per ~11 km cell), official disaster alerts that name the
      place's district/state (NDMA SACHET), nearby earthquakes (USGS), RoamWise road and temple
      advisories (data/conditions.json), and, for paid plans only, live traffic (TomTom, metered).
+   GET /live/route?from=lat,lon&to=lat,lon   drive time with the live traffic delay (paid plans, TomTom).
+   GET /live/nearby?lat=&lon=   nearest fuel, ATM, hospital and pharmacy within 25 km (paid plans, TomTom).
+   All TomTom tools share one plan allowance and one app-wide daily cap (worker/lib/metered-services.js).
    GET /live/forecast?latitude=&longitude=&...   Open-Meteo-shaped answer built from MET Norway, so
      site code written for Open-Meteo works unchanged (Open-Meteo's free API is non-commercial only).
    Alerts are fetched by the hourly cron (refreshLiveAlerts) into ONE KV key: 24 writes a day.
    Weather and road data use the edge cache (free); only the traffic meter writes (D1).
    ========================================================================= */
 import { json, CORS } from '../lib/http.js';
-import { MET_UA, MET_CACHE_SECONDS, cell, metNow, metDays, dayFlags, openMeteoCompat, wmoLabel, parseSachetRss, parseUsgs, alertsFor, roadsFor, trafficSummary } from '../lib/live-core.js';
+import { MET_UA, MET_CACHE_SECONDS, ESSENTIAL_CATEGORIES, routeSummary, nearbySummary, km, cell, metNow, metDays, dayFlags, openMeteoCompat, wmoLabel, parseSachetRss, parseUsgs, alertsFor, roadsFor, trafficSummary } from '../lib/live-core.js';
 import { reserve, tierOf } from '../lib/metered-services.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
@@ -57,22 +60,53 @@ async function whoIs(request, env, deps){
   return { uid: claims.uid, tier: tier.tier };
 }
 
-async function traffic(request, env, c, deps){
+/* Paid-only TomTom call: plan allowance first (signed-out and free get none), then the edge cache, then the
+   app-wide cap (only a real TomTom call counts against it). build() returns the payload or throws. */
+async function gated(request, env, deps, cacheKey, ttl, build){
   if(!env.TOMTOM_KEY) return { status: 'off' };
   const who = await whoIs(request, env, deps);
-  const cacheKey = 'tt/' + c.key;
   const cachedHit = typeof caches !== 'undefined' ? await caches.default.match(new Request('https://live.roamwise.internal/' + cacheKey)) : null;
-  const r = await (deps.reserve || reserve)(env, { service: 'tomtom-traffic', uid: who.uid, tier: who.tier, provider: !cachedHit });
+  const r = await (deps.reserve || reserve)(env, { service: 'tomtom', uid: who.uid, tier: who.tier, provider: !cachedHit });
   if(!r.ok) return { status: r.reason === 'signin_required' ? 'signin' : r.reason === 'upgrade_required' ? 'upgrade' : r.reason === 'daily_limit' ? 'limit' : 'busy', tier: who.tier, limit: r.limit || 0 };
-  const data = await edge(cacheKey, 300, async () => {
+  const data = await edge(cacheKey, ttl, build).catch(() => null);
+  if(!data) return { status: 'busy', tier: who.tier };
+  return Object.assign({ status: 'ok', left: r.left, src: 'TomTom' }, data);
+}
+function tt(deps){ return deps.fetch || fetch; }
+
+async function traffic(request, env, c, deps){
+  return gated(request, env, deps, 'tt/' + c.key, 300, async () => {
     const d = 0.15, bbox = [c.lo - d, c.la - d, c.lo + d, c.la + d].map(x => x.toFixed(3)).join(',');
     const fields = '{incidents{properties{iconCategory,magnitudeOfDelay,events{description},from,to,roadNumbers,delay}}}';
-    const res = await (deps.fetch || fetch)('https://api.tomtom.com/traffic/services/5/incidentDetails?key=' + encodeURIComponent(env.TOMTOM_KEY) + '&bbox=' + bbox + '&fields=' + encodeURIComponent(fields) + '&language=en-GB&timeValidityFilter=present');
+    const res = await tt(deps)('https://api.tomtom.com/traffic/services/5/incidentDetails?key=' + encodeURIComponent(env.TOMTOM_KEY) + '&bbox=' + bbox + '&fields=' + encodeURIComponent(fields) + '&language=en-GB&timeValidityFilter=present');
     if(!res.ok) throw new Error('tomtom ' + res.status);
     return { incidents: trafficSummary(await res.json()) };
-  }).catch(() => null);
-  if(!data) return { status: 'busy', tier: who.tier };
-  return { status: 'ok', left: r.left, incidents: data.incidents, src: 'TomTom' };
+  });
+}
+
+/* GET /live/route?from=lat,lon&to=lat,lon : drive time now, with the live traffic delay. */
+async function route(request, env, q, deps){
+  const a = String(q.from || '').split(',').map(Number), b = String(q.to || '').split(',').map(Number);
+  const ca = cell(a[0], a[1]), cb = cell(b[0], b[1]);
+  if(!ca || !cb) return json({ error: 'bad_coordinates' }, 400);
+  if(km(a[0], a[1], b[0], b[1]) > 1500) return json({ error: 'too_far', message: 'Drive times are for trips up to about 1,500 km.' }, 400);
+  const out = await gated(request, env, deps, 'rt/' + ca.key + '/' + cb.key, 600, async () => {
+    const res = await tt(deps)('https://api.tomtom.com/routing/1/calculateRoute/' + ca.la + ',' + ca.lo + ':' + cb.la + ',' + cb.lo + '/json?key=' + encodeURIComponent(env.TOMTOM_KEY) + '&traffic=true&travelMode=car&routeType=fastest&computeTravelTimeFor=all&routeRepresentation=summaryOnly');
+    if(!res.ok) throw new Error('tomtom ' + res.status);
+    return routeSummary(await res.json());
+  });
+  return json(out);
+}
+
+/* GET /live/nearby?lat=&lon= : nearest fuel, ATM, hospital and pharmacy within 25 km (cached a week). */
+async function nearby(request, env, q, deps){
+  const c = cell(num(q.lat), num(q.lon)); if(!c) return json({ error: 'bad_coordinates' }, 400);
+  const out = await gated(request, env, deps, 'nb/' + c.key, 7 * 86400, async () => {
+    const res = await tt(deps)('https://api.tomtom.com/search/2/nearbySearch/.json?key=' + encodeURIComponent(env.TOMTOM_KEY) + '&lat=' + c.la + '&lon=' + c.lo + '&radius=25000&limit=40&categorySet=' + ESSENTIAL_CATEGORIES + '&language=en-GB');
+    if(!res.ok) throw new Error('tomtom ' + res.status);
+    return { groups: nearbySummary(await res.json(), c.la, c.lo) };
+  });
+  return json(out);
 }
 
 function num(v){ const n = Number(v); return isFinite(n) ? n : NaN; }
@@ -80,7 +114,10 @@ function num(v){ const n = Number(v); return isFinite(n) ? n : NaN; }
 export async function handleLive(request, env, ctx, deps){
   deps = deps || {};
   const url = new URL(request.url), q = Object.fromEntries(url.searchParams);
-  if(url.pathname.replace(/\/+$/, '').endsWith('/forecast')){
+  const tail = url.pathname.replace(/\/+$/, '').split('/').pop();
+  if(tail === 'route') return route(request, env, q, deps);
+  if(tail === 'nearby') return nearby(request, env, q, deps);
+  if(tail === 'forecast'){
     const c = cell(num(q.latitude), num(q.longitude)); if(!c) return json({ error: 'bad_coordinates' }, 400);
     try{
       const met = await metForecast(c, deps.fetch);

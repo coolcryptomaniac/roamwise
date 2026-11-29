@@ -47,11 +47,11 @@ var RWPricing = (function(){
       { id:'free',  label:'Free',  priceMonthly:0,   priceYearly:0,
         features:['smartAI'] },
       { id:'plus',  label:'Plus',  priceMonthly:99,  priceYearly:999,
-        features:['smartAI','proAI','pdfExport','cardStylesBasic'] },
+        features:['smartAI','proAI','pdfExport','cardStylesBasic','liveTravel'] },
       { id:'pro',   label:'Pro',   priceMonthly:299, priceYearly:2499,
-        features:['smartAI','proAI','pdfExport','cardStylesBasic','cardStylesAll','adFree','squadsPost','unlimitedPdf'] },
+        features:['smartAI','proAI','pdfExport','cardStylesBasic','cardStylesAll','adFree','squadsPost','unlimitedPdf','liveTravel'] },
       { id:'elite', label:'Elite', priceMonthly:499, priceYearly:4999,
-        features:['smartAI','proAI','pdfExport','cardStylesBasic','cardStylesAll','adFree','squadsPost','unlimitedPdf','movieFree','earlyAccess','prioritySupport'] }
+        features:['smartAI','proAI','pdfExport','cardStylesBasic','cardStylesAll','adFree','squadsPost','unlimitedPdf','movieFree','earlyAccess','prioritySupport','liveTravel'] }
     ]
   };
 
@@ -70,7 +70,8 @@ var RWPricing = (function(){
     unlimitedPdf:    'Unlimited PDF exports',
     movieFree:       'Free trip movie/reel',
     earlyAccess:     'Early access to new features',
-    prioritySupport: 'Priority support'
+    prioritySupport: 'Priority support',
+    liveTravel:      'Live traffic, drive times & nearby essentials'
   };
 
   /**
