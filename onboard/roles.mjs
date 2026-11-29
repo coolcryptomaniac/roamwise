@@ -136,8 +136,21 @@ export const ROLES = {
       { k: 'perKm', label: 'Usual rate per km (₹)', type: 'number', req: true, min: 0, max: 500 },
       { k: 'hillExperience', label: 'Mountain driving experience (years)', type: 'number', req: true, min: 0, max: 60 },
       { k: 'driverIsOwner', label: 'Who drives?', type: 'select', req: true, opts: ['I drive myself', 'My hired drivers', 'Both'] },
+      /* Pricing the way hill taxis actually quote (29 Nov 2026): per km with a daily minimum, or per day, plus the extras. */
+      { k: 'pricingModel', label: 'How you price', type: 'select', req: true, opts: ['Per km (with daily minimum km)', 'Per day (fixed km included)', 'Both', 'Fixed fare per route'] },
+      { k: 'minKmPerDay', label: 'Minimum km charged per day', type: 'number', req: false, min: 0, max: 1000, help: 'Common in the hills: 250 km a day.' },
+      { k: 'perDay', label: 'Rate per day (₹)', type: 'number', req: false, min: 0, max: 100000 },
+      { k: 'kmIncludedPerDay', label: 'Km included in the day rate', type: 'number', req: false, min: 0, max: 1000 },
+      { k: 'driverAllowance', label: 'Driver allowance (bata) per day (₹)', type: 'number', req: true, min: 0, max: 5000, help: '0 if included in your rate.' },
+      { k: 'driverNightStay', label: 'Driver night stay', type: 'select', req: true, opts: ['Included in my rate', 'Guest arranges a room', 'Extra charge (in allowance)', 'Driver stays in vehicle'] },
+      { k: 'driverFood', label: 'Driver food', type: 'select', req: true, opts: ['Included in allowance', 'Guest provides', 'Driver manages'] },
+      { k: 'fuel', label: 'Fuel', type: 'select', req: true, opts: ['Included in the rate', 'Extra, at actual cost', 'Self-drive: guest refuels'] },
+      { k: 'tollsParking', label: 'Tolls, parking and state tax', type: 'select', req: true, opts: ['Extra, at actual cost', 'Included in the rate'] },
+      { k: 'nightCharge', label: 'Night driving charge after 10 pm (₹, 0 if none)', type: 'number', req: false, min: 0, max: 5000 },
+      { k: 'waitingPerHour', label: 'Waiting charge per hour (₹)', type: 'number', req: false, min: 0, max: 5000 },
+      { k: 'routeFares', label: 'Fixed fares for popular routes (one per line)', type: 'textarea', req: false, max: 800, help: 'e.g. Kathgodam → Almora sedan ₹2,800 one way' },
     ],
-    docs: [{ k: 'dl', label: 'Driving licence', req: true }, { k: 'rc', label: 'Vehicle RC', req: true }, { k: 'insurance', label: 'Valid commercial insurance', req: true }, { k: 'permit', label: 'Commercial permit / fitness', req: false }],
+    docs: [{ k: 'dl', label: 'Driving licence', req: true }, { k: 'rc', label: 'Vehicle RC', req: true }, { k: 'insurance', label: 'Valid commercial insurance', req: true }, { k: 'driverPhoto', label: 'Clear photo of the driver (face)', req: true }, { k: 'permit', label: 'Commercial permit / fitness', req: false }, { k: 'puc', label: 'Pollution (PUC) certificate', req: false }],
     plans: [FREE('Verified listing — free', ['Listed for RoamWise trips and Tusk', 'Bookings routed to you with a code', 'Verified badge after documents are checked'])],
   },
   food: {
@@ -234,6 +247,20 @@ export const ROLES = {
     external: '/partner/join/', earns: true, capped: false, publicListing: true, regulated: true, fields: [], docs: [], plans: [],
   },
 };
+
+/* Photos and videos uploaded in the form (worker/handlers/partner-media.js, onboard target). min = needed to join. */
+export const MEDIA = {
+  creator: { label: 'Your work: best photos, thumbnails and reels', photos: { min: 0, max: 20 }, videos: { max: 3 }, minAny: 0, help: 'Optional but it gets you matched faster: your best photos and reels.' },
+  artist: { label: 'Photos of your artworks (and a studio video if you like)', photos: { min: 3, max: 40 }, videos: { max: 3 }, minAny: 3, help: 'At least 3 works you own the rights to. Shoot in daylight, straight on, no filters.' },
+  transport: { label: 'Vehicle photos (outside, inside, number plate visible)', photos: { min: 2, max: 20 }, videos: { max: 1 }, minAny: 2, help: 'At least 2 clear photos of the vehicle guests will ride in.' },
+  guide: { label: 'Photos from your treks or walks', photos: { min: 0, max: 20 }, videos: { max: 2 }, minAny: 0 },
+  food: { label: 'Photos of your place and signature dishes', photos: { min: 0, max: 20 }, videos: { max: 2 }, minAny: 0 },
+  operator: { label: 'Trip photos and videos', photos: { min: 0, max: 30 }, videos: { max: 3 }, minAny: 0 },
+  wellness: { label: 'Photos of your sessions or space', photos: { min: 0, max: 20 }, videos: { max: 2 }, minAny: 0 },
+  organiser: { label: 'Photos from your group trips', photos: { min: 0, max: 20 }, videos: { max: 2 }, minAny: 0 },
+};
+/* Everyone gets a free-text box for what the form does not ask. */
+Object.keys(ROLES).forEach((id) => { const R = ROLES[id]; if (!R.external && !R.fields.some((f) => f.k === 'notes')) R.fields.push({ k: 'notes', label: 'Anything unique about you or your work (optional)', type: 'textarea', req: false, max: 1500, help: 'Anything the form did not ask: languages, specialities, conditions, achievements.' }); });
 
 export const ROLE_IDS = Object.keys(ROLES);
 export const mouVersion = (role) => 'RW-OMOU-' + role.toUpperCase() + '-' + ONBOARD_VERSION;

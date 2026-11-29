@@ -9,7 +9,7 @@
    reminderDue()     which automatic reminder email (if any) is due today
    signatureMatches() typed signature vs full name
    ========================================================================= */
-import { ROLES, COMMON, REFUND_WINDOW_DAYS, ORDER_TTL_HOURS } from './roles.mjs';
+import { MEDIA, ROLES, COMMON, REFUND_WINDOW_DAYS, ORDER_TTL_HOURS } from './roles.mjs';
 import { nameToCode } from '../compliance/countries.mjs';
 import { checkPartner, PAN_RE } from '../compliance/engine.mjs';
 
@@ -73,6 +73,7 @@ function checkField(f, raw, errors) {
 }
 
 /* Returns { ok, errors, record, warnings }. `input` is the raw form object. */
+export const MEDIA_KEY_RE = /^onboard-media\/[A-Za-z0-9]{6,40}\/[a-z]{3,12}\/[pv]-[A-Z0-9]{16}\.(jpg|png|webp|mp4|mov|webm)$/;
 export function validate(role, input = {}, opts = {}) {
   const R = ROLES[role];
   if (!R) return { ok: false, errors: ['Unknown role.'], record: null, warnings: [] };
@@ -95,6 +96,21 @@ export function validate(role, input = {}, opts = {}) {
   if (role === 'transport' && record.vehicleReg) { record.vehicleReg = record.vehicleReg.toUpperCase().replace(/\s+/g, ''); if (!RE.vehicle.test(record.vehicleReg)) errors.push('Vehicle registration should look like UK01AB1234.'); }
   if (role === 'transport' && record.commercialPermit === 'No, private vehicle' && (record.vehicleTypes || []).some((t) => !/Bike|Scooty/.test(t))) warnings.push('Private cars cannot be listed for paid passenger trips. You will be listed only for self-drive rental where the law allows it.');
   if (role === 'operator' && record.operatingSince && record.operatingSince > new Date().getFullYear()) errors.push('Operating since cannot be in the future.');
+
+  if (role === 'transport') {
+    if (/Per km|Both/.test(record.pricingModel || '') && !(Number(record.minKmPerDay) > 0)) errors.push('Minimum km charged per day is needed for per-km pricing (often 250 km).');
+    if (/Per day|Both/.test(record.pricingModel || '') && !(Number(record.perDay) > 0)) errors.push('Rate per day (₹) is needed for per-day pricing.');
+    if (/Fixed fare/.test(record.pricingModel || '') && !String(record.routeFares || '').trim()) errors.push('Add your fixed fares for popular routes (one per line).');
+  }
+  /* uploaded photos and videos (keys from /onboard/media/*; the Worker also checks the account and role in each key) */
+  const M = MEDIA[role];
+  if (M) {
+    const keys = (Array.isArray(input.media) ? input.media : []).map(String).filter((k) => MEDIA_KEY_RE.test(k) && k.split('/')[2] === role).slice(0, 60);
+    record.media = [...new Set(keys)];
+    const photos = record.media.filter((k) => /\/p-/.test(k)).length;
+    if (photos < (M.photos.min || 0)) errors.push(M.label.split(' (')[0] + ': upload at least ' + M.photos.min + ' photo' + (M.photos.min > 1 ? 's' : '') + '.');
+    else if (record.media.length < (M.minAny || 0)) errors.push(M.label.split(':')[0] + ': upload at least ' + M.minAny + ' photo or video.');
+  }
 
   /* payout: optional at join, but if given it must be complete and valid */
   if (R.earns) {

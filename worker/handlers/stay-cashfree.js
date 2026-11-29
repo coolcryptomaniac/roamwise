@@ -52,8 +52,12 @@ export async function ensurePartnerRate(env,stay,deps){
  if(cached&&Date.now()-Date.parse(cached.at)<600000){PARTNER_RATES[stay]=cached;return cached}
  const cal=await env.RW_KV.get('cal:'+stay,'json');if(!cal||!cal.uid)return null;
  let p=null;try{p=await (deps||realDeps(env)).get('partners/'+cal.uid)}catch(_){return null}
- const ok=p&&p.status==='active'&&p.verified===true&&p.pricingAudit&&p.pricingAudit.status==='passed'&&Number(p.startPrice)>0;
- const rate=ok?{kind:'nightly',name:String(p.name||'RoamWise stay').slice(0,110),nightly:Math.round(Number(p.startPrice)),maxRooms:Math.max(1,Math.min(50,Number(p.roomCount)||1)),commissionPct:Number(p.commissionPct)===5?5:7,supplier:stay,state:String(p.stateCode||'').slice(0,2),at:new Date().toISOString()}:{kind:'none',at:new Date().toISOString()};
+ const pct=Number(p&&p.commissionPct)===5?5:7;
+ /* Rate card from the join form (partner/join/rates.js): the cheapest room type; a net rate becomes the guest price. */
+ const card=(Array.isArray(p&&p.rateCard)?p.rateCard:[]).filter(r=>Number(r.price)>=300&&Number(r.rooms)>=1).map(r=>({...r,sell:r.basis==='net'?Math.ceil(Number(r.price)/(1-pct/100)):Math.round(Number(r.price))})).sort((a,b)=>a.sell-b.sell)[0];
+ const nightly=card?card.sell:Math.round(Number(p&&p.startPrice)||0);
+ const ok=p&&p.status==='active'&&p.verified===true&&p.pricingAudit&&p.pricingAudit.status==='passed'&&nightly>0;
+ const rate=ok?{kind:'nightly',name:String(p.name||'RoamWise stay').slice(0,110),nightly,roomType:card?String(card.name).slice(0,40):'',meal:card?card.meal:'',maxRooms:Math.max(1,Math.min(50,Number(card?card.rooms:p.roomCount)||1)),commissionPct:pct,supplier:stay,state:String(p.stateCode||'').slice(0,2),at:new Date().toISOString()}:{kind:'none',at:new Date().toISOString()};
  await env.RW_KV.put('stayrate:'+stay,JSON.stringify(rate),{expirationTtl:3600});
  if(ok)PARTNER_RATES[stay]=rate;else delete PARTNER_RATES[stay];
  return ok?rate:null;

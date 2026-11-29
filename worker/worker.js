@@ -84,6 +84,8 @@ import { handlePartnerMedia } from './handlers/partner-media.js';
 import { handlePartnerPayout } from './handlers/partner-payout.js';
 import { handleStayAvailability, runCalendarWatch } from './handlers/stay-availability.js';
 import { handleDirectPay, runDirectPayDaily } from './handlers/direct-pay.js';
+import { handleStayRescue, runStayEscalations } from './handlers/stay-rescue.js';
+import { handleCaptcha } from './handlers/captcha.js';
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
 import { runKvBackup, handleMediaGet } from './lib/records.js';
 import { handleShopCatalog } from './handlers/shop-catalog-admin.js';
@@ -343,9 +345,12 @@ export default {
     if(path === 'partner/calendar' || path === 'admin/stay-calendar' || path === 'stays/availability' || path.startsWith('stays/ical/')) return handleStayAvailability(request, env, path);
     if(path === 'stays/arrived' && request.method === 'GET') return handleStayArrived(request, env);
     /* Featured slots and agreed payments: Cashfree checkout instead of "pay by UPI and email us" (direct-pay.js). */
-    if(path.startsWith('featured/') || path === 'pay/agreed' || path === 'pay/status') return handleDirectPay(request, env, path);
+    if(path.startsWith('featured/') || path === 'pay/agreed' || path === 'pay/status' || path === 'contribute' || path === 'contribute/status' || path === 'directpay/return') return handleDirectPay(request, env, path);
+    if(path === 'stays/rescue' && request.method === 'GET') return handleStayRescue(request, env);
+    if(path === 'captcha/challenge' || path === 'captcha/verify') return handleCaptcha(request, env, path);   // free human check for every join form
     /* Self-onboarding for every partner role (onboard/*.mjs rules; payments + refunds in onboard-pay.js). */
     if(path === 'onboard/pay' || path === 'onboard/pay/status' || path === 'onboard/refund') return handleOnboardPay(request, env, path);
+    if(path === 'onboard/media' || path.startsWith('onboard/media/')) return handlePartnerMedia(request, env, path);   // portfolio, artwork and vehicle photos/videos
     if(path.startsWith('onboard/')) return handleOnboard(request, env, path);
     if(path === 'admin/onboarding' || path.startsWith('admin/onboarding/')) return handleOnboardAdmin(request, env, path);
 
@@ -366,7 +371,13 @@ export default {
      inside the Ticketmaster free quota. */
   async scheduled(event, env, ctx){
     /* Hourly trigger: booking acknowledgement emails only (guests expect a prompt reply). */
-    if(event && event.cron === '0 * * * *'){
+    /* Every 5 minutes: the 20-minute booking timeline (reminder, call, nearby-stay rescue). One KV read when idle.
+       The same trigger runs the old hourly jobs in its first slot of each hour, so the cron count stays at two. */
+    if(event && event.cron === '*/5 * * * *'){
+      try{ await runStayEscalations(env); }catch(e){ /* next run in 5 minutes */ }
+      if(new Date(event.scheduledTime || Date.now()).getUTCMinutes() >= 5) return;
+    }
+    if(event && (event.cron === '0 * * * *' || event.cron === '*/5 * * * *')){
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runTripNotifications(env, { mode: 'ack' }); }catch(e){ /* best-effort */ }
       /* New closures / crowds / events reach guests, followers and partners within the hour. Switches default OFF. */
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runAdvisoryAlerts(env, {}); }catch(e){ /* best-effort */ }

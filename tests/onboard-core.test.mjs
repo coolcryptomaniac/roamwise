@@ -39,11 +39,12 @@ test('business signers must give a name, role and authority', () => {
   assert.match(r.errors.join(' '), /authorised/);
 });
 
+const TAXI = { pricingModel: 'Per km (with daily minimum km)', minKmPerDay: 250, driverAllowance: 300, driverNightStay: 'Guest arranges a room', driverFood: 'Driver manages', fuel: 'Included in the rate', tollsParking: 'Extra, at actual cost' };
 test('regulated roles: PIN required, FSSAI and vehicle formats checked, private cars flagged', () => {
   const food = validate('food', { ...base, pin: '', foodType: 'Café', cuisines: 'Bal mithai', veg: 'Pure veg', seats: 10, avgSpend: 200, groupMeals: 'Yes', fssai: '123' });
   assert.match(food.errors.join(' '), /PIN code is required/);
   assert.match(food.errors.join(' '), /FSSAI/);
-  const car = validate('transport', { ...base, vehicleTypes: ['Sedan'], fleetSize: 1, vehicleReg: 'uk 01 ab 1234', commercialPermit: 'No, private vehicle', routes: 'Almora–Nainital', perKm: 14, hillExperience: 8, driverIsOwner: 'I drive myself' });
+  const car = validate('transport', { ...base, vehicleTypes: ['Sedan'], fleetSize: 1, vehicleReg: 'uk 01 ab 1234', commercialPermit: 'No, private vehicle', routes: 'Almora–Nainital', perKm: 14, hillExperience: 8, driverIsOwner: 'I drive myself', ...TAXI, media: ['onboard-media/uidX12345/transport/p-AAAAAAAAAAAAAAAA.jpg', 'onboard-media/uidX12345/transport/p-BBBBBBBBBBBBBBBB.jpg'] });
   assert.equal(car.ok, true, car.errors.join(' '));
   assert.equal(car.record.vehicleReg, 'UK01AB1234');
   assert.ok(car.warnings.length);
@@ -118,4 +119,12 @@ test('public projection never leaks contact, payout or documents', () => {
   const rec = validate('creator', { ...creator, payoutUpi: 'asha@okaxis', payoutName: 'Asha Bisht', gstin: '' }).record;
   const p = JSON.stringify(publicProjection({ slug: 'asha', role: 'creator', stage: 'live', record: rec, signedAt: '2026-11-29' }));
   for (const leak of ['asha@example.com', '9876543210', 'okaxis', 'consents']) assert.ok(!p.includes(leak), leak);
+});
+
+test('transport needs its pricing basics and two vehicle photos; artists need three works', () => {
+  const car = validate('transport', { ...base, vehicleTypes: ['Sedan'], fleetSize: 1, vehicleReg: 'UK01AB1234', commercialPermit: 'Yes, commercial permit', routes: 'Almora', perKm: 14, hillExperience: 8, driverIsOwner: 'I drive myself', ...TAXI, minKmPerDay: '' });
+  assert.match(car.errors.join(' '), /Minimum km/); assert.match(car.errors.join(' '), /Vehicle photos: upload at least 2/);
+  const art = validate('artist', { ...base, artForms: ['Aipan'], portfolio: 'https://instagram.com/a', priceBand: 'Under ₹1,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan art.', media: ['onboard-media/uidX12345/artist/p-AAAAAAAAAAAAAAAA.jpg', 'bad-key', 'onboard-media/uidX12345/creator/p-BBBBBBBBBBBBBBBB.jpg'] });
+  assert.match(art.errors.join(' '), /artworks: upload at least 3/);
+  assert.equal(art.record.media.length, 1, 'only well-formed keys for this role count');
 });

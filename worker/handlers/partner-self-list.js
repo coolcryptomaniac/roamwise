@@ -15,6 +15,7 @@
    NO PAYMENT CODE. Self-listed properties cannot take payments, show prices or
    carry the signed-partner badge. Turning on payments stays a founder action
    (partner admin → Approve → Trust audit), unchanged. */
+import { passOk } from './captcha.js';
 import { json } from '../lib/http.js';
 import { overLimit, clientIp } from '../lib/rate-limit.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
@@ -64,7 +65,10 @@ export async function handlePartnerSelfList(request, env, deps, cacheImpl) {
   if (phone) {
     try { phoneOwners = (await deps.byPhone(p.phone || p.ownerWa)).map((r) => r.id); } catch (_) { phoneOwners = []; }
   }
-  const result = assess(p, uid, { emailVerified: claims.email_verified === true, existing, phoneOwners });
+  /* Human check (captcha.js): a fresh pass from the form, remembered per account so "Check again" keeps working. */
+  let humanOk = !!(env.RW_KV && await env.RW_KV.get('human:' + uid));
+  if (!humanOk && p.captchaPass && await passOk(env, p.captchaPass)) { humanOk = true; if (env.RW_KV) await env.RW_KV.put('human:' + uid, '1'); }
+  const result = assess(p, uid, { emailVerified: claims.email_verified === true, existing, phoneOwners, humanOk, humanRequired: !!(env.RW_KV && (env.CAPTCHA_SECRET || env.WALLET_LINK_SECRET || env.CASHFREE_SECRET_KEY)) });
   const now = new Date().toISOString();
 
   /* Evidence first: even a failed check leaves a record of what was signed and from where. */

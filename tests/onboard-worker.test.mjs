@@ -34,7 +34,7 @@ function world({ verified = true, uid = 'uidAsha1', admin = false, cfg = {} } = 
       return new Response('{}', { status: 404 });
     },
   };
-  const env = { CASHFREE_APP_ID: 'app', CASHFREE_SECRET_KEY: 'secret-secret-1234567890', WALLET_LINK_SECRET: 'linksecret', CASHFREE_ENV: 'sandbox' };
+  const env = { CASHFREE_APP_ID: 'app', CASHFREE_SECRET_KEY: 'secret-secret-1234567890', WALLET_LINK_SECRET: 'linksecret', CASHFREE_ENV: 'sandbox', CAPTCHA_REQUIRED: 'false' };
   const call = async (fn, path, { method = 'GET', tok = 'tokA', body, form, qs = '' } = {}) => {
     const headers = tok ? { authorization: 'Bearer ' + tok } : {};
     const init = { method, headers };
@@ -122,7 +122,7 @@ test('guide: listed as New, document upload checks bytes, completes docs → bad
 
 test('paid plan: server price, checkout, PAID confirm activates + invoice + receipt; 7-day cancel refunds automatically', async () => {
   const w = world({ cfg: { plans: { artist: { autopilot: { on: true } } } } });
-  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.' };
+  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.', media: ['A', 'B', 'C'].map((c) => 'onboard-media/uidAsha1/artist/p-' + c.repeat(16) + '.jpg') };
   const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'artist', plan: 'autopilot', form } });
   assert.ok(r.data.payment.payment_session_id, JSON.stringify(r.data));
   const order = r.data.payment.order;
@@ -145,7 +145,7 @@ test('paid plan: server price, checkout, PAID confirm activates + invoice + rece
 
 test('payment integrity mismatch never activates; a second payment for an active plan is refunded automatically', async () => {
   const w = world({ cfg: { plans: { artist: { autopilot: { on: true } } } } });
-  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.' };
+  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.', media: ['A', 'B', 'C'].map((c) => 'onboard-media/uidAsha1/artist/p-' + c.repeat(16) + '.jpg') };
   const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'artist', plan: 'autopilot', form } });
   w.cf.amount = 1;
   assert.equal((await w.call(handleOnboardPay, 'onboard/pay/status', { qs: '?order=' + r.data.payment.order })).data.state, 'integrity_failed');
@@ -221,7 +221,7 @@ test('AI triage approves a clear low-risk flag (payout to own business) and the 
 
 test('AI never approves a flag outside its allowed set, and low confidence escalates with a summary for the founder', async () => {
   const w = withAI(world(), '{"action":"approve","confidence":0.99,"summary":"Looks fine."}');
-  const car = { ...guideForm, vehicleTypes: ['Sedan'], fleetSize: 1, vehicleReg: 'UK01AB1234', commercialPermit: 'No, private vehicle', routes: 'Almora', perKm: 14, hillExperience: 8, driverIsOwner: 'I drive myself' };
+  const car = { ...guideForm, vehicleTypes: ['Sedan'], fleetSize: 1, vehicleReg: 'UK01AB1234', commercialPermit: 'No, private vehicle', routes: 'Almora', perKm: 14, hillExperience: 8, driverIsOwner: 'I drive myself', pricingModel: 'Per day (fixed km included)', perDay: 3000, driverAllowance: 0, driverNightStay: 'Included in my rate', driverFood: 'Included in allowance', fuel: 'Included in the rate', tollsParking: 'Extra, at actual cost', media: ['A', 'B'].map((c) => 'onboard-media/uidAsha1/transport/p-' + c.repeat(16) + '.jpg') };
   const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'transport', form: car } });
   assert.equal(r.data.stage, 'review');
   const alert = w.mails.find((m) => m.to === 'founder@roamwise.co.in');
@@ -260,4 +260,13 @@ test('AI help desk answers from RoamWise rules; escalations reach support; caps 
   w.env.ONBOARD_AI_CAPS = '{"ask":0}';
   const capped = await w.call(handleOnboard, 'onboard/ask', { method: 'POST', body: { role: 'creator', question: 'Anything?' } });
   assert.equal(capped.data.ai, false); assert.equal(capped.data.escalate, true);
+});
+
+test('submit refuses a missing or forged human-check pass when the check is on', async () => {
+  const { issuePass } = await import('../worker/handlers/captcha.js');
+  const w = world(); w.env.CAPTCHA_REQUIRED = 'true';
+  assert.equal((await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', plan: 'free', form: creatorForm } })).status, 403);
+  assert.equal((await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', plan: 'free', form: { ...creatorForm, captchaPass: 'x.y.z' } } })).status, 403);
+  const ok = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'creator', plan: 'free', form: { ...creatorForm, captchaPass: await issuePass(w.env) } } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
 });

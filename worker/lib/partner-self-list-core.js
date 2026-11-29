@@ -138,6 +138,9 @@ export function assess(p, uid, ctx) {
   add('price', !p.startPrice || (price >= 300 && price <= 300000), 'Room price looks real', 'Check the starting room price (between ₹300 and ₹3,00,000 a night).');
   add('gstin', !p.gstin || validGstin(p.gstin), 'GSTIN valid (if given)', 'Re-check your GSTIN or leave it blank.');
   add('authority', ['owner', 'manager', 'authorized'].includes(p.role || on.role), 'Your authority to list it', 'Tell us if you own, manage or are authorised by the owner.');
+  if (ctx.humanRequired) add('human', ctx.humanOk === true, 'Security check passed', 'Open the join form again and press Send so the quick security check can finish.');
+  if (Array.isArray(p.rateCard) && p.rateCard.length) add('rates', p.rateCard.every((r) => r && Number(r.price) >= 300 && Number(r.price) <= 500000 && Number(r.rooms) >= 1 && Number(r.rooms) <= 500 && String(r.name || '').length >= 2),
+    'Room types and nightly rates', 'Each room type needs a name, a number of rooms and a nightly rate between ₹300 and ₹5,00,000.');
 
   const key = partnerKey({ name, zone });
   const dup = (ctx.existing || []).some((e) => e && partnerKey(e) === key && e.partnerUid !== uid);

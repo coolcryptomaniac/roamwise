@@ -22,6 +22,7 @@ import { json } from '../lib/http.js';
 import { realDeps, bearerUser, randomId, safeMail, FOUNDER, API } from '../lib/onboard-store.js';
 import { parseIcs, freeRooms, buildIcs, nightsBetween, circumvention } from '../lib/availability.mjs';
 import { stayIdFor } from './partner-payout.js';
+import { indexStay } from './stay-rescue.js';
 
 export const CONFIRM_MINUTES = 20;
 const STAY_RE = /^[a-z0-9_]{2,48}$/;
@@ -160,6 +161,8 @@ async function saveCalendar(env, deps, stay, body, owner) {
   const exportUrl = API + '/stays/ical/' + stay + '/' + cal.token + '.ics';
   const summary = { mode: cal.mode, sites: feeds.map((f) => f.site), working: okFeeds.length, total: feeds.length, exportUrl, updatedAt: cal.updatedAt };
   if (owner.uid) await deps.patch('partners/' + owner.uid, { calendar: summary, bookingMode: cal.mode, updatedAt: cal.updatedAt });
+  /* Offerable as a nearby alternative when another stay cannot confirm (stay-rescue.js). */
+  try { await indexStay(env, { stay, property: cal.property, town: owner.town, lat: owner.lat, lng: owner.lng, nightly: owner.nightly, rooms: owner.rooms, commissionPct: owner.commissionPct }); } catch (_) { /* best effort */ }
   const notes = checked.filter((f) => !f.ok).map((f) => f.site + ' calendar could not be read yet (we keep trying; instant booking starts once it works).');
   return json({ ok: true, mode: cal.mode, exportUrl, feeds: checked.map((f) => ({ site: f.site, ok: f.ok })), message: notes.join(' ') });
 }
@@ -187,7 +190,7 @@ export async function handleStayAvailability(request, env, path, deps) {
     if (!(await deps.isAdmin(user.uid))) return json({ error: 'forbidden' }, 403);
     let b = {}; try { b = JSON.parse((await request.text()).slice(0, 12000) || '{}'); } catch (_) { return json({ error: 'bad_request' }, 400); }
     const stay = String(b.stay || ''); if (!STAY_RE.test(stay)) return json({ error: 'invalid_stay' }, 422);
-    return saveCalendar(env, deps, stay, b, { property: b.property, email: b.hostEmail, phone: b.hostPhone });
+    return saveCalendar(env, deps, stay, b, { property: b.property, email: b.hostEmail, phone: b.hostPhone, town: b.town, lat: b.lat, lng: b.lng, nightly: b.nightly, rooms: b.rooms });
   }
   const partner = await deps.get('partners/' + user.uid).catch(() => null);
   if (!partner) return json({ error: 'not_found', message: 'Save your property application first.' }, 404);
@@ -198,7 +201,9 @@ export async function handleStayAvailability(request, env, path, deps) {
   }
   if (path === 'partner/calendar' && request.method === 'POST') {
     let b = {}; try { b = JSON.parse((await request.text()).slice(0, 12000) || '{}'); } catch (_) { return json({ error: 'bad_request' }, 400); }
-    return saveCalendar(env, deps, stay, b, { uid: user.uid, property: partner.name, email: user.email || partner.email, phone: partner.phone });
+    const pct = Number(partner.commissionPct) === 5 ? 5 : 7;
+    const rate = ((partner.rateCard || []).map((r) => ({ ...r, price: r.basis === 'net' ? Math.ceil(Number(r.price) / (1 - pct / 100)) : Number(r.price) })).sort((a, b) => a.price - b.price)[0]) || {};
+    return saveCalendar(env, deps, stay, b, { uid: user.uid, property: partner.name, email: user.email || partner.email, phone: partner.phone, town: partner.zone, lat: partner.lat, lng: partner.lng, nightly: Number(rate.price) || Number(partner.startPrice) || 0, rooms: Number(partner.roomCount) || 1, commissionPct: partner.commissionPct });
   }
   return json({ error: 'not_found' }, 404);
 }

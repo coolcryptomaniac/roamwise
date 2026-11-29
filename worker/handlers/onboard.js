@@ -17,6 +17,7 @@
    MOU text and its hash are all computed here from onboard/*.mjs.
    Payments + refunds: worker/handlers/onboard-pay.js. Admin queue: onboard-admin.js.
    ========================================================================= */
+import { passOk } from './captcha.js';
 import { json } from '../lib/http.js';
 import { overLimit, clientIp } from '../lib/rate-limit.js';
 import { ROLES, ROLE_IDS, ONBOARD_VERSION, mouVersion } from '../../onboard/roles.mjs';
@@ -196,6 +197,11 @@ async function submit(env, deps, user, role, id, body, request) {
   const cfg = await config(deps);
   if (cfg.paused === true) return err('paused', 'New sign-ups are paused for a short while. Please try again tomorrow.', 503);
   const form = { ...(body.form || {}), plan: body.plan, consents: (body.form || {}).consents, signature: (body.form || {}).signature };
+  /* Uploaded photos/videos must be this person's own (key = onboard-media/<uid>/<role>/…). */
+  form.media = (Array.isArray(form.media) ? form.media : []).map(String).filter((k) => k.split('/')[1] === user.uid);
+  /* Quiet human check (captcha.js) whenever the Worker has a secret to sign passes with. */
+  if ((env.CAPTCHA_SECRET || env.WALLET_LINK_SECRET) && env.CAPTCHA_REQUIRED !== 'false' && !(await passOk(env, form.captchaPass))) return err('human', 'The quick security check expired. Press "Sign MOU and join" again.', 403);
+  delete form.captchaPass;
   if (user.email) form.email = user.email;                                                   // the signed MOU goes to the inbox that signed in
   const v = validate(role, form, { blockDomains: cfg.blockDomains || [] });
   if (!v.ok) return err('invalid', v.errors.join(' '), 422, { errors: v.errors });
