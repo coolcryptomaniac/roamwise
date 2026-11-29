@@ -25,16 +25,18 @@ test('public pay page uses the operating UPI and exact joining routes without gr
   const share = new URL(doc.getElementById('sharePayment').href);
   assert.equal(share.hostname, 'wa.me');
   assert.match(share.searchParams.get('text'), /https:\/\/www\.roamwise\.co\.in\/pay\//);
-  assert.match(share.searchParams.get('text'), /roamwisepay@ybl/);
-  assert.match(doc.querySelector('.payment-context').textContent, /pay the host directly/);
+  assert.match(doc.querySelector('.payment-context').textContent, /Book it on RoamWise/);
   assert.match(doc.querySelector('.note').textContent, /does not confirm payment/);
-  assert.equal(doc.querySelectorAll('form').length, 0);
+  assert.equal(doc.querySelectorAll('form').length, 1, 'one Cashfree form for agreed amounts');
+  assert.equal(doc.querySelector('form').id, 'agForm');
   assert.doesNotMatch(js, /fetch\(|firestore|localStorage|sessionStorage|proUntil|entitlement/);
   for (const el of doc.querySelectorAll('img[src],script[src],link[rel="stylesheet"]')) {
     const value = el.getAttribute('src') || el.getAttribute('href');
     assert.ok(fs.existsSync(path.resolve(root, 'pay', value)), value);
   }
-  assert.match(doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content, /connect-src 'none'/);
+  const csp = doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content;
+  assert.match(csp, /connect-src https:\/\/roamwise-api\.founder-f53\.workers\.dev /, 'the page only talks to the RoamWise Worker and Cashfree');
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
   dom.window.close();
 });
 

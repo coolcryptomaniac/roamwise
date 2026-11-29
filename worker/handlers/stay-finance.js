@@ -84,7 +84,9 @@ export async function queuePayout(env, record, nowMs = Date.now(), deps = {}) {
   const target = Math.round(net * Math.min(1, paid / total)), already = record.payoutQueued || 0, due = target - already;
   if (due < 1) return null;
   const n = (record.payouts || 0) + 1, key = 'payout:' + record.id + ':' + n;
-  const when = env.PAYOUT_WHEN === 'checkin' ? Math.max(nowMs, Date.parse(record.checkin + 'T00:30:00Z')) : nowMs;
+  /* Calendar-confirmed stays (MOU Annexure B5) are paid 24 h after the check-in date; others as PAYOUT_WHEN says. */
+  const when = record.checkinCode ? Math.max(nowMs, Date.parse(record.checkin + 'T00:30:00Z') + 24 * 3600000)
+    : env.PAYOUT_WHEN === 'checkin' ? Math.max(nowMs, Date.parse(record.checkin + 'T00:30:00Z')) : nowMs;
   const po = { key, transferId: ('rwpo_' + record.id.slice(-20) + '_' + n).slice(0, 40), stayId: record.id, supplier: record.supplier === 'amor' ? 'amor' : (record.stay || record.supplier), property: record.property,
     amount: due, dueAt: new Date(when).toISOString(), status: 'queued', createdAt: new Date(nowMs).toISOString(), checkin: record.checkin };
   const payee = await env.RW_KV.get('payee:' + po.supplier, 'json');

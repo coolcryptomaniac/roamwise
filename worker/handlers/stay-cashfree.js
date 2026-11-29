@@ -18,6 +18,9 @@ import { ensureAmorRates, publicKeyJwk } from '../lib/amor-rates-store.js';
 import { amorRatesLoaded } from '../lib/amor-rates.js';
 import { inclusiveTax, withPos, stateCode, PROPERTY_STATE } from '../lib/principal-tax.js';
 import { recordStayInvoice, queuePayout } from './stay-finance.js';
+import { checkAvailability } from './stay-availability.js';
+import { settleIfOverdue } from './stay-lifecycle.js';
+import { realDeps } from '../lib/onboard-store.js';
 /* Every RoamWise stay is bookable and payable online (founder decision, 8 Nov 2026: take the money, refund
    if the stay cannot be confirmed). Kinds, all priced here, never by the browser:
    - amor:    Amor Hospitality net rate sheets, any room and meal plan, season and peak nights, plus
@@ -39,6 +42,22 @@ export const RATE={
  newhimank:{kind:'advance',name:'New Himank, Manali',supplier:'roamwise'},
  corbett:{kind:'advance',name:'Corbett Jungle View Homestay, Lansdowne',supplier:'roamwise'}
 };
+/* Self-onboarded stay partners (stay id p_<uid>, partner-payout.js stayIdFor) become bookable on their own once
+   approved: status active, verified, pricing audit passed and a starting price on file. Behind the
+   PARTNER_DIRECT_BOOKING switch until the CA signs off the GST treatment of partner-net payouts. */
+export const PARTNER_RATES={};
+export async function ensurePartnerRate(env,stay,deps){
+ if(!/^p_[a-z0-9]{6,40}$/.test(String(stay||''))||env.PARTNER_DIRECT_BOOKING!=='true'||!env.RW_KV)return null;
+ const cached=await env.RW_KV.get('stayrate:'+stay,'json');
+ if(cached&&Date.now()-Date.parse(cached.at)<600000){PARTNER_RATES[stay]=cached;return cached}
+ const cal=await env.RW_KV.get('cal:'+stay,'json');if(!cal||!cal.uid)return null;
+ let p=null;try{p=await (deps||realDeps(env)).get('partners/'+cal.uid)}catch(_){return null}
+ const ok=p&&p.status==='active'&&p.verified===true&&p.pricingAudit&&p.pricingAudit.status==='passed'&&Number(p.startPrice)>0;
+ const rate=ok?{kind:'nightly',name:String(p.name||'RoamWise stay').slice(0,110),nightly:Math.round(Number(p.startPrice)),maxRooms:Math.max(1,Math.min(50,Number(p.roomCount)||1)),commissionPct:Number(p.commissionPct)===5?5:7,supplier:stay,state:String(p.stateCode||'').slice(0,2),at:new Date().toISOString()}:{kind:'none',at:new Date().toISOString()};
+ await env.RW_KV.put('stayrate:'+stay,JSON.stringify(rate),{expirationTtl:3600});
+ if(ok)PARTNER_RATES[stay]=rate;else delete PARTNER_RATES[stay];
+ return ok?rate:null;
+}
 export const isAmor=(r)=>r.supplier==='amor'||(RATE[r.stay]||{}).supplier==='amor';
 /* Lowest total for each package, for the cards (a quiet February date, or the first day it is sold). */
 const PRICE_REF=Date.parse('2026-11-13T00:00:00Z');
@@ -67,7 +86,7 @@ export function publicPackageList(now=Date.now()){
 /* Full pricing, with the private supplier cost for Amor bookings (KV and Amor's email only). */
 export function priceFull(body,now=Date.now()){
  if(body&&body.package){const r=pricePackage(body,now);return {quote:r.quote,supplierNet:r.supplierNet}}
- const p=RATE[String(body.stay||'')];if(!p)throw Error('Unknown property');
+ const p=RATE[String(body.stay||'')]||(PARTNER_RATES[String(body.stay||'')]&&PARTNER_RATES[String(body.stay||'')].kind==='nightly'?PARTNER_RATES[String(body.stay||'')]:null);if(!p)throw Error('Unknown property');
  if(p.kind==='amor'){const r=priceStay(body,now);return {quote:r.quote,supplierNet:r.supplierNet}}
  return {quote:priceOther(body,p,now)};
 }
@@ -77,6 +96,11 @@ function priceOther(body,p,now){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end))throw Error('Invalid dates');
  const a=Date.parse(start+'T00:00:00Z'),b=Date.parse(end+'T00:00:00Z'),n=(b-a)/86400000;
  if(!Number.isInteger(n)||n<1||n>90||a<now-86400000)throw Error('Choose check-in and check-out dates (up to 90 nights).');
+ if(p.kind==='nightly'){
+  const rooms=Math.max(1,Math.min(p.maxRooms,Math.round(Number(body.rooms)||1))),full=p.nightly*n*rooms,percent=body.paymentType==='advance'?25:100,amount=Math.ceil(full*percent/100);
+  return {stay:body.stay,property:p.name,kind:'nightly',checkin:start,checkout:end,nights:n,rooms,guests:Math.max(1,Math.min(rooms*4,Math.round(Number(body.guests)||2))),total:full,portion:percent,amount,balance:full-amount,currency:'INR',supplier:p.supplier,
+   seller:'RoamWise',commissionPct:p.commissionPct,tax:inclusiveTax(full,{rate:p.nightly<=7500?0.05:0.18,pos:p.state||undefined})};
+ }
  if(p.kind==='plans'&&p.plans[n]){
   const full=p.plans[n],percent=body.paymentType==='advance'?25:100;
   return {stay:body.stay,property:p.name,kind:'plan',checkin:start,checkout:end,nights:n,guests:2,total:full,portion:percent,amount:Math.ceil(full*percent/100),balance:full-Math.ceil(full*percent/100),currency:'INR',supplier:p.supplier,
@@ -93,6 +117,7 @@ export async function stayRatesKey(request,env){ const k=await publicKeyJwk(env|
 export async function stayQuote(request,env){
  await ensureAmorRates(env);
  let b;try{b=await request.json()}catch(_){return json({error:'invalid_json'},400)}
+ await ensurePartnerRate(env,b&&b.stay);
  try{return json({ok:true,quote:price(b)})}catch(e){return json({error:'invalid_quote',message:e.message},422)}
 }
 function kv(env){return env.RW_KV}
@@ -101,7 +126,11 @@ export async function createStayOrder(request,env){
  let b;try{b=await request.json()}catch(_){return json({error:'invalid_json'},400)}
  if(b.balanceOf)return createBalanceOrder(b,env);
  await ensureAmorRates(env);
+ await ensurePartnerRate(env,b&&b.stay);
  let quote,supplierNet;try{({quote,supplierNet}=priceFull(b))}catch(e){return json({error:'invalid_quote',message:e.message},422)}
+ if(quote.kind==='nightly')supplierNet=[{label:'Partner share after '+quote.commissionPct+'% commission',cost:Math.round(quote.total*(100-quote.commissionPct))/100}];
+ /* Never take money for dates the property's own calendars already show as full. */
+ if(!b.package&&quote.stay){try{const a=await checkAvailability(env,quote.stay,quote.checkin,quote.checkout);if(a.configured&&a.state==='busy')return json({error:'not_available',message:'Those dates are already booked at '+quote.property+'. Please pick other dates.'},409);if(a.configured)quote.confirm=a.mode==='instant'&&a.state==='free'?'instant':'20min'}catch(_){/* unknown: the 20-minute host check decides */}}
  if(Object.prototype.hasOwnProperty.call(b,'expectedAmountPaise')&&(!Number.isSafeInteger(b.expectedAmountPaise)||b.expectedAmountPaise!==Math.round(quote.amount*100)))return json({error:'quote_changed',message:'Price changed. Review a fresh quote before paying.'},409);
  const phone=String(b.phone||'').replace(/[\s()-]/g,''),email=String(b.email||'').trim();
  if(!/^\+?\d{10,15}$/.test(phone)||!/^\S+@\S+\.\S+$/.test(email))return json({error:'contact_required'},422);
@@ -133,6 +162,7 @@ export async function stayOrderStatus(request,env,id){
  if(!r.ok||data.order_id!==id||data.order_currency!=='INR'||Number(data.order_amount)!==cashDue(record))return json({error:'payment_verification_failed'},409);
  const paid=data.order_status==='PAID';
  if(paid&&record.status==='payment_pending'){if(record.kind==='balance')await onBalancePaid(env,record);else{await onStayPaid(env,record);if(isAmor(record))await alertSupplier(env,record)}}
+ if(paid)try{await settleIfOverdue(env,record)}catch(_){/* the hourly job settles it */}
  return json({orderId:id,status:paid?record.status:data.order_status,confirmed:record.status==='confirmed'});
 }
 

@@ -1752,7 +1752,9 @@ service cloud.firestore {
                     && !('commercialPlan' in request.resource.data)
                     && !('approvedAt' in request.resource.data)
                     && !('verifiedState' in request.resource.data)
-                    && !('uid' in request.resource.data);
+                    && !('uid' in request.resource.data)
+                    // Paid plan, uploaded media and payout hint are written only by the Worker (service account).
+                    && !request.resource.data.keys().hasAny(['planPaid','planTier','paidPartner','planEnded','pendingPlanOrder','media','payoutOnFile','lastPaidBookingAt','calendar','fraudFlags']);
       allow update: if isAdmin()
                     || (isPartnerships()
                         && request.resource.data.diff(resource.data).affectedKeys()
@@ -1763,7 +1765,9 @@ service cloud.firestore {
                              .hasAny(['status','verified','badges','commissionPct',
                                       'payoutHold','adminNote','uid','operationsLocked',
                                       'lifecycleStage','pricingAudit','qualityReview',
-                                      'commercialPlan','approvedAt','verifiedState']));
+                                      'commercialPlan','approvedAt','verifiedState',
+                                      'planPaid','planTier','paidPartner','planEnded','pendingPlanOrder',
+                                      'media','payoutOnFile','lastPaidBookingAt','calendar','fraudFlags']));
       allow delete: if isAdmin();
     }
 
