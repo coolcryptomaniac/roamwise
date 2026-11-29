@@ -74,6 +74,9 @@ import { handleEarnings } from './handlers/earnings.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
+import { handleOnboard } from './handlers/onboard.js';
+import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
+import { handleOnboardAdmin } from './handlers/onboard-admin.js';
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
 import { runKvBackup, handleMediaGet } from './lib/records.js';
 import { handleShopCatalog } from './handlers/shop-catalog-admin.js';
@@ -189,6 +192,7 @@ export default {
     if(path.indexOf('group/') === 0) return handleGroup(request, env, path);
     if(path === 'credit/cashfree/webhook') return handleCreditWebhook(request, env);
     if(path === 'treks/cashfree/webhook') return handleTrekMarketplace(request, env, path);
+    if(path === 'onboard/cashfree/webhook') return handleOnboardPay(request, env, path);
 
     /* Flood / per-route limits and body-size cap (additive; see lib/rate-limit.js). */
     const refused = await abuseGuard(request, path);
@@ -319,6 +323,10 @@ export default {
     if(path === 'admin/advisory-alerts/run') return handleAdvisoryAlerts(request, env);
 
     if(path === 'partner/self-list') return handlePartnerSelfList(request, env);
+    /* Self-onboarding for every partner role (onboard/*.mjs rules; payments + refunds in onboard-pay.js). */
+    if(path === 'onboard/pay' || path === 'onboard/pay/status' || path === 'onboard/refund') return handleOnboardPay(request, env, path);
+    if(path.startsWith('onboard/')) return handleOnboard(request, env, path);
+    if(path === 'admin/onboarding' || path.startsWith('admin/onboarding/')) return handleOnboardAdmin(request, env, path);
 
     if(path === 'admin/ai-ca/review' && request.method === 'POST') return handleAICAReview(request, env);
     if(path === 'admin/ledger' || path === 'admin/ledger/run') return handleCompanyLedger(request, env, path);
@@ -366,6 +374,8 @@ export default {
     }catch(e){ /* a cron failure must never take the Worker down */ }
     /* Founding Traveller Credit: expiry reminders, then a real refund of unused paid credit at expiry. */
     try{ await runCreditExpiry(env); }catch(e){ /* retried tomorrow */ }
+    /* Self-onboarding: reminders, unpaid checkout expiry, 30-day document deadline, plan expiry, undelivered-plan refunds. */
+    try{ await runOnboardingDaily(env); }catch(e){ /* retried tomorrow */ }
     /* 1st of the month: last month's sales, GSTR-1, payouts and margin files for the CA (signed links). */
     try{ await runMonthlyBooks(env); }catch(e){ /* retried tomorrow */ }
     /* Company ledger: read-only daily snapshot of money held for guests and partners. */
