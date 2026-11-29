@@ -7,7 +7,7 @@ Laws as code, so RoamWise can grow country by country without guessing.
 - `engine.mjs`: `checkPartner`, `checkMoney`, `tdsFor`, `refundWindowDays`. Onboarding and payments call these functions, so a rule change is a one-line edit.
 
 ## Model (founder decision 29 Nov 2026, GitLab-style)
-- **One public blocked list** (`countries.mjs` → `/onboard/countries/`): Iran, North Korea, Cuba, Syria, Russia, Belarus, Myanmar, Afghanistan, Sudan, Somalia, Libya, Yemen, Venezuela, Pakistan (Indian trade prohibition), and the Crimea/Donetsk/Luhansk regions. Software refuses them with a polite reason, the way GitLab's hiring software rejects locations it cannot work in.
+- **One public blocked list** (`countries.mjs` → `/onboard/countries/`): Iran, North Korea, Cuba, Russia, Belarus, Myanmar, Afghanistan, Sudan, Somalia, Libya, Yemen, Venezuela, Pakistan (Indian trade prohibition), and the Crimea/Donetsk/Luhansk regions. Software refuses them with a polite reason, the way GitLab's hiring software rejects locations it cannot work in.
 - **Everyone else joins as an independent partner.** Partners outside India tick a box confirming they follow their own country's laws, taxes, permits and licences and are not on a sanctions list. EU, EEA and UK partners also see a short GDPR privacy note. No foreign tax IDs are collected.
 - **Indian duties that fall on RoamWise stay automatic:** PAN and TDS for Indian earners (Income-tax Act 2025 s.393), and the bank remittance paperwork when RoamWise pays someone abroad. Partners abroad are listed on the admin page under "pay by international bank transfer".
 - **EU DAC7, EU DSA, UK platform reporting and US W-9** have status `watch`. They are recorded with a "revisit when…" note but not enforced in code.

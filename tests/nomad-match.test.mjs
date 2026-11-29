@@ -68,7 +68,7 @@ test('messages are bounded plain text with no markup and WhatsApp links need an 
 import fs from 'node:fs';
 test('homepage links to Nomad Match and the owner join page, and both pages ship their files', () => {
   const home = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(home.includes('href="nomads/"') && home.includes('href="nomads/join/"'));
+  assert.ok(home.includes('href="nomads/"') && /href="\/?nomads\/join\/"/.test(home));
   for (const f of ['nomads/index.html', 'nomads/join/index.html', 'nomads/join/join.js', 'nomads/nomads.css'])
     assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f);
   const join = fs.readFileSync(new URL('../nomads/join/index.html', import.meta.url), 'utf8');

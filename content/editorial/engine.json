@@ -1,0 +1,12 @@
+{
+  "note": "Settings for tools/editorial-engine (daily drafts + yearly refresh). See tools/editorial-engine/README.md.",
+  "dailyNew": 2,
+  "dailyRefresh": 1,
+  "refreshAfterDays": 365,
+  "words": { "min": 1800, "target": 3200, "max": 5000 },
+  "model": "openai/gpt-4.1-mini",
+  "reviewModel": "openai/gpt-4.1-mini",
+  "autoPublish": false,
+  "minSources": 3,
+  "queueLowWater": 20
+}

@@ -1,0 +1,74 @@
+name: Editorial engine — daily new articles and yearly refresh
+
+# Every day: research → draft → AI fact-check + repair → quality gates → licensed photos →
+# build → ONE pull request with the day's articles (new + refreshed). Merging the PR publishes.
+# Uses GitHub Models through this workflow's own token (free, rate-limited) and free open
+# sources (Wikipedia, Wikivoyage, Wikimedia Commons). Settings: content/editorial/engine.json.
+# autoPublish=true merges the PR automatically — only switch that on after updating
+# editorial-policy.html, which today promises a human check before publishing.
+
+on:
+  schedule:
+    - cron: '41 0 * * *'   # 06:11 IST
+  workflow_dispatch:
+    inputs:
+      new:
+        description: 'New articles this run'
+        default: '2'
+      refresh:
+        description: 'Articles to refresh this run'
+        default: '1'
+
+permissions:
+  contents: write
+  pull-requests: write
+  models: read
+
+concurrency:
+  group: editorial-engine
+  cancel-in-progress: false
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet Pillow
+      - name: Research, draft, fact-check
+        id: engine
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/editorial-engine/run.mjs --new "${{ github.event.inputs.new || '' }}" --refresh "${{ github.event.inputs.refresh || '' }}"
+      - name: Photos (any article still without one), build, checks
+        id: build
+        if: ${{ !cancelled() }}   # photos still get filled if the model step hit its free rate limit
+        run: |
+          python3 tools/editorial_photos.py
+          npm run content:build
+          npm run sitemap
+          node tools/check-editorial.js
+          if [ -n "$(git status --porcelain content/editorial assets/editorial blog guides sitemap.xml)" ]; then echo "dirty=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open the review pull request
+        if: ${{ !cancelled() && steps.build.outputs.dirty == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BR="editorial/$(date -u +%Y-%m-%d)-${{ github.run_id }}"
+          git config user.name "roamwise-editorial-bot"
+          git config user.email "editorial-bot@roamwise.co.in"
+          git checkout -b "$BR"
+          git add content/editorial assets/editorial blog guides sitemap.xml
+          git commit -m "Editorial engine: new, refreshed and photographed articles ($(date -u +%Y-%m-%d))"
+          git push origin "$BR"
+          [ -f editorial-engine-report.md ] || echo "Photos added to articles that had none. Every photo is freely licensed on Wikimedia Commons and credited under the article." > editorial-engine-report.md
+          URL=$(gh pr create --title "Editorial: $(date -u +%Y-%m-%d) — new, refreshed and photographed articles" --body-file editorial-engine-report.md --base main --head "$BR")
+          echo "$URL"
+          if [ "$(node -e "console.log(require('./content/editorial/engine.json').autoPublish===true)")" = "true" ]; then gh pr merge "$URL" --squash --delete-branch; fi

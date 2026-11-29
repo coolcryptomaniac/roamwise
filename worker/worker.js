@@ -77,6 +77,7 @@ import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubm
 import { handleOnboard, runOnboardingAI } from './handlers/onboard.js';
 import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
 import { handleOnboardAdmin } from './handlers/onboard-admin.js';
+import { handlePromos } from './handlers/promos.js';
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
 import { runKvBackup, handleMediaGet } from './lib/records.js';
 import { handleShopCatalog } from './handlers/shop-catalog-admin.js';
@@ -174,6 +175,7 @@ export default {
     const path = url.pathname.replace(/^\/+|\/+$/g, '');
 
     if(path === 'health') return handleHealth(env);
+    if(path === 'promos') return handlePromos(request, env, ctx);   // homepage Spotlight banner, edge-cached 5 min
     if(path === 'design/catalogue') return handleDesignCatalogue(request,env);
     // Public plugin-domain challenge must return bare text, not a JSON 404.
     if(path === '.well-known/openai-apps-challenge') return handleOpenAIAppsChallenge(request,env);

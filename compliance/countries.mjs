@@ -27,12 +27,14 @@ export const COUNTRY_NAMES = {
 /* Founder decision 29 Nov 2026 (GitLab-style "where we can work" list): only TWO tiers.
    Blocked = genuinely banned or so heavily sanctioned / scrutinised that banks, card networks or
    Indian law make dealings a real legal risk. Everyone else may join and follows their own
-   country's laws (self-certified). Reasons are shown publicly on /onboard/countries/. Review every 90 days. */
+   country's laws (self-certified). Reasons are shown publicly on /onboard/countries/. Review every 90 days.
+   Syria removed 29 Nov 2026: India applies UN sanctions only and has no country ban on Syria; the UN
+   delisted its leaders (Res. 2799, Nov 2025) and the US ended comprehensive sanctions (Aug 2026).
+   Targeted listings remain and are covered by the partner's sanctions self-certification. */
 export const BLOCKED = {
   IR: 'UN, US, EU and UK sanctions; FATF call-for-action list',
   KP: 'UN, US, EU and UK sanctions; FATF call-for-action list',
   CU: 'US embargo applied by banks and card networks',
-  SY: 'Sanctions still screened by most banks (US/EU measures eased in 2025–26; under review)',
   RU: 'Extensive US, EU and UK sanctions; international cards and SWIFT largely unavailable',
   BY: 'Extensive US, EU and UK sanctions',
   MM: 'Sanctions and FATF call-for-action list',

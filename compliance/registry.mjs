@@ -124,7 +124,7 @@ export const LAWS = [
     source: 'https://handbook.gitlab.com/handbook/people-group/employment-solutions/' },
   { id: 'global.sanctions', j: 'GLOBAL', area: 'sanctions', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 90,
     title: 'UN Security Council sanctions (binding in India) and OFAC/EU/UK programmes followed by banks, card networks and Cashfree',
-    rule: 'No dealings with comprehensively sanctioned places (Iran, North Korea, Cuba, Crimea/Donetsk/Luhansk). Banks and card networks also refuse or heavily scrutinise Russia, Belarus, Venezuela, Myanmar and conflict states. Indian law prohibits trade with Pakistan (DGFT Notification 06/2025-26). Syria: US/EU measures eased in 2025–26 but most banks still screen it.',
+    rule: 'No dealings with comprehensively sanctioned places (Iran, North Korea, Cuba, Crimea/Donetsk/Luhansk). Banks and card networks also refuse or heavily scrutinise Russia, Belarus, Venezuela, Myanmar and conflict states. Indian law prohibits trade with Pakistan (DGFT Notification 06/2025-26). Syria is open since 29 Nov 2026: India has no country ban, the UN delisted its leaders (Res. 2799) and the US ended comprehensive sanctions in Aug 2026; only targeted listings remain.',
     roamwise: 'One public blocked list (compliance/countries.mjs, shown at /onboard/countries/). Software refuses those sign-ups and money movements automatically; everyone else self-certifies they are not on a sanctions list.', source: 'https://ofac.treasury.gov/sanctions-programs-and-country-information' },
   { id: 'global.pci', j: 'GLOBAL', area: 'payments', status: 'in_force', reviewedOn: REVIEWED, reviewDays: 365,
     title: 'PCI DSS and RBI card tokenisation rules',

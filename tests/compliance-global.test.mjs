@@ -27,9 +27,9 @@ test('Indian TDS uses Income-tax Act 2025 s.393 numbers and thresholds', () => {
 });
 
 test('one blocked list: genuinely banned / high-risk countries refused, everyone else joins', () => {
-  for (const cc of ['IR', 'KP', 'CU', 'SY', 'RU', 'BY', 'MM', 'PK', 'VE']) { const r = checkPartner({ cc, role: 'creator', earns: true }); assert.equal(r.allow, false, cc); assert.match(r.block, /onboard\/countries/); }
+  for (const cc of ['IR', 'KP', 'CU', 'RU', 'BY', 'MM', 'PK', 'VE']) { const r = checkPartner({ cc, role: 'creator', earns: true }); assert.equal(r.allow, false, cc); assert.match(r.block, /onboard\/countries/); }
   assert.equal(checkPartner({ cc: 'UA', role: 'guide', earns: true, town: 'Sevastopol' }).allow, false);
-  for (const cc of ['UA', 'CN', 'BD', 'AE', 'US', 'IQ', 'LB']) assert.equal(checkPartner({ cc, role: 'creator', earns: true }).allow, true, cc);
+  for (const cc of ['UA', 'CN', 'BD', 'AE', 'US', 'IQ', 'LB', 'SY']) assert.equal(checkPartner({ cc, role: 'creator', earns: true }).allow, true, cc);
   assert.equal(checkMoney({ cc: 'KP' }).run, 'blocked');
   assert.equal(checkMoney({ cc: 'IN', dir: 'out' }).run, 'auto');
   assert.equal(checkMoney({ cc: 'DE', dir: 'out' }).run, 'bank_transfer');

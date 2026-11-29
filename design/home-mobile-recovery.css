@@ -103,3 +103,9 @@ html[data-rw-design] body.shell[data-view="home"] .nav-right .rw-vault-wallet-li
 @keyframes rwVoltFlicker{0%,100%{opacity:1}61%{opacity:.55}62%{opacity:1}64%{opacity:.7}65%{opacity:1}}
 @keyframes rwVoltGlitch{0%,100%{opacity:0;transform:none}62%{opacity:.85;transform:translateX(2px)}63%{opacity:.6;transform:translateX(-2px)}64%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#rwHomeFooter .rw-volt,#rwHomeFooter .rw-volt::after{animation:none}}
+/* Single join entry (29 Nov 2026): one highlighted "Join now" door above the role doors, links to /onboard/. */
+#rwPartnerFrontdoors .rw-join-all{display:grid;gap:4px;padding:16px 18px;border-radius:18px;border:1px solid rgba(232,186,108,.6);background:linear-gradient(120deg,rgba(232,186,108,.18),rgba(98,72,200,.16));box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#rwPartnerFrontdoors .rw-join-all strong{font-size:18px;color:#FFE7BD}
+#rwPartnerFrontdoors .rw-join-all>span:last-child{justify-self:start;padding:8px 14px;border-radius:12px;background:linear-gradient(100deg,#E8BA6C,#C8913E);color:#1b1324;font-weight:800}
+#rwPartnerFrontdoors .rw-join-more{font-size:13px;color:#B4B1C4;margin-top:10px}
+#rwPartnerFrontdoors .rw-join-more a{color:#E8BA6C}

@@ -127,7 +127,11 @@ export async function handleOnboard(request, env, path, deps, cacheImpl) {
   if (await overLimit('onb-u', user.uid, 40, 3600, cacheImpl) || await overLimit('onb-ip', clientIp(request), 120, 3600, cacheImpl)) return err('slow_down', 'Too many attempts. Please wait a few minutes.', 429);
 
   if (path === 'onboard/status' && request.method === 'GET') {
-    const apps = (await Promise.all(ROLE_IDS.filter((r) => !ROLES[r].external).map((r) => deps.get('onboarding/' + makeAppId(user.uid, r)).catch(() => null)))).filter(Boolean);
+    /* Scales to any number of users: point reads keyed by uid only. meIndex/{uid} lists this person's roles,
+       so a visit costs 1 + (roles) reads instead of one read per possible role. */
+    let idx = null; try { idx = await deps.get('meIndex/' + user.uid); } catch (_) { /* fall back */ }
+    const roleList = idx && Array.isArray(idx.roles) ? idx.roles.filter((r) => ROLES[r] && !ROLES[r].external) : ROLE_IDS.filter((r) => !ROLES[r].external);
+    const apps = (await Promise.all(roleList.map((r) => deps.get('onboarding/' + makeAppId(user.uid, r)).catch(() => null)))).filter(Boolean);
     let orders = []; try { orders = await deps.query('onboardingOrders', 'uid', user.uid, 50); } catch (_) { /* shown without orders */ }
     const views = await Promise.all(apps.map(async (a) => ({ ...ownerView(a, orders.filter((o) => o.appId === a.appId)), mouUrl: a.mou ? await mouLink(env, a.mou.id) : '' })));
     return json({ email: user.email, emailVerified: user.emailVerified, applications: views });
@@ -223,6 +227,7 @@ async function submit(env, deps, user, role, id, body, request) {
     listedRole: ROLES[role].publicListing ? role : '', ref: rec.ref, src: rec.src, warnings: v.warnings, stage: old && old.stage === 'withdrawn' ? 'new' : (old && old.stage) || 'new', badge: (old && old.badge) || 'none', approvedOverride: !!(old && old.approvedOverride),
   };
   if (old) await deps.patch('onboarding/' + id, app); else await deps.create('onboarding', id, app);
+  try { const idx = (await deps.get('meIndex/' + user.uid)) || {}; const roles = [...new Set([...(idx.roles || []), role])]; if (idx.roles) await deps.patch('meIndex/' + user.uid, { roles, updatedAt: at }); else await deps.create('meIndex', user.uid, { roles, updatedAt: at }); } catch (_) { /* status falls back to scanning roles */ }
   let decided = await applyDecision(deps, app, { emailVerified: user.emailVerified, duplicatePhoneOtherUid: dup.duplicatePhoneOtherUid, duplicateHandleOtherUid: dup.duplicateHandleOtherUid });
   /* AI second look at flagged applications: clear low-risk cases are approved with no human. */
   let ai = null;

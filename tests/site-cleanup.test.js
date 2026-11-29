@@ -29,7 +29,7 @@ test('partner doors stay accessible through native, initially closed disclosure'
   assert.equal(doors.tagName, 'DETAILS');
   assert.equal(doors.open, false);
   assert.match(doors.querySelector('summary').textContent, /yoga teachers/);
-  for (const href of ['/yoga/?src=home-top', '/partner/join/?src=home-top', '/creators/gallery.html?src=home-top']) {
+  for (const href of ['/yoga/?src=home-top', '/onboard/?src=home-top', '/creators/gallery.html?src=home-top']) {
     assert.ok([...doors.querySelectorAll('a')].some(a => a.getAttribute('href') === href), href);
   }
   assert.equal(doc.querySelectorAll('#quickGrid [onclick="openListing()"]') .length, 0);
