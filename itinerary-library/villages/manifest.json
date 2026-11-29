@@ -1,0 +1,54 @@
+{
+ "schema": 1,
+ "built": "2026-11-29",
+ "regions": {
+  "kumaon": {
+   "label": "Kumaon",
+   "hi": "कुमाऊँ",
+   "count": 750,
+   "file": "kumaon.json",
+   "sha": "d0dc3e2c9ba9aa1e"
+  },
+  "garhwal": {
+   "label": "Garhwal",
+   "hi": "गढ़वाल",
+   "count": 750,
+   "file": "garhwal.json",
+   "sha": "7aedd24449ea57a8"
+  },
+  "himachal": {
+   "label": "Himachal Pradesh",
+   "hi": "हिमाचल प्रदेश",
+   "count": 600,
+   "file": "himachal.json",
+   "sha": "5c7a185c921eaffa"
+  },
+  "northeast": {
+   "label": "North East",
+   "hi": "पूर्वोत्तर",
+   "count": 420,
+   "file": "northeast.json",
+   "sha": "4ab3bd5947b14eef"
+  },
+  "ladakh": {
+   "label": "Ladakh",
+   "hi": "लद्दाख",
+   "count": 160,
+   "file": "ladakh.json",
+   "sha": "500cb93a0adb8f33"
+  }
+ },
+ "total": 2680,
+ "sources": [
+  {
+   "name": "GeoNames",
+   "url": "https://www.geonames.org/",
+   "licence": "CC BY 4.0"
+  }
+ ],
+ "notes": [
+  "Distances are straight-line (as the crow flies), not road distance.",
+  "Tags are computed from elevation and nearby mapped features; RoamWise has not visited or verified each village.",
+  "\"Less-visited\" means far from towns with no hotel mapped nearby — not that nobody has been there."
+ ]
+}

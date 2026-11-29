@@ -1,0 +1,4 @@
+{
+ "about": "Team edits merged into the Village Atlas on every build (GitHub Actions: Village atlas refresh). Key = village id shown in the app (e.g. gn1266397). Fields: homestays [{name, contact (public business phone/WhatsApp only, with consent), partnerId}], note (one honest line you have verified), photo {r2 or url, credit, licence}, verified (YYYY-MM-DD you or a partner visited), nameFix, hiFix (Hindi name), hidden (true to remove a wrong or sensitive record).",
+ "villages": {}
+}

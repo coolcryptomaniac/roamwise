@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""RoamWise Village Atlas builder — open data only, every fact computed, nothing invented.
+
+Source: GeoNames India dump (CC BY 4.0, https://www.geonames.org) — populated places with coordinates,
+SRTM elevation and district, plus mountains, passes, glaciers, lakes, temples, waterfalls, hot springs,
+rail stations, airports and hotels used to COMPUTE each village's facts (straight-line distances).
+
+Selection (Kumaon and Garhwal first): hill villages above a regional elevation floor, scored by real nearby
+features, then spatially thinned so the list covers whole valleys instead of one cluster.
+
+Writes itinerary-library/villages/ (mirrored to R2 by r2-mirror-site-media.yml):
+  manifest.json              regions, counts, sources, schema
+  <region>.json              compact village records for that region (paged by the app)
+Curated team edits live in itinerary-library/villages/curated.json and are merged on every build.
+
+Usage: python3 tools/village-atlas/build_atlas.py [--geonames DIR] [--check]
+"""
+import argparse, csv, json, math, sys, urllib.request, zipfile, io, hashlib, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / 'itinerary-library' / 'villages'
+SCHEMA = 1
+# region: (states admin1, districts admin2 or None=all, min elevation m, quota, min spacing km, label, hi)
+REGIONS = {
+    'kumaon': (['39'], ['062', '063', '064', '065', '066'], 1000, 750, 1.6, 'Kumaon', 'कुमाऊँ'),
+    'garhwal': (['39'], ['056', '057', '058', '059', '060', '061'], 1000, 750, 1.6, 'Garhwal', 'गढ़वाल'),
+    'himachal': (['11'], None, 1200, 600, 3.0, 'Himachal Pradesh', 'हिमाचल प्रदेश'),
+    'northeast': (['29', '30', '18', '20', '17', '31'], None, 500, 420, 3.0, 'North East', 'पूर्वोत्तर'),
+    'ladakh': (['41'], None, 2500, 160, 3.0, 'Ladakh', 'लद्दाख'),
+}
+FEATURE = {  # GeoNames code → (kind shown in the app, scoring weight, search radius km)
+    'PK': ('peak', 3, 15), 'MT': ('mountain', 2, 12), 'PASS': ('pass', 3, 15), 'GLCR': ('glacier', 4, 20), 'LK': ('lake', 3, 12),
+    'FLLS': ('waterfall', 3, 10), 'TMPL': ('temple', 2, 8), 'SPNG': ('spring', 2, 8), 'CAVE': ('cave', 2, 10), 'MNMT': ('monument', 1, 8),
+    'VAL': ('valley', 1, 10), 'FRST': ('forest', 1, 8), 'RSRT': ('resort', 0, 10), 'HTL': ('hotel', 0, 10),
+}
+# Well-known rural destinations that must be in the atlas when GeoNames has them (name or alternate spelling).
+FAMOUS = {
+    'kumaon': ['munsiyari', 'munsyari', 'kausani', 'jageshwar', 'khati', 'dhakuri', 'gunji', 'kuti', 'kuthi', 'dhanachuli', 'pangot', 'binsar', 'chaukori',
+               'didihat', 'sattal', 'mukteshwar', 'ramgarh', 'jalna', 'shitlakhet', 'lohaghat', 'abbott mount', 'patal bhuvaneshwar', 'bageshwar', 'kapkot', 'loharkhet'],
+    'garhwal': ['mana', 'harsil', 'gangi', 'chopta', 'khirsu', 'lansdowne', 'auli', 'saur', 'sankri', 'osla', 'kalap', 'lohajung', 'wan', 'ghes', 'ukhimath',
+                'sari', 'triyuginarayan', 'niti', 'malari', 'dharali', 'mukhba', 'raithal', 'dayara', 'jakhol', 'dodital', 'agoda', 'kanatal', 'dhanaulti'],
+    'himachal': ['malana', 'chitkal', 'chitkul', 'kibar', 'kibber', 'pangi', 'kalpa', 'sangla', 'rakchham', 'dhankar', 'tabo', 'langza', 'komic', 'nako',
+                 'jibhi', 'shoja', 'gushaini', 'barot', 'bir', 'tosh', 'kalga', 'pulga', 'naggar', 'jana', 'chhitkul', 'kaza', 'sethan', 'prashar'],
+    'northeast': ['lachung', 'lachen', 'yuksom', 'pelling', 'ziro', 'hong', 'mechuka', 'tawang', 'dirang', 'mawlynnong', 'nongriat', 'khonoma', 'dzukou', 'reiek', 'sandakphu'],
+    'ladakh': ['turtok', 'turtuk', 'hanle', 'hemis', 'diskit', 'hunder', 'lamayuru', 'alchi', 'likir', 'korzok', 'sumur', 'panamik', 'stok', 'chilling'],
+}
+UT_BOX = (28.7, 31.5, 77.5, 81.1)
+# Geographic sanity box per region: some GeoNames records carry a wrong state code (e.g. a Tamil Nadu village coded 18)
+BOX = {'kumaon': UT_BOX, 'garhwal': UT_BOX, 'himachal': (30.3, 33.3, 75.5, 79.1), 'northeast': (21.5, 29.6, 87.9, 97.5), 'ladakh': (32.2, 36.1, 75.2, 80.5)}  # old GeoNames records still carry the pre-2000 Uttar Pradesh code (36) here
+STATE = {'39': 'Uttarakhand', '11': 'Himachal Pradesh', '29': 'Sikkim', '30': 'Arunachal Pradesh', '18': 'Meghalaya', '20': 'Nagaland',
+         '17': 'Manipur', '31': 'Mizoram', '41': 'Ladakh'}
+KUMAON_GARHWAL_DISTRICT = {'056': 'Uttarkashi', '057': 'Chamoli', '058': 'Rudraprayag', '059': 'Tehri Garhwal', '060': 'Dehradun', '061': 'Pauri Garhwal',
+                           '062': 'Pithoragarh', '063': 'Bageshwar', '064': 'Almora', '065': 'Champawat', '066': 'Nainital'}
+
+
+def hav(a, b, c, d):
+    p = math.pi / 180
+    x = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
+    return 12742 * math.asin(math.sqrt(x))
+
+
+class Grid:
+    """Tiny spatial hash for 'nearest X' queries on tens of thousands of points."""
+    def __init__(self, pts, cell=0.25):
+        self.cell, self.g = cell, {}
+        for p in pts:
+            self.g.setdefault((int(p['la'] // cell), int(p['lo'] // cell)), []).append(p)
+
+    def near(self, la, lo, km):
+        r = int(km / (111 * self.cell)) + 1; ci, cj = int(la // self.cell), int(lo // self.cell); out = []
+        for i in range(ci - r, ci + r + 1):
+            for j in range(cj - r, cj + r + 1):
+                for p in self.g.get((i, j), ()):
+                    d = hav(la, lo, p['la'], p['lo'])
+                    if d <= km: out.append((d, p))
+        out.sort(key=lambda x: x[0]); return out
+
+    def nearest(self, la, lo, start=15, limit=400):
+        km = start
+        while km <= limit:
+            hits = self.near(la, lo, km)
+            if hits: return hits[0]
+            km *= 2
+        return None
+
+
+def devanagari(alts):
+    for a in alts.split(','):
+        if any('ऀ' <= ch <= 'ॿ' for ch in a): return a.strip()
+    return ''
+
+
+def admin2_names(gdir):
+    path = Path(gdir) / 'admin2Codes.txt'
+    if not path.exists():
+        path.write_bytes(urllib.request.urlopen(urllib.request.Request('https://download.geonames.org/export/dump/admin2Codes.txt', headers={'User-Agent': 'RoamWiseVillageAtlas/1.0'}), timeout=300).read())
+    out = {}
+    for line in path.read_text(encoding='utf-8').splitlines():
+        parts = line.split('\t')
+        if parts[0].startswith('IN.'): out[parts[0][3:]] = parts[2] if len(parts) > 2 and parts[2] else parts[1]
+    return out
+
+
+def load(gdir):
+    path = Path(gdir) / 'IN.txt'
+    if not path.exists():
+        data = urllib.request.urlopen(urllib.request.Request('https://download.geonames.org/export/dump/IN.zip', headers={'User-Agent': 'RoamWiseVillageAtlas/1.0'}), timeout=300).read()
+        zipfile.ZipFile(io.BytesIO(data)).extract('IN.txt', gdir)
+    places, feats, towns, rail, air = [], [], [], [], []
+    for r in csv.reader(open(path, encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE):
+        try: la, lo = float(r[4]), float(r[5])
+        except ValueError: continue
+        code, pop = r[7], int(r[14] or 0)
+        rec = {'id': int(r[0]), 'n': r[2] or r[1], 'alt': [a.strip().lower() for a in r[3].split(',') if a.strip()][:12], 'la': la, 'lo': lo, 'a1': r[10], 'a2': r[11], 'e': int(r[16]) if r[16].lstrip('-').isdigit() else None,
+               'hi': devanagari(r[3]), 'pop': pop, 'code': code}
+        if r[6] == 'P':
+            if code in ('PPLA', 'PPLA2', 'PPLA3') or pop >= 10000: towns.append(rec)
+            if code in ('PPL', 'PPLX', 'PPLA3', 'PPLA4') and pop < 15000: places.append(rec)
+        elif code in FEATURE: feats.append(rec)
+        elif code == 'RSTN': rail.append(rec)
+        elif code == 'AIRP': air.append(rec)
+    return places, feats, towns, rail, air
+
+
+def fix_states(places):
+    """Hill places inside Uttarakhand still coded 36 (old UP) or uncoded: re-home them and borrow the district of
+    their nearest correctly coded Uttarakhand neighbours (majority of 7). Plains below 900 m are left alone."""
+    coded = [p for p in places if p['a1'] == '39' and p['a2']]
+    G = Grid(coded, 0.2)
+    for p in places:
+        if p['a1'] in ('36', '') and p['e'] and p['e'] >= 900 and UT_BOX[0] <= p['la'] <= UT_BOX[1] and UT_BOX[2] <= p['lo'] <= UT_BOX[3]:
+            near = G.near(p['la'], p['lo'], 25)[:7]
+            if not near: continue
+            votes = {}
+            for _, q in near: votes[q['a2']] = votes.get(q['a2'], 0) + 1
+            p['a1'], p['a2'], p['moved'] = '39', max(votes, key=votes.get), True
+
+
+def build(gdir, check=False):
+    places, feats, towns, rail, air = load(gdir)
+    fix_states(places); A2 = admin2_names(gdir)
+    FG, TG, RG, AG = Grid(feats), Grid(towns), Grid(rail, 0.5), Grid(air, 1.0)
+    curated = json.loads((OUT / 'curated.json').read_text(encoding='utf-8')) if (OUT / 'curated.json').exists() else {'villages': {}}
+    manifest = {'schema': SCHEMA, 'built': datetime.date.today().isoformat(), 'regions': {}, 'total': 0,
+                'sources': [{'name': 'GeoNames', 'url': 'https://www.geonames.org/', 'licence': 'CC BY 4.0'}],
+                'notes': ['Distances are straight-line (as the crow flies), not road distance.',
+                          'Tags are computed from elevation and nearby mapped features; RoamWise has not visited or verified each village.',
+                          '"Less-visited" means far from towns with no hotel mapped nearby — not that nobody has been there.']}
+    written = {}
+    for key, (states, districts, floor, quota, spacing, label, hi) in REGIONS.items():
+        cand = []
+        for p in places:
+            if p['a1'] not in states or (districts and p['a2'] not in districts) or p['e'] is None or p['e'] < floor: continue
+            if key != 'ladakh' and p['e'] > 4500: continue  # implausible for a permanent village: a mis-placed point
+            bx = BOX[key]
+            if not (bx[0] <= p['la'] <= bx[1] and bx[2] <= p['lo'] <= bx[3]): continue  # wrong state code in the source
+            near = FG.near(p['la'], p['lo'], 20)
+            score, seen, nearby, hotels = p['e'] / 1000, set(), [], 0
+            for d, f in near:
+                kind, w, rad = FEATURE[f['code']]
+                if d > rad: continue
+                if kind in ('hotel', 'resort'): hotels += 1; continue
+                if (kind, f['n']) in seen: continue
+                seen.add((kind, f['n'])); score += w * (1 - d / (rad + 1)); nearby.append([kind, f['n'], round(d, 1)])
+            t = TG.nearest(p['la'], p['lo'])
+            town_km = t[0] if t else 99
+            score += min(town_km, 40) / 25  # reward some remoteness, capped
+            cand.append((score, p, nearby[:6], hotels, t))
+        famous = set(FAMOUS.get(key, []))
+        def is_famous(p): return p['n'].lower() in famous or any(a in famous for a in p.get('alt', []))
+        # famous villages first (best-scoring duplicate of each name), then everything else by score
+        best_famous = {}
+        for c in cand:
+            if is_famous(c[1]):
+                nm = c[1]['n'].lower()  # same-name duplicates: the lower one — stray GeoNames points sit on ridges
+                if nm not in best_famous or c[1]['e'] < best_famous[nm][1]['e']: best_famous[nm] = c
+        fam_ids = {c[1]['id'] for c in best_famous.values()}
+        cand.sort(key=lambda x: -x[0])
+        cand = list(best_famous.values()) + [c for c in cand if c[1]['id'] not in fam_ids]
+        picked, grid = [], {}
+        for score, p, nearby, hotels, t in cand:  # spatial thinning so a valley does not take the whole quota
+            cell = (round(p['la'] / (spacing / 111)), round(p['lo'] / (spacing / 100)))
+            if cell in grid and p['id'] not in fam_ids: continue
+            grid[cell] = True; picked.append((score, p, nearby, hotels, t))
+            if len(picked) >= quota: break
+        rows = []
+        for score, p, nearby, hotels, t in picked:
+            r = RG.nearest(p['la'], p['lo'], 25, 800); a = AG.nearest(p['la'], p['lo'], 50, 1600)
+            town_km = round(t[0], 1) if t else None
+            kinds = {k for k, _, _ in nearby}
+            tags = []
+            if 1200 <= p['e'] <= 2600 and town_km is not None and town_km <= 30: tags.append('remote-work')
+            if p['e'] <= 2400 and town_km is not None and town_km <= 25 and r and r[0] <= 160: tags.append('wedding')
+            if p['e'] >= 2200 or kinds & {'peak', 'pass', 'glacier', 'lake'}: tags.append('trek')
+            if (town_km or 0) >= 25 and hotels == 0: tags.append('less-visited')
+            if p['e'] >= 2200: tags.append('snow')
+            if 'temple' in kinds: tags.append('temple')
+            row = {'id': 'gn' + str(p['id']), 'n': p['n'], 'hi': p['hi'], 'r': key, 'd': KUMAON_GARHWAL_DISTRICT.get(p['a2']) if p['a1'] == '39' else A2.get(p['a1'] + '.' + p['a2'], ''), 'st': STATE.get(p['a1'], ''),
+                   'la': round(p['la'], 4), 'lo': round(p['lo'], 4), 'e': p['e'], 'tags': tags, 'near': nearby,
+                   'town': [t[1]['n'], town_km] if t else None, 'rail': [r[1]['n'], round(r[0])] if r else None,
+                   'air': [a[1]['n'], round(a[0])] if a else None, 'hotels': hotels, 's': round(score, 2)}
+            if p['id'] in fam_ids: row['known'] = True
+            cur = curated['villages'].get(row['id'])
+            if cur:
+                if cur.get('hidden'): continue
+                for k in ('homestays', 'note', 'photo', 'verified', 'nameFix', 'hiFix'):
+                    if k in cur: row[k] = cur[k]
+                if cur.get('nameFix'): row['n'] = cur['nameFix']
+                if cur.get('hiFix'): row['hi'] = cur['hiFix']
+            rows.append(row)
+        body = json.dumps({'schema': SCHEMA, 'region': key, 'label': label, 'hi': hi, 'villages': rows}, ensure_ascii=False, separators=(',', ':'))
+        written[key] = body
+        manifest['regions'][key] = {'label': label, 'hi': hi, 'count': len(rows), 'file': key + '.json', 'sha': hashlib.sha256(body.encode()).hexdigest()[:16]}
+        manifest['total'] += len(rows)
+    if check:
+        old = json.loads((OUT / 'manifest.json').read_text())
+        assert old['schema'] == SCHEMA and old['total'] >= 2000, 'atlas below 2000 villages'
+        print('village atlas check OK:', old['total']); return
+    OUT.mkdir(parents=True, exist_ok=True)
+    if (OUT / 'photos.json').exists():  # keep the photo pointer written by fetch_photos.py
+        manifest['photos'] = 'photos.json'
+    for key, body in written.items(): (OUT / (key + '.json')).write_text(body + '\n', encoding='utf-8')
+    (OUT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print(json.dumps({k: v['count'] for k, v in manifest['regions'].items()}), 'total', manifest['total'])
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('--geonames', default='/tmp/geonames'); ap.add_argument('--check', action='store_true')
+    a = ap.parse_args(); Path(a.geonames).mkdir(parents=True, exist_ok=True); build(a.geonames, a.check)

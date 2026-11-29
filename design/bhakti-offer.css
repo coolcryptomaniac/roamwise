@@ -1,0 +1,7 @@
+.rw-bhakti-offer{margin:10px 0 2px;padding:12px 14px;border-radius:14px;border:1px solid #e8ba6c55;background:linear-gradient(150deg,#2b1825,#15111d);color:#f6ecd8;font-size:13px;line-height:1.5;white-space:normal}
+.rw-bhakti-head{display:flex;align-items:center;gap:8px}.rw-bhakti-head strong{flex:1;color:#f6d79a;font-size:14px}.rw-bhakti-om{font-size:18px}
+.rw-bhakti-x{min-width:32px;min-height:32px;border:0;border-radius:99px;background:transparent;color:#cdbfa6;font-size:18px;cursor:pointer}
+.rw-bhakti-offer p{margin:6px 0}.rw-bhakti-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.rw-bhakti-price{color:#f0c879;font-weight:700}.rw-bhakti-go{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;background:#e8ba6c;color:#1a0f08!important;font-weight:700;text-decoration:none}
+.rw-bhakti-note{font-size:11.5px;color:#bfb29c}.rw-bhakti-note a{color:#f0c879}
+@media print{.rw-bhakti-offer{display:none}}
