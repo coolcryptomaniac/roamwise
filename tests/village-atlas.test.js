@@ -47,7 +47,7 @@ test('curated team edits are documented and builder merges them (homestays, fixe
   const src = fs.readFileSync(path.join(root, 'tools/village-atlas/build_atlas.py'), 'utf8');
   assert.match(src, /'homestays', 'note', 'photo', 'verified'/); assert.match(src, /cur.get\('hidden'\)/);
   const wf = fs.readFileSync(path.join(root, '.github/workflows/village-atlas.yml'), 'utf8');
-  assert.match(wf, /enrich_climate\.py/); assert.match(wf, /roamwise-media\/villages\/photos/); assert.match(wf, /roamwise-records\/village-atlas/); assert.match(wf, /gh pr create/);
+  assert.match(wf, /enrich_climate\.py/); assert.match(wf, /roamwise-media\/villages\/photos/); assert.match(wf, /roamwise-records\/village-atlas/); assert.match(wf, /git push -q origin HEAD:main/); assert.match(wf, /Unexpected changes outside the atlas data/); assert.match(wf, /gh workflow run village-atlas\.yml/);
 });
 const VA = ['js/ui/rail-engine.js', 'features/village-atlas/atlas-core.js', 'features/village-atlas/itinerary.js', 'features/village-atlas/region-guide.js', 'features/village-atlas/partners.js', 'features/village-atlas/popup.js', 'features/village-atlas/corner.js', 'features/village-atlas/tusk.js'];
 function atlasDom(over, extra) {
@@ -58,7 +58,8 @@ function atlasDom(over, extra) {
 }
 const SOUL = { id: 'p_soulmate_homestay', cat: 'stay', zone: 'Almora', area: 'Kotyura', name: 'Soulmate Homestay', verified: 'signed', listingReady: true };
 test('Village Corner: big-card rail after the destination rows, filters and search, card opens the popup', async () => {
-  const { w, asked, load } = atlasDom(); load();
+  const noPhotos = Object.assign({}, manifest); delete noPhotos.photos; delete noPhotos.photoCount;
+  const { w, asked, load } = atlasDom({ 'manifest.json': noPhotos }); load();
   await new Promise(r => setTimeout(r, 300));
   const d = w.document, sec = d.getElementById('rwVillageCorner');
   assert.ok(sec, 'mounted'); assert.equal(sec.previousElementSibling.id, 'rwDestRows');

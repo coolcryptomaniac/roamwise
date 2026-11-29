@@ -1,7 +1,7 @@
 name: Village atlas refresh
 # Village Atlas (itinerary-library/villages): finds openly licensed Wikimedia Commons photos for villages in SMALL
-# BATCHES. Each batch looks up a few villages, saves photos.json (checkpointed every 20 villages), opens a
-# data-only pull request and merges it (like the editorial engine), then backs the photos up to R2
+# BATCHES. Each batch looks up a few villages, saves photos.json (checkpointed every 20 villages), commits
+# the data-only change to main (Actions may not open pull requests here), then backs the photos up to R2
 # ("roamwise-media", villages/photos/) and starts the next batch until every village has been checked.
 # The site shows the credited Commons thumbnail, so an R2 hiccup never hides a photo.
 # A full rebuild (GeoNames + climate) runs once a year, when curated.json or the tools change, or on request.
@@ -66,7 +66,7 @@ jobs:
         timeout-minutes: 40
         continue-on-error: true
         run: python3 tools/village-atlas/fetch_photos.py --max "$BATCH" --download /tmp/village-photos 
-      - name: Save the batch (data-only pull request, merged)
+      - name: Save the batch (data-only commit to main)
         id: save
         run: |
           set -e
@@ -79,18 +79,20 @@ jobs:
           if git diff --quiet -- itinerary-library/villages && [ -z "$(git ls-files --others --exclude-standard itinerary-library/villages)" ]; then echo "No data changes."; exit 0; fi
           # Only the atlas data may change in these automatic pull requests.
           if git status --porcelain | grep -v ' itinerary-library/villages/' | grep -q .; then echo "::error::Unexpected changes outside the atlas data"; git status --porcelain; exit 1; fi
-          stamp=$(date -u +%Y%m%d-%H%M); branch="atlas/batch-$stamp"
+          stamp=$(date -u +%Y%m%d-%H%M)
           git config user.name "roamwise-atlas-bot"; git config user.email "support@roamwise.co.in"
-          git checkout -b "$branch"; git add itinerary-library/villages
+          git add itinerary-library/villages
           counts=$(python3 -c "import json;m=json.load(open('itinerary-library/villages/manifest.json'));print(f\"{m.get('photoCount',0)} villages with photos, {m.get('photoChecked',0)} of {m.get('total')} checked, climate for {(m.get('climate') or {}).get('villages',0)}\")")
-          git commit -m "Village atlas batch $stamp: $counts"
-          git push origin "$branch"
-          url=$(gh pr create --title "Village atlas batch $stamp" --body "Automatic batch: $counts. Photos are openly licensed Wikimedia Commons files, credited per photo in photos.json. $left villages still to check." --base main --head "$branch")
-          echo "$url"
-          gh pr merge "$url" --squash --delete-branch || echo "::warning::Could not merge automatically; merge $url by hand."
-          echo "merged=true" >> "$GITHUB_OUTPUT"
+          git commit -q -m "Village atlas batch $stamp: $counts"
+          # GitHub Actions may not open pull requests in this repo, so the data-only commit goes straight to main
+          # (the check above guarantees nothing outside itinerary-library/villages changed).
+          for i in 1 2 3; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then echo "saved=true" >> "$GITHUB_OUTPUT"; echo "Saved: $counts"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::Could not save the batch to main"; exit 1
       - name: Publish (Cloudflare Pages; GitHub Pages republishes on its own)
-        if: steps.save.outputs.merged == 'true'
+        if: steps.save.outputs.saved == 'true'
         continue-on-error: true
         run: gh workflow run cloudflare-pages.yml --ref main
       - name: Back up this batch's photos to R2 (8 at a time)
@@ -112,7 +114,7 @@ jobs:
           for f in itinerary-library/villages/*.json; do wrangler r2 object put "roamwise-records/village-atlas/$day/$(basename "$f")" --file "$f" --content-type application/json --remote >/dev/null; done
       - name: Start the next batch
         # Stops on its own when every village is checked, or when Commons slowed us down (fewer than 5 villages done).
-        if: env.CHAIN == 'true' && steps.save.outputs.merged == 'true' && steps.save.outputs.left != '0' && fromJSON(steps.save.outputs.checked_now || '0') >= 5
+        if: env.CHAIN == 'true' && steps.save.outputs.saved == 'true' && steps.save.outputs.left != '0' && fromJSON(steps.save.outputs.checked_now || '0') >= 5
         run: |
           echo "${{ steps.save.outputs.left }} villages still to check; starting the next batch."
           gh workflow run village-atlas.yml --ref main -f batch="$BATCH" -f chain=true -f rebuild=false

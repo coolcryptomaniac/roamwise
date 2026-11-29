@@ -8,11 +8,19 @@ A 4 km cell averages its terrain, so a ridge-top or valley-floor village can be 
 
 Usage: python3 tools/village-atlas/enrich_climate.py [--cache /tmp/terraclimate]
 """
-import argparse, json, urllib.request
+import argparse, json, urllib.request, urllib.error
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parents[2] / 'itinerary-library' / 'villages'
-NCSS = 'http://thredds.northwestknowledge.net:8080/thredds/ncss/TERRACLIMATE_ALL/summaries/TerraClimate19912020_{v}.nc'
+# TerraClimate moved its 1991-2020 normals from summaries/TerraClimate19912020_* to climatology/TerraClimate_19912020_*
+# (early 2026); the old path now answers 404. Try the current one first, then the older layouts.
+NCSS_CANDIDATES = [
+    'http://thredds.northwestknowledge.net:8080/thredds/ncss/grid/TERRACLIMATE_ALL/climatology/TerraClimate_19912020_{v}.nc',
+    'http://thredds.northwestknowledge.net:8080/thredds/ncss/TERRACLIMATE_ALL/climatology/TerraClimate_19912020_{v}.nc',
+    'http://thredds.northwestknowledge.net:8080/thredds/ncss/grid/TERRACLIMATE_ALL/summaries/TerraClimate19912020_{v}.nc',
+    'http://thredds.northwestknowledge.net:8080/thredds/ncss/TERRACLIMATE_ALL/summaries/TerraClimate19912020_{v}.nc',
+]
+NCSS = NCSS_CANDIDATES[0]
 BOXES = {'west': (28.4, 36.3, 74.9, 81.3), 'northeast': (21.4, 29.7, 87.8, 97.6)}  # Uttarakhand+Himachal+Ladakh, North East
 
 
@@ -60,9 +68,18 @@ def fetch(var, box, cache):
     p = Path(cache) / f'{var}_{box}.nc'
     if not p.exists():
         s, n, w, e = BOXES[box]
-        url = NCSS.format(v=var) + f'?var={var}&north={n}&south={s}&west={w}&east={e}&accept=netcdf3'
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'RoamWiseVillageAtlas/1.0'}), timeout=600).read())
+        last = None
+        for base in NCSS_CANDIDATES:
+            url = base.format(v=var) + f'?var={var}&north={n}&south={s}&west={w}&east={e}&accept=netcdf3'
+            try:
+                p.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'RoamWiseVillageAtlas/1.0'}), timeout=600).read())
+                print('climate source:', url.split('?')[0]); break
+            except urllib.error.HTTPError as err:
+                last = err
+                if err.code != 404: raise
+        else:
+            raise last
     return p
 
 
