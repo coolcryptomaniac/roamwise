@@ -52,6 +52,11 @@
   "\"Less-visited\" means far from towns with no hotel mapped nearby — not that nobody has been there."
  ],
  "photos": "photos.json",
+ "climate": {
+  "source": "TerraClimate 1991-2020 monthly normals, ~4 km grid",
+  "licence": "CC0",
+  "villages": 2680
+ },
  "photoCount": 2333,
  "photoChecked": 2680
 }
