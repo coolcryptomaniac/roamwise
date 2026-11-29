@@ -130,6 +130,7 @@ import { handlePushSend } from './handlers/push.js';
 import { handleNotificationDispatch, runNotificationDispatch } from './handlers/notification-dispatch.js';
 import { handleNearPush, runNearPush } from './handlers/near-push.js';
 import { handleMatch } from './handlers/match-swipe.js';
+import { handleI18n, runI18nCron } from './handlers/i18n.js';
 import { handleCreatorRating } from './handlers/creator-rating.js';
 import { handleCreatorPublicCheck } from './handlers/creator-public-check.js';
 import { handleNomadAdvise } from './handlers/nomad-ai.js';
@@ -334,6 +335,7 @@ export default {
 
     if(path === 'push/send' && request.method === 'POST') return handlePushSend(request, env);
     if(path === 'push/near') return handleNearPush(request, env);
+    if(path.startsWith('i18n/')) return handleI18n(request, env, path);
     if(path === 'match/me' || path === 'match/names' || path === 'match/deck' || path === 'match/swipe' || path === 'match/report') return handleMatch(request, env, path);
     if(path === 'admin/notifications/run') return handleNotificationDispatch(request, env);
 
@@ -372,7 +374,7 @@ export default {
 
     if(path === 'nomad/advise' && request.method === 'POST') return handleNomadAdvise(request, env);
 
-    return json({ error: 'not found', try: ['/health', '/live', '/live/forecast', '/live/route', '/live/nearby', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/push/near', '/match/deck', '/match/me', '/match/swipe', '/match/report', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
+    return json({ error: 'not found', try: ['/health', '/live', '/live/forecast', '/live/route', '/live/nearby', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/push/near', '/i18n/langs', '/i18n/dict', '/i18n/miss', '/match/deck', '/match/me', '/match/swipe', '/match/report', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
   },
 
   /* ONE scheduled handler. News daily; events on Mondays only, to stay well
@@ -389,6 +391,8 @@ export default {
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runTripNotifications(env, { mode: 'ack' }); }catch(e){ /* best-effort */ }
       /* Official disaster alerts (NDMA SACHET) + earthquakes (USGS) for GET /live: one KV write an hour. */
       try{ await refreshLiveAlerts(env); }catch(e){ /* retried next hour */ }
+      /* Multilingual: translate the most-wanted missing strings (Workers AI, capped by I18N_DAILY_NEURONS). */
+      try{ await runI18nCron(env); }catch(e){ /* retried next hour */ }
       /* New closures / crowds / events reach guests, followers and partners within the hour. Switches default OFF. */
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runAdvisoryAlerts(env, {}); }catch(e){ /* best-effort */ }
       /* Only explicitly approved campaigns; no legacy drafts, no unverified offers. */

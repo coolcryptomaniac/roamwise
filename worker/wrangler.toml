@@ -123,6 +123,9 @@ TUSK_WEB_SEARCH_ENABLED = "true"
 # "Near you" picks by push (worker/handlers/near-push.js): opt-in only, daily 11:00 IST, plan-tiered per week.
 NEAR_PUSH_ENABLED = "true"
 NEAR_PUSH_DAILY_CAP = "300"
+# Multilingual RoamWise (worker/handlers/i18n.js): Workers AI translation of missing UI strings, hourly, capped.
+I18N_ENABLED = "true"
+I18N_DAILY_NEURONS = "1500"
 
 # --- Revenue-gated AI spend (worker/lib/spend-governor.js) -------------------
 # Paid AI budget this month = max(AI_MIN_PAID_BUDGET_PAISE,
