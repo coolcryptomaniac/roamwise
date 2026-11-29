@@ -83,7 +83,11 @@
     rec.onresult = function (e) {
       for (var i = e.resultIndex; i < e.results.length; i += 1) {
         if (!e.results[i].isFinal) continue;
-        for (var a = 0; a < e.results[i].length; a += 1) { var c = parse(e.results[i][a].transcript); if (c) { onCommand(c, e.results[i][a].transcript); break; } }
+        for (var a = 0; a < e.results[i].length; a += 1) {
+          var said = e.results[i][a].transcript, c = parse(said), D = root.RWMandir && root.RWMandir.director;
+          if (!c && D) { var l = D.parse(said); if (l) c = { action: 'look', look: l }; }
+          if (c) { onCommand(c, said); break; }
+        }
       }
     };
     rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { alive = false; onState && onState('denied'); } };

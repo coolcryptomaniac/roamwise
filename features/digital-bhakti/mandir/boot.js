@@ -5,7 +5,7 @@
   'use strict';
   var doc = root.document, sec = doc.getElementById('mandir'); if (!sec) return;
   var here = doc.currentScript && doc.currentScript.src ? doc.currentScript.src : new URL('../features/digital-bhakti/mandir/boot.js', doc.baseURI).href;
-  var base = new URL('./', here).href, files = ['strings', 'temples', 'physics', 'audio', 'voice', 'pooja', 'katha', 'ui'], pending = null;
+  var base = new URL('./', here).href, files = ['strings', 'temples', 'director', 'physics', 'audio', 'voice', 'pooja', 'katha', 'ui'], pending = null;
   function one(name) {
     return new Promise(function (resolve, reject) {
       var s = doc.createElement('script'); s.src = base + name + '.js'; s.async = false;

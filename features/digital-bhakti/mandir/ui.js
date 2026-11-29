@@ -7,7 +7,7 @@
   var ENGINE = new URL('engine.mjs', (doc.currentScript && doc.currentScript.src) || new URL('../features/digital-bhakti/mandir/ui.js', doc.baseURI)).href;
   if (!M || !$('mandir')) return;
   var audio = new M.Audio(), voice = new M.voice.Voice(), engine = null, loading = null, temple = M.temples.get(new URLSearchParams(root.location.search).get('mandir'));
-  var run = { gen: 0, steps: [], i: 0, active: false, skip: null }, opts = { voice: false, muted: false };
+  var run = { gen: 0, steps: [], i: 0, active: false, skip: null }, opts = { voice: false, muted: false }, look = {};
   function lang() { return doc.documentElement.lang === 'hi' ? 'hi' : 'en'; }
   function t(k, v) { return M.t(k, lang(), v); }
   function el(tag, text, cls) { var e = doc.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
@@ -54,13 +54,16 @@
       onBeat: function () { audio.manjira(); }, onTurn: function () { audio.bell(0.5); },
       onOffer: function () { audio.bell(0.25); }, shankh: function () { audio.shankh(3.5); },
       listen: function (p, f, u) { audio.listen(p, f, u); },
-      onXR: function (on) { $('mandir-stage').classList.toggle('in-xr', on); }
+      onXR: function (on) { $('mandir-stage').classList.toggle('in-xr', on); },
+      onCredit: function (text, page) { var a = $('mandir-credit'); a.textContent = t('credit') + ' ' + text; a.href = page; a.hidden = false; }
     };
   }
   function open() {
     if (engine) return Promise.resolve(engine); if (loading) return loading; audio.start(); say(t('loading')); $('mandir-stage').classList.add('is-loading');
     loading = import(ENGINE).then(function (mod) {
-      engine = mod.mount($('mandir-view'), temple, hooks()); $('mandir-stage').classList.add('is-live'); say(t('ready'));
+      return mod.mount($('mandir-view'), temple, hooks(), look).then(function (e) { engine = e; return mod; });
+    }).then(function (mod) {
+      $('mandir-stage').classList.add('is-live'); say(t('ready')); lookNote();
       root.setTimeout(function () { if (!run.active && $('mandir-caption').textContent === t('ready')) say(''); }, 8000);
       return mod.xrSupported();
     }).then(function (xr) { $('mandir-vr').hidden = false; $('mandir-vr').dataset.supported = String(!!xr); }).catch(function (e) {
@@ -68,6 +71,11 @@
     }).then(function () { loading = null; $('mandir-stage').classList.remove('is-loading'); });
     return loading;
   }
+  function setLook(o) {
+    Object.keys(o).forEach(function (k) { if (o[k] === 'auto') delete look[k]; else look[k] = o[k]; var s = $('mandir-' + k); if (s) s.value = o[k]; });
+    open().then(function () { if (engine) { engine.setLook(look); lookNote(); } });
+  }
+  function lookNote() { var s = engine && engine.look; if (s) $('mandir-look').textContent = t('tod_' + s.tod) + ' · ' + t('utsav_' + s.utsav) + ' · ' + t('weather_' + s.weather) + (s.note ? ' — ' + s.note : ''); }
   function act(a) { if (engine) engine.act(a); if (a === 'shankh' && !engine) audio.shankh(3); if (a === 'bell' && !engine) audio.bell(0.8); }
 
   /* ---------- sequence runner (pooja / katha) ---------- */
@@ -112,6 +120,7 @@
       case 'vr': $('mandir-vr').click(); break;
       case 'next': next(); break;
       case 'temple': open(); break;
+      case 'look': setLook(c.look); break;
     }
   }
   function toggleListen() {
@@ -165,6 +174,7 @@
   $('mandir-online').addEventListener('change', function (e) { voice.allowOnline = e.target.checked; });
   $('mandir-mute').addEventListener('change', function (e) { opts.muted = e.target.checked; audio.mute(opts.muted); if (opts.muted) voice.cancel(); });
   ['mandir-deity', 'mandir-depth', 'mandir-japa'].forEach(function (id) { $(id).addEventListener('change', minutes); });
+  ['tod', 'utsav', 'weather'].forEach(function (k) { $('mandir-' + k).addEventListener('change', function (e) { var o = {}; o[k] = e.target.value; setLook(o); }); });
   opts.voice = $('mandir-voice').checked; voice.allowOnline = $('mandir-online').checked; opts.muted = $('mandir-mute').checked; // ticked before scripts loaded
   $('mandir-listen').hidden = !voice.canListen(); $('mandir-voice').disabled = !voice.canSpeak();
   new root.MutationObserver(function () { stopRun(); voice.unlisten(); paint(); }).observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });

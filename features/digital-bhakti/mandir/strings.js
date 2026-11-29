@@ -21,7 +21,10 @@
     ai_lock: 'Sign in and unlock the ₹100 Katha programme to compose new kathas.', composing: 'Panditji is composing the katha…', ai_label: 'AI-composed retelling',
     minutes: 'About {n} min', step: 'Step {i} of {n}', done: 'Pooja complete. Carry the calm with you.',
     boundary: 'Procedural 3-D evocations of temple styles, not replicas or live footage; no temple affiliation. Sound is synthesised on your device. Offerings are symbolic; no physical ritual, priest or prasad is provided.',
-    deity_hanuman: 'Shri Hanuman', deity_shiva: 'Lord Shiva', deity_rama: 'Lord Rama', deity_devi: 'Maa Durga', deity_ganesha: 'Shri Ganesha', visit: 'Plan a real visit ↗'
+    deity_hanuman: 'Shri Hanuman', deity_shiva: 'Lord Shiva', deity_rama: 'Lord Rama', deity_devi: 'Maa Durga', deity_ganesha: 'Shri Ganesha', visit: 'Plan a real visit ↗',
+    look_h: 'Mandir Vision', tod: 'Time', utsav: 'Utsav', weather: 'Weather', auto: 'Auto (now)', credit: 'Textures & backdrop learned from:',
+    tod_dawn: 'Dawn', tod_day: 'Day', tod_dusk: 'Sandhya', tod_night: 'Night', utsav_none: 'Everyday', utsav_diwali: 'Diwali', utsav_navratri: 'Navratri', utsav_shivratri: 'Mahashivratri',
+    weather_clear: 'Clear', weather_snow: 'Snow', weather_mist: 'Mist'
   };
   var hi = {
     kicker: 'इमर्सिव मंदिर · 3D · VR · आवाज़', title: 'मंदिर के भीतर आइए',
@@ -43,7 +46,10 @@
     ai_lock: 'नई कथाएँ बनवाने के लिए साइन इन करें और ₹100 कथा क्रम लें।', composing: 'पंडित जी कथा रच रहे हैं…', ai_label: 'AI द्वारा रचित पुनर्कथन',
     minutes: 'लगभग {n} मिनट', step: 'चरण {i} / {n}', done: 'पूजा पूर्ण हुई। यह शांति अपने साथ रखें।',
     boundary: 'मंदिर-शैलियों की प्रक्रियात्मक 3-D झलक, प्रतिकृति या लाइव दृश्य नहीं; किसी मंदिर से संबद्ध नहीं। ध्वनि आपके डिवाइस पर बनती है। अर्पण प्रतीकात्मक है; कोई भौतिक पूजा, पुरोहित या प्रसाद नहीं दिया जाता।',
-    deity_hanuman: 'श्री हनुमान', deity_shiva: 'भगवान शिव', deity_rama: 'प्रभु श्री राम', deity_devi: 'माँ दुर्गा', deity_ganesha: 'श्री गणेश', visit: 'असली यात्रा की योजना ↗'
+    deity_hanuman: 'श्री हनुमान', deity_shiva: 'भगवान शिव', deity_rama: 'प्रभु श्री राम', deity_devi: 'माँ दुर्गा', deity_ganesha: 'श्री गणेश', visit: 'असली यात्रा की योजना ↗',
+    look_h: 'मंदिर दृश्य', tod: 'समय', utsav: 'उत्सव', weather: 'मौसम', auto: 'स्वतः (अभी)', credit: 'बनावट और पृष्ठभूमि इन चित्रों से सीखी गई:',
+    tod_dawn: 'भोर', tod_day: 'दिन', tod_dusk: 'संध्या', tod_night: 'रात', utsav_none: 'सामान्य दिन', utsav_diwali: 'दीपावली', utsav_navratri: 'नवरात्रि', utsav_shivratri: 'महाशिवरात्रि',
+    weather_clear: 'साफ़', weather_snow: 'बर्फ़', weather_mist: 'कोहरा'
   };
   root.RWMandir = root.RWMandir || {};
   root.RWMandir.strings = { en: en, hi: hi };

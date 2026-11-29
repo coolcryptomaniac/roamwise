@@ -89,3 +89,31 @@ test('access holders get the 16-offering pooja and full katha; 3-D failure degra
   await new Promise(r => setTimeout(r, 30)); assert.ok($('mandir-stage').classList.contains('no-3d'), 'no WebGL/module loader in jsdom → graceful fallback');
   d.window.RWMandir.ui.stop(); d.window.close();
 });
+
+const director = require(path.join(dir, 'director.js'));
+test('Mandir Vision director: clock-driven time of day, seasonal weather, utsav decor, voice words', () => {
+  const at = h => new Date(2026, 10, 29, h, 0);
+  assert.deepEqual([6, 12, 18, 23].map(h => director.direct({ style: 'hill', date: at(h) }).tod), ['dawn', 'day', 'dusk', 'night']);
+  assert.equal(director.direct({ style: 'himalayan', date: new Date(2027, 0, 10, 7) }).snow, true, 'January snow in the high Himalaya');
+  assert.equal(director.direct({ style: 'cave', date: new Date(2027, 0, 10, 7), weather: 'snow' }).snow, false, 'never snow inside a cave');
+  const d = director.direct({ style: 'nagara', tod: 'night', utsav: 'diwali' });
+  assert.equal(d.decor.diyaRow, 24); assert.ok(d.decor.toran && d.decor.rangoli); assert.ok(d.bloom > director.direct({ style: 'nagara', tod: 'night' }).bloom);
+  assert.deepEqual(director.direct({ tod: 'bogus', utsav: '<x>' }).utsav, 'none');
+  assert.deepEqual(director.parse('raat ka darshan'), { tod: 'night' }); assert.deepEqual(director.parse('दीपावली'), { utsav: 'diwali' });
+  assert.deepEqual(director.parse('barf girao'), { weather: 'snow' }); assert.equal(director.parse('hello'), null);
+});
+test('learned style profiles: every asset exists, fits its budget and carries a licence credit; plates only for exteriors', () => {
+  const src = fs.readFileSync(path.join(dir, 'profiles.mjs'), 'utf8'), P = JSON.parse(src.slice(src.indexOf('{'), src.lastIndexOf('}') + 1));
+  assert.deepEqual(Object.keys(P).sort(), ['cave', 'dravida', 'hill', 'himalayan', 'nagara']);
+  for (const [style, p] of Object.entries(P)) {
+    assert.match(p.credit, /(CC BY|Public domain)/, style); assert.match(p.page, /^https:\/\/commons\.wikimedia\.org\//);
+    for (const k of ['albedo', 'normal', 'floor', 'plate']) {
+      if (!p[k]) continue; const f = path.join(dir, p[k]); assert.ok(fs.existsSync(f), f);
+      assert.ok(fs.statSync(f).size < (k === 'plate' ? 260000 : 110000), f);
+    }
+    assert.equal(p.palette.length, 5);
+  }
+  assert.equal(P.cave.plate, null); assert.equal(P.dravida.plate, null, 'no temple-interior photo is used as a backdrop');
+  assert.match(fs.readFileSync(path.join(dir, 'assets/CREDITS.md'), 'utf8'), /ShareAlike|CC BY-SA/);
+  for (const t of temples.all()) assert.ok(P[t.style] || t.style === 'home', t.id);
+});

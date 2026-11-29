@@ -18,3 +18,5 @@
 @media(max-width:700px){.mandir-grid{grid-template-columns:1fr 1fr}.mandir-stage{height:62vh}}@media(max-width:460px){.mandir-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.mandir-poster .om{animation:none}}.motion-paused .mandir-poster .om{animation-play-state:paused}
 @media print{.mandir-stage,.mandir-controls,.mandir-toggles,.mandir-temples{display:none!important}#mandir-script{max-height:none}}
+.mandir-look{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;margin:10px 0;padding:10px 12px;border:1px solid #e8ba6c22;border-radius:14px}.mandir-look strong{color:#f6d79a;font-family:Georgia,serif;width:100%}
+.mandir-look label{display:grid;gap:4px;font-size:.85rem}.mandir-look select{min-height:44px}.mandir-look p{width:100%;margin:0}#mandir-credit{width:100%}

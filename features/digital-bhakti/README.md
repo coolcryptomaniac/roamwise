@@ -64,3 +64,22 @@ and set `pano` on that temple entry — props, physics, sound, voice and VR keep
 Verified: 76 Bhakti/Kainchi tests, full `npm test` (2,050 pass), and a headless-Chrome smoke run of all
 six temples, pooja start, Hindi switch and stereo mode with no CSP or console errors. Real-device VR
 headset and gyro testing has not been done.
+
+## Mandir Vision — learned visuals, 29 November 2026 (`mandir/director.js`, `vision.mjs`, `post.mjs`, `profiles.mjs`, `tools/mandir-ai/`)
+
+The look is now learned from real, openly licensed photos instead of flat colours:
+- **Seeds**: five Wikimedia Commons photos (CC BY / CC BY-SA / public domain), found and licence-checked with
+  Firecrawl (35 credits, the per-run cap), stored in `tools/mandir-ai/seeds/`. Credits: `mandir/assets/CREDITS.md`,
+  shown in-app beside the scene. CC BY-SA derivatives stay CC BY-SA.
+- **`tools/mandir-ai/build_assets.py`** (offline, deterministic): de-lit tileable albedo + normal maps from stone/rock
+  crops, k-means palettes, and painterly backdrop plates (exteriors only — no temple interior or idol is used as a plate).
+  `--check` verifies the committed output. Budgets: textures < 110 KB, plates < 260 KB, loaded only on "Enter".
+- **`director.js`**: rule-based scene director (device clock → dawn/day/sandhya/night; Dec–Feb snow on Himalayan stone;
+  utsav decor for Diwali/Navratri/Mahashivratri) with Hindi/English voice words ("raat", "दीपावली", "barf").
+- **`vision.mjs` + `post.mjs`**: shader sky with stars and image-based lighting, soft shadows, backdrop plate, catenary
+  marigold toran, diya rows, rangoli, snowfall; hand-written bloom, light shafts, ACES filmic grade, vignette and grain
+  (skipped in WebXR/stereo and on low-power phones).
+- **ChatGPT plates (free route)**: `tools/mandir-ai/chatgpt-prompts.md` + `ingest.py <style> <image>` replace any plate with
+  a ChatGPT-generated backdrop; provenance goes to `assets/plates.json`; the builder never overwrites an ingested plate.
+This is not a neural model running in the browser: it is a learned-asset + generative-scene engine, free on every phone.
+Verified: Bhakti/Kainchi suites, headless-Chrome render of all six temples across eight looks with no CSP/console errors.

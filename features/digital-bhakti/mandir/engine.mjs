@@ -3,6 +3,8 @@
    Bhakti page stays light until someone taps "Enter the mandir". Everything is self-hosted (CSP 'self'). */
 import * as THREE from '../../../vendor/kala3d/three/build/three.module.min.js';
 import { build, softTex } from './scene.mjs';
+import { createPost } from './post.mjs';
+import { createVision, loadTextures } from './vision.mjs';
 
 const PH = window.RWMandir.physics;
 const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,18 +14,23 @@ export async function xrSupported() {
   try { return !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-vr')); } catch (e) { return false; }
 }
 
-export function mount(host, temple, hooks) {
-  const H = hooks || {}, low = lowPower();
+export async function mount(host, temple, hooks, lookInit) {
+  const H = hooks || {}, low = lowPower(), D = window.RWMandir.director;
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: 'high-performance' }); } catch (e) { throw new Error('webgl'); }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.xr.enabled = true; renderer.domElement.className = 'mandir-canvas';
+  renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label', (H.label || 'Immersive mandir') + ' — drag to look around, tap the bell, the deity or the thali');
   renderer.domElement.setAttribute('role', 'img'); host.appendChild(renderer.domElement);
 
-  const scene = new THREE.Scene(), built = build(THREE, temple), A = built.anchors;
-  scene.add(built.group); scene.background = built.sky; scene.fog = new THREE.Fog(built.sky, 7, 22);
+  const tex = await loadTextures(THREE, temple.style, import.meta.url, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const scene = new THREE.Scene(), built = build(THREE, temple, tex), A = built.anchors; scene.userData.renderer = renderer; scene.add(built.group);
+  const vision = createVision(THREE, scene, built, temple, tex), post = low ? null : createPost(THREE, renderer, low);
+  let lookOpts = Object.assign({}, lookInit || {}), spec = D.direct(Object.assign({ style: temple.style, deity: temple.deity }, lookOpts)); vision.apply(spec);
+  if (tex.profile && H.onCredit) H.onCredit(tex.profile.credit, tex.profile.page);
+  const glowAt = new THREE.Vector3();
   const rig = new THREE.Group(); rig.position.set(0, 0, 3.0); scene.add(rig);
   const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 60); camera.position.set(0, 1.55, 0); rig.add(camera);
   if (temple.pano) new THREE.TextureLoader().load(temple.pano, tx => {
@@ -163,7 +170,8 @@ export function mount(host, temple, hooks) {
     if (st.circleTurns && thali.turns >= st.circleTurns && !st.aarti) { st.circleTurns = 0; thali.circle(false); }
     if (st.aarti) { st.aartiBeat += dt; if (st.aartiBeat > 0.75) { st.aartiBeat = 0; H.onBeat && H.onBeat(); } }
     A.diyas.forEach((d, i) => { const f = flames[i].step(dt, 0); d.userData.flame.scale.set(0.07, 0.15 * f.height, 1); d.userData.flame.material.rotation = f.lean;
-      A.lights[i].intensity = (1.2 + st.boost * 1.2) * f.light * (1 - st.dim * 0.6); });
+      A.lights[i].intensity = (1.2 + st.boost * 1.2) * f.light * (1 - st.dim * 0.6) * spec.diyaBoost; });
+    vision.step(dt);
     const tf = thaliFlame.step(dt, -th.lag); A.thaliFlame.userData.flame.scale.set(0.07, 0.15 * tf.height, 1); A.thaliFlame.userData.flame.material.rotation = tf.lean;
     A.thaliLight.intensity = (0.6 + st.boost * 1.4) * tf.light;
     st.boost = Math.max(0, st.boost - dt * 0.02); st.dim = Math.max(0, st.dim - dt * 0.06); st.halo = Math.max(0, st.halo - dt * 0.5);
@@ -187,10 +195,11 @@ export function mount(host, temple, hooks) {
       renderer.setScissor(0, 0, size.x / 2, size.y); renderer.setViewport(0, 0, size.x / 2, size.y); renderer.render(scene, stereoCam.cameraL);
       renderer.setScissor(size.x / 2, 0, size.x / 2, size.y); renderer.setViewport(size.x / 2, 0, size.x / 2, size.y); renderer.render(scene, stereoCam.cameraR);
       renderer.setScissorTest(false);
-    } else renderer.render(scene, camera);
+    } else if (post && !xrSession) { A.deity.getWorldPosition(glowAt); glowAt.y += 0.9; post.render(scene, camera, spec, glowAt, st.time); }
+    else renderer.render(scene, camera);
   }
   function resize() {
-    const w = host.clientWidth || 360, h = host.clientHeight || 420; renderer.setSize(w, h, false);
+    const w = host.clientWidth || 360, h = host.clientHeight || 420; renderer.setSize(w, h, false); if (post) post.setSize(w, h);
     camera.aspect = stereo ? w / 2 / h : w / h; camera.updateProjectionMatrix();
   }
   const ro = window.ResizeObserver ? new ResizeObserver(resize) : null; ro ? ro.observe(host) : window.addEventListener('resize', resize); resize();
@@ -200,10 +209,10 @@ export function mount(host, temple, hooks) {
   document.addEventListener('visibilitychange', vis); run(true);
 
   return {
-    act, enterVR, setStereo, setGyro: async on => !!(await setGyro(on)), get stereo() { return stereo; }, get gyro() { return !!gyro; }, get turns() { return thali.turns; },
-    look(dx) { look.yaw += dx; },
+    act, enterVR, setStereo, get look() { return spec; },
+    setLook(o) { lookOpts = Object.assign({}, o || {}); spec = D.direct(Object.assign({ style: temple.style, deity: temple.deity }, lookOpts)); vision.apply(spec); return spec; }, setGyro: async on => !!(await setGyro(on)), get stereo() { return stereo; }, get gyro() { return !!gyro; }, get turns() { return thali.turns; },
     dispose() {
-      run(false); document.removeEventListener('visibilitychange', vis); setGyro(false); if (ro) ro.disconnect(); if (xrSession) xrSession.end().catch(() => {});
+      run(false); vision.dispose(); if (post) post.dispose(); document.removeEventListener('visibilitychange', vis); setGyro(false); if (ro) ro.disconnect(); if (xrSession) xrSession.end().catch(() => {});
       scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
       renderer.dispose(); renderer.domElement.remove();
     }

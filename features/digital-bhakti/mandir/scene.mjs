@@ -1,7 +1,8 @@
 /* Procedural mandir builder (three.js r180, self-hosted). Geometry is generated from the temple's
    style + palette; nothing is downloaded except an optional self-hosted 360° pano. Coordinates: metres,
    devotee stands at z = +3, sanctum plinth at z = -2.2, floor at y = 0. */
-export function build(THREE, t) {
+export function build(THREE, t, tex) {
+  tex = tex || {};
   const P = t.palette, g = new THREE.Group(), walls = new THREE.Group(), anchors = {}, colliders = [];
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {}));
   const brass = M(0xc9a043, { roughness: 0.32, metalness: 0.9 }), gold = M(0xf0c35a, { roughness: 0.25, metalness: 1, emissive: 0x2a1800 });
@@ -10,7 +11,8 @@ export function build(THREE, t) {
   g.add(walls);
 
   // Floor: tiled canvas texture so marble, stone and wood read correctly at any distance.
-  const floorTex = tiles(THREE, P.floor, t.style), floor = mesh(new THREE.PlaneGeometry(30, 30), M(0xffffff, { map: floorTex, roughness: 0.55 }));
+  const floorTex = tex.floor || tiles(THREE, P.floor, t.style), floor = mesh(new THREE.PlaneGeometry(30, 30), M(0xffffff, { map: floorTex, roughness: 0.7 }));
+  floor.userData.noCast = true;
   floor.rotation.x = -Math.PI / 2;
   const sky = new THREE.Color(P.sky); g.userData.sky = sky;
 
@@ -91,13 +93,14 @@ export function build(THREE, t) {
   colliders.push({ x: 0, z: -1.1, r: 0.15, y: 1.27, moving: true });
 
   // Architecture by style. Everything here is grouped in `walls` so a 360° pano can replace it.
-  styleHall(THREE, t, walls, M, mesh, lathe);
+  styleHall(THREE, t, walls, M, mesh, lathe, tex);
   // Lights: warm ambient + key light; diyas add flickering point lights in the engine.
-  g.add(new THREE.HemisphereLight(0xfff1d6, 0x2a1a10, t.style === 'cave' ? 0.35 : 0.6));
-  const key = new THREE.SpotLight(0xffe3b0, 18, 9, 0.6, 0.6, 1.4); key.position.set(0, 3.6, 0.6); key.target = deity; g.add(key);
+  anchors.hemi = new THREE.HemisphereLight(0xfff1d6, 0x2a1a10, t.style === 'cave' ? 0.35 : 0.6); g.add(anchors.hemi);
+  const key = new THREE.SpotLight(0xffe3b0, 18, 9, 0.6, 0.6, 1.4); key.position.set(0, 3.6, 0.6); key.target = deity; key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0008; g.add(key);
   anchors.lights = anchors.diyas.map(d => { const l = new THREE.PointLight(P.glow, 1.4, 4, 2); l.position.copy(d.position).add(new THREE.Vector3(0, 0.12, 0)); g.add(l); return l; });
   anchors.thaliLight = new THREE.PointLight(0xffb45a, 1.2, 3, 2); plate.add(anchors.thaliLight); anchors.thaliLight.position.y = 0.12;
   anchors.key = key;
+  g.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !o.userData.noCast; } });
   return { group: g, walls, anchors, colliders, sky };
 }
 
@@ -139,9 +142,11 @@ function flag(THREE, g, M, x, z, color) {
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55, 12, 4), M(color, { side: THREE.DoubleSide, roughness: 1 }));
   cloth.position.set(x + 0.45, 4.15, z); g.add(cloth); g.userData.flag = cloth; cloth.userData.base = cloth.geometry.attributes.position.array.slice();
 }
-function styleHall(THREE, t, w, M, gmesh, lathe) {
+function styleHall(THREE, t, w, M, gmesh, lathe, tex) {
   const mesh = (geo, mat, x, y, z, parent) => gmesh(geo, mat, x, y, z, parent || w);
-  const P = t.palette, wall = M(P.wall), trim = M(P.trim), roof = M(P.roof);
+  const P = t.palette, trim = M(P.trim), roof = M(P.roof);
+  // Learned seed texture (tileable albedo + normal) when available, flat palette colour otherwise.
+  const wall = tex.wall ? M(0xffffff, { map: tex.wall, normalMap: tex.wallN || null, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88 }) : M(P.wall);
   const pillar = (x, z, h, sq) => {
     const p = new THREE.Group(); p.position.set(x, 0, z); w.add(p);
     if (sq) { mesh(new THREE.BoxGeometry(0.42, h, 0.42), wall, 0, h / 2, 0, p); [0.3, h - 0.3].forEach(y => mesh(new THREE.BoxGeometry(0.56, 0.18, 0.56), trim, 0, y, 0, p)); }
@@ -156,7 +161,8 @@ function styleHall(THREE, t, w, M, gmesh, lathe) {
   } else if (t.style === 'cave') {
     const geo = new THREE.SphereGeometry(4.6, 48, 32), pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pos, i), n = Math.sin(v.x * 2.1) * Math.cos(v.y * 1.7) * Math.sin(v.z * 2.3); v.multiplyScalar(1 + n * 0.12); pos.setXYZ(i, v.x, v.y, v.z); }
-    geo.computeVertexNormals(); const cave = mesh(geo, M(P.wall, { side: THREE.BackSide, roughness: 1 }), 0, 1.2, 0); cave.scale.set(1, 0.7, 1.3);
+    geo.computeVertexNormals(); const rock = tex.wall && tex.wall.clone(), rockN = tex.wallN && tex.wallN.clone(); [rock, rockN].forEach(x => { if (x) x.repeat.set(7, 4); });
+    const cave = mesh(geo, rock ? M(0xffffff, { map: rock, normalMap: rockN || null, side: THREE.BackSide, roughness: 1 }) : M(P.wall, { side: THREE.BackSide, roughness: 1 }), 0, 1.2, 0); cave.scale.set(1, 0.7, 1.3);
     const drape = mesh(new THREE.PlaneGeometry(3, 1.2, 10, 1), M(P.trim, { side: THREE.DoubleSide }), 0, 2.4, -2.9); drape.rotation.x = 0.2;
   } else if (t.style === 'dravida') {
     for (let z = 2.5; z >= -2.5; z -= 1.4) [-1.7, 1.7].forEach(x => pillar(x, z, 3.2, true));
@@ -169,12 +175,12 @@ function styleHall(THREE, t, w, M, gmesh, lathe) {
     [[-0.9, -0.5], [0.9, -0.5], [-0.9, 0.5], [0.9, 0.5]].forEach(([x, z]) => mesh(new THREE.BoxGeometry(0.08, 2.2, 0.08), roof, x, 1.1, z, mandap));
     const r = mesh(new THREE.ConeGeometry(1.45, 0.7, 4), roof, 0, 2.55, 0, mandap); r.rotation.y = Math.PI / 4;
   } else {
-    // himalayan + nagara: enclosed hall, pillared, with a corbelled dome above the sanctum.
+    // himalayan: open stone mandapa (pillars + flat slab roof) so the learned backdrop plate surrounds you.
+    // nagara: open courtyard with a low sanctum wall; the plate's shikhara rises behind the garbha-griha.
     const sq = t.style === 'himalayan';
     [[-1.8, 1.6], [1.8, 1.6], [-1.8, -0.4], [1.8, -0.4], [-1.3, -2.9], [1.3, -2.9]].forEach(([x, z]) => pillar(x, z, 3.0, sq));
-    mesh(new THREE.BoxGeometry(5, 3.4, 0.3), wall, 0, 1.7, -3.6);
-    [-2.5, 2.5].forEach(x => mesh(new THREE.BoxGeometry(0.3, 3.4, 7.5), wall, x, 1.7, -0.2));
-    const dome = mesh(lathe([[2.4, 0], [2.2, 0.6], [1.6, 1.1], [0.8, 1.5], [0, 1.65]], 32), M(P.roof, { side: THREE.BackSide }), 0, 3.0, -1.0);
-    for (let k = 0; k < 5; k++) mesh(new THREE.TorusGeometry(2.3 - k * 0.42, 0.05, 6, 32), trim, 0, 3.05 + k * 0.32, -1.0).rotation.x = Math.PI / 2; void dome;
+    if (sq) { mesh(new THREE.BoxGeometry(4.4, 0.35, 5.6), wall, 0, 3.2, -0.6); mesh(new THREE.BoxGeometry(4.8, 0.12, 6.0), trim, 0, 3.42, -0.6); }
+    else { mesh(new THREE.BoxGeometry(3.6, 2.4, 0.3), wall, 0, 1.2, -3.6); [-2.5, 2.5].forEach(x => mesh(new THREE.BoxGeometry(0.3, 1.1, 7.5), wall, x, 0.55, -0.2));
+      for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(3.6 - k * 0.5, 0.22, 0.4), trim, 0, 2.5 + k * 0.22, -3.6); }
   }
 }
