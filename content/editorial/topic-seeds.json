@@ -1,0 +1,245 @@
+{
+  "note": "Topic queue for tools/editorial-engine. Add a topic as one object; the engine skips anything close to an existing article.",
+  "topics": [
+    {
+      "slug": "how-to-plan-a-char-dham-yatra-by-road-registration-route-and-rest-days",
+      "section": "blog",
+      "title": "How to plan a Char Dham Yatra by road: registration, route and rest days",
+      "tag": "pilgrimage",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "kainchi-dham-visit-planning-timings-crowds-and-where-to-stay",
+      "section": "blog",
+      "title": "Kainchi Dham visit planning: timings, crowds and where to stay",
+      "tag": "pilgrimage",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "inner-line-permits-in-india-which-places-need-one-and-how-to-apply",
+      "section": "blog",
+      "title": "Inner Line Permits in India: which places need one and how to apply",
+      "tag": "permits",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "driving-in-the-himalaya-realistic-daily-distances-and-road-safety",
+      "section": "blog",
+      "title": "Driving in the Himalaya: realistic daily distances and road safety",
+      "tag": "road trips",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "monsoon-travel-in-india-which-regions-work-and-which-to-avoid",
+      "section": "blog",
+      "title": "Monsoon travel in India: which regions work and which to avoid",
+      "tag": "seasons",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "workation-in-the-hills-internet-power-backup-and-monthly-stay-costs",
+      "section": "blog",
+      "title": "Workation in the hills: internet, power backup and monthly stay costs",
+      "tag": "workation",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "how-to-split-group-trip-costs-in-india-without-awkward-money-talk",
+      "section": "blog",
+      "title": "How to split group trip costs in India without awkward money talk",
+      "tag": "group travel",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "train-vs-bus-vs-flight-for-300-to-800-km-trips-in-india",
+      "section": "blog",
+      "title": "Train vs bus vs flight for 300 to 800 km trips in India",
+      "tag": "transport",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "irctc-refund-and-cancellation-rules-explained-with-examples",
+      "section": "blog",
+      "title": "IRCTC refund and cancellation rules explained with examples",
+      "tag": "trains",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "altitude-sickness-on-indian-treks-prevention-warning-signs-and-descent",
+      "section": "blog",
+      "title": "Altitude sickness on Indian treks: prevention, warning signs and descent",
+      "tag": "health & safety",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "homestay-vs-hotel-in-the-indian-hills-what-changes-for-your-trip",
+      "section": "blog",
+      "title": "Homestay vs hotel in the Indian hills: what changes for your trip",
+      "tag": "stays",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "travelling-with-elderly-parents-in-india-pacing-transport-and-stays",
+      "section": "blog",
+      "title": "Travelling with elderly parents in India: pacing, transport and stays",
+      "tag": "family",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "solo-women-travel-in-india-planning-choices-that-reduce-risk",
+      "section": "blog",
+      "title": "Solo women travel in India: planning choices that reduce risk",
+      "tag": "safety",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "budgeting-a-7-day-uttarakhand-trip-a-worked-example",
+      "section": "blog",
+      "title": "Budgeting a 7-day Uttarakhand trip: a worked example",
+      "tag": "budgets",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "spiti-valley-road-trip-permits-fuel-stops-and-acclimatisation",
+      "section": "blog",
+      "title": "Spiti Valley road trip: permits, fuel stops and acclimatisation",
+      "tag": "road trips",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "ladakh-in-summer-flying-in-vs-driving-in-and-how-to-acclimatise",
+      "section": "blog",
+      "title": "Ladakh in summer: flying in vs driving in and how to acclimatise",
+      "tag": "road trips",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "how-to-choose-a-trek-in-uttarakhand-by-fitness-and-season",
+      "section": "blog",
+      "title": "How to choose a trek in Uttarakhand by fitness and season",
+      "tag": "treks",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "kumaon-vs-garhwal-which-part-of-uttarakhand-suits-your-trip",
+      "section": "blog",
+      "title": "Kumaon vs Garhwal: which part of Uttarakhand suits your trip",
+      "tag": "regions",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "destination-weddings-in-the-hills-venues-logistics-and-permits",
+      "section": "blog",
+      "title": "Destination weddings in the hills: venues, logistics and permits",
+      "tag": "weddings",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "village-homestays-in-india-etiquette-payments-and-what-to-expect",
+      "section": "blog",
+      "title": "Village homestays in India: etiquette, payments and what to expect",
+      "tag": "villages",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "rafting-in-rishikesh-seasons-grades-and-safety-checks",
+      "section": "blog",
+      "title": "Rafting in Rishikesh: seasons, grades and safety checks",
+      "tag": "adventure",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "planning-a-kashi-varanasi-visit-ghats-aarti-and-getting-around",
+      "section": "blog",
+      "title": "Planning a Kashi (Varanasi) visit: ghats, aarti and getting around",
+      "tag": "pilgrimage",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "international-travellers-in-india-sim-cards-upi-and-payments",
+      "section": "blog",
+      "title": "International travellers in India: SIM cards, UPI and payments",
+      "tag": "practical",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "e-visa-for-india-who-can-apply-and-common-mistakes",
+      "section": "blog",
+      "title": "E-visa for India: who can apply and common mistakes",
+      "tag": "practical",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "travel-insurance-for-india-trips-what-to-check-before-buying",
+      "section": "blog",
+      "title": "Travel insurance for India trips: what to check before buying",
+      "tag": "practical",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "photographing-the-himalaya-light-seasons-and-respectful-photography",
+      "section": "blog",
+      "title": "Photographing the Himalaya: light, seasons and respectful photography",
+      "tag": "photography",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "pet-friendly-travel-in-india-transport-rules-and-stays",
+      "section": "blog",
+      "title": "Pet-friendly travel in India: transport rules and stays",
+      "tag": "practical",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "accessible-travel-in-india-planning-for-wheelchair-users",
+      "section": "blog",
+      "title": "Accessible travel in India: planning for wheelchair users",
+      "tag": "accessibility",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "eco-friendly-travel-in-the-himalaya-waste-water-and-local-spending",
+      "section": "blog",
+      "title": "Eco-friendly travel in the Himalaya: waste, water and local spending",
+      "tag": "sustainability",
+      "kind": "howto",
+      "status": "queued"
+    },
+    {
+      "slug": "festival-travel-in-india-diwali-holi-and-dussehra-crowd-planning",
+      "section": "blog",
+      "title": "Festival travel in India: Diwali, Holi and Dussehra crowd planning",
+      "tag": "festivals",
+      "kind": "howto",
+      "status": "queued"
+    }
+  ]
+}

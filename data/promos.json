@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "Default slides for the homepage Spotlight banner (js/ui/rw-spotlight.js). Live edits are made at /admin/promos/ and stored in Firestore config/promos, which overrides this file. Fields: id, kind (offer|join|shop|info|event|promo), title, text, cta, href, image, badge, theme (gold|teal|violet|rose|night), start/end (YYYY-MM-DD, IST), priority (higher first), weight (1-10), audience {views:[home], countries:[IN], signedIn:true|false}.",
+  "interval": 6,
+  "items": [
+    { "id": "join-roamwise", "kind": "join", "title": "Join RoamWise in minutes", "text": "Hosts, creators, artists, guides, drivers, food, yoga and organisers: one form, a signed MOU, live today.", "cta": "Choose your role", "href": "/onboard/", "image": "/media/destinations/almora.webp", "badge": "Free to join", "theme": "gold", "priority": 90, "weight": 5 },
+    { "id": "founder-elite", "kind": "offer", "title": "Lifetime Elite for a one-time ₹100", "text": "Early members get every Elite feature for life while founder seats last.", "cta": "See plans", "href": "/pricing.html", "image": "/media/destinations/munsiyari.webp", "badge": "Founder offer", "theme": "violet", "priority": 80, "weight": 5 },
+    { "id": "shop-kumaon", "kind": "shop", "title": "Carry a little pahad", "text": "The Kumaon collection: tees, hoodies, totes and travel essentials, printed to order.", "cta": "Shop now", "href": "/shop/", "image": "/media/destinations/nainital.webp", "badge": "New drops", "theme": "rose", "priority": 70, "weight": 4 },
+    { "id": "sacred-journeys", "kind": "promo", "title": "Sacred journeys, planned with care", "text": "Kainchi Dham, Jageshwar, Kasar Devi, Char Dham and more, with real road times.", "cta": "Explore pilgrimages", "href": "/pilgrimage/", "image": "/media/destinations/kasar-devi.webp", "badge": "Digital Bhakti", "theme": "teal", "priority": 60, "weight": 3 },
+    { "id": "planning-notes", "kind": "info", "title": "Planning notes from Almora", "text": "Sourced, fact-checked guides: AI planners compared, Tatkal at 10 am, EV road trips and more.", "cta": "Read the blog", "href": "/blog/", "image": "/media/destinations/rishikesh.webp", "badge": "Read", "theme": "night", "priority": 50, "weight": 3 },
+    { "id": "my-roamwise", "kind": "info", "title": "Everything in one place: My RoamWise", "text": "Your trips, listing, payouts, documents and agreements on your own page.", "cta": "Open my page", "href": "/me/", "image": "/media/destinations/binsar.webp", "badge": "For you", "theme": "gold", "priority": 40, "weight": 2, "audience": { "signedIn": true } }
+  ]
+}

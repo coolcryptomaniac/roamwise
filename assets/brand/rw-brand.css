@@ -1,0 +1,17 @@
+/* RoamWise brand kit — the same tokens, font and header as /blog and the homepage.
+   Loaded by every form page (tools/apply-brand.mjs adds it; tools/check-brand.mjs keeps it there).
+   Only adds a header bar and brand-coloured form focus; never restyles a page's own layout. */
+@font-face{font-family:'Outfit';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/outfit-latin-wght.woff2) format('woff2')}
+:root{--rw-bg:#080B18;--rw-bg2:#10162A;--rw-bg3:#18213B;--rw-b1:rgba(141,164,255,.10);--rw-b2:rgba(232,186,108,.28);--rw-gold:#C8913E;--rw-gold2:#E8BA6C;--rw-t1:#F2EEF7;--rw-t2:#B4B1C4;--rw-t3:#7A7C94}
+.rwb-bar{position:sticky;top:0;z-index:999;background:rgba(8,11,24,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rw-b1);font-family:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif}
+.rwb-in{max-width:1080px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:14px}
+.rwb-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--rw-t1)!important;font-weight:800;letter-spacing:.2em;font-size:13px}
+.rwb-logo img{width:32px;height:32px;border-radius:10px;border:1px solid var(--rw-gold2);box-shadow:0 0 18px rgba(232,186,108,.25)}
+.rwb-links{margin-left:auto;display:flex;gap:8px;align-items:center}
+.rwb-links a{color:var(--rw-t2)!important;text-decoration:none;font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px}
+.rwb-links a:hover{color:var(--rw-t1)!important}
+.rwb-links a.rwb-pill{color:#1b1324!important;background:linear-gradient(100deg,var(--rw-gold2),var(--rw-gold));font-weight:800}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--rw-gold2);outline-offset:2px}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--rw-gold2)}
+@media(max-width:520px){.rwb-links a:not(.rwb-pill){display:none}}
+@media print{.rwb-bar{display:none}}

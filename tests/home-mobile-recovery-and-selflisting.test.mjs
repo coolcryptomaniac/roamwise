@@ -18,7 +18,7 @@ test('premium Ailon and cards are retained and mobile header gives Settings a di
 });
 test('home has useful partner self-registration, founder, corporate and visible group actions',()=>{
  const home=read('index.html'),quick=read('js/ui/home-quick-access.js');
- for(const s of ['/partner/join/','/creators/join-artist.html','/corporate/','/local-business/','/network/match/','/pricing.html','/about.html'])
+ for(const s of ['/onboard/?role=property','/onboard/?role=artist','/onboard/?src=home-join','/me/','/corporate/','/local-business/','/network/match/','/pricing.html','/about.html'])
    assert.ok(home.includes(s),s);
  assert.match(home,/id="rwPartnerFrontdoors"/);
  assert.match(quick,/label: 'Group chat'/);
