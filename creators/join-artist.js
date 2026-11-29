@@ -51,7 +51,7 @@
         matchProfile: { role: 'creator', niches: app.themes.slice(0, 6), platforms: app.instagram ? ['instagram'] : [], dealModes: ['barter', 'paid'], services: ['Original paintings', 'Live painting workshop', 'Commissions'],
           destinations: [], profileUrl: link, location: { town: '', state: app.state }, note: (app.bio || ('Artist at ' + app.studio)).slice(0, 300) } };
       var fields = fsVal(rec).mapValue.fields;
-      fetch('https://firestore.googleapis.com/v1/projects/roamwisepro/databases/(default)/documents/crm?key=AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: fields }) })
+      fetch('https://firestore.googleapis.com/v1/projects/roamwisepro/databases/(default)/documents/crm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: fields }) })
         .then(function (r) { if (r.ok) { localStorage.setItem(key, '1'); msg.textContent = 'You are also live on RoamWise Match: stays looking for artists can now find you.'; } })
         .catch(function () { /* the email route still works */ });
     } catch (e) { /* never block the application */ }
