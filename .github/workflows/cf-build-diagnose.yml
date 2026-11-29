@@ -1,0 +1,27 @@
+name: CF build diagnose (temporary)
+on:
+  push:
+    branches: [ci/cf-build-diagnose]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Workers Builds config and logs
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set +e
+          api() { curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCT$1"; }
+          echo "== token scopes check"; curl -sS -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -c '{success, status: .result.status, errors}'
+          echo "== scripts"; api /workers/scripts | jq -c '.success, .errors, [.result[]? | {id, tag}]'
+          TAG=$(api /workers/scripts | jq -r '.result[]? | select(.id=="roamwise") | .tag')
+          echo "roamwise tag: $TAG"
+          echo "== triggers"; api /builds/workers/$TAG/triggers | jq '.success, .errors, [.result[]? | {trigger_name, branch_includes, branch_excludes, path_includes, path_excludes, build_command, deploy_command, root_directory, build_caching_enabled}]'
+          for b in 353785bd-78c2-4e51-a288-63f75edbee44 16bd5200-4494-4fe5-9121-e8a4017c8901; do
+            echo "== build $b"; api /builds/builds/$b | jq -c '.success, .errors, (.result | {status, build_outcome, trigger: .trigger.trigger_name, branch: .build_trigger_metadata.branch, cmd: .trigger.deploy_command})'
+            echo "== logs $b"; api /builds/builds/$b/logs | jq -r '.errors, (.result.lines[]? | .[1])' | tail -80
+          done
+          echo "== latest builds"; api "/builds/workers/$TAG/builds?per_page=8" | jq -c '.result[]? | {created_on, status, build_outcome, branch: .build_trigger_metadata.branch, trig: .trigger.trigger_name}'
