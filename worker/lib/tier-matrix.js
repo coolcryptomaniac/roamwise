@@ -1,0 +1,31 @@
+/* RoamWise plan limits: ONE table for every premium feature that has a usage limit, ordered by price.
+   Rule (founder decision, 29 Nov 2026): the higher the plan, the more of everything; Elite gets the most;
+   Free and the cheapest plan get the least; the first 1,000 Founder lifetime members get Elite limits.
+   -1 = unlimited, 0 = not included. Days reset 00:00 UTC (05:30 IST); months on the 1st (UTC).
+   Every paid outside provider ALSO has an app-wide cap below its free allowance (metered-services.js,
+   spend-governor.js), so bigger plans can never create a bill RoamWise did not plan for.
+   The browser copy lives in js/pricing/usage-policy.js; tests/tier-matrix.test.mjs keeps them identical
+   and checks that every limit rises with price. */
+export const TIER_ORDER = Object.freeze(['free', 'plus', 'pro', 'elite']);
+export const MONTHLY_PRICE_INR = Object.freeze({ free: 0, plus: 99, pro: 299, elite: 499 });
+export const FOUNDER_MATCHES = 'elite';
+
+export const LIMITS = Object.freeze({
+  // RoamWise-hosted premium AI answers (paid models, spend-governed).
+  managedAI:  { unit: 'month', label: 'Premium AI answers (RoamWise-hosted)', free: 0, plus: 10, pro: 40, elite: 100 },
+  // Included AI answers on Cloudflare Workers AI (shared free pool; verified account needed).
+  basicAI:    { unit: 'day', label: 'Included AI answers', free: 10, plus: 15, pro: 20, elite: 30 },
+  // TomTom: live traffic, drive time with live delay, nearby essentials (one shared allowance).
+  liveTravel: { unit: 'day', label: 'Live travel checks (traffic, drive times, nearby essentials)', free: 0, plus: 6, pro: 20, elite: 50 },
+  // Brave live web search for questions RoamWise's own sources cannot answer.
+  liveSearch: { unit: 'day', label: 'Live web searches', free: 0, plus: 2, pro: 5, elite: 10 },
+  // Premium PDF trip exports.
+  premiumPdf: { unit: 'month', label: 'Premium PDF exports', free: 0, plus: 10, pro: -1, elite: -1 },
+});
+
+/* limit('liveTravel', 'founder') -> Elite's number. Unknown tiers get Free. */
+export function limit(feature, tier){
+  const row = LIMITS[feature]; if(!row) return 0;
+  const t = tier === 'founder' ? FOUNDER_MATCHES : (TIER_ORDER.includes(tier) ? tier : 'free');
+  return row[t];
+}

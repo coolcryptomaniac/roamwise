@@ -1,11 +1,14 @@
-/* Tiered quota for every outside service that has a free tier we must not exceed (TomTom traffic first;
-   AI search and other paid APIs can be added to SERVICES). Two limits per call, both per UTC day:
+/* Tiered quota for every outside service that has a free allowance we must not exceed (TomTom, Brave).
+   Per-plan numbers come from worker/lib/tier-matrix.js. Two limits per call, both per UTC day:
    - the traveller's allowance, set by their RoamWise plan: highest tier gets the most, free gets none
      or very few, signed-out visitors get none;
    - the app-wide provider cap, kept safely below the provider's free daily quota so RoamWise never
      reaches a paid step even with millions of users (requests over the cap are refused, not billed).
    Counters live in D1 (binding DB, table service_usage). With no DB the meter fails closed. */
 import { managedAITier } from './ai-entitlements.js';
+import { limit } from './tier-matrix.js';
+
+const perDay = (feature) => ({ anon: 0, free: limit(feature, 'free'), plus: limit(feature, 'plus'), pro: limit(feature, 'pro'), elite: limit(feature, 'elite'), founder: limit(feature, 'founder') });
 
 export const SERVICES = Object.freeze({
   // One allowance for every TomTom tool (live traffic, drive time with live delay, nearby essentials):
@@ -14,7 +17,15 @@ export const SERVICES = Object.freeze({
   'tomtom': {
     label: 'Live travel checks',
     providerDailyCap: 2000,
-    perDay: { anon: 0, free: 0, plus: 6, pro: 20, elite: 50, founder: 50 },
+    perDay: perDay('liveTravel'),
+  },
+  // Brave Search API: no free plan since Feb 2026, only a $5 monthly credit (~1,000 searches) and the card
+  // is billed above it. RoamWise stops at 800 a month (and 40 a day so one busy day cannot use the month).
+  'brave': {
+    label: 'Live web searches',
+    providerDailyCap: 40,
+    providerMonthlyCap: 800,
+    perDay: perDay('liveSearch'),
   },
 });
 
@@ -55,6 +66,10 @@ export async function reserve(env, opts){
   if(opts.provider !== false){
     const all = await bump(env.DB, d, 'provider', service);
     if(all > s.providerDailyCap){ await undo(env.DB, d, 'provider', service); await undo(env.DB, d, 'u:' + uid, service); return { ok: false, reason: 'provider_cap', limit, left: limit - mine + 1 }; }
+    if(s.providerMonthlyCap){
+      const m = d.slice(0, 7), month = await bump(env.DB, m, 'provider-month', service);
+      if(month > s.providerMonthlyCap){ await undo(env.DB, m, 'provider-month', service); await undo(env.DB, d, 'provider', service); await undo(env.DB, d, 'u:' + uid, service); return { ok: false, reason: 'provider_cap', limit, left: limit - mine + 1 }; }
+    }
   }
   return { ok: true, limit, left: Math.max(0, limit - mine) };
 }

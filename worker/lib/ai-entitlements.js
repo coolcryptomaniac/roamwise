@@ -1,12 +1,14 @@
 /* Server-owned allowance for RoamWise-funded AI. The browser never chooses
    its quota or model. AI_USAGE is a Cloudflare KV binding; deployments that
    omit it fail closed instead of creating an unmetered API bill. */
+import { limit } from './tier-matrix.js';
+/* From the one plan table (worker/lib/tier-matrix.js): rises with price; Founder lifetime = Elite. */
 export const MANAGED_AI_LIMITS = Object.freeze({
-  free: 0,
-  plus: 10,
-  pro: 40,
-  elite: 100,
-  founder: 12,
+  free: limit('managedAI', 'free'),
+  plus: limit('managedAI', 'plus'),
+  pro: limit('managedAI', 'pro'),
+  elite: limit('managedAI', 'elite'),
+  founder: limit('managedAI', 'founder'),
 });
 
 function cleanTier(v){
@@ -29,9 +31,8 @@ export function managedAITier(userDoc){
   }
   const explicit = cleanTier(user.tier || user.proTier || user.planTier);
   if(explicit) return explicit;
-  // Unknown legacy Pro records receive the modest Founder pool by default.
-  // This preserves a useful hosted path without silently creating an
-  // unbounded or Elite-sized liability.
+  // Unknown legacy Pro records are treated as Founder lifetime members (Elite limits). Total paid-model
+  // spend stays bounded by the spend governor (spend-governor.js), not by shrinking this pool.
   return 'founder';
 }
 
