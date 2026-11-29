@@ -64,6 +64,22 @@ jobs:
         run: |
           if [ -z "$TEAM" ]; then echo "no ALERT_TEAM_EMAILS / TO_EMAIL secret: digest email skipped"; exit 0; fi
           printf '%s' "$TEAM" | npx --yes wrangler@4 secret put ALERT_TEAM_EMAILS || echo "::warning::could not set ALERT_TEAM_EMAILS"
+      - name: Qikink credentials from repository secrets
+        # Optional. QIKINK_CLIENT_ID (same for sandbox and live), QIKINK_SANDBOX_CLIENT_SECRET (used only by the
+        # daily sandbox autosetup) and QIKINK_LIVE_CLIENT_SECRET (real orders; set after Qikink approves live API).
+        # Unset secrets are skipped, so existing Worker secrets stay as they are. Values are never printed.
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          QK_ID: ${{ secrets.QIKINK_CLIENT_ID }}
+          QK_SANDBOX: ${{ secrets.QIKINK_SANDBOX_CLIENT_SECRET }}
+          QK_LIVE: ${{ secrets.QIKINK_LIVE_CLIENT_SECRET }}
+        run: |
+          if [ -n "$QK_ID" ]; then printf '%s' "$QK_ID" | npx --yes wrangler@4 secret put QIKINK_CLIENT_ID >/dev/null && echo "QIKINK_CLIENT_ID set"; fi
+          if [ -n "$QK_SANDBOX" ]; then printf '%s' "$QK_SANDBOX" | npx --yes wrangler@4 secret put QIKINK_SANDBOX_CLIENT_SECRET >/dev/null && echo "QIKINK_SANDBOX_CLIENT_SECRET set"; fi
+          if [ -n "$QK_LIVE" ]; then printf '%s' "$QK_LIVE" | npx --yes wrangler@4 secret put QIKINK_CLIENT_SECRET >/dev/null && echo "QIKINK_CLIENT_SECRET (live) set"; fi
+          exit 0
       - name: Wallet link secret (created once, never printed)
         # Signs wallet and booking-decision links. Generated on first deploy only; an existing secret is kept.
         working-directory: worker

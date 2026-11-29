@@ -25,6 +25,10 @@ Mohit's brief (27 Nov 2026): an AI shop that designs, lists and promotes print-o
 | `SHOP_ENGINE_DESIGN=off` | Repository variable | Pauses the daily design workflow, which is on by default. It can always be run by hand. |
 | `CF_AI_TOKEN` | Repository secret (optional) | A Cloudflare token with Workers AI permission, if the deploy token lacks it. |
 
+## Qikink autosetup (29 Nov 2026)
+`worker/lib/qikink-autosetup.js` proves the blank SKUs by itself with free **sandbox** test orders (hourly until credentials work, then daily until every product type is proven). Proven blanks are saved to R2 `shop-engine/qikink-blanks.json` and the engine sells on them automatically; entries in `shop-engine-blanks.js` still win. Progress and the next human step: `GET /shop/qikink/status`.
+Human steps, once each: GitHub secrets `QIKINK_CLIENT_ID` and `QIKINK_SANDBOX_CLIENT_SECRET` → run "Deploy Worker"; after ≥3 accepted sandbox orders tap **Request Live API Credentials** in Qikink; when approved add `QIKINK_LIVE_CLIENT_SECRET` → run "Deploy Worker".
+
 ## One-time setup before switching on
 1. **Blank SKUs.** In the Qikink dashboard, copy the blank SKUs for each colour and size into `worker/lib/shop-engine-blanks.js`. A product type with no blanks is never sold.
 2. **Sandbox order.** Place one order per product type in Qikink **sandbox** to confirm the design-line fields: `design_code`, `width_inches`, `height_inches`, `placement_sku` (`fr`/`bk`), `design_link`, `mockup_link`. These follow Qikink's create-order API but have not yet been run against it.

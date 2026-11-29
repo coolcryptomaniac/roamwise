@@ -132,6 +132,7 @@ import { sendAdminDigest } from './handlers/bot-admin.js';
 import { handleAdvisoryAlerts, runAdvisoryAlerts } from './handlers/advisory-alerts.js';
 import { createShopHandlers } from './handlers/shop-order.js';
 import { runShopEngineCron, handleShopClick, handleShopArt, catalogueFor as shopCatalogueFor } from './lib/shop-engine.js';
+import { runQikinkAutosetup, qikinkStatus } from './lib/qikink-autosetup.js';
 import { buildFeed, feedResponse } from './lib/shop-feed.js';
 import { overLimit, sha256Hex } from './lib/rate-limit.js';
 import { SHOP_CATALOGUE } from './lib/shop-catalogue.js';
@@ -278,6 +279,7 @@ export default {
     if(path === 'shop/engine/art' && request.method === 'POST') return handleShopArt(request, env);
     if(path === 'shop/admin/art') return handleArtInbox(request, env,
       async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
+    if(path === 'shop/qikink/status' && request.method === 'GET') return json(await qikinkStatus(env));
     if(path === 'shop/click' && request.method === 'POST') return handleShopClick(request, env, SHOP_CATALOGUE, { overLimit, hash: sha256Hex });
     if(path === 'shop/order' && request.method === 'POST') return handleShopOrder(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);
@@ -335,6 +337,7 @@ export default {
       try{ if(env.NOTIFICATIONS_AUTOSEND === 'true' && env.FIREBASE_SERVICE_ACCOUNT_JSON) await runNotificationDispatch(env, { dry:false, account:false }); }catch(e){ /* best-effort */ }
       /* Paid shop orders not yet at Qikink (it was off or briefly down). No-op unless config/shop.qikinkEnabled. */
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runShopFulfilmentCron(env); }catch(e){ /* retried next hour */ }
+      try{ await runQikinkAutosetup(env, { hourly: true }); }catch(e){ /* retried next hour */ }
       /* Paid stays nobody confirmed in time go to the guest wallet; wallet credit past its hold goes back to the bank. */
       try{ await runStayDeadlines(env); }catch(e){ /* retried next hour */ }
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runShopRefundCron(env); }catch(e){ /* retried next hour */ }
@@ -362,6 +365,8 @@ export default {
     try{ await runReferralRewards(env); }catch(e){ /* retried tomorrow */ }
     try{ await runCompanyLedger(env); }catch(e){ /* rebuilt tomorrow or on demand */ }
     /* Shop engine: go-live of reviewed designs, retire unsold ones, write today's promotion plan. Off unless SHOP_ENGINE_ENABLED. */
+    /* Qikink autosetup: proves blank SKUs with free sandbox orders until done, so engine designs become buyable. */
+    try{ await runQikinkAutosetup(env); }catch(e){ /* retried tomorrow */ }
     try{ await runShopEngineCron(env, SHOP_CATALOGUE); }catch(e){ /* retried tomorrow */ }
     /* Home page: store today's snapshot of the curated promo stays and travel advisories (one KV write a day). */
     try{ await refreshHomeDaily(env); }catch(e){ /* yesterday's snapshot keeps serving */ }
