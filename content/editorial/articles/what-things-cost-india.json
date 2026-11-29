@@ -20,7 +20,6 @@
   ],
   "photoQueries": [
     "vegetable market India",
-    "chai stall",
     "auto rickshaw Delhi"
   ],
   "photos": [
@@ -34,17 +33,6 @@
       "licenseUrl": "",
       "source": "https://commons.wikimedia.org/wiki/File:Market_Hyderabad.jpg",
       "file": "Market Hyderabad.jpg"
-    },
-    {
-      "src": "/assets/editorial/what-things-cost-india/2.webp",
-      "width": 1400,
-      "height": 933,
-      "alt": "A meat stall in Wan Chai Market",
-      "author": "Nick-D",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Meat_stall_in_Wan_Chai_Market.jpg",
-      "file": "Meat stall in Wan Chai Market.jpg"
     },
     {
       "src": "/assets/editorial/what-things-cost-india/3.webp",
