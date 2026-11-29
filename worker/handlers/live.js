@@ -122,7 +122,7 @@ export async function handleLive(request, env, ctx, deps){
     const now = metNow(met), days = metDays(met, c.la, c.lo, 5).map(d => Object.assign(d, { label: wmoLabel(d.code), flags: dayFlags(d) }));
     out.weather = { now: now && Object.assign(now, { label: wmoLabel(now.code) }), days, elevation: met.geometry && met.geometry.coordinates[2] };
   }else out.weather = null;
-  out.alerts = Object.assign(alertsFor(snap, place), { checked: snap && snap.at || null });
+  out.alerts = Object.assign(alertsFor(snap, place), { checked: snap && snap.at || null, feed: snap && snap.feed ? Object.assign({ sachetKept: (snap.sachet || []).length, quakesKept: (snap.quakes || []).length }, snap.feed) : null });
   out.roads = roadsFor(cond, place);
   if(q.traffic === '1') out.traffic = await traffic(request, env, c, deps);
   const res = json(out);
@@ -134,13 +134,15 @@ export async function handleLive(request, env, ctx, deps){
 export async function refreshLiveAlerts(env, deps){
   deps = deps || {};
   if(!env.RW_KV) return { ok: false, reason: 'no_kv' };
-  const f = deps.fetch || fetch, now = Date.now();
+  const f = deps.fetch || fetch, now = Date.now(); let sachetStatus = '';
   const [rss, usgs] = await Promise.all([
-    f('https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml', { headers: { 'User-Agent': MET_UA } }).then(r => r.ok ? r.text() : '').catch(() => ''),
+    f('https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml', { headers: { 'User-Agent': MET_UA, Accept: 'application/rss+xml, application/xml, text/xml' } })
+      .then(async r => { sachetStatus = 'http ' + r.status; return r.ok ? r.text() : ''; }).catch(e => { sachetStatus = 'error ' + String(e && e.message || e).slice(0, 80); return ''; }),
     f('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson').then(r => r.ok ? r.json() : null).catch(() => null)
   ]);
   const prev = await env.RW_KV.get(ALERTS_KEY, 'json').catch(() => null);
-  const snap = { at: new Date(now).toISOString(), sachet: rss ? parseSachetRss(rss, now, 24) : (prev && prev.sachet) || [], quakes: usgs ? parseUsgs(usgs, now, 72) : (prev && prev.quakes) || [] };
+  const snap = { at: new Date(now).toISOString(), sachet: rss ? parseSachetRss(rss, now, 24) : (prev && prev.sachet) || [], quakes: usgs ? parseUsgs(usgs, now, 72) : (prev && prev.quakes) || [],
+    feed: { sachetStatus, sachetBytes: rss.length, sachetItems: (rss.match(/<item>/gi) || []).length } };
   await env.RW_KV.put(ALERTS_KEY, JSON.stringify(snap), { expirationTtl: 3 * 86400 });
   return { ok: true, sachet: snap.sachet.length, quakes: snap.quakes.length };
 }
