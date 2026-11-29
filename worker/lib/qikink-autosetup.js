@@ -7,6 +7,8 @@
  *      become buyable automatically; static entries in shop-engine-blanks.js still win when present.
  * Sandbox orders cost nothing and also satisfy Qikink's "3 sandbox orders before live API" rule.
  * Public summary (no secrets): GET /shop/qikink/status. */
+import { qikinkDesignCode } from './qikink-core.js';
+
 const SANDBOX = 'https://sandbox.qikink.com';
 const STATUS_KEY = 'shop-engine/qikink-probe.json';
 const BLANKS_KEY = 'shop-engine/qikink-blanks.json';
@@ -23,7 +25,8 @@ export const CANDIDATES = Object.freeze({
 /* Extra codes copied from Qikink's catalogue can be added without a deploy: R2 shop-engine/qikink-candidates.json
  * = { "<type>": [{ "code": "UH26", "label": "Black", "sizes": ["S","M"] }] }. They are tried first. */
 const EXTRA_KEY = 'shop-engine/qikink-candidates.json';
-const PRINT_TYPES = [null, '1', '17']; // let Qikink default, then DTG, then DTF
+const PRINT_TYPES = ['1', '17']; // Qikink requires one: DTG, then DTF
+const VERSION = 2; // bump when the probe changes, so a fixed probe re-runs without waiting a day
 const MAX_ORDERS_PER_RUN = 25;
 
 let cache = null;
@@ -59,7 +62,7 @@ export function testOrder(sku, design, printTypeId, n) {
     line_items: [{
       search_from_my_products: 0, quantity: '1', price: '899', sku,
       ...(printTypeId ? { print_type_id: printTypeId } : {}),
-      designs: [{ design_code: String(design.id).slice(0, 25), width_inches: String(design.w), height_inches: String(design.h),
+      designs: [{ design_code: qikinkDesignCode(design.id), width_inches: String(design.w), height_inches: String(design.h),
         placement_sku: 'bk', design_link: design.print, mockup_link: design.mockup }],
     }],
     shipping_address: { first_name: 'RoamWise', last_name: 'Sandbox', address1: 'Mall Road', phone: '9876543210',
@@ -80,8 +83,8 @@ export async function runQikinkAutosetup(env, deps = {}) {
   const todo = Object.keys(CANDIDATES).filter((t) => !(proven[t] && proven[t].length));
   if (!todo.length && status.sandboxOk >= 3) return { done: true };
   /* Hourly runs only retry setup problems (credentials); SKU searching runs at most once a day. */
-  if (deps.hourly && status.at && ['partial', 'done'].includes(status.state) && Date.now() - Date.parse(status.at) < 20 * 3600 * 1000) return { skipped: 'daily' };
-  status.at = new Date().toISOString();
+  if (deps.hourly && status.v === VERSION && status.at && ['partial', 'done'].includes(status.state) && Date.now() - Date.parse(status.at) < 20 * 3600 * 1000) return { skipped: 'daily' };
+  status.at = new Date().toISOString(); status.v = VERSION;
   const secret = env.QIKINK_SANDBOX_CLIENT_SECRET || env.QIKINK_CLIENT_SECRET;
   if (!env.QIKINK_CLIENT_ID || !secret) { status.state = 'needs_credentials'; await writeJson(env, STATUS_KEY, status); return status; }
   let token;
@@ -103,7 +106,7 @@ export async function runQikinkAutosetup(env, deps = {}) {
       const d = await r.json().catch(() => ({}));
       ok = r.ok && d.order_id != null; id = ok ? String(d.order_id) : null; err = ok ? '' : text(d.error || d.message || 'http_' + r.status);
     } catch (e) { err = text(e && e.message || 'network'); }
-    status.orders.push({ at: new Date().toISOString(), sku, printTypeId: pt, ok, error: err, sandboxOrderId: id });
+    status.orders.push({ at: new Date().toISOString(), v: VERSION, sku, printTypeId: pt, ok, error: err, sandboxOrderId: id });
     status.orders = status.orders.slice(-80);
     if (ok) status.sandboxOk = (status.sandboxOk || 0) + 1;
     return { ok, err };
@@ -114,7 +117,7 @@ export async function runQikinkAutosetup(env, deps = {}) {
     const design = (await sampleDesign(env, type)) || (['sweatshirt', 'classic-tee'].includes(type) ? await sampleDesign(env, 'oversized-tee') : null);
     if (!design) { status['missing_design_' + type] = true; continue; }
     let found = null;
-    const tried = new Set((status.orders || []).filter((o) => !o.ok && /invalid.*sku|sku.*invalid/i.test(o.error)).map((o) => o.sku));
+    const tried = new Set((status.orders || []).filter((o) => !o.ok && o.v === VERSION && /invalid.*sku|sku.*invalid/i.test(o.error)).map((o) => o.sku));
     const cands = [...(Array.isArray(extra[type]) ? extra[type].filter((c) => c && /^[A-Za-z0-9]{2,20}$/.test(c.code)) : []), ...CANDIDATES[type]];
     outer: for (const c of cands) {
       if (tried.has(c.code + '-Bk-' + (c.sizes || SIZES)[0])) continue; // Qikink already said this SKU does not exist

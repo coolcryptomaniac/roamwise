@@ -35,6 +35,19 @@ export function splitAddress(line1, line2) {
  * { sku, design } for a shop-engine design printed on a blank (search_from_my_products = 0): Qikink then
  * prints `design.link` at the placement. Field names follow Qikink's create-order API; verify one sandbox
  * order per product type before SHOP_ENGINE_ENABLED is switched on in live. */
+/* Qikink rejects design codes over 20 characters (sandbox, 29 Nov 2026), although its docs say 50. Engine ids
+ * like auto-20261128-kafal-pako are longer, so the code is a stable short form: rw + yymmdd + 8-hex hash. */
+export function qikinkDesignCode(id) {
+  const s = String(id || '');
+  if (s.length <= 20 && /^[A-Za-z0-9_-]+$/.test(s)) return s;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  const d = (s.match(/\d{8}/) || [''])[0].slice(2);
+  return ('rw' + d + h.toString(16).padStart(8, '0')).slice(0, 20);
+}
+/* Qikink requires print_type_id on printed lines (sandbox, 29 Nov 2026): 1 = DTG unless the blank needs another. */
+export const DEFAULT_PRINT_TYPE = '1';
+
 export function buildQikinkOrder(order, skuFor) {
   const number = qikinkOrderNumber(order && order.orderId);
   if (!number) return { error: 'bad_order_number' };
@@ -58,9 +71,9 @@ export function buildQikinkOrder(order, skuFor) {
     if (!https(design.link) || !https(design.mockup) || !design.code) return { error: 'bad_design', detail: l.id };
     line_items.push({
       search_from_my_products: 0, quantity: l.qty, sku, price: Number(rupees(l.unitPaise)),
-      ...(design.printTypeId ? { print_type_id: String(design.printTypeId) } : {}),
+      print_type_id: String(design.printTypeId || DEFAULT_PRINT_TYPE),
       designs: [{
-        design_code: String(design.code).slice(0, 50),
+        design_code: qikinkDesignCode(design.code),
         width_inches: Number(design.widthIn) || 12, height_inches: Number(design.heightIn) || 14,
         placement_sku: design.placement === 'front' ? 'fr' : 'bk',
         design_link: design.link, mockup_link: design.mockup,
