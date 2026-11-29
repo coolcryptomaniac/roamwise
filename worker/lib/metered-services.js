@@ -8,12 +8,13 @@
 import { managedAITier } from './ai-entitlements.js';
 
 export const SERVICES = Object.freeze({
-  'tomtom-traffic': {
-    label: 'Live traffic',
-    // TomTom Freemium: 2,500 free non-tile requests a day; over-quota requests are blocked, not billed.
-    // RoamWise stops at 2,000 so other TomTom uses have room and we never brush the edge.
+  // One allowance for every TomTom tool (live traffic, drive time with live delay, nearby essentials):
+  // all are "non-tile" requests sharing TomTom Freemium's 2,500 free a day (over-quota requests are
+  // blocked, not billed). RoamWise stops at 2,000. Founder = Elite: the founder offer promises Elite features.
+  'tomtom': {
+    label: 'Live travel checks',
     providerDailyCap: 2000,
-    perDay: { anon: 0, free: 0, founder: 4, plus: 6, pro: 20, elite: 50 },
+    perDay: { anon: 0, free: 0, plus: 6, pro: 20, elite: 50, founder: 50 },
   },
 });
 

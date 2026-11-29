@@ -170,3 +170,26 @@ export function trafficSummary(tt){
   const CAT = { 1: 'Accident', 6: 'Jam', 7: 'Lane closed', 8: 'Road closed', 9: 'Road works', 14: 'Broken-down vehicle', 11: 'Flooding', 3: 'Dangerous conditions', 10: 'Wind', 4: 'Rain', 5: 'Ice', 2: 'Fog' };
   return ((tt && tt.incidents) || []).slice(0, 8).map(i => { const p = i.properties || {}; return { kind: CAT[p.iconCategory] || 'Incident', what: ((p.events || [])[0] || {}).description || '', from: p.from || '', to: p.to || '', road: (p.roadNumbers || []).join(', '), delayMin: p.delay ? Math.round(p.delay / 60) : 0 }; });
 }
+
+/* ---------- TomTom routing and nearby essentials ---------- */
+export function routeSummary(r){
+  const s = r && r.routes && r.routes[0] && r.routes[0].summary;
+  if(!s) throw new Error('no_route');
+  const min = x => (isFinite(x) ? Math.round(x / 60) : null);
+  return { km: Math.round(s.lengthInMeters / 100) / 10, minutes: min(s.travelTimeInSeconds), delayMin: min(s.trafficDelayInSeconds) || 0, noTrafficMin: min(s.noTrafficTravelTimeInSeconds), arrival: s.arrivalTime || null };
+}
+
+/* TomTom category ids: petrol station 7311, hospital/polyclinic 7321, pharmacy 7326, ATM (cash dispenser) 7397.
+   Results are grouped by the classification code TomTom returns, so a mislabelled id cannot mis-file a place. */
+export const ESSENTIAL_CATEGORIES = '7311,7321,7326,7397';
+const GROUP = { PETROL_STATION: 'fuel', HOSPITAL_POLYCLINIC: 'hospital', PHARMACY: 'pharmacy', CASH_DISPENSER: 'atm', ATM: 'atm', BANK: 'atm' };
+export function nearbySummary(res, lat, lon){
+  const out = { fuel: [], atm: [], hospital: [], pharmacy: [] };
+  for(const r of (res && res.results) || []){
+    const poi = r.poi || {}, code = String(((poi.classifications || [])[0] || {}).code || '').toUpperCase(), g = GROUP[code];
+    if(!g || out[g].length >= 3 || !r.position) continue;
+    out[g].push({ name: String(poi.name || '').slice(0, 80), km: Math.round(km(lat, lon, r.position.lat, r.position.lon) * 10) / 10, address: String((r.address && r.address.freeformAddress) || '').slice(0, 120), phone: String(poi.phone || '').slice(0, 30) });
+  }
+  Object.keys(out).forEach(k => out[k].sort((a, b) => a.km - b.km));
+  return out;
+}

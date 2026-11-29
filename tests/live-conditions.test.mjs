@@ -70,19 +70,19 @@ function fakeDB(){
 }
 
 test('tiered quota: signed-out and free get none, paid tiers get more, provider cap never exceeded', async () => {
-  assert.equal(allowance('tomtom-traffic', 'free'), 0); assert.ok(allowance('tomtom-traffic', 'elite') > allowance('tomtom-traffic', 'pro'));
-  assert.ok(SERVICES['tomtom-traffic'].providerDailyCap < 2500, 'below TomTom free daily quota');
+  assert.equal(allowance('tomtom', 'free'), 0); assert.ok(allowance('tomtom', 'elite') > allowance('tomtom', 'pro'));
+  assert.ok(SERVICES['tomtom'].providerDailyCap < 2500, 'below TomTom free daily quota');
   const env = { DB: fakeDB() }, date = new Date('2026-11-29T10:00:00Z');
-  assert.equal((await reserve(env, { service: 'tomtom-traffic', uid: '', tier: 'anon', date })).reason, 'signin_required');
-  assert.equal((await reserve(env, { service: 'tomtom-traffic', uid: 'u1', tier: 'free', date })).reason, 'upgrade_required');
-  const lim = allowance('tomtom-traffic', 'founder');
-  for(let i = 0; i < lim; i++) assert.equal((await reserve(env, { service: 'tomtom-traffic', uid: 'u2', tier: 'founder', date })).ok, true);
-  assert.equal((await reserve(env, { service: 'tomtom-traffic', uid: 'u2', tier: 'founder', date })).reason, 'daily_limit');
-  assert.equal(env.DB.rows.get('2026-11-29|u:u2|tomtom-traffic'), lim, 'refused call rolled back');
-  env.DB.rows.set('2026-11-29|provider|tomtom-traffic', SERVICES['tomtom-traffic'].providerDailyCap);
-  const capped = await reserve(env, { service: 'tomtom-traffic', uid: 'u3', tier: 'elite', date });
-  assert.equal(capped.reason, 'provider_cap'); assert.equal(env.DB.rows.get('2026-11-29|u:u3|tomtom-traffic'), 0, 'user not charged when provider cap hit');
-  assert.equal((await reserve({}, { service: 'tomtom-traffic', uid: 'u4', tier: 'pro', date })).reason, 'meter_not_configured', 'fails closed without D1');
+  assert.equal((await reserve(env, { service: 'tomtom', uid: '', tier: 'anon', date })).reason, 'signin_required');
+  assert.equal((await reserve(env, { service: 'tomtom', uid: 'u1', tier: 'free', date })).reason, 'upgrade_required');
+  const lim = allowance('tomtom', 'founder');
+  for(let i = 0; i < lim; i++) assert.equal((await reserve(env, { service: 'tomtom', uid: 'u2', tier: 'founder', date })).ok, true);
+  assert.equal((await reserve(env, { service: 'tomtom', uid: 'u2', tier: 'founder', date })).reason, 'daily_limit');
+  assert.equal(env.DB.rows.get('2026-11-29|u:u2|tomtom'), lim, 'refused call rolled back');
+  env.DB.rows.set('2026-11-29|provider|tomtom', SERVICES['tomtom'].providerDailyCap);
+  const capped = await reserve(env, { service: 'tomtom', uid: 'u3', tier: 'elite', date });
+  assert.equal(capped.reason, 'provider_cap'); assert.equal(env.DB.rows.get('2026-11-29|u:u3|tomtom'), 0, 'user not charged when provider cap hit');
+  assert.equal((await reserve({}, { service: 'tomtom', uid: 'u4', tier: 'pro', date })).reason, 'meter_not_configured', 'fails closed without D1');
 });
 
 function fetcher(log){
@@ -111,7 +111,7 @@ test('GET /live: weather, alerts, roads; traffic only for paid plans; /live/fore
   res = await handleLive(new Request('https://w/live?lat=29.4&lon=79.5&traffic=1', { headers: { authorization: 'Bearer abc' } }), env, null, Object.assign({}, deps, { getDoc: async () => ({}) }));
   assert.equal((await res.json()).traffic.status, 'upgrade', 'free plan: no traffic');
   res = await handleLive(new Request('https://w/live?lat=29.4&lon=79.5&traffic=1', { headers: { authorization: 'Bearer abc' } }), env, null, deps);
-  body = await res.json(); assert.equal(body.traffic.status, 'ok'); assert.equal(body.traffic.incidents[0].kind, 'Jam'); assert.equal(body.traffic.left, allowance('tomtom-traffic', 'pro') - 1);
+  body = await res.json(); assert.equal(body.traffic.status, 'ok'); assert.equal(body.traffic.incidents[0].kind, 'Jam'); assert.equal(body.traffic.left, allowance('tomtom', 'pro') - 1);
   res = await handleLive(new Request('https://w/live?lat=29.4&lon=79.5&traffic=1'), Object.assign({}, env, { TOMTOM_KEY: '' }), null, deps);
   assert.equal((await res.json()).traffic.status, 'off');
   res = await handleLive(new Request('https://w/live/forecast?latitude=29.59&longitude=79.66&daily=temperature_2m_max&forecast_days=2'), env, null, deps);
@@ -119,4 +119,27 @@ test('GET /live: weather, alerts, roads; traffic only for paid plans; /live/fore
   assert.equal((await handleLive(new Request('https://w/live?lat=abc&lon=1'), env, null, deps)).status, 400);
   const r = await refreshLiveAlerts(env, { fetch: fetcher(log) });
   assert.equal(r.ok, true); assert.equal(kv.puts, 1); assert.equal(kv.v.sachet[0].title, 'Snow over Uttarakhand');
+});
+
+test('TomTom drive time and nearby essentials: paid plans only, shared allowance, grouped by returned category', async () => {
+  const { routeSummary, nearbySummary } = await import('../worker/lib/live-core.js');
+  assert.deepEqual(routeSummary({ routes: [{ summary: { lengthInMeters: 61234, travelTimeInSeconds: 6000, trafficDelayInSeconds: 900, noTrafficTravelTimeInSeconds: 5100, arrivalTime: 'x' } }] }), { km: 61.2, minutes: 100, delayMin: 15, noTrafficMin: 85, arrival: 'x' });
+  const nb = nearbySummary({ results: [
+    { poi: { name: 'HP Petrol', classifications: [{ code: 'PETROL_STATION' }] }, position: { lat: 29.65, lon: 79.66 }, address: { freeformAddress: 'Almora' } },
+    { poi: { name: 'Base Hospital', phone: '+91', classifications: [{ code: 'HOSPITAL_POLYCLINIC' }] }, position: { lat: 29.6, lon: 79.66 } },
+    { poi: { name: 'Odd', classifications: [{ code: 'RESTAURANT' }] }, position: { lat: 29.6, lon: 79.66 } }] }, 29.6, 79.66);
+  assert.equal(nb.fuel[0].name, 'HP Petrol'); assert.equal(nb.hospital[0].km, 0); assert.equal(nb.atm.length, 0); assert.equal(JSON.stringify(nb).includes('Odd'), false);
+  const calls = [], env = { DB: fakeDB(), TOMTOM_KEY: 'k', FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'p', client_email: 'x@p.iam.gserviceaccount.com', private_key: '-----BEGIN PRIVATE KEY-----x' }) };
+  const f = async (u) => { calls.push(String(u)); return /calculateRoute/.test(u) ? new Response(JSON.stringify({ routes: [{ summary: { lengthInMeters: 1000, travelTimeInSeconds: 600, trafficDelayInSeconds: 60 } }] })) : new Response(JSON.stringify({ results: [] })); };
+  const paid = { fetch: f, verify: async () => ({ uid: 'e1' }), token: async () => 't', getDoc: async () => ({ pro: true, tier: 'elite' }) }, auth = { headers: { authorization: 'Bearer x' } };
+  let r = await (await handleLive(new Request('https://w/live/route?from=29.6,79.66&to=29.39,79.13'), env, null, { fetch: f })).json();
+  assert.equal(r.status, 'signin'); assert.equal(calls.length, 0, 'no TomTom call for signed-out visitors');
+  r = await (await handleLive(new Request('https://w/live/route?from=29.6,79.66&to=29.39,79.13', auth), env, null, Object.assign({}, paid, { getDoc: async () => ({}) }))).json();
+  assert.equal(r.status, 'upgrade'); assert.equal(calls.length, 0, 'no TomTom call for free plan');
+  r = await (await handleLive(new Request('https://w/live/route?from=29.6,79.66&to=29.39,79.13', auth), env, null, paid)).json();
+  assert.equal(r.status, 'ok'); assert.equal(r.minutes, 10); assert.equal(r.delayMin, 1); assert.match(calls[0], /calculateRoute\/29\.6,79\.7:29\.4,79\.1\/json\?key=k&traffic=true/);
+  r = await (await handleLive(new Request('https://w/live/nearby?lat=29.6&lon=79.66', auth), env, null, paid)).json();
+  assert.equal(r.status, 'ok'); assert.match(calls[1], /nearbySearch\/\.json\?key=k&lat=29\.6&lon=79\.7&radius=25000/); assert.equal(r.left, allowance('tomtom', 'elite') - 2, 'one shared allowance');
+  assert.equal(allowance('tomtom', 'founder'), allowance('tomtom', 'elite'), 'founder offer = Elite features');
+  assert.equal((await handleLive(new Request('https://w/live/route?from=29.6,79.66&to=12.9,77.6', auth), env, null, paid)).status, 400, 'over 1,500 km refused before any call');
 });
