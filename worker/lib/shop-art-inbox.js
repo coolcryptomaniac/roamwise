@@ -26,7 +26,7 @@ export async function handleArtInbox(request, env, isAdmin, nowMs = Date.now()) 
   const type = q('type'), placement = q('placement') === 'front' ? 'front' : 'back';
   const ctype = String(request.headers.get('content-type') || '').split(';')[0].trim();
   if (title.length < 2) return json({ error: 'title', message: 'Give the design a short title (shown to buyers).' }, 400);
-  if (!PRODUCT_TYPES[type]) return json({ error: 'type', message: 'Pick T-shirt, hoodie or tote.' }, 400);
+  if (!PRODUCT_TYPES[type] || PRODUCT_TYPES[type].extra) return json({ error: 'type', message: 'Pick T-shirt, hoodie or tote.' }, 400);
   if (!/^[a-z-]{2,20}$/.test(collection)) return json({ error: 'collection' }, 400);
   if (BLOCKLIST.test(title + ' ' + tagline)) return json({ error: 'rights', message: 'Use original names only: no film, game, car or clothing brands.' }, 400);
   if (!TYPES.test(ctype)) return json({ error: 'image', message: 'Upload a PNG, JPG or WebP image.' }, 415);
