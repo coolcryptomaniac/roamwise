@@ -1,17 +1,25 @@
 name: Village atlas refresh
-# Rebuilds the Village Atlas (itinerary-library/villages) from open data, finds openly licensed Commons photos,
-# copies them into the R2 bucket "roamwise-media" under villages/photos/, archives a dated snapshot to the
-# private "roamwise-records" bucket (long-term copy of record), and opens a pull request with the data changes.
-# Runs once a year, when the team edits curated.json (homestays, fixes, hidden villages), or by hand.
+# Village Atlas (itinerary-library/villages): finds openly licensed Wikimedia Commons photos for villages in SMALL
+# BATCHES. Each batch looks up a few villages, saves photos.json (checkpointed every 20 villages), opens a
+# data-only pull request and merges it (like the editorial engine), then backs the photos up to R2
+# ("roamwise-media", villages/photos/) and starts the next batch until every village has been checked.
+# The site shows the credited Commons thumbnail, so an R2 hiccup never hides a photo.
+# A full rebuild (GeoNames + climate) runs once a year, when curated.json or the tools change, or on request.
 on:
   workflow_dispatch:
     inputs:
-      max_photos:
-        description: 'Villages to look up on Commons this run (1 request per second)'
-        default: '1500'
+      batch:
+        description: 'Villages to look up in this batch (about 6 seconds each)'
+        default: '150'
+      chain:
+        description: 'Start the next batch automatically until every village is checked'
+        default: 'true'
+      rebuild:
+        description: 'Also rebuild the atlas from GeoNames and refresh climate normals'
+        default: 'false'
   schedule:
-    - cron: '17 3 2 1 *'   # 2 January every year, 08:47 IST: full refresh
-    - cron: '41 21 * * 6'  # Sundays 03:11 IST: keeps collecting photos until every village has been checked
+    - cron: '17 3 2 1 *'   # 2 January every year, 08:47 IST: full rebuild, then batches
+    - cron: '41 21 * * 6'  # Sundays 03:11 IST: restarts the batch chain if it ever stopped
   push:
     branches: [main]
     paths:
@@ -20,55 +28,91 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 concurrency:
   group: roamwise-village-atlas
   cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 75
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       GH_TOKEN: ${{ github.token }}
+      BATCH: ${{ github.event.inputs.batch || '150' }}
+      CHAIN: ${{ github.event.inputs.chain || 'true' }}
+      REBUILD: ${{ (github.event.inputs.rebuild == 'true' || github.event.schedule == '17 3 2 1 *' || github.event_name == 'push') && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main   # always continue from the latest merged batch
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
       - name: Install tools
-        run: pip install pillow==11.* scipy==1.* && npm i -g wrangler@4
+        run: pip install pillow==11.* scipy==1.*
       - name: Rebuild atlas from GeoNames (CC BY 4.0) + curated edits
+        if: env.REBUILD == 'true'
         run: python3 tools/village-atlas/build_atlas.py --geonames /tmp/geonames
-      - name: Add monthly climate normals (TerraClimate 1991-2020, CC0)
-        run: python3 tools/village-atlas/enrich_climate.py --cache /tmp/terraclimate || echo "::warning::Climate server unreachable this run; villages keep the season guide."
-      - name: Find licensed Commons photos (incremental)
-        run: python3 tools/village-atlas/fetch_photos.py --max "${{ github.event.inputs.max_photos || '1500' }}" --download /tmp/village-photos
-      - name: Copy photos and a dated snapshot to R2
+      - name: Add monthly climate normals (TerraClimate 1991-2020, CC0) when missing or rebuilding
+        timeout-minutes: 15
+        run: |
+          has=$(python3 -c "import json;print(bool(json.load(open('itinerary-library/villages/manifest.json')).get('climate')))")
+          if [ "$REBUILD" = "true" ] || [ "$has" != "True" ]; then
+            python3 tools/village-atlas/enrich_climate.py --cache /tmp/terraclimate || echo "::warning::Climate server unreachable this run; villages keep the season guide."
+          fi
+      - name: Find licensed Commons photos (one batch)
+        timeout-minutes: 40
+        continue-on-error: true
+        run: python3 tools/village-atlas/fetch_photos.py --max "$BATCH" --download /tmp/village-photos 
+      - name: Save the batch (data-only pull request, merged)
+        id: save
         run: |
           set -e
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::warning::Cloudflare secrets missing; photos stay as Commons links until they are added."; exit 0
-          fi
-          if [ -d /tmp/village-photos ]; then
-            for f in /tmp/village-photos/*.webp; do
-              [ -e "$f" ] || continue
-              wrangler r2 object put "roamwise-media/villages/photos/$(basename "$f")" --file "$f" --content-type image/webp --remote >/dev/null
-            done
-          fi
-          day=$(date -u +%F)
-          for f in itinerary-library/villages/*.json; do
-            wrangler r2 object put "roamwise-records/village-atlas/$day/$(basename "$f")" --file "$f" --content-type application/json --remote >/dev/null
-          done
-      - name: Open a pull request with the refreshed data
-        run: |
-          set -e
-          if git diff --quiet -- itinerary-library/villages; then echo "No data changes."; exit 0; fi
-          branch="atlas/refresh-$(date -u +%Y%m%d-%H%M)"
+          # Progress comes from photos.json "checked" (saved every 20 villages), so a batch stopped early still counts.
+          before=$(git show HEAD:itinerary-library/villages/photos.json 2>/dev/null | python3 -c "import json,sys;d=sys.stdin.read();print(len(json.loads(d)['checked']) if d.strip() else 0)")
+          set -- $(python3 -c "import json,os;m=json.load(open('itinerary-library/villages/manifest.json'));f='itinerary-library/villages/photos.json';c=len(json.load(open(f))['checked']) if os.path.exists(f) else 0;print(m['total']-c, c)")
+          left=$1; now=$2
+          echo "left=$left" >> "$GITHUB_OUTPUT"; echo "checked_now=$((now - before))" >> "$GITHUB_OUTPUT"
+          echo "This batch checked $((now - before)) villages; $left still to check."
+          if git diff --quiet -- itinerary-library/villages && [ -z "$(git ls-files --others --exclude-standard itinerary-library/villages)" ]; then echo "No data changes."; exit 0; fi
+          # Only the atlas data may change in these automatic pull requests.
+          if git status --porcelain | grep -v ' itinerary-library/villages/' | grep -q .; then echo "::error::Unexpected changes outside the atlas data"; git status --porcelain; exit 1; fi
+          stamp=$(date -u +%Y%m%d-%H%M); branch="atlas/batch-$stamp"
           git config user.name "roamwise-atlas-bot"; git config user.email "support@roamwise.co.in"
-          git checkout -b "$branch"; git add itinerary-library/villages; git commit -m "Village atlas refresh $(date -u +%F)"
+          git checkout -b "$branch"; git add itinerary-library/villages
+          counts=$(python3 -c "import json;m=json.load(open('itinerary-library/villages/manifest.json'));print(f\"{m.get('photoCount',0)} villages with photos, {m.get('photoChecked',0)} of {m.get('total')} checked, climate for {(m.get('climate') or {}).get('villages',0)}\")")
+          git commit -m "Village atlas batch $stamp: $counts"
           git push origin "$branch"
-          gh pr create --title "Village atlas refresh $(date -u +%F)" --body "Automatic refresh from GeoNames + Wikimedia Commons (licences recorded per photo). Review counts in manifest.json before merging." --base main --head "$branch"
+          url=$(gh pr create --title "Village atlas batch $stamp" --body "Automatic batch: $counts. Photos are openly licensed Wikimedia Commons files, credited per photo in photos.json. $left villages still to check." --base main --head "$branch")
+          echo "$url"
+          gh pr merge "$url" --squash --delete-branch || echo "::warning::Could not merge automatically; merge $url by hand."
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+      - name: Publish (Cloudflare Pages; GitHub Pages republishes on its own)
+        if: steps.save.outputs.merged == 'true'
+        continue-on-error: true
+        run: gh workflow run cloudflare-pages.yml --ref main
+      - name: Back up this batch's photos to R2 (8 at a time)
+        timeout-minutes: 15
+        continue-on-error: true
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Cloudflare secrets missing; skipping R2 backup."; exit 0; fi
+          [ -d /tmp/village-photos ] || { echo "No new photo files."; exit 0; }
+          npm i -g wrangler@4 >/dev/null 2>&1
+          ls /tmp/village-photos/*.webp 2>/dev/null | xargs -r -P 8 -I{} sh -c 'wrangler r2 object put "roamwise-media/villages/photos/$(basename {})" --file {} --content-type image/webp --remote >/dev/null 2>&1 || echo "upload failed: {}"'
+          echo "Uploaded $(ls /tmp/village-photos/*.webp | wc -l) files."
+      - name: Archive a dated snapshot to R2 (rebuild runs)
+        if: env.REBUILD == 'true'
+        continue-on-error: true
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || exit 0
+          command -v wrangler >/dev/null || npm i -g wrangler@4 >/dev/null 2>&1
+          day=$(date -u +%F)
+          for f in itinerary-library/villages/*.json; do wrangler r2 object put "roamwise-records/village-atlas/$day/$(basename "$f")" --file "$f" --content-type application/json --remote >/dev/null; done
+      - name: Start the next batch
+        # Stops on its own when every village is checked, or when Commons slowed us down (fewer than 5 villages done).
+        if: env.CHAIN == 'true' && steps.save.outputs.merged == 'true' && steps.save.outputs.left != '0' && fromJSON(steps.save.outputs.checked_now || '0') >= 5
+        run: |
+          echo "${{ steps.save.outputs.left }} villages still to check; starting the next batch."
+          gh workflow run village-atlas.yml --ref main -f batch="$BATCH" -f chain=true -f rebuild=false
