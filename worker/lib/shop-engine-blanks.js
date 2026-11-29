@@ -11,4 +11,6 @@ export const SHOP_ENGINE_BLANKS = Object.freeze({
   ]),
   'hoodie': Object.freeze([]),
   'tote': Object.freeze([]),
+  'sweatshirt': Object.freeze([]),
+  'classic-tee': Object.freeze([]),
 });

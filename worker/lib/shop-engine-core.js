@@ -14,7 +14,16 @@ export const PRODUCT_TYPES = Object.freeze({
   'oversized-tee': Object.freeze({ label: 'Oversized graphic tee', pricePaise: 89900, maxQty: 5, printW: 12, printH: 14 }),
   'hoodie': Object.freeze({ label: 'Oversized hoodie', pricePaise: 199900, maxQty: 5, printW: 12, printH: 14 }),
   'tote': Object.freeze({ label: 'Everyday tote bag', pricePaise: 59900, maxQty: 5, printW: 10, printH: 10 }),
+  /* Added 29 Nov 2026 (Qikink's most-ordered apparel after oversized tees): same 12x14 print file. */
+  'sweatshirt': Object.freeze({ label: 'Crewneck sweatshirt', pricePaise: 149900, maxQty: 5, printW: 12, printH: 14 }),
+  'classic-tee': Object.freeze({ label: 'Classic round-neck tee', pricePaise: 69900, maxQty: 5, printW: 12, printH: 14 }),
 });
+
+/* One apparel design is offered on every apparel blank that has proven SKUs (same print file), so each
+ * design becomes up to 4 products. Companion product id = <design id>--<short>. Totes keep their own art. */
+export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', 'classic-tee']);
+const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct' });
+export const designOf = (productId) => String(productId || '').split('--')[0];
 
 export const LIMITS = Object.freeze({
   maxLive: 150,           // auto designs on sale at once (founder: 100+ catalogue, 27 Nov 2026)
@@ -36,8 +45,11 @@ const httpsUrl = (u) => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u
 /* A D1 row -> a checkout product, or null when it must not be sold (bad data, type off, no blanks). */
 export function productFromDesign(row, blanks, opts = {}) {
   if (!row || !DESIGN_ID.test(String(row.id || ''))) return null;
-  const type = PRODUCT_TYPES[row.product_type];
-  const typeBlanks = blanks && blanks[row.product_type];
+  const typeKey = opts.type || row.product_type;
+  const companion = typeKey !== row.product_type;
+  if (companion && !(APPAREL.includes(typeKey) && APPAREL.includes(row.product_type))) return null;
+  const type = PRODUCT_TYPES[typeKey];
+  const typeBlanks = blanks && blanks[typeKey];
   if (!type || !Array.isArray(typeBlanks) || !typeBlanks.length) return null;
   if (!httpsUrl(row.print_url) || !httpsUrl(row.mockup_url)) return null;
   const sellable = row.status === 'live' || (opts.includeRetired && row.status === 'retired');
@@ -49,13 +61,14 @@ export function productFromDesign(row, blanks, opts = {}) {
       id: b.id, label: String(b.label || b.id).slice(0, 60), qikinkSku: b.sku,
       design: Object.freeze({
         code: row.id.slice(0, 50), placement, link: row.print_url, mockup: row.mockup_url,
-        widthIn: Number(row.print_w_in) || type.printW, heightIn: Number(row.print_h_in) || type.printH,
+        widthIn: (companion ? type.printW : Number(row.print_w_in)) || type.printW, heightIn: (companion ? type.printH : Number(row.print_h_in)) || type.printH,
         ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
       }),
     }));
   if (!variants.length) return null;
   return Object.freeze({
-    id: row.id,
+    id: companion ? row.id + '--' + SHORT[typeKey] : row.id,
+    design: row.id,
     name: String(row.title || '').slice(0, 80) + ' · ' + type.label,
     type: type.label,
     description: String(row.tagline || '').slice(0, 240) || 'An original RoamWise design, printed on demand for you.',
@@ -73,13 +86,18 @@ export function productFromDesign(row, blanks, opts = {}) {
 export function mergeCatalogue(base, rows, blanks, opts = {}) {
   const ids = new Set(base.products.map((p) => p.id));
   const extra = [];
+  let designs = 0;
   for (const r of rows || []) {
     if (ids.has(r && r.id)) continue;
-    const p = productFromDesign(r, blanks, opts);
-    if (!p) continue;
-    if (!opts.includeRetired && extra.length >= LIMITS.maxLive) break;
-    ids.add(p.id);
-    extra.push(p);
+    if (!opts.includeRetired && designs >= LIMITS.maxLive) break;
+    const types = APPAREL.includes(r && r.product_type) ? [r.product_type, ...APPAREL.filter((t) => t !== r.product_type)] : [r && r.product_type];
+    let any = false;
+    for (const t of types) {
+      const p = productFromDesign(r, blanks, { ...opts, type: t });
+      if (!p || ids.has(p.id)) continue;
+      ids.add(p.id); extra.push(p); any = true;
+    }
+    if (any) designs += 1;
   }
   if (!extra.length) return base;
   return Object.freeze({ ...base, products: Object.freeze([...base.products, ...extra]) });
@@ -104,11 +122,18 @@ const ageDays = (iso, nowMs) => (iso ? (nowMs - Date.parse(String(iso).replace('
 
 /* Daily lifecycle decisions. Returns { promote: [ids], retire: [{id, reason}] }. */
 export function lifecycle(designs, stats, nowMs, opts = {}) {
-  const sellableType = (t) => !opts.blanks || (Array.isArray(opts.blanks[t]) && opts.blanks[t].length > 0);
+  const has = (t) => !opts.blanks || (Array.isArray(opts.blanks[t]) && opts.blanks[t].length > 0);
+  const sellableType = (t) => has(t) || (APPAREL.includes(t) && APPAREL.some(has));
   const live = designs.filter((d) => d.status === 'live' && sellableType(d.product_type));
+  /* A design's sales include its companion products (same design on other apparel blanks). */
+  const byDesign = {};
+  for (const [id, s] of Object.entries(stats || {})) {
+    const k = designOf(id), t = byDesign[k] || (byDesign[k] = { units: 0, last: null, recentUnits: 0 });
+    t.units += s.units || 0; t.recentUnits += s.recentUnits || 0; if (s.last && (!t.last || s.last > t.last)) t.last = s.last;
+  }
   const retire = [];
   for (const d of live) {
-    const s = stats[d.id];
+    const s = byDesign[d.id];
     const age = ageDays(d.live_at || d.created_at, nowMs);
     if (!s && age >= LIMITS.retireUnsoldDays) retire.push({ id: d.id, reason: 'no sales in ' + LIMITS.retireUnsoldDays + ' days' });
     else if (s && s.last && (nowMs - Date.parse(s.last + 'T00:00:00Z')) / DAY >= LIMITS.retireColdDays) retire.push({ id: d.id, reason: 'no sales in ' + LIMITS.retireColdDays + ' days' });

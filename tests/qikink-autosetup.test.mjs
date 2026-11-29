@@ -32,7 +32,7 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const s = await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsRnHs', 'UOsHd', 'UTb'], sent) });
+  const s = await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsRnHs', 'UOsHd', 'UTb', 'MRnHs', 'USw-'], sent) });
   assert.deepEqual(s.missing, []);
   assert.equal(s.state, 'done');
   const blanks = await blanksFor(env, { 'oversized-tee': [], hoodie: [], tote: [] });
@@ -67,4 +67,21 @@ test('test order body follows the documented shape', () => {
   assert.equal(o.line_items[0].designs[0].design_code.length <= 25, true);
   assert.equal(o.shipping_address.country_code, 'IN'); assert.equal(o.qikink_shipping, '1');
   assert.ok(!('print_type_id' in o.line_items[0]));
+});
+
+test('extra candidate codes from R2 are tried first; a SKU Qikink called invalid is not retried', async () => {
+  _test.reset();
+  const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
+  await env.RECORDS.put('shop-engine/qikink-candidates.json', JSON.stringify({ sweatshirt: [{ code: 'UH26X', label: 'Black' }] }));
+  await runQikinkAutosetup(env, { fetchImpl: qikink(['UH26X'], sent) });
+  const sw = sent.filter((b) => /^(UH26X|USwt|USw|USs)-/.test(b.line_items[0].sku));
+  assert.equal(sw[0].line_items[0].sku, 'UH26X-Bk-S');
+  const b = await blanksFor(env, {});
+  assert.equal(b.sweatshirt.length, 5);
+  /* next daily run: tee candidates already rejected as invalid SKUs are skipped */
+  const before = sent.length;
+  const st = JSON.parse(await (await env.RECORDS.get('shop-engine/qikink-probe.json')).text()); st.at = '2000-01-01T00:00:00Z';
+  await env.RECORDS.put('shop-engine/qikink-probe.json', JSON.stringify(st));
+  await runQikinkAutosetup(env, { fetchImpl: qikink([], sent) });
+  assert.ok(!sent.slice(before).some((x) => x.line_items[0].sku === 'UOsJsRnHs-Bk-S'));
 });

@@ -79,9 +79,26 @@ test('popularity: purchases outweigh clicks, recent beats old, zero scores are h
   assert.deepEqual(popularity([], {}, NOW), []);
 });
 
-test('lifecycle never makes a design live whose type has no blanks', () => {
-  const d = [row({ id: 'auto-20261128-rev', status: 'review', live_at: null, product_type: 'hoodie' })];
+test('lifecycle never makes a design live when no blank can carry it', () => {
+  const d = [row({ id: 'auto-20261128-rev', status: 'review', live_at: null, product_type: 'tote' })];
   assert.deepEqual(lifecycle(d, {}, NOW, { autopublish: true, blanks: BLANKS }).promote, []);
+  /* an apparel design goes live when another apparel blank is proven: it is sold on that blank */
+  const h = [row({ id: 'auto-20261128-hd', status: 'review', live_at: null, product_type: 'hoodie' })];
+  assert.deepEqual(lifecycle(h, {}, NOW, { autopublish: true, blanks: BLANKS }).promote, ['auto-20261128-hd']);
+  assert.deepEqual(lifecycle(h, {}, NOW, { autopublish: true, blanks: { 'oversized-tee': [], hoodie: [], tote: [] } }).promote, []);
+});
+
+test('one apparel design becomes a product on every proven apparel blank; sales roll up to the design', () => {
+  const blanks = { 'oversized-tee': BLANKS['oversized-tee'], hoodie: [{ id: 'black-s', label: 'Black · S', sku: 'UOsHd-Bk-S' }], sweatshirt: [], 'classic-tee': [], tote: [] };
+  const cat = mergeCatalogue({ products: [] }, [row({ id: 'auto-20261127-paanch-sitaare', status: 'live' })], blanks);
+  assert.deepEqual(cat.products.map((p) => p.id), ['auto-20261127-paanch-sitaare', 'auto-20261127-paanch-sitaare--hd']);
+  assert.equal(cat.products[1].variants[0].qikinkSku, 'UOsHd-Bk-S');
+  assert.equal(cat.products[1].pricePaise, PRODUCT_TYPES.hoodie.pricePaise);
+  assert.equal(cat.products[1].variants[0].design.link, cat.products[0].variants[0].design.link);
+  const live = [row({ id: 'auto-20261001-old', status: 'live', live_at: '2026-10-01 00:00:00' })];
+  const sold = { 'auto-20261001-old--hd': { units: 1, last: '2026-11-30', recentUnits: 1 } };
+  assert.deepEqual(lifecycle(live, sold, NOW, { blanks }).retire, []);
+  assert.equal(lifecycle(live, {}, NOW, { blanks }).retire.length, 1);
 });
 
 function fakeDb(designs, lines = []) {

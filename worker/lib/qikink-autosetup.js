@@ -17,7 +17,12 @@ export const CANDIDATES = Object.freeze({
   'oversized-tee': [{ code: 'UOsJsRnHs', label: 'Black' }, { code: 'UOsRnHs', label: 'Black' }, { code: 'UOvRnHs', label: 'Black' }],
   'hoodie': [{ code: 'UOsHd', label: 'Black' }, { code: 'UHd', label: 'Black' }, { code: 'MHd', label: 'Black' }],
   'tote': [{ code: 'UTb', label: 'Black', sizes: ['NA'] }, { code: 'UTtB', label: 'Black', sizes: ['NA'] }, { code: 'UTote', label: 'Black', sizes: ['NA'] }],
+  'classic-tee': [{ code: 'MRnHs', label: 'Black' }, { code: 'URnHs', label: 'Black' }],
+  'sweatshirt': [{ code: 'USwt', label: 'Black' }, { code: 'USw', label: 'Black' }, { code: 'USs', label: 'Black' }],
 });
+/* Extra codes copied from Qikink's catalogue can be added without a deploy: R2 shop-engine/qikink-candidates.json
+ * = { "<type>": [{ "code": "UH26", "label": "Black", "sizes": ["S","M"] }] }. They are tried first. */
+const EXTRA_KEY = 'shop-engine/qikink-candidates.json';
 const PRINT_TYPES = [null, '1', '17']; // let Qikink default, then DTG, then DTF
 const MAX_ORDERS_PER_RUN = 25;
 
@@ -103,11 +108,16 @@ export async function runQikinkAutosetup(env, deps = {}) {
     if (ok) status.sandboxOk = (status.sandboxOk || 0) + 1;
     return { ok, err };
   }
+  const extra = (await readJson(env, EXTRA_KEY)) || {};
   for (const type of todo) {
-    const design = await sampleDesign(env, type);
+    /* companions (sweatshirt, classic tee) borrow an apparel design for the test print */
+    const design = (await sampleDesign(env, type)) || (['sweatshirt', 'classic-tee'].includes(type) ? await sampleDesign(env, 'oversized-tee') : null);
     if (!design) { status['missing_design_' + type] = true; continue; }
     let found = null;
-    outer: for (const c of CANDIDATES[type]) {
+    const tried = new Set((status.orders || []).filter((o) => !o.ok && /invalid.*sku|sku.*invalid/i.test(o.error)).map((o) => o.sku));
+    const cands = [...(Array.isArray(extra[type]) ? extra[type].filter((c) => c && /^[A-Za-z0-9]{2,20}$/.test(c.code)) : []), ...CANDIDATES[type]];
+    outer: for (const c of cands) {
+      if (tried.has(c.code + '-Bk-' + (c.sizes || SIZES)[0])) continue; // Qikink already said this SKU does not exist
       const sizes = c.sizes || SIZES;
       for (const pt of PRINT_TYPES) {
         const r = await place(c.code + '-Bk-' + sizes[0], design, pt);
