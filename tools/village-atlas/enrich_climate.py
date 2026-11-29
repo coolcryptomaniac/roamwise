@@ -8,7 +8,7 @@ A 4 km cell averages its terrain, so a ridge-top or valley-floor village can be 
 
 Usage: python3 tools/village-atlas/enrich_climate.py [--cache /tmp/terraclimate]
 """
-import argparse, json, urllib.request, urllib.error
+import argparse, json, time, urllib.request, urllib.error
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parents[2] / 'itinerary-library' / 'villages'
@@ -43,10 +43,10 @@ class Grid:
         return out
 
 
-def read_nc(path, var):
+def read_nc(path, var, cut=None):
     head = Path(path).read_bytes()[:400]
     if head[:4] == b'\x89HDF':  # the climatology/ files arrive as NetCDF-4 (HDF5) even when netcdf3 is asked for
-        return read_nc4(path, var)
+        return read_nc4(path, var, cut)
     if head[:3] != b'CDF':
         raise ValueError('Not a NetCDF file from the climate server: ' + head[:200].decode('utf-8', 'replace'))
     from scipy.io import netcdf_file
@@ -69,10 +69,17 @@ def read_nc(path, var):
     return Grid(lats, lons, vals)
 
 
-def read_nc4(path, var):
+def read_nc4(path, var, box=None):
+    """NetCDF-4 reader. A whole-globe file (fileServer fallback) is cut to the box before reading."""
     import netCDF4  # pip netCDF4; applies scale_factor/add_offset and masks fill values itself
     ds = netCDF4.Dataset(str(path)); v = ds.variables[var]; v.set_auto_maskandscale(True)
-    arr = v[:]; lats = [float(x) for x in ds.variables['lat'][:]]; lons = [float(x) for x in ds.variables['lon'][:]]
+    la = [float(x) for x in ds.variables['lat'][:]]; lo = [float(x) for x in ds.variables['lon'][:]]
+    i0, i1, j0, j1 = 0, len(la), 0, len(lo)
+    if box:
+        s, n, w, e = box
+        rows = [i for i, x in enumerate(la) if s <= x <= n]; cols = [j for j, x in enumerate(lo) if w <= x <= e]
+        if rows and cols: i0, i1, j0, j1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
+    arr = v[:, i0:i1, j0:j1]; lats = la[i0:i1]; lons = lo[j0:j1]
     mask = arr.mask if hasattr(arr, 'mask') else None; data = arr.data if hasattr(arr, 'data') else arr
     vals = [[[None if (mask is not None and mask.shape and mask[m, i, j]) else float(data[m, i, j]) for j in range(data.shape[2])]
              for i in range(data.shape[1])] for m in range(data.shape[0])]
@@ -80,27 +87,63 @@ def read_nc4(path, var):
     return Grid(lats, lons, vals)
 
 
-def fetch(var, box, cache):
-    p = Path(cache) / f'{var}_{box}.nc'
-    if not p.exists():
-        s, n, w, e = BOXES[box]
-        p.parent.mkdir(parents=True, exist_ok=True)
-        last = None
-        for base in NCSS_CANDIDATES:
-            url = base.format(v=var) + f'?var={var}&north={n}&south={s}&west={w}&east={e}&accept=netcdf3'
-            try:
-                p.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'RoamWiseVillageAtlas/1.0'}), timeout=600).read())
-                print('climate source:', url.split('?')[0]); break
-            except urllib.error.HTTPError as err:
-                last = err
-                if err.code != 404: raise
-        else:
-            raise last
-    return p
+FILESERVER = 'http://thredds.northwestknowledge.net:8080/thredds/fileServer/TERRACLIMATE_ALL/climatology/TerraClimate_19912020_{v}.nc'
+
+
+def is_netcdf(p):
+    try:
+        head = Path(p).read_bytes()[:4] if Path(p).stat().st_size > 1024 else b''
+    except OSError:
+        return False
+    return head[:3] == b'CDF' or head == b'\x89HDF'
+
+
+def download(url, dest, tries=3, wait=60):
+    """The climate server is a busy university THREDDS: empty replies and refused connections happen. Retry gently."""
+    last = None
+    for k in range(tries):
+        try:
+            tmp = Path(str(dest) + '.part')
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'RoamWiseVillageAtlas/1.0'}), timeout=900) as r, open(tmp, 'wb') as out:
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk: break
+                    out.write(chunk)
+            if is_netcdf(tmp): tmp.replace(dest); return True
+            last = ValueError('empty or non-NetCDF reply from ' + url.split('?')[0])
+        except urllib.error.HTTPError as err:
+            if err.code == 404: return False
+            last = err
+        except (urllib.error.URLError, OSError, TimeoutError) as err:
+            last = err
+        print('climate download retry', k + 1, 'of', tries, '-', last)
+        if k + 1 < tries: time.sleep(wait)
+    raise last
+
+
+def fetch(var, box, cache, wait=60):
+    """Returns (path, cut): cut is the box when the file is the whole globe and must be cut while reading."""
+    root = Path(cache); root.mkdir(parents=True, exist_ok=True)
+    p = root / f'{var}_{box}.nc'
+    if is_netcdf(p): return p, None
+    s, n, w, e = BOXES[box]
+    for base in NCSS_CANDIDATES:  # 1) small server-side subset
+        try:
+            if download(base.format(v=var) + f'?var={var}&north={n}&south={s}&west={w}&east={e}&accept=netcdf3', p, tries=2, wait=wait):
+                print('climate source:', base.format(v=var)); return p, None
+        except Exception as err:
+            print('subset failed:', err)
+    full = root / f'{var}_globe.nc'  # 2) whole file (~95 MB), cut locally
+    if is_netcdf(full) or download(FILESERVER.format(v=var), full, tries=3, wait=wait):
+        print('climate source:', FILESERVER.format(v=var)); return full, BOXES[box]
+    raise RuntimeError('TerraClimate unavailable for ' + var)
 
 
 def enrich(cache, opener=None):
-    open_grid = opener or (lambda var, box: read_nc(fetch(var, box, cache), var))
+    def open_grid_default(var, box):
+        path, cut = fetch(var, box, cache)
+        return read_nc(path, var, cut)
+    open_grid = opener or open_grid_default
     grids = {(var, box): open_grid(var, box) for var in ('tmax', 'tmin', 'ppt') for box in BOXES}
     man = json.loads((DIR / 'manifest.json').read_text()); n = 0
     for region in man['regions']:
