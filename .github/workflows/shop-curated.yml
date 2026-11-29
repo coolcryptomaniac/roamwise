@@ -1,0 +1,62 @@
+name: Shop — curated designs
+# Founder-made art in shop/curated-src (listed in designs.json) -> print file (3600x4200, FSRCNN x4) + a mockup on the
+# photographed black oversized tee (tools/shop-engine/curated.py) -> R2 roamwise-media/shop/designs/<id>/ -> D1
+# shop_designs row, status live, source 'curated:founder-art'. The Worker lists only curated designs
+# (SHOP_CURATED_ONLY). To add a design: put the transparent PNG in shop/curated-src/ and an entry in designs.json.
+# An entry with "status": "hidden" is taken off sale (row set to retired; old orders still resolve).
+on:
+  push:
+    branches: [main]
+    paths: ['shop/curated-src/**', 'tools/shop-engine/curated.py']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shop-curated
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      MEDIA_BASE: ${{ vars.SHOP_MEDIA_BASE || 'https://roamwise-api.founder-f53.workers.dev/media/r2' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          python -m pip install --disable-pip-version-check -q 'pillow==12.0.0' 'opencv-contrib-python-headless==4.10.0.84' numpy
+          npm i -g wrangler@4 >/dev/null
+      - name: Build print files and mockups
+        run: mkdir -p build/fonts && python tools/shop-engine/curated.py
+      - name: Upload to R2 and list in D1
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          cfg = json.load(open('shop/curated-src/designs.json'))
+          base = os.environ['MEDIA_BASE'].rstrip('/')
+          q = lambda v: "'" + str(v).replace("'", "''") + "'"
+          sql = []
+          for d in cfg['designs']:
+              i = d['id']
+              if d.get('status') == 'hidden':
+                  sql.append(f"UPDATE shop_designs SET status = 'retired', retired_at = datetime('now'), retire_reason = 'hidden by founder' WHERE id = {q(i)};")
+                  continue
+              for name, ct in (('print.png', 'image/png'), ('mockup.jpg', 'image/jpeg')):
+                  subprocess.run(['wrangler', 'r2', 'object', 'put', f'roamwise-media/shop/designs/{i}/{name}', '--remote',
+                                  '--file', f'shop/curated/{i}/{name}', '--content-type', ct, '--cache-control', 'public, max-age=86400'], check=True)
+              pr, mk = f'{base}/shop/designs/{i}/print.png', f'{base}/shop/designs/{i}/mockup.jpg'
+              sql.append("INSERT INTO shop_designs (id, product_type, title, tagline, collection, print_url, mockup_url, placement, print_w_in, print_h_in, status, source, qc_json, live_at) VALUES ("
+                         + ', '.join(map(q, [i, d.get('type', 'oversized-tee'), d['title'], d['tagline'], d.get('collection', 'drops'), pr, mk, 'front'])) + ", 12, 14, 'live', 'curated:founder-art', '{\"passed\":true,\"curated\":true}', datetime('now'))"
+                         + " ON CONFLICT(id) DO UPDATE SET title = excluded.title, tagline = excluded.tagline, collection = excluded.collection, print_url = excluded.print_url, mockup_url = excluded.mockup_url, status = 'live', source = excluded.source, live_at = COALESCE(shop_designs.live_at, excluded.live_at);")
+          open('build/curated.sql', 'w').write('\n'.join(sql) + '\n')
+          print('\n'.join(sql))
+          PY
+          wrangler d1 execute roamwise-db --remote --file build/curated.sql -y

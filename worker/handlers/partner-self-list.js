@@ -21,6 +21,7 @@ import { overLimit, clientIp } from '../lib/rate-limit.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { getDoc, updateDoc, queryEqualsString } from '../lib/firestore-rest.js';
+import { pushToUid } from '../lib/push-notify.js';
 import { assess, publicEntry, mergeEntry, evidence, indianMobile, SELF_LIST_VERSION } from '../lib/partner-self-list-core.js';
 
 /* Full 64-character SHA-256 (the rate limiter's helper is shortened on purpose; evidence must not be). */
@@ -95,5 +96,8 @@ export async function handlePartnerSelfList(request, env, deps, cacheImpl) {
   }
   await deps.patch('config/partners', { list: merged.list, updatedAt: now });
   await deps.patch(`selfListing/${uid}`, { ...summary, listed: true, listingId: entry.id });
-  return json({ ok: true, listed: true, id: entry.id, checks: result.checks });
+  /* Self-onboarding into RoamWise Match: the new listing is in creators' decks from the next deck refresh. */
+  await (deps.push || ((u, m) => pushToUid(env, u, m)))(uid, { category: 'partner', tag: 'match-live', title: "You're live on RoamWise Match",
+    body: entry.name + ' now shows to creators and artists. Swipe to pick the ones you want; contacts unlock only on a mutual yes.', url: '/creators/swipe.html' }).catch(() => null);
+  return json({ ok: true, listed: true, id: entry.id, checks: result.checks, match: '/creators/swipe.html' });
 }

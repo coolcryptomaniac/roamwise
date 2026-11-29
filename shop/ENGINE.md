@@ -67,3 +67,9 @@ The autosetup proves each SKU and its print type with sandbox orders before anyt
   - Amazon, Flipkart and Meesho need a GST registration first.
   - Myntra also needs brand/trademark proof and a ₹15,000 growth fee, and its model is stocked inventory, not on-demand printing.
   - Blinkit and Zepto (quick commerce) need stock in their dark stores, so they are not a fit for print on demand.
+
+## Curated-only listing (29 Nov 2026)
+Founder decision: the shop shows only products with proper art **and** a real photo of the garment they are sold on.
+- `SHOP_CURATED_ONLY = "true"` (wrangler.toml): the catalogue, checkout and feed list only D1 designs whose `source` starts with `curated:`, and only on their own garment (no hoodie/sweatshirt/mug companions that would show a tee picture). Auto-drawn designs stay in D1 (old orders still resolve) but are not shown or sold.
+- New designs: add the transparent PNG to `shop/curated-src/` and an entry to `designs.json`. `.github/workflows/shop-curated.yml` builds the print file (FSRCNN x4, 3600×4200) and a mockup on the photographed black oversized tee (`tools/shop-engine/curated.py`), uploads both to R2 and lists the design live. `"status": "hidden"` takes one off sale.
+- The daily auto-design workflow is now off unless the repository variable `SHOP_ENGINE_DESIGN` is `on`.

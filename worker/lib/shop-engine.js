@@ -10,13 +10,16 @@ export const enabled = (env) => !!(env && env.DB && env.SHOP_ENGINE_ENABLED === 
 const CACHE_MS = 60 * 1000;
 let cache = {};
 
+export const curatedOnly = (env) => String((env && env.SHOP_CURATED_ONLY) || 'true') !== 'false';
+
 async function designs(env, nowMs, all) {
-  const key = all ? 'all' : 'live';
+  const cur = !all && curatedOnly(env);
+  const key = all ? 'all' : cur ? 'live-curated' : 'live';
   const hit = cache[key];
   if (hit && nowMs - hit.at < CACHE_MS) return hit.rows;
   const sql = all
     ? "SELECT * FROM shop_designs WHERE status IN ('live','retired') ORDER BY live_at DESC LIMIT 1000"
-    : "SELECT * FROM shop_designs WHERE status = 'live' ORDER BY live_at DESC LIMIT " + LIMITS.maxLive;
+    : "SELECT * FROM shop_designs WHERE status = 'live'" + (cur ? " AND source LIKE 'curated:%'" : '') + " ORDER BY live_at DESC LIMIT " + LIMITS.maxLive;
   const r = await env.DB.prepare(sql).all();
   const rows = (r && r.results) || [];
   cache[key] = { at: nowMs, rows };
@@ -28,7 +31,7 @@ export async function catalogueFor(env, base, opts = {}) {
   if (!enabled(env)) return base;
   try {
     const rows = await designs(env, (opts.now || Date.now)(), !!opts.includeRetired);
-    return mergeCatalogue(base, rows, opts.blanks || await blanksFor(env, SHOP_ENGINE_BLANKS), { includeRetired: !!opts.includeRetired });
+    return mergeCatalogue(base, rows, opts.blanks || await blanksFor(env, SHOP_ENGINE_BLANKS), { includeRetired: !!opts.includeRetired, curatedOnly: curatedOnly(env) });
   } catch (_) {
     return base; // D1 trouble never breaks the static shop
   }

@@ -16,3 +16,6 @@ www/
 !.dev.vars.example
 !.dev.vars.*.example
 __pycache__/
+
+# Built by tools/shop-engine/curated.py in shop-curated.yml (uploaded to R2, not committed)
+shop/curated/

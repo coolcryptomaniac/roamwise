@@ -29,6 +29,7 @@ export const EXTRAS = Object.freeze(['mug', 'framed-poster']);
 export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', 'classic-tee']);
 const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp' });
 export const designOf = (productId) => String(productId || '').split('--')[0];
+export const isCurated = (row) => /^curated:/.test(String((row && row.source) || ''));
 
 export const LIMITS = Object.freeze({
   maxLive: 150,           // auto designs on sale at once (founder: 100+ catalogue, 27 Nov 2026)
@@ -59,6 +60,10 @@ export function productFromDesign(row, blanks, opts = {}) {
   const typeBlanks = blanks && blanks[typeKey];
   if (!type || !Array.isArray(typeBlanks) || !typeBlanks.length) return null;
   if (!httpsUrl(row.print_url) || !httpsUrl(row.mockup_url)) return null;
+  /* Founder decision (29 Nov 2026): the shop lists only designs with proper art AND a real photo of the garment
+   * they are sold on. curatedOnly lists founder-made art (source 'curated:...') on its own garment only: no
+   * companion hoodie/sweatshirt/mug that would show a tee picture. Old orders still resolve (includeRetired). */
+  if (opts.curatedOnly && !opts.includeRetired && (!isCurated(row) || companion || isExtra)) return null;
   const sellable = row.status === 'live' || (opts.includeRetired && row.status === 'retired');
   if (!sellable) return null;
   const placement = type.placement || (row.placement === 'front' ? 'front' : 'back');
