@@ -56,6 +56,9 @@ id = "be31e0935be843219cea1edf2203877b"   # <-- the ONLY line you edit in this f
 # Safe before setup: nothing new is sellable until worker/lib/shop-engine-blanks.js has Qikink blank SKUs.
 SHOP_ENGINE_ENABLED = "true"
 SHOP_ENGINE_AUTOPUBLISH = "true"
+# Founder (29 Nov 2026): list only founder-made art with a real garment photo (shop/curated-src -> shop-curated.yml).
+# Auto-drawn engine designs stay in D1 but are not shown or sold. "false" shows them again.
+SHOP_CURATED_ONLY = "true"
 # Corporate CRM stays off until access rules, retention and lead delivery are verified.
 CORPORATE_INTAKE_ENABLED = "false"
 # No broadcast is generated. Only admin-reviewed status=approved messages send.

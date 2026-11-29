@@ -49,7 +49,7 @@ const REVIEWED_STAGES = new Set(['contacted', 'active', 'bookable', 'approved', 
 
 /* A creator who applied through /creators/match.html (crm, seg 'creator'). */
 export function creatorCard(id, d = {}, nowMs = Date.now()){
-  if(!d || d.seg !== 'creator' || d.consent !== true) return null;
+  if(!d || !['creator', 'yogapreneur'].includes(d.seg) || d.consent !== true) return null;
   if(HIDDEN_STAGES.has(String(d.stage || '').toLowerCase())) return null;
   const mp = d.matchProfile || {}, loc = (d.barter && d.barter.location) || mp.location || {};
   const niches = uniq(list(mp.niches || d.niche, 6)), modes = list(mp.dealModes || [], 3), services = list(mp.services || d.creatorServices, 6);
@@ -63,7 +63,7 @@ export function creatorCard(id, d = {}, nowMs = Date.now()){
   if(modes.includes('paid') || (Number(d.creatorMinimum) || 0) > 0) tags.push('paid');
   if(/founding/i.test(String(d.src || '') + ' ' + String(d.code || ''))) tags.push('founding');
   return {
-    key: 'creator-' + safeId(id), role: 'creator', name: shortName(d.name), kind: 'Creator',
+    key: 'creator-' + safeId(id), role: 'creator', name: shortName(d.name), kind: d.kind === 'artist' ? 'Artist' : d.seg === 'yogapreneur' ? 'Wellness teacher' : 'Creator',
     place: clip(loc.town || '', 50), region: clip(loc.state || '', 40),
     themes: niches, platforms: list(mp.platforms, 4), modes, services,
     destinations: list(mp.destinations, 6), link, photo: '',

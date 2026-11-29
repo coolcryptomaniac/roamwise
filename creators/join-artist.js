@@ -28,6 +28,34 @@
     lines.push('', 'I confirm I made these paintings (or have the right to show them) and agree to display.', '', 'DATA: ' + JSON.stringify(app));
     return { text: lines.join('\n'), app: app };
   }
+  /* Self-onboarding into RoamWise Match: the application is also saved as an inbound creator record (same
+     Firestore rule as /creators/match.html: consent true, stage new, tier applied; only admins can read it back),
+     so the artist appears in properties' Match decks automatically. Public cards show first name, themes,
+     state and the public link only; WhatsApp is never shown before a mutual yes. Once per artist per browser. */
+  function fsVal(v) {
+    if (v === null || v === undefined) return { nullValue: null };
+    if (typeof v === 'boolean') return { booleanValue: v };
+    if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    if (Array.isArray(v)) return { arrayValue: { values: v.map(fsVal) } };
+    if (typeof v === 'object') { var m = {}; Object.keys(v).forEach(function (k) { if (v[k] !== undefined) m[k] = fsVal(v[k]); }); return { mapValue: { fields: m } }; }
+    return { stringValue: String(v) };
+  }
+  function joinMatch(app) {
+    try {
+      var key = 'rw_artist_match_' + (app.name + '|' + app.state).toLowerCase().replace(/[^a-z0-9|]/g, '').slice(0, 60);
+      if (localStorage.getItem(key)) return;
+      var link = app.instagram || app.portfolio || '';
+      var rec = { seg: 'creator', source: 'creators page (inbound)', stage: 'new', tier: 'applied', refSales: 0, refRevenue: 0, code: '', consent: true, src: 'artist-join', kind: 'artist',
+        name: app.name.slice(0, 120), email: '', phone: (app.whatsapp || '').slice(0, 24), handle: link, niche: app.themes.join(', ').slice(0, 300),
+        note: ('Artist application (' + app.studio + ', ' + app.state + '). ' + (app.bio || '')).slice(0, 1200), createdAt: new Date().toISOString(),
+        matchProfile: { role: 'creator', niches: app.themes.slice(0, 6), platforms: app.instagram ? ['instagram'] : [], dealModes: ['barter', 'paid'], services: ['Original paintings', 'Live painting workshop', 'Commissions'],
+          destinations: [], profileUrl: link, location: { town: '', state: app.state }, note: (app.bio || ('Artist at ' + app.studio)).slice(0, 300) } };
+      var fields = fsVal(rec).mapValue.fields;
+      fetch('https://firestore.googleapis.com/v1/projects/roamwisepro/databases/(default)/documents/crm?key=AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: fields }) })
+        .then(function (r) { if (r.ok) { localStorage.setItem(key, '1'); msg.textContent = 'You are also live on RoamWise Match: stays looking for artists can now find you.'; } })
+        .catch(function () { /* the email route still works */ });
+    } catch (e) { /* never block the application */ }
+  }
   form.addEventListener('submit', function (e) {
     e.preventDefault(); var fd = new FormData(form), f = {}; fd.forEach(function (v, k) { f[k] = v; }); f.spot = fd.get('spot') === 'on'; f.consent = fd.get('consent') === 'on';
     f.name = f.name || ''; f.studio = f.studio || ''; f.state = f.state || ''; f.themes = f.themes || ''; f.instagram = f.instagram || ''; f.whatsapp = f.whatsapp || ''; f.bio = f.bio || ''; f.artworkDetails = f.artworkDetails || ''; f.portfolio = f.portfolio || '';
@@ -42,6 +70,7 @@
     else if (!f.consent) err = 'Please tick the confirmation so we can display your work.';
     if (err) { msg.textContent = err; out.hidden = true; return; }
     msg.textContent = ''; var b = build(f); window.RWArtistPhotos.prepare(b.text, b.app.name); txt.textContent = b.text; out.hidden = false;
+    joinMatch(b.app);
     document.getElementById('sendMail').href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Artist application: ' + b.app.name) + '&body=' + encodeURIComponent(b.text);
     out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
