@@ -102,3 +102,5 @@
 @keyframes rw-vp-glow{0%,100%{box-shadow:0 12px 30px rgba(232,168,92,.25)}50%{box-shadow:0 12px 40px rgba(232,168,92,.5)}}
 @media (prefers-reduced-motion:reduce){.rw-vp.open,.rw-vp-layer,.rw-vp-layer img,.rw-vp-layer svg,.rw-vp-head,.rw-vp-body,.rw-vp-tb,.rw-vp-host,.rw-vp-lbimg img{animation:none!important}.rw-vp-hero{transition:none!important}}
 .rw-vp-tile.is-open .rw-vp-th{min-height:0;padding-bottom:6px}
+.rw-vc-why{font-size:11px;font-weight:600;color:#ffe2a8;text-shadow:0 1px 6px rgba(0,0,0,.9);margin-bottom:2px}
+.rw-vc-regions button[data-v="foryou"]{border-color:#e8ba6c}

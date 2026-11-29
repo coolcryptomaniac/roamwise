@@ -1,0 +1,22 @@
+/* Live conditions card (features/live/live.js) and the village popup's live itinerary note. */
+.rw-live{margin:0 0 16px;padding:14px;border-radius:20px;background:linear-gradient(160deg,#16222f,#141019);border:1px solid #4fb3ff33;color:#eef4fb;font-family:Outfit,system-ui,sans-serif}
+.rw-live-loading,.rw-live-note{font-size:13px;opacity:.75}
+.rw-live-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rw-live-head small{margin-left:auto;font-size:11px;opacity:.6}
+.rw-live-dot{width:9px;height:9px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 0 0 #ff5a5a88;animation:rw-live-pulse 1.8s infinite}
+.rw-live-now{display:flex;align-items:center;gap:10px;margin-bottom:10px}.rw-live-ico{font-size:34px}.rw-live-now strong{font-size:30px;font-weight:800}.rw-live-now span:last-child{font-size:13px;opacity:.85}
+.rw-live-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.rw-live-day{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:12px;background:#ffffff0d;font-size:12px}
+.rw-live-day span{font-size:20px}.rw-live-day b{font-size:14px}.rw-live-day small{opacity:.65}.rw-live-day i{font-style:normal;font-size:10.5px;color:#7cc4ff;min-height:13px}
+.rw-live-day.is-flag{background:#ff9f4322;outline:1px solid #ff9f4377}
+.rw-live-alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.rw-live-alert{display:block;padding:9px 11px;border-radius:12px;background:#ff5a5a1f;border:1px solid #ff5a5a55;color:#ffd9d9;text-decoration:none;font-size:13px;line-height:1.35}
+.rw-live-alert small{opacity:.7}.rw-live-alert.is-road{background:#ffb34722;border-color:#ffb34766;color:#ffe7c2}.rw-live-alert.is-quake{background:#b98cff1f;border-color:#b98cff55;color:#eadcff}
+.rw-live-ok{font-size:13px;color:#9be2b8;margin:0}
+.rw-live-tbtn,.rw-live-up{min-height:42px;padding:0 16px;border-radius:99px;border:1px solid #7cc4ff77;background:#0e1a26;color:#e8f4ff;font:600 13.5px Outfit,system-ui;cursor:pointer}
+.rw-live-up{margin-top:6px;background:#e8ba6c;color:#1a0f08;border:0}
+.rw-live-traffic p{margin:4px 0;font-size:13px}.rw-live-traffic small{font-size:11px;opacity:.6}
+.rw-live-src{font-size:10.5px;opacity:.5;margin:10px 0 0;line-height:1.4}
+.rw-vp-livenote{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#4fb3ff14;border:1px solid #4fb3ff44;font-size:13px;line-height:1.45}
+.rw-vp-livenote b{display:block;margin-bottom:4px;color:#9fd4ff}.rw-vp-livenote p{margin:4px 0}.rw-vp-livenote strong{color:#ffcf8a}
+@keyframes rw-live-pulse{0%{box-shadow:0 0 0 0 #ff5a5a88}70%{box-shadow:0 0 0 9px #ff5a5a00}100%{box-shadow:0 0 0 0 #ff5a5a00}}
+@media (prefers-reduced-motion:reduce){.rw-live-dot{animation:none}}

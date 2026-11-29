@@ -7,7 +7,7 @@
 (function (W) {
   'use strict';
   var D = W.document, A = W.RWVillageAtlas, PURPOSE = ['all', 'remote-work', 'wedding', 'trek', 'less-visited'];
-  var state = { region: 'kumaon', purpose: 'all', q: '' }, rail = null, root = null, pool = [], total = 0;
+  var state = { region: W.RWVillageTaste && W.RWVillageTaste.ready() ? 'foryou' : 'kumaon', purpose: 'all', q: '' }, rail = null, root = null, pool = [], total = 0;
   function t(k, v) { return A.t(k, v); }
   function el(tag, cls, text) { return A.el(tag, cls, text); }
   function partnerNear(v) { return W.RWVillagePartners ? W.RWVillagePartners.near(v, { max: 25 }).length : 0; }
@@ -20,6 +20,7 @@
     var tags = el('span', 'rw-vc-tags');
     v.tags.filter(function (x) { return x !== 'snow' && x !== 'temple'; }).sort(function (a, c) { return (c === state.purpose) - (a === state.purpose); }).slice(0, 2).forEach(function (x) { tags.append(el('i', '', t(x))); });
     b.append(tags);
+    if (state.region === 'foryou' && W.RWVillageTaste) { var why = W.RWVillageTaste.why(v); if (why) b.append(el('span', 'rw-vc-why', '✨ ' + t('because', { x: t(why) }))); }
     if (partnerNear(v)) b.append(el('span', 'rw-vc-stay', '🏡 ' + t('stayBadge')));
     b.append(el('strong', 'rw-vc-name', v.n), el('small', 'rw-vc-sub', (v.d || t(v.r)) + ' · ' + t('elev', { e: Number(v.e || 0).toLocaleString('en-IN') })));
     b.addEventListener('click', function () { if (W.RWVillagePopup) W.RWVillagePopup.open(v, b); });
@@ -31,7 +32,8 @@
     return v.n.toLowerCase().indexOf(q) >= 0 || (v.d || '').toLowerCase().indexOf(q) >= 0 || (v.hi || '').indexOf(q) >= 0;
   }
   function reload() {
-    return A.region(state.region).then(function (list) {
+    var src = state.region === 'foryou' && W.RWVillageTaste ? A.region('all').then(function (all) { return W.RWVillageTaste.rank(all, 60); }) : A.region(state.region);
+    return src.then(function (list) {
       pool = list.filter(byPurpose); total = list.length;
       var shown = pool.filter(function (v) { return match(v, state.q); });
       root.querySelector('.rw-vc-count').textContent = t('count', { m: shown.length.toLocaleString('en-IN'), t: total.toLocaleString('en-IN') });
@@ -48,6 +50,7 @@
     list.forEach(function (x) {
       var b = el('button', x === state[key] ? 'is-on' : '', t(x)); b.type = 'button'; b.dataset.v = x; b.setAttribute('aria-pressed', String(x === state[key]));
       b.addEventListener('click', function () {
+        if (W.RWVillageTaste) W.RWVillageTaste.record(key, x);
         state[key] = x; box.querySelectorAll('button').forEach(function (c) { c.classList.toggle('is-on', c.dataset.v === x); c.setAttribute('aria-pressed', String(c.dataset.v === x)); }); reload();
       }); box.append(b);
     });
@@ -61,7 +64,7 @@
     var track = el('div', 'rw-vc-track'); track.setAttribute('role', 'list'); track.setAttribute('aria-label', t('kicker'));
     var host = el('a', 'rw-vc-host'); host.href = '/partner/join/?source=village';
     host.append(el('b', '', '🏡'), el('span', '', t('hostShort')), el('em', '', '→'));
-    sec.append(head, chips(A.REGIONS.concat(['all']), 'region', 'rw-vc-regions'), chips(PURPOSE, 'purpose', 'rw-vc-purpose'), search, el('p', 'rw-vc-count'), track, el('p', 'rw-vc-empty', t('none')), host,
+    sec.append(head, chips((W.RWVillageTaste && W.RWVillageTaste.ready() ? ['foryou'] : []).concat(A.REGIONS, ['all']), 'region', 'rw-vc-regions'), chips(PURPOSE, 'purpose', 'rw-vc-purpose'), search, el('p', 'rw-vc-count'), track, el('p', 'rw-vc-empty', t('none')), host,
       el('p', 'rw-vc-src', 'Villages: GeoNames (CC BY 4.0) · photos: Wikimedia Commons, credited per photo · distances are straight-line.'));
     sec.querySelector('.rw-vc-empty').hidden = true;
     return sec;
