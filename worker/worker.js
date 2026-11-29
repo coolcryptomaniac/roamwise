@@ -77,6 +77,7 @@ import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubm
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
 import { runKvBackup, handleMediaGet } from './lib/records.js';
 import { requireAdmin } from './handlers/push.js';
+import { handleArtInbox } from './lib/shop-art-inbox.js';
 import { parseServiceAccount } from './lib/service-account.js';
 import { handleShopDecide, runShopRefundCron } from './handlers/shop-order.js';
 import { handleAgentMail } from './handlers/agentmail-outreach.js';
@@ -276,6 +277,8 @@ export default {
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
     if(path === 'shop/feed.xml' && request.method === 'GET') return feedResponse(buildFeed(await shopCatalogueFor(env, SHOP_CATALOGUE)));
     if(path === 'shop/engine/art' && request.method === 'POST') return handleShopArt(request, env);
+    if(path === 'shop/admin/art') return handleArtInbox(request, env,
+      async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
     if(path === 'shop/qikink/status' && request.method === 'GET') return json(await qikinkStatus(env));
     if(path === 'shop/click' && request.method === 'POST') return handleShopClick(request, env, SHOP_CATALOGUE, { overLimit, hash: sha256Hex });
     if(path === 'shop/order' && request.method === 'POST') return handleShopOrder(request, env);

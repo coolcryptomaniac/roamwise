@@ -339,7 +339,7 @@ def make_one(theme, a, fdir, ai_left):
     """Returns (made, ai_calls_used)."""
     from PIL import Image
     check_rights(theme)
-    design_id = 'auto-' + a.date.replace('-', '') + '-' + theme['key'][:40]
+    design_id = theme.get('design_id') or ('auto-' + a.date.replace('-', '') + '-' + theme['key'][:40])
     out = pathlib.Path(a.out) / design_id; out.mkdir(parents=True, exist_ok=True)
     used_ai = 0
     if not theme.get('art'):
@@ -368,7 +368,7 @@ def make_one(theme, a, fdir, ai_left):
             return False, used_ai
         pr, raw, report, method = best
         raw.save(out / 'art.png')
-        method = MODEL + ' + ' + method
+        method = (theme.get('source') or MODEL) + ' + ' + method
     pr.save(out / 'print.png', dpi=(300, 300), optimize=True)
     mockup(pr, theme['type']).save(out / 'mockup.jpg', quality=90)
     base = a.media_base.rstrip('/') + '/shop/designs/' + design_id
@@ -379,9 +379,10 @@ def make_one(theme, a, fdir, ai_left):
         'source': method + ' + engine typography', 'qc_json': json.dumps(report),
     }
     (out / 'design.json').write_text(json.dumps(row, indent=1))
-    used = json.loads(USED.read_text()) if USED.exists() else {}
-    used[theme['key']] = a.date
-    USED.write_text(json.dumps(used, indent=1, sort_keys=True) + '\n')
+    if not theme.get('inbox'):  # uploaded art (art inbox) is not a queue theme
+        used = json.loads(USED.read_text()) if USED.exists() else {}
+        used[theme['key']] = a.date
+        USED.write_text(json.dumps(used, indent=1, sort_keys=True) + '\n')
     print('DESIGN', design_id, 'QC', 'PASS' if report['passed'] else 'FAIL')
     return True, used_ai
 

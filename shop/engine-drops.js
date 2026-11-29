@@ -57,7 +57,7 @@
       .sort((a, b) => pos(a.id) - pos(b.id)).slice(0, 200);
     const ds = document.getElementById('new-drops'); const dg = document.getElementById('new-drops-grid');
     if (ds && dg && drops.length) {
-      const LABEL = { kumaon: 'Kumaon', songs: 'Songs', rave: 'Raveverse', books: 'Books', travel: 'RoamWise', trend: 'Trending' };
+      const LABEL = { kumaon: 'Kumaon culture', modern: 'Modern & global', songs: 'Songs', rave: 'Raveverse', books: 'Books', travel: 'RoamWise', trend: 'Trending' };
       const cols = Object.keys(LABEL).filter((c) => drops.some((p) => p.collection === c));
       const PAGE = 24; let filter = 'all'; let shown = PAGE;
       const bar = document.createElement('div'); bar.className = 'drop-filters'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Filter new drops');
