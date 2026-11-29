@@ -55,6 +55,7 @@
     if (done) { setTimeout(function () { reveal(s.guess); }, 50); }
     else ['Low', 'Good', 'Electric'].forEach(function (g) { var btn = node('button', '', g === 'Electric' ? '⚡ Electric' : g); btn.type = 'button'; btn.addEventListener('click', function () { reveal(g); }); guesses.append(btn); });
     var propose = node('a', 'rw-dm-go', 'Propose this collab'); propose.href = '/creators/match.html?role=property&creator=' + encodeURIComponent(a.id) + '&stay=' + encodeURIComponent(b.id);
+    var more = node('a', 'rw-dm-go', 'Swipe more matches 💞'); more.href = '/creators/swipe.html';
     var share = node('button', 'rw-dm-share', 'Share'); share.type = 'button';
     share.addEventListener('click', function () {
       var text = 'Today\'s RoamWise match: ' + a.name + ' × ' + b.name + ' — ' + score + '% chemistry. Guess yours:';
@@ -62,7 +63,7 @@
       if (W.navigator.share) W.navigator.share({ title: 'RoamWise Daily Match', text: text, url: url }).catch(function () { /* cancelled */ });
       else W.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
     });
-    actions.append(propose, share);
+    actions.append(propose, more, share);
     sec.append(head, pair, meter, result, guesses, actions, node('p', 'rw-dm-note', 'A daily idea for fun. Collaborations happen only when both sides agree.'));
     return sec;
   }

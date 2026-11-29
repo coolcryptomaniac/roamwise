@@ -129,6 +129,7 @@ import { handlePartnerCashfreeOrder, handlePartnerCashfreeStatus } from './handl
 import { handlePushSend } from './handlers/push.js';
 import { handleNotificationDispatch, runNotificationDispatch } from './handlers/notification-dispatch.js';
 import { handleNearPush, runNearPush } from './handlers/near-push.js';
+import { handleMatch } from './handlers/match-swipe.js';
 import { handleCreatorRating } from './handlers/creator-rating.js';
 import { handleCreatorPublicCheck } from './handlers/creator-public-check.js';
 import { handleNomadAdvise } from './handlers/nomad-ai.js';
@@ -333,6 +334,7 @@ export default {
 
     if(path === 'push/send' && request.method === 'POST') return handlePushSend(request, env);
     if(path === 'push/near') return handleNearPush(request, env);
+    if(path === 'match/me' || path === 'match/names' || path === 'match/deck' || path === 'match/swipe' || path === 'match/report') return handleMatch(request, env, path);
     if(path === 'admin/notifications/run') return handleNotificationDispatch(request, env);
 
     if(path === 'email/unsubscribe' || path === 'admin/reminders/run') return handleReminders(request, env, path);
@@ -370,7 +372,7 @@ export default {
 
     if(path === 'nomad/advise' && request.method === 'POST') return handleNomadAdvise(request, env);
 
-    return json({ error: 'not found', try: ['/health', '/live', '/live/forecast', '/live/route', '/live/nearby', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/push/near', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
+    return json({ error: 'not found', try: ['/health', '/live', '/live/forecast', '/live/route', '/live/nearby', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/push/near', '/match/deck', '/match/me', '/match/swipe', '/match/report', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
   },
 
   /* ONE scheduled handler. News daily; events on Mondays only, to stay well

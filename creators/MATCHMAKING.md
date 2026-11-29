@@ -45,3 +45,15 @@ The current worker supports a provider adapter for Cashfree Easy Split and a san
 - `rankMatches(subject, candidates)` returns the best opposite-role partners, de-duplicated, each with reasons, tier and fee quote.
 - Fee (`PLATFORM_FEES`, proposal): paid by the property, never deducted from the creator. Cash deals 8% of the cash fee (min ₹99); hosted barter flat ₹299 due only after the stay is completed. No fee unless both sides accept the brief.
 - `quoteCollaboration` is disclosure only. The worker's `CREATOR_PLATFORM_FEE_BPS` default is 1500; align it with these defaults in a separate payments review (AI-ROLES rule 7) before live collection.
+
+## RoamWise Match (swipe deck, `/creators/swipe.html`)
+
+- Server: `worker/handlers/match-swipe.js` (`/match/deck`, `/match/me`, `/match/swipe`, `/match/report`, `/match/names`), pure logic in `worker/lib/match-swipe-core.js`.
+- Identity is linked automatically the first time: admin link (`ownerListings`) wins; else the caller's self-listed property (`selfListing/{uid}`); else the creator application whose email matches the caller's **verified** sign-in email. A listing already linked to another account is never taken over.
+- Cards hold public-safe fields only (no phone, email, WhatsApp, owner uid, notes). Creators show first name + initial.
+- Tags are earned from data: Verified, New (30 days), Experienced, Open to creators, Stay included, Paid collabs, Barter-friendly, Founding member, Ambassador, Liked you, Top match (fit ≥ 80), Near you (same state). Exploration "Wildcard" cards keep the deck from becoming an echo chamber.
+- Likes are the same `matchInterest` docs; contact cards still unlock only on a mutual yes (firestore.rules unchanged). Mutual likes and priority likes push the other side (category `partner`).
+- Plan limits (tier-matrix.js): likes/day 10/25/50/100, priority likes/week 1/3/5/10, rewinds/day 0/3/10/∞, "liked you" revealed first 0/5/20/∞. Founder = Elite. Passes are free and never leave the device.
+- On-device learning (`creators/swipe-core.mjs`): every swipe nudges weights for niches, region, deal style, tags and kind; ranking = server fit + learned affinity + ~15% exploration. Streaks and rewinds live on the device.
+- Safety: report/block (D1 `match_blocks`, hidden both ways for likes), safety centre, "never pay outside RoamWise", written brief before travel.
+- Follow-up for a separate rules review (AI-ROLES rule 7): clients can still create `matchInterest` directly under the old rule, which bypasses the like allowance; tighten to Worker-only writes once Match is the only entry point.

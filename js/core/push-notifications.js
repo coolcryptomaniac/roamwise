@@ -186,7 +186,7 @@ function rwPushRegisterNative(){
       });
       PN.addListener('registrationError', function(){ /* silent — push is a bonus, never blocks the app */ });
       PN.addListener('pushNotificationReceived', function(n){
-        try{ showToast('📣 '+(n.title||'RoamWise')+(n.body?': '+n.body:'')); }catch(e){ /* toast is a nice-to-have, ignore */ }
+        try{ if(window.RWPopup) window.RWPopup.fromPush(n); else showToast('📣 '+(n.title||'RoamWise')+(n.body?': '+n.body:'')); }catch(e){ /* pop-up is a nice-to-have, ignore */ }
       });
       PN.addListener('pushNotificationActionPerformed', rwPushOpenTarget);
       rwPushNativeChannels(PN).then(function(){ return PN.register(); }).catch(function(){ /* app remains usable without push */ });
@@ -208,6 +208,8 @@ function rwPushRegisterWeb(){
     if(!('serviceWorker' in navigator) || !window.firebase || !firebase.messaging) return;
     navigator.serviceWorker.register('/firebase-messaging-sw.js').then(function(reg){
       var m = firebase.messaging();
+      /* Foreground web pushes show as the in-app pop-up (features/notify/popup.js) on whatever screen is open. */
+      try{ if(m.onMessage) m.onMessage(function(p){ try{ if(window.RWPopup) window.RWPopup.fromPush(p); }catch(e){ /* optional */ } }); }catch(e){ /* older SDK */ }
       return m.requestPermission ? m.requestPermission().then(function(){ return m.getToken({vapidKey:C.vapidKey, serviceWorkerRegistration:reg}); })
                                  : m.getToken({vapidKey:C.vapidKey, serviceWorkerRegistration:reg});
     }).then(function(tok){

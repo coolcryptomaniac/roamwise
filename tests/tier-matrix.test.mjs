@@ -33,13 +33,13 @@ test('Worker allowances, browser labels and the pricing page all come from the s
     assert.equal(SERVICES.tomtom.perDay[t], limit('liveTravel', t));
     assert.equal(SERVICES.brave.perDay[t], limit('liveSearch', t));
   }
-  const p = browserPolicies(), map = { managedAI: 'managedAIRequests', basicAI: 'basicAI', liveTravel: 'liveTravel', liveSearch: 'liveSearch', premiumPdf: 'premiumPdf', nearbyPicks: 'nearbyPicks' };
+  const p = browserPolicies(), map = { managedAI: 'managedAIRequests', basicAI: 'basicAI', liveTravel: 'liveTravel', liveSearch: 'liveSearch', premiumPdf: 'premiumPdf', nearbyPicks: 'nearbyPicks', matchLikes: 'matchLikes', matchPriority: 'matchPriority', matchRewinds: 'matchRewinds', matchSeeLikes: 'matchSeeLikes' };
   for(const t of ['free', 'plus', 'pro', 'elite', 'founder']) for(const [f, k] of Object.entries(map)) assert.equal(p.USAGE_POLICIES[t][k], limit(f, t), `browser ${t}.${k}`);
   assert.match(p.usageFeatureLabels('pro_m', 'pro').join(' | '), /20 live travel checks .* \/ day/);
   assert.match(p.usageFeatureLabels('free', 'free').join(' | '), /No included live web searches/);
   const html = read('pricing.html'), table = html.slice(html.indexOf('id="planLimits"'), html.indexOf('</table>', html.indexOf('id="planLimits"')));
   const cell = (v) => (v < 0 ? 'Unlimited' : v === 0 ? '—' : String(v));
-  for(const [f, label] of [['basicAI', 'Included AI answers'], ['managedAI', 'Premium AI answers'], ['liveTravel', 'Live travel checks'], ['liveSearch', 'Live web searches'], ['premiumPdf', 'Premium PDF exports'], ['nearbyPicks', 'near you" picks']]){
+  for(const [f, label] of [['basicAI', 'Included AI answers'], ['managedAI', 'Premium AI answers'], ['liveTravel', 'Live travel checks'], ['liveSearch', 'Live web searches'], ['premiumPdf', 'Premium PDF exports'], ['nearbyPicks', 'near you" picks'], ['matchLikes', 'RoamWise Match collab likes'], ['matchPriority', 'Priority likes'], ['matchRewinds', 'Rewinds'], ['matchSeeLikes', 'Liked you" revealed']]){
     const row = table.split('<tr>').find(r => r.includes(label)); assert.ok(row, label + ' row');
     const cells = [...row.matchAll(/<td>([^<]*)<\/td>/g)].map(m => m[1]).slice(-4);
     assert.deepEqual(cells, TIER_ORDER.map(t => cell(LIMITS[f][t])), label + ' cells');
