@@ -89,6 +89,17 @@
     purposes.forEach(function (p) { var b = el('button', '', t(p)); b.type = 'button'; b.dataset.p = p; b.addEventListener('click', function (e) { e.stopPropagation(); paint(p); }); tabs.append(b); });
     box.append(tabs, body); paint(pick || purposes[0]); return box;
   }
+  /* Dynamic itinerary: if the trip starts today, which days does the live forecast affect, and the plan B. */
+  function liveNotes(box, data) {
+    if (!box || !W.RWLive) return;
+    var notes = W.RWLive.planNotes(data, 0), n = el('div', 'rw-vp-livenote');
+    if (!notes.length) n.append(el('p', '', '✅ Live check: the next 5 days look clear for this plan.'));
+    else {
+      n.append(el('b', '', '⚡ Live check if you start today'));
+      notes.forEach(function (x) { var p = el('p'); p.append(el('strong', '', t('d', { n: x.day }) + ': ' + x.text), D.createTextNode(' → ' + x.planB)); n.append(p); });
+    }
+    box.insertBefore(n, box.firstChild);
+  }
   function tile(icon, title, teaser, body) {
     var tl = el('div', 'rw-vp-tile'), head = el('button', 'rw-vp-th'), panel = el('div', 'rw-vp-tb');
     head.type = 'button'; head.setAttribute('aria-expanded', 'false');
@@ -150,6 +161,10 @@
     if (v.cl) stats.append(stat('🌡', t('lo') + ' / ' + t('hi'), Math.min.apply(null, v.cl.tn) + '° / ' + Math.max.apply(null, v.cl.tx) + '°C'));
     else if (v.air) stats.append(stat('✈', t('airport'), v.air[0].replace(/ Airport$/, '') + ' · ~' + Math.round(v.air[1]) + ' km'));
     body.append(stats);
+    var plansBody = plans(v), liveBox = el('section', 'rw-vp-livebox');
+    body.append(liveBox);
+    if (W.RWLive) W.RWLive.attach(liveBox, { la: v.la, lo: v.lo, name: v.n, district: v.d, state: v.st || '' }, function (d) { liveNotes(plansBody, d); });
+    else liveBox.remove();
     var st = stays(v), hostCard = host(v);
     if (st) body.append(st); else body.append(hostCard);
     var tiles = el('div', 'rw-vp-tiles'), near = v.near || [];
@@ -162,7 +177,7 @@
     if (g && g.culture.length) { var cu = el('div'); cu.append(ul(g.culture), el('p', 'rw-vp-note', t('culturesrc', { a: g.area }))); tiles.append(tile('🪔', t('culture'), g.culture[0], cu)); }
     if (g && g.permit) tiles.append(tile('📜', t('permits'), g.permit, el('p', '', g.permit)));
     if (g) { var co = el('div'); co.append(ul(g.cost), el('p', 'rw-vp-note', t('costsrc', { d: g.costChecked }))); tiles.append(tile('₹', t('cost'), g.cost[0], co)); }
-    tiles.append(tile('🧭', t('plans'), P.purposes(v).map(function (p) { return t(p); }).join(' · '), plans(v)));
+    tiles.append(tile('🧭', t('plans'), P.purposes(v).map(function (p) { return t(p); }).join(' · '), plansBody));
     body.append(tiles);
     if (st) body.append(hostCard);
     body.append(el('p', 'rw-vp-note rw-vp-basis', t('basis')));
@@ -186,6 +201,7 @@
   }
   function open(v, card) {
     if (!v || !A) return; ensure(); cur = v; lastFocus = D.activeElement;
+    if (W.RWVillageTaste) W.RWVillageTaste.record('village', v);
     if (lb) lb.hidden = true;
     render(v);
     if (!isOpen()) { if (typeof W.rwOverlayOpen === 'function') W.rwOverlayOpen('rwVcPop', close); else { pop.classList.add('open'); D.body.style.overflow = 'hidden'; } }

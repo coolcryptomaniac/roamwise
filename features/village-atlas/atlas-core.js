@@ -18,7 +18,7 @@
       hostT: 'Run a homestay in {n}?', hostB: 'List it free: register online, sign the RoamWise MOU and start receiving guest enquiries.', hostGo: 'List my homestay →',
       hostShort: 'List your homestay free', stayT: 'Stay with a RoamWise partner', stayBadge: 'Partner stay nearby', stayNear: '~{k} km away (from {z})', stayHere: 'In this village', book: 'View & book',
       curated: 'Homestays our team noted here', unverified: 'not yet verified by RoamWise', alt: 'Altitude', rail: 'Railhead', airport: 'Airport', town: 'Town', snowy: 'Snow likely in winter',
-      basis: 'Built from open map data (GeoNames); distances are straight-line. RoamWise has not visited every village.', open: 'Open in Village Corner' },
+      foryou: '✨ For you', because: 'Because you like {x}', basis: 'Built from open map data (GeoNames); distances are straight-line. RoamWise has not visited every village.', open: 'Open in Village Corner' },
     hi: { kicker: 'गाँव कोना · रहना · काम · विवाह · ट्रेक', title: 'खोजने के लिए {n} हिमालयी गाँव', all: 'सभी', 'remote-work': 'रिमोट वर्क', wedding: 'विवाह', trek: 'ट्रेकिंग',
       'less-visited': 'कम देखे गए', search: 'गाँव या ज़िला खोजें', kumaon: 'कुमाऊँ', garhwal: 'गढ़वाल', himachal: 'हिमाचल', northeast: 'पूर्वोत्तर', ladakh: 'लद्दाख',
       plan: 'Ailon से योजना', tusk: 'Ailon Tusk से पूछें', map: 'नक्शा ↗', elev: '{e} मी', best: 'सबसे अच्छा समय', avoid: 'बचें', verify: 'बुकिंग से पहले जाँचें',
@@ -31,7 +31,7 @@
       hostT: '{n} में होमस्टे चलाते हैं?', hostB: 'निःशुल्क जोड़ें: ऑनलाइन पंजीकरण करें, RoamWise MOU पर हस्ताक्षर करें और मेहमानों की पूछताछ पाएँ।', hostGo: 'मेरा होमस्टे जोड़ें →',
       hostShort: 'अपना होमस्टे निःशुल्क जोड़ें', stayT: 'RoamWise पार्टनर के साथ ठहरें', stayBadge: 'पास में पार्टनर स्टे', stayNear: 'लगभग {k} km दूर ({z} से)', stayHere: 'इसी गाँव में', book: 'देखें और बुक करें',
       curated: 'हमारी टीम द्वारा दर्ज होमस्टे', unverified: 'RoamWise द्वारा अभी सत्यापित नहीं', alt: 'ऊँचाई', rail: 'रेलवे', airport: 'हवाई अड्डा', town: 'कस्बा', snowy: 'सर्दी में बर्फ़ संभव',
-      basis: 'खुले नक्शा आँकड़ों (GeoNames) से बना; दूरियाँ सीधी रेखा में हैं। RoamWise हर गाँव नहीं गया है।', open: 'गाँव कोने में खोलें' }
+      foryou: '✨ आपके लिए', because: 'क्योंकि आपको {x} पसंद है', basis: 'खुले नक्शा आँकड़ों (GeoNames) से बना; दूरियाँ सीधी रेखा में हैं। RoamWise हर गाँव नहीं गया है।', open: 'गाँव कोने में खोलें' }
   };
   function lang() { try { return (typeof W.rwLang === 'function' ? W.rwLang() : D.documentElement.lang || 'en').indexOf('hi') === 0 ? 'hi' : 'en'; } catch (e) { return 'en'; } }
   function t(k, v, L) { var s = (T[L || lang()][k] || T.en[k] || k); Object.keys(v || {}).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); }); return s; }

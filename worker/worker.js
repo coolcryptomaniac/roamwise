@@ -32,6 +32,8 @@
      GET  /events               cached events (weekly refreshed) -> handlers/events.js
      GET  /events/refresh      force a refresh (token-protected) -> handlers/events.js
      GET  /geo                 geocoding proxy            -> handlers/geo.js
+     GET  /live                live weather, disaster alerts, road advisories, metered traffic -> handlers/live.js
+     GET  /live/forecast       Open-Meteo-shaped forecast from MET Norway -> handlers/live.js
      GET  /leads                partner lead finder        -> handlers/leads.js
      POST /cashfree/order              create a Cashfree order (secrets stay server-side) -> handlers/cashfree.js
      GET  /cashfree/order/:id/status   confirm order_status with Cashfree     -> handlers/cashfree.js
@@ -119,6 +121,7 @@ import { abuseGuard, aiGuard } from './lib/rate-limit.js';
 import { refreshNews, handleNews } from './handlers/news.js';
 import { refreshEvents, handleEvents, handleEventsRefresh } from './handlers/events.js';
 import { handleGeo } from './handlers/geo.js';
+import { handleLive, refreshLiveAlerts } from './handlers/live.js';
 import { handleLeads } from './handlers/leads.js';
 import { createCashfreeHandlers } from './handlers/cashfree.js';
 import { cashfreeTransportFetch } from './lib/cashfree-transport.js';
@@ -251,6 +254,7 @@ export default {
     if(path === 'tusk/learned/drop' && request.method === 'POST') return handleTuskLearnedDrop(request, env);
 
     if(path === 'geo') return handleGeo(request, env, ctx);
+    if(path === 'live' || path === 'live/forecast') return handleLive(request, env, ctx);
 
     if(path === 'leads') return handleLeads(request, env, ctx);
 
@@ -364,7 +368,7 @@ export default {
 
     if(path === 'nomad/advise' && request.method === 'POST') return handleNomadAdvise(request, env);
 
-    return json({ error: 'not found', try: ['/health', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
+    return json({ error: 'not found', try: ['/health', '/live', '/live/forecast', '/ai', '/news', '/events', '/geo', '/leads', '/cashfree/order', '/partner/cashfree/order', '/push/send', '/admin/ai-ca/review', '/admin/invoices/sweep', '/admin/creator/ig-rating', '/nomad/advise', '/email/unsubscribe', '/admin/reminders/run', '/admin/trip-notify/run', '/admin/advisory-alerts/run', '/stay/enquiry', '/stay/lead', '/partner/self-list', '/stay/confirm', '/bot/telegram', '/bot/whatsapp'] }, 404);
   },
 
   /* ONE scheduled handler. News daily; events on Mondays only, to stay well
@@ -379,6 +383,8 @@ export default {
     }
     if(event && (event.cron === '0 * * * *' || event.cron === '*/5 * * * *')){
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runTripNotifications(env, { mode: 'ack' }); }catch(e){ /* best-effort */ }
+      /* Official disaster alerts (NDMA SACHET) + earthquakes (USGS) for GET /live: one KV write an hour. */
+      try{ await refreshLiveAlerts(env); }catch(e){ /* retried next hour */ }
       /* New closures / crowds / events reach guests, followers and partners within the hour. Switches default OFF. */
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runAdvisoryAlerts(env, {}); }catch(e){ /* best-effort */ }
       /* Only explicitly approved campaigns; no legacy drafts, no unverified offers. */

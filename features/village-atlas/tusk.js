@@ -98,6 +98,7 @@
     if (it.type === 'list') return listAnswer(it, L);
     if (!index) { preload(); return null; }
     var f = findNames(text, it.explicit); if (!f) return null;
+    if (f.list.length === 1 && root.RWVillageTaste) root.RWVillageTaste.record('village', f.list[0]);
     return f.list.length > 1 ? which(f.list, L) : village(f.list[0], L);
   }
   /* copilotSend pre-answer hook (via rwTuskPreAnswer). true = handled. */

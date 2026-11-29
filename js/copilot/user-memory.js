@@ -177,7 +177,7 @@ function rwUmForget(what){
   var m = rwUmLoad();
   if(what === 'home'){ m.home = ''; m.homeSrc = ''; m.origins = {}; }
   else if(what === 'places'){ m.dests = {}; m.trips = []; }
-  else if(what === 'style'){ m.vibes = {}; m.topics = {}; m.group = {}; }
+  else if(what === 'style'){ m.vibes = {}; m.topics = {}; m.group = {}; delete m.taste; }
   else if(what === 'money'){ m.budgets = []; m.days = []; }
   else if(what === 'all'){ m = rwUmNew(); try{ localStorage.removeItem(RW_UM_NOTICE); }catch(e){ /* ignore */ } }
   rwUmSave(m);
@@ -204,6 +204,8 @@ function rwUmCard(){
   if(g.topics.length) rows.push(['Often asks about', e(g.topics.join(', ')), 'style']);
   if(g.places.length) rows.push(['Places you asked about', e(g.places.join(', ')), 'places']);
   if(g.peak) rows.push(['You usually plan in the', e(g.peak), '']);
+  /* Village and style taste from browsing (features/personal/taste.js), kept in this same record. */
+  if(window.RWVillageTaste){ var ts = RWVillageTaste.summary(); if(ts.signals && (ts.tags.length || ts.regions.length)) rows.push(['Villages you like', e(ts.tags.concat(ts.regions).join(', ').replace(/-/g,' ')), 'style']); }
   var body = rows.length
     ? rows.map(function(r){ return '<div class="tk-bul"><span><b>' + r[0] + ':</b> ' + r[1] + (r[2] ? ' <button class="rw-rail-btn" style="min-height:30px;padding:2px 9px" onclick="rwUmForget(\'' + r[2] + '\')">Forget</button>' : '') + '</span></div>'; }).join('')
     : '<div class="tk-bul"><span>Nothing yet. As you plan trips I will pick up your home city, budget and style.</span></div>';

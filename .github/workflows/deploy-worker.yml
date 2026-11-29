@@ -80,6 +80,18 @@ jobs:
           if [ -n "$QK_SANDBOX" ]; then printf '%s' "$QK_SANDBOX" | npx --yes wrangler@4 secret put QIKINK_SANDBOX_CLIENT_SECRET >/dev/null && echo "QIKINK_SANDBOX_CLIENT_SECRET set"; fi
           if [ -n "$QK_LIVE" ]; then printf '%s' "$QK_LIVE" | npx --yes wrangler@4 secret put QIKINK_CLIENT_SECRET >/dev/null && echo "QIKINK_CLIENT_SECRET (live) set"; fi
           exit 0
+      - name: TomTom traffic key (optional, never printed)
+        # TOMTOM_KEY: free TomTom developer key (Freemium, 2,500 non-tile requests a day, blocked rather than
+        # billed above that). GET /live serves traffic only to paid plans, metered in D1 and capped at 2,000 a
+        # day (worker/lib/metered-services.js). Unset = traffic shows "coming soon".
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TT: ${{ secrets.TOMTOM_KEY }}
+        run: |
+          if [ -n "$TT" ]; then printf '%s' "$TT" | npx --yes wrangler@4 secret put TOMTOM_KEY >/dev/null && echo "TOMTOM_KEY set"; fi
+          exit 0
       - name: Wallet link secret (created once, never printed)
         # Signs wallet and booking-decision links. Generated on first deploy only; an existing secret is kept.
         working-directory: worker
