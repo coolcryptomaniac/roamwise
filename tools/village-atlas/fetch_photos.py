@@ -51,7 +51,7 @@ def pick(data, la=None, lo=None, keep=10):
     return out[:keep]
 
 
-def run(max_n, download=None, get=None, sleep=1.0):
+def run(max_n, download=None, get=None, sleep=1.0, remaining_file=None, every=20):
     store = DIR / 'photos.json'
     db = json.loads(store.read_text()) if store.exists() else {'schema': 1, 'photos': {}, 'checked': {}}
     villages = []
@@ -75,13 +75,22 @@ def run(max_n, download=None, get=None, sleep=1.0):
         if photos: db['photos'][v['id']] = photos
         done += 1
         if download and photos: save_copies(v['id'], photos, Path(download))
+        if done % every == 0: save(db, store)
         if sleep: time.sleep(sleep)
+    save(db, store)
+    left = sum(1 for v in villages if v['id'] not in db['checked'])
+    print(f'checked {done} villages; {len(db["photos"])} villages now have photos; {left} still to check')
+    if remaining_file: Path(remaining_file).write_text(str(left))
+    return db
+
+
+def save(db, store):
+    """Written after every few villages too, so a run that is stopped early still keeps what it found."""
     db['built'] = datetime.date.today().isoformat()
     store.write_text(json.dumps(db, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     man = DIR / 'manifest.json'; m = json.loads(man.read_text()); m['photos'] = 'photos.json'; m['photoCount'] = len(db['photos'])
+    m['photoChecked'] = len(db['checked'])
     man.write_text(json.dumps(m, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')  # tells the app photos exist
-    print(f'checked {done} villages; {len(db["photos"])} villages now have photos')
-    return db
 
 
 def save_copies(vid, photos, out):
@@ -100,4 +109,5 @@ def save_copies(vid, photos, out):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--max', type=int, default=800); ap.add_argument('--download')
-    a = ap.parse_args(); run(a.max, a.download)
+    ap.add_argument('--remaining', help='write how many villages are still unchecked to this file')
+    a = ap.parse_args(); run(a.max, a.download, remaining_file=a.remaining)
