@@ -85,6 +85,8 @@
     $('nmOn').checked = true; $('nomadBox').open = true;
     $('inviteBadge').textContent = '✦ Nomad Match details carried over · add the rest below';
   }
+  /* From a Village Corner village ("List my homestay"): the village and district fill the town field. */
+  if (q.get('source') === 'village' && q.get('place')) setIfEmpty('city', clip([q.get('place'), q.get('district')].filter(Boolean).join(', '), 70));
   if (q.get('signer')) { setIfEmpty('ownerName', q.get('signer')); setIfEmpty('mouSign', q.get('signer')); }
   if (q.get('tel')) setIfEmpty('phone', q.get('tel'));
   try {
