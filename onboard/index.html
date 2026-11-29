@@ -53,6 +53,7 @@
         <h2 id="t1" tabindex="-1">2. Your work</h2>
         <p class="ob-hint" id="roleBlurb"></p>
         <div class="ob-fields" id="f1"></div>
+        <div id="mediaBox"></div>
       </section>
 
       <section data-step="2" hidden aria-labelledby="t2">
@@ -84,6 +85,7 @@
         </div>
       </section>
 
+      <div id="contribBox" hidden></div><div id="humanBox" hidden></div>
       <p id="msg" class="ob-msg" role="alert"></p>
       <div class="ob-btns"><button type="button" class="ob-btn alt" id="back" hidden>← Back</button><button type="button" class="ob-btn" id="next">Continue →</button><button type="submit" class="ob-btn" id="submit" hidden disabled>Sign MOU and join</button></div>
     </div>
@@ -102,6 +104,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="../partner/config.js"></script>
+<script src="/assets/forms/rw-media.js"></script><script src="/assets/forms/rw-human.js"></script><script src="/assets/forms/rw-contribute.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

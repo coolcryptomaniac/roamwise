@@ -1,6 +1,6 @@
 /* onboard/app.js — the self-onboarding form. Same rules as the Worker (roles.mjs, core.mjs, mou.mjs),
    so mistakes are caught while typing; the Worker re-checks everything before anything is saved. */
-import { ROLES, COMMON, EARNINGS_CAP_INR } from './roles.mjs';
+import { ROLES, COMMON, EARNINGS_CAP_INR, MEDIA } from './roles.mjs';
 import { validate, plansFor, signatureMatches } from './core.mjs';
 import { buildMou } from './mou.mjs';
 import { $, esc, rs, api, onUser, googleSignIn, emailSignIn, resetPassword, currentUser, cashfreeCheckout, initAuth } from './client.js';
@@ -8,7 +8,7 @@ import { $, esc, rs, api, onUser, googleSignIn, emailSignIn, resetPassword, curr
 const q = new URLSearchParams(location.search);
 const S = { role: '', step: 0, plans: [], cfg: null, readMou: false };
 const PAYOUT = COMMON.payout.map((f) => f.k);
-const STEP_RX = [/PIN|GSTIN|Business name|role in the business|permanent email|WhatsApp|country|sanctions|Indian state/, /FSSAI|Vehicle|Operating since/, /UPI|Bank account|IFSC|account holder|PAN/];
+const STEP_RX = [/PIN|GSTIN|Business name|role in the business|permanent email|WhatsApp|country|sanctions|Indian state/, /FSSAI|Vehicle|Operating since|upload at least|Minimum km|Rate per day|fixed fares/, /UPI|Bank account|IFSC|account holder|PAN/];
 const draftKey = () => 'rwOnboardDraft:' + S.role;
 
 function fieldHtml(f) {
@@ -29,6 +29,7 @@ function readForm() {
   out.plan = (form.querySelector('input[name="plan"]:checked') || {}).value || 'free';
   out.consents = { adult: $('cAdult').checked, truth: $('cTruth').checked, mou: $('cMou').checked, privacy: $('cPrivacy').checked, marketing: $('cMarketing').checked, authority: $('cAuthority').checked, localLaw: $('cLocalLaw').checked };
   out.signature = $('signature').value;
+  out.media = window.RWMedia ? window.RWMedia.keys() : [];
   out.ref = q.get('ref') || q.get('r') || ''; out.src = q.get('src') || q.get('utm_source') || '';
   return out;
 }
@@ -56,6 +57,7 @@ function show(step) {
   document.querySelectorAll('.ob-steps span').forEach((s, i) => s.classList.toggle('on', i <= step));
   $('back').hidden = step === 0; $('next').hidden = step === 3; $('submit').hidden = step !== 3;
   if (step === 3) renderMou();
+  $('contribBox').hidden = step !== 3; $('humanBox').hidden = step !== 3;
   tell('', false); const h = $('t' + step); if (h) h.focus({ preventScroll: true });
   $('obForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -112,6 +114,12 @@ function pickRole(id) {
   const cfgRole = S.cfg && S.cfg.roles && S.cfg.roles.find((r) => r.id === id);
   S.plans = cfgRole ? cfgRole.plans : plansFor(id);
   renderPlans();
+  /* Photos and videos for roles that show work (rw-media.js); keys go with the application. */
+  const M = MEDIA[id];
+  $('mediaBox').innerHTML = '';
+  if (M && window.RWMedia) window.RWMedia.mount($('mediaBox'), { role: id, label: M.label, help: M.help, photos: M.photos, videos: M.videos, token: () => (currentUser() ? currentUser().getIdToken() : Promise.reject(new Error('Sign in first (step 1).'))) });
+  if (window.RWContribute) window.RWContribute.mount($('contribBox'), { from: id });
+  if (window.RWHuman) window.RWHuman.mount($('humanBox'));
   $('fld_entity').value = 'Individual'; $('fld_lang').value = 'English'; $('fld_country').value = 'India';
   try { fillForm(JSON.parse(localStorage.getItem(draftKey()) || '{}')); } catch (_) { /* no draft */ }
   fillForm({ fullName: q.get('n') || q.get('name'), whatsapp: q.get('p') || q.get('phone'), town: q.get('town') || q.get('city'), businessName: q.get('biz'), primaryHandle: q.get('handle'), portfolio: q.get('handle'), email: q.get('e') });
@@ -137,7 +145,11 @@ async function submit(e) {
   if (!currentUser()) { show(0); tell('Please sign in first (step 1).', true); return; }
   const data = readForm(), v = validate(S.role, data);
   if (!v.ok) { tell('Please fix these:', true, v.errors); return; }
-  $('submit').disabled = true; tell('Signing your MOU securely…', false);
+  if (window.RWMedia && window.RWMedia.busy()) { tell('Your photos or videos are still uploading. Send again in a moment.', true); return; }
+  const cm = window.RWContribute ? window.RWContribute.problem() : ''; if (cm) { tell(cm, true); return; }
+  $('submit').disabled = true; tell('Quick security check…', false);
+  try { data.captchaPass = window.RWHuman ? await window.RWHuman.pass() : ''; } catch (err) { $('submit').disabled = false; tell(err.message, true); return; }
+  tell('Signing your MOU securely…', false);
   const r = await api('onboard/submit', { method: 'POST', body: { role: S.role, plan: data.plan, form: data }, fresh: true });
   if (!r.ok) { $('submit').disabled = false; tell(r.data.message || 'Could not save. Please try again — your answers are kept on this device.', true, r.data.errors); return; }
   try { localStorage.removeItem(draftKey()); } catch (_) { /* ignore */ }
@@ -161,6 +173,7 @@ function done(d) {
   const docs = ROLES[S.role].docs || [];
   $('doneDocs').innerHTML = docs.length ? '<h3>Upload your documents</h3>' + docs.map((x) => '<label class="ob-f" style="margin:8px 0">' + esc(x.label) + (x.req ? ' <span class="req">*</span>' : '') + '<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" data-doc="' + esc(x.k) + '"><em data-docmsg="' + esc(x.k) + '"></em></label>').join('') : '';
   $('doneDocs').querySelectorAll('input[type=file]').forEach((inp) => inp.addEventListener('change', () => upload(inp)));
+  if (window.RWContribute && window.RWContribute.amount()) { const u = currentUser(); $('doneDocs').insertAdjacentHTML('beforebegin', '<div class="rwc" style="margin:12px 0"><p>Thank you for offering a voluntary contribution.</p>' + window.RWContribute.button({ name: (document.getElementById('fld_fullName') || {}).value, email: u && u.email, phone: (document.getElementById('fld_whatsapp') || {}).value }) + '</div>'); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 async function upload(inp, role) {
@@ -194,6 +207,7 @@ async function init() {
   $('loginBtn').onclick = () => busy(() => emailSignIn($('authEmail').value.trim(), $('authPass').value, false));
   $('forgotBtn').onclick = () => busy(async () => { await resetPassword($('authEmail').value.trim()); tell('Password reset link sent. Check your inbox.', false); });
   onUser(applyUser);
+  if (window.RWContribute) window.RWContribute.returned($('hero'));
   if (q.get('role')) pickRole(q.get('role'));
 }
 init();

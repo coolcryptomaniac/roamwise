@@ -27,7 +27,7 @@ import { sniffImage } from './partner-media.js';
 
 export const TIERS = { 500: { days: 7, tier: 1, label: 'Spotlight' }, 1000: { days: 15, tier: 2, label: 'Prime' }, 2000: { days: 30, tier: 3, label: 'Top' } };
 const KINDS = ['Stay', 'Painting artist', 'Creator', 'Music artist', 'Transport', 'College', 'Local business'];
-const ID_RE = /^(fea|agr)_[A-Z0-9]{16}$/;
+const ID_RE = /^(fea|agr|rsc|con)_[A-Z0-9]{16}$/;
 const DAY = 86400000;
 const TTL = { expirationTtl: 60 * 60 * 24 * 400 };
 const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -74,10 +74,22 @@ async function settle(env, rec, deps = {}) {
   const send = deps.sendMail || sendMail, nowMs = Date.now();
   rec.status = 'paid'; rec.paidAt = new Date(nowMs).toISOString();
   await putRec(env, rec);
-  try {
-    const fs = realDeps(env); if (fs.configured()) await fs.create('payments', rec.id, { id: rec.id, provider: 'cashfree', providerRef: rec.id, amountINR: rec.amount, paidAt: rec.paidAt, status: 'paid', currency: 'INR', email: rec.email, customerName: rec.name, product: rec.kind === 'featured' ? 'featured_slot' : 'agreed_payment',
-      tax: inclusiveTax(rec.amount, { rate: 0.18, sac: '998365', service: 'platform_listing', label: rec.kind === 'featured' ? 'Featured placement: ' + rec.label + ' (' + rec.days + ' days)' : 'Agreed payment: ' + rec.purpose }) });
+  if (rec.kind !== 'rescue') try {
+    const fs = realDeps(env); if (fs.configured()) await fs.create('payments', rec.id, { id: rec.id, provider: 'cashfree', providerRef: rec.id, amountINR: rec.amount, paidAt: rec.paidAt, status: 'paid', currency: 'INR', email: rec.email, customerName: rec.name, product: { featured: 'featured_slot', agreed: 'agreed_payment', rescue: 'stay_topup', contribution: 'voluntary_contribution' }[rec.kind] || 'agreed_payment',
+      tax: inclusiveTax(rec.amount, { rate: 0.18, sac: '998365', service: 'platform_listing', label: rec.kind === 'featured' ? 'Featured placement: ' + rec.label + ' (' + rec.days + ' days)' : rec.kind === 'contribution' ? 'Voluntary contribution (no service in return)' : rec.kind === 'rescue' ? 'Stay upgrade top-up: ' + rec.purpose : 'Agreed payment: ' + rec.purpose }) });
   } catch (_) { /* invoice sweep can be re-run from admin */ }
+  if (rec.kind === 'rescue') {
+    const { performSwitch } = await import('./stay-rescue.js');
+    const parent = await env.RW_KV.get('stayorder:' + rec.parentId, 'json');
+    const s = parent ? await performSwitch(env, parent, rec.alt, rec.amount, deps) : { ok: false };
+    if (!s.ok) { await refund(env, rec, 'switch no longer possible', deps); return rec; }
+    rec.status = 'live'; await putRec(env, rec);
+    return rec;
+  }
+  if (rec.kind === 'contribution') {
+    await send(env, { to: rec.email, subject: 'Thank you for supporting RoamWise', text: ['Namaste ' + rec.name + ',', '', 'Thank you for your voluntary contribution of ₹' + rec.amount.toLocaleString('en-IN') + '. It helps keep RoamWise running and supports our community work in the hills.', 'It is a voluntary payment to RoamWise (a business, not a charity), so it is not tax-deductible and does not change your plan or ranking.', 'Reference: ' + rec.id + '. Your GST invoice follows by email.', '', 'Warm regards,', 'Mohit Pandey', 'Founder, RoamWise'].join('\n') });
+    return rec;
+  }
   if (rec.kind === 'agreed') {
     await send(env, { to: rec.email, subject: 'Payment received: ₹' + rec.amount.toLocaleString('en-IN'), text: ['Namaste ' + rec.name + ',', '', 'We have received ₹' + rec.amount.toLocaleString('en-IN') + ' for: ' + rec.purpose + '.', 'Reference: ' + rec.id + '. Your GST invoice follows by email.', '', 'Warm regards,', 'Mohit Pandey', 'Founder, RoamWise'].join('\n') });
     await send(env, { to: FOUNDER, subject: 'Agreed payment ₹' + rec.amount + ': ' + rec.purpose.slice(0, 60), text: rec.name + ' · ' + rec.email + ' · ' + rec.phone + '\n' + rec.purpose + '\nOrder ' + rec.id });
@@ -144,7 +156,13 @@ export async function handleDirectPay(request, env, path, deps = {}) {
     if (a === 'approve') { await publish(env, rec, deps); return page('Live', rec.card.name + ' is featured until ' + rec.until + '.'); }
     await refund(env, rec, 'not approved', deps); return page('Refunded', 'The buyer has been refunded and told.');
   }
-  if ((path === 'featured/status' || path === 'pay/status') && request.method === 'GET') {
+  if (path === 'directpay/return' && request.method === 'GET') {
+    const id = url.searchParams.get('order') || ''; if (!ID_RE.test(id)) return page('Not found', 'We could not find this payment.');
+    const rec = await getRec(env, id); if (!rec) return page('Not found', 'We could not find this payment.');
+    const r = await settle(env, rec, deps);
+    return r.status === 'live' ? page('Switched and confirmed', 'Your stay is booked. Details are in your email.') : r.status === 'refunded' ? page('Refunded', 'That stay was just taken, so your top-up was refunded. Check your email for your other options.') : page('Payment pending', 'If money left your account it is confirmed automatically within an hour, or refunded.');
+  }
+  if ((path === 'featured/status' || path === 'pay/status' || path === 'contribute/status') && request.method === 'GET') {
     const id = url.searchParams.get('order') || ''; if (!ID_RE.test(id)) return json({ error: 'bad_order' }, 400);
     const rec = await getRec(env, id); if (!rec) return json({ error: 'not_found' }, 404);
     const r = await settle(env, rec, deps);
@@ -168,7 +186,7 @@ export async function handleDirectPay(request, env, path, deps = {}) {
     const o = await env.MEDIA.get(key); if (!o) return new Response('Not found', { status: 404 });
     return new Response(o.body, { headers: { 'content-type': o.httpMetadata.contentType, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
   }
-  if (request.method !== 'POST' || !['featured/order', 'pay/agreed'].includes(path)) return json({ error: 'not_found' }, 404);
+  if (request.method !== 'POST' || !['featured/order', 'pay/agreed', 'contribute'].includes(path)) return json({ error: 'not_found' }, 404);
   if (!cfConfigured(env)) return json({ error: 'payments_off', message: 'Online payment is not switched on yet. Nothing was charged.' }, 503);
   let b = {}; try { b = JSON.parse((await request.text()).slice(0, 4000) || '{}'); } catch (_) { return json({ error: 'bad_request' }, 400); }
   if (path === 'featured/order') {
@@ -179,6 +197,19 @@ export async function handleDirectPay(request, env, path, deps = {}) {
     const sid = await cfOrder(env, id, v.tier, 'RoamWise Featured ' + c.tier.label + ' ' + c.tier.days + 'd', v, SITE + '/feature/?order=' + id);
     if (!sid) return json({ error: 'checkout_failed', message: 'Could not start the payment. Nothing was charged. Please try again.' }, 502);
     return json({ order: id, payment_session_id: sid, photoKey: await hmac(env.WALLET_LINK_SECRET || env.CASHFREE_SECRET_KEY || 'rw', 'fphoto|' + id), environment: String(env.CASHFREE_ENV) === 'live' ? 'production' : 'sandbox' });
+  }
+  if (path === 'contribute') {
+    const amount = Math.round(Number(b.amount)), name = clip(b.name, 80), email = clip(b.email, 120).toLowerCase(), phone = String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 15), from = clip(b.from, 40);
+    const errs = [];
+    if (!Number.isInteger(amount) || amount < 10 || amount > 100000) errs.push('Choose an amount from ₹10 to ₹1,00,000.');
+    if (name.length < 2) errs.push('Add your name.'); if (!/^\S+@\S+\.\S+$/.test(email)) errs.push('Add your email for the receipt.'); if (!/^\+?\d{10,15}$/.test(phone)) errs.push('Add your phone number.');
+    if (b.voluntary !== true) errs.push('Please confirm this is a voluntary contribution.');
+    if (errs.length) return json({ error: 'invalid', message: errs.join(' ') }, 422);
+    const id = 'con_' + randomId(16), back = /^\/[a-z0-9/_-]{0,60}$/i.test(String(b.back || '')) ? b.back : '/';
+    await putRec(env, { id, kind: 'contribution', status: 'created', amount, purpose: 'Voluntary contribution' + (from ? ' (' + from + ')' : ''), name, email, phone, createdAt: new Date().toISOString() });
+    const sid = await cfOrder(env, id, amount, 'Voluntary contribution to RoamWise', { name, email, phone }, SITE + back + (back.includes('?') ? '&' : '?') + 'contribution=' + id);
+    if (!sid) return json({ error: 'checkout_failed', message: 'Could not start the payment. Nothing was charged.' }, 502);
+    return json({ order: id, payment_session_id: sid, environment: String(env.CASHFREE_ENV) === 'live' ? 'production' : 'sandbox' });
   }
   const amount = Math.round(Number(b.amount)), purpose = clip(b.purpose, 140), name = clip(b.name, 80), email = clip(b.email, 120).toLowerCase(), phone = String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 15);
   const errs = [];
@@ -209,4 +240,14 @@ export async function runDirectPayDaily(env, deps = {}) {
   const live = ((await env.RW_KV.get('featured:live', 'json')) || []).filter((x) => x.until >= istDate(nowMs));
   await env.RW_KV.put('featured:live', JSON.stringify(live));
   return { refunded };
+}
+
+/* Top-up for a rescued stay (stay-rescue.js): the guest pays only the part above RoamWise's 10% cover. */
+export async function createTopUp(env, parent, opt) {
+  if (!cfConfigured(env)) return { error: 'payments_off' };
+  const id = 'rsc_' + randomId(16);
+  const rec = { id, kind: 'rescue', status: 'created', amount: opt.guestPays, purpose: opt.property + ' ' + parent.checkin, parentId: parent.id, alt: opt.stay, name: String(parent.email || '').split('@')[0], email: parent.email, phone: String(parent.phone || ''), createdAt: new Date().toISOString() };
+  await putRec(env, rec);
+  const sid = await cfOrder(env, id, opt.guestPays, 'RoamWise stay switch: ' + opt.property, { name: rec.name, email: rec.email, phone: rec.phone }, API + '/directpay/return?order=' + id);
+  return sid ? { order: id, payment_session_id: sid, environment: String(env.CASHFREE_ENV) === 'live' ? 'production' : 'sandbox' } : { error: 'checkout_failed' };
 }

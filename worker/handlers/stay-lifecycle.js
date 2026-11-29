@@ -16,6 +16,8 @@ import { signLink, verifyLink, spendCoins } from '../lib/wallet-core.js';
 import { creditWallet, walletLinkFor, loadWallet, saveWallet } from './wallet.js';
 import { recordStayInvoice, queuePayout, onStayRefunded } from './stay-finance.js';
 import { decideOnPayment, releaseHold, setHold, CONFIRM_MINUTES } from './stay-availability.js';
+import { scheduleEscalation, offerRescue } from './stay-rescue.js';
+import { sendWhatsAppTemplate } from '../lib/whatsapp.js';
 
 export const DECIDE_FIRST_MS = 24 * 3600 * 1000;
 export const DECIDE_MAX_MS = 72 * 3600 * 1000;
@@ -72,7 +74,13 @@ export async function onStayPaid(env, record, nowMs = Date.now(), deps = {}) {
     const L = {};
     for (const a of Object.keys(ACTIONS)) L[a] = await link(env, record.id, a, nowMs);
     record.hostLinks = { confirm: L.confirm, decline: L.decline, extend: L.extend };
-    if (record.fastConfirm) await hostNotice(env, d.cal, record, L, deps);
+    record.founderLinks = { fconfirm: L.fconfirm, refund: L.refund };
+    if (record.fastConfirm) {
+      await hostNotice(env, d.cal, record, L, deps);
+      if (d.cal && d.cal.hostPhone) await (deps.whatsapp || sendWhatsAppTemplate)(env, d.cal.hostPhone, 'host_confirm_request', [record.property, record.checkin + ' to ' + record.checkout, String(CONFIRM_MINUTES)], L.confirm);
+      await putOrder(env, record);
+      await scheduleEscalation(env, record, nowMs);
+    }
     await send(env, { to: FOUNDER, subject: 'Paid stay ' + record.id.slice(-6) + ': confirm or refund', text: [
       record.property + ' · ' + record.checkin + ' to ' + record.checkout + ' · ' + record.nights + ' night(s)',
       'Paid: ' + rs(record.amount) + (record.kind === 'advance' ? ' (booking advance)' : ''),
@@ -85,7 +93,7 @@ export async function onStayPaid(env, record, nowMs = Date.now(), deps = {}) {
   await send(env, { to: record.email, subject: 'Payment received: ' + record.property, text: [
     'Namaste! We have received ' + rs(record.amount) + ' for ' + record.property + ', ' + record.checkin + ' to ' + record.checkout + '.',
     'Your reference: ' + record.id, '',
-    record.fastConfirm ? 'The property confirms within ' + CONFIRM_MINUTES + ' minutes. If it does not, the full amount comes back to you automatically.' : 'We are confirming the room with the property now and will write to you within 24 hours.',
+    record.fastConfirm ? 'The property confirms within ' + CONFIRM_MINUTES + ' minutes. If it does not, we offer you nearby stays that are free on your dates, or your money back in full.' : 'We are confirming the room with the property now and will write to you within 24 hours.',
     ...(record.balance > 0 ? ['This was your advance. The balance of ' + rs(record.balance) + ' is due by ' + record.balanceDueBy + '; we send the payment link once the booking is confirmed.'] : []),
     ...(record.nonRefundable ? ['These festive dates are non-refundable at the property once confirmed.'] : []),
     'If the room cannot be confirmed, the full amount goes straight back to the way you paid.',
@@ -144,8 +152,8 @@ async function refundGroupStay(env, record, reason, nowMs, deps) {
   return { ok: true, releaseAt, members: record.groupMembers.length };
 }
 
-async function confirmStay(env, record, by, nowMs, deps = {}) {
-  if (record.status !== 'paid_pending_confirmation') return false;
+export async function confirmStay(env, record, by, nowMs, deps = {}) {
+  if (!['paid_pending_confirmation', 'rescue_offered'].includes(record.status)) return false;
   record.status = 'confirmed'; record.confirmedAt = new Date(nowMs).toISOString(); record.confirmedBy = by;
   await putOrder(env, record);
   try { await setHold(env, String(record.stay || ''), record.id, { status: 'confirmed' }); } catch (_) { /* stays without calendars have no hold */ }
@@ -176,6 +184,7 @@ export async function handleStayDecide(request, env, nowMs = Date.now(), deps = 
   if (!record) return page('Booking not found', 'We could not find this booking.');
   if (record.status === 'confirmed') return page('Already confirmed', record.property + ' is confirmed for ' + record.checkin + '.');
   if (record.status === 'refunded_to_wallet') return page('Already refunded', 'This booking was refunded to the guest wallet.');
+  if (record.status === 'rescue_offered' && (a === 'confirm' || a === 'fconfirm')) { await confirmStay(env, record, a === 'confirm' ? 'host_late' : 'founder', nowMs, deps); return page('Confirmed. Thank you!', record.property + ', ' + record.checkin + '. The guest has been told (they had been offered other stays; this confirmation wins).'); }
   if (record.status !== 'paid_pending_confirmation') return page('Not paid yet', 'This booking has no verified payment.');
   if (a === 'confirm' || a === 'fconfirm') { await confirmStay(env, record, a === 'confirm' ? 'host' : 'founder', nowMs, deps); return page('Confirmed. Thank you!', record.property + ', ' + record.checkin + ' to ' + record.checkout + '. The guest has been told.'); }
   if (a === 'extend') {
@@ -199,8 +208,9 @@ export async function runStayDeadlines(env, nowMs = Date.now(), deps = {}) {
     for (const k of page.keys) {
       checked++;
       const id = k.name.slice(8), record = await getOrder(env, id);
+      if (record && record.status === 'rescue_offered') { if (Date.parse(record.rescueDue) <= nowMs) { await refundStayToWallet(env, record, 'no_answer', nowMs, deps); refunded++; } continue; }
       if (!record || record.status !== 'paid_pending_confirmation') { await env.RW_KV.delete(k.name); continue; }
-      if (Date.parse(record.decisionDue) <= nowMs) { await refundStayToWallet(env, record, 'no_answer', nowMs, deps); refunded++; }
+      if (Date.parse(record.decisionDue) <= nowMs) { if (record.fastConfirm) await offerRescue(env, record, nowMs, deps); else { await refundStayToWallet(env, record, 'no_answer', nowMs, deps); refunded++; } }
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
@@ -224,9 +234,12 @@ async function hostNotice(env, cal, record, L, deps = {}) {
 
 /* The guest's status page calls this: an overdue 20-minute decision is settled at once instead of waiting for the hourly job. */
 export async function settleIfOverdue(env, record, nowMs = Date.now(), deps = {}) {
-  if (!record || record.status !== 'paid_pending_confirmation' || !record.fastConfirm) return record;
+  if (!record) return record;
+  if (record.status === 'rescue_offered') { if (Date.parse(record.rescueDue) <= nowMs) await refundStayToWallet(env, record, 'no_answer', nowMs, deps); return record; }
+  if (record.status !== 'paid_pending_confirmation' || !record.fastConfirm) return record;
   if (Date.parse(record.decisionDue) > nowMs) return record;
-  await refundStayToWallet(env, record, 'no_answer', nowMs, deps);
+  /* Not a refund yet: the guest is offered nearby stays first (stay-rescue.js). */
+  await offerRescue(env, record, nowMs, deps);
   return record;
 }
 
@@ -267,3 +280,6 @@ export async function handleStayArrived(request, env, nowMs = Date.now()) {
   record.checkedInAt = new Date(nowMs).toISOString(); await putOrder(env, record);
   return page('Arrival recorded. Thank you!', 'Have a lovely stay with your guest. Your share is paid as in your MOU.');
 }
+
+/* For stay-rescue.js: the new host hears about a moved booking the same way as an instant one. */
+export async function hostNoticePublic(env, cal, record, deps = {}) { return hostNotice(env, cal, record, null, deps); }

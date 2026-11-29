@@ -319,6 +319,7 @@
     if (window.firebase && firebase.auth) { var off = firebase.auth().onAuthStateChanged(function (u) { if (u) { off(); go(); } }); } else go();
   }
 
+  window.rwxMediaCount = function () { return state.photos.length; };
   mediaBox(); calBox(); plansBox(); returned();
   ['startPrice', 'roomCount'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('change', function () { if (!$('rwxMonthly').dataset.touched) { state.monthly = monthlyGuess(); $('rwxMonthly').value = state.monthly; paint(); } }); });
   if ($('rwxMonthly')) $('rwxMonthly').addEventListener('input', function () { this.dataset.touched = '1'; });

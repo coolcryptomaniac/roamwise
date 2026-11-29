@@ -7,7 +7,7 @@ compatibility_date = "2026-01-01"
 # News refreshes every run; events refresh on Mondays only (see worker.js).
 # ---------------------------------------------------------------------------
 [triggers]
-crons = ["30 5 * * *", "0 * * * *"]
+crons = ["30 5 * * *", "*/5 * * * *"]   # */5: 20-minute booking timeline; hourly jobs run in the first slot of each hour
 
 # ---------------------------------------------------------------------------
 # KV — REQUIRED for /news and /events to cache anything.

@@ -16,11 +16,12 @@
    ========================================================================= */
 import { json } from '../lib/http.js';
 import { realDeps, bearerUser, randomId, API } from '../lib/onboard-store.js';
+import { MEDIA as ROLE_MEDIA } from '../../onboard/roles.mjs';
 
 export const LIMITS = { photoBytes: 5 * 1024 * 1024, photos: 40, videoBytes: 200 * 1024 * 1024, videos: 3, partBytes: 10 * 1024 * 1024 };
 const MB = 1024 * 1024;
 const BUDGET_KEY = 'media:partner:bytes';
-const KEY_RE = /^partner-media\/[A-Za-z0-9]{6,40}\/[pv]-[A-Z0-9]{16}\.(jpg|png|webp|mp4|mov|webm)$/;
+const KEY_RE = /^(partner-media\/[A-Za-z0-9]{6,40}|onboard-media\/[A-Za-z0-9]{6,40}\/[a-z]{3,12})\/[pv]-[A-Z0-9]{16}\.(jpg|png|webp|mp4|mov|webm)$/;
 const VIDEO_TYPES = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
 
 export function sniffImage(b) {
@@ -53,32 +54,40 @@ export async function handlePartnerMedia(request, env, path, deps) {
   if (!deps.configured()) return json({ error: 'not_configured' }, 501);
   const user = await bearerUser(request, deps);
   if (!user) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401);
-  const partner = await deps.get('partners/' + user.uid).catch(() => null);
+  /* Two owners of media: a stay partner (list on partners/<uid>.media) or a person joining through /onboard/
+     (list in KV obmedia:<uid>:<role>; the keys go into the application when they submit). */
+  const ob = path.startsWith('onboard/media');
+  path = ob ? 'partner/media' + path.slice('onboard/media'.length) : path;
+  const role = ob ? String(new URL(request.url).searchParams.get('role') || '') : '';
+  if (ob && !ROLE_MEDIA[role]) return json({ error: 'bad_role', message: 'Uploads are not used for this role.' }, 400);
+  const partner = ob ? {} : await deps.get('partners/' + user.uid).catch(() => null);
   if (!partner) return json({ error: 'not_found', message: 'Save your property application first.' }, 404);
-  const media = partner.media || { photos: [], videos: [] };
+  const obKey = 'obmedia:' + user.uid + ':' + role;
+  const media = ob ? ((env.RW_KV && await env.RW_KV.get(obKey, 'json')) || { photos: [], videos: [] }) : (partner.media || { photos: [], videos: [] });
+  const lim = ob ? { ...LIMITS, photos: ROLE_MEDIA[role].photos.max, videos: ROLE_MEDIA[role].videos.max } : LIMITS;
+  const prefix = ob ? 'onboard-media/' + user.uid + '/' + role + '/' : 'partner-media/' + user.uid + '/';
+  const save = async (next, extra) => { if (ob) await env.RW_KV.put(obKey, JSON.stringify(next), { expirationTtl: 60 * 60 * 24 * 400 }); else await deps.patch('partners/' + user.uid, { media: next, ...(extra || {}) }); };
   const usedBytes = await used(env);
   const closed = () => json({ error: 'uploads_closed', message: 'Uploads are full right now. Please share a Google Drive or YouTube link instead.' }, 507);
   const url = new URL(request.url);
 
-  if (path === 'partner/media' && request.method === 'GET') return json(summary(media, env, usedBytes));
+  if (path === 'partner/media' && request.method === 'GET') return json({ ...summary(media, env, usedBytes), limits: { photoMB: lim.photoBytes / MB, photos: lim.photos, videoMB: lim.videoBytes / MB, videos: lim.videos, partMB: lim.partBytes / MB } });
 
   if (path === 'partner/media/photo' && request.method === 'PUT') {
     if (!env.MEDIA || usedBytes >= budgetBytes(env)) return closed();
-    if ((media.photos || []).length >= LIMITS.photos) return json({ error: 'too_many', message: 'You have uploaded the maximum of ' + LIMITS.photos + ' photos. Remove one to add another.' }, 409);
+    if ((media.photos || []).length >= lim.photos) return json({ error: 'too_many', message: 'You have uploaded the maximum of ' + lim.photos + ' photos. Remove one to add another.' }, 409);
     const len = Number(request.headers.get('content-length') || 0);
     if (len > LIMITS.photoBytes) return json({ error: 'too_large', message: 'Each photo must be 5 MB or smaller.' }, 413);
     const buf = new Uint8Array(await request.arrayBuffer());
     if (!buf.length || buf.length > LIMITS.photoBytes) return json({ error: 'too_large', message: 'Each photo must be 5 MB or smaller.' }, 413);
     const ext = sniffImage(buf);
     if (!ext) return json({ error: 'bad_type', message: 'Upload a JPG, PNG or WebP photo.' }, 415);
-    const key = 'partner-media/' + user.uid + '/p-' + randomId(16) + '.' + ext;
+    const key = prefix + 'p-' + randomId(16) + '.' + ext;
     await env.MEDIA.put(key, buf, { httpMetadata: { contentType: CT[ext], cacheControl: 'public, max-age=31536000, immutable' } });
     await addUsed(env, buf.length);
     const item = { key, url: publicUrl(key), bytes: buf.length, at: new Date(deps.now()).toISOString(), caption: String(request.headers.get('x-caption') || '').slice(0, 120) };
     const photos = [...(media.photos || []), item];
-    const patch = { media: { ...media, photos }, updatedAt: item.at };
-    if (!partner.photoUrl) patch.photoUrl = item.url;            // the automatic go-live check needs one real photo
-    await deps.patch('partners/' + user.uid, patch);
+    await save({ ...media, photos }, ob ? null : { updatedAt: item.at, ...(partner.photoUrl ? {} : { photoUrl: item.url }) });   // the go-live check needs one real photo
     return json({ ok: true, item, count: photos.length });
   }
 
@@ -88,9 +97,9 @@ export async function handlePartnerMedia(request, env, path, deps) {
     const size = Number(b.size), ext = VIDEO_TYPES[String(b.type || '')];
     if (!ext) return json({ error: 'bad_type', message: 'Upload an MP4, MOV or WebM video.' }, 415);
     if (!Number.isFinite(size) || size <= 0 || size > LIMITS.videoBytes) return json({ error: 'too_large', message: 'Each video must be 200 MB or smaller. For longer videos, share a YouTube or Google Drive link.' }, 413);
-    if ((media.videos || []).length >= LIMITS.videos) return json({ error: 'too_many', message: 'You can upload up to ' + LIMITS.videos + ' videos.' }, 409);
+    if ((media.videos || []).length >= lim.videos) return json({ error: 'too_many', message: 'You can upload up to ' + lim.videos + ' video' + (lim.videos > 1 ? 's' : '') + '.' }, 409);
     if (usedBytes + size > budgetBytes(env)) return closed();
-    const key = 'partner-media/' + user.uid + '/v-' + randomId(16) + '.' + ext;
+    const key = prefix + 'v-' + randomId(16) + '.' + ext;
     const mp = await env.MEDIA.createMultipartUpload(key, { httpMetadata: { contentType: CT[ext], cacheControl: 'public, max-age=31536000, immutable' } });
     await env.RW_KV.put('vup:' + mp.uploadId.slice(0, 200), JSON.stringify({ uid: user.uid, key, size, ext }), { expirationTtl: 86400 });
     return json({ ok: true, u: mp.uploadId, key, partBytes: LIMITS.partBytes, parts: Math.ceil(size / LIMITS.partBytes) });
@@ -119,21 +128,19 @@ export async function handlePartnerMedia(request, env, path, deps) {
     await env.RW_KV.delete('vup:' + u.slice(0, 200));
     await addUsed(env, obj.size);
     const item = { key: up.key, url: publicUrl(up.key), bytes: obj.size, at: new Date(deps.now()).toISOString() };
-    await deps.patch('partners/' + user.uid, { media: { ...media, videos: [...(media.videos || []), item] }, updatedAt: item.at });
+    await save({ ...media, videos: [...(media.videos || []), item] }, ob ? null : { updatedAt: item.at });
     return json({ ok: true, item });
   }
 
   if (path === 'partner/media' && request.method === 'DELETE') {
     const key = String(url.searchParams.get('key') || '');
-    if (!KEY_RE.test(key) || key.split('/')[1] !== user.uid) return json({ error: 'not_found' }, 404);
+    if (!KEY_RE.test(key) || !key.startsWith(prefix)) return json({ error: 'not_found' }, 404);
     const all = [...(media.photos || []), ...(media.videos || [])], it = all.find((x) => x.key === key);
     if (!it) return json({ error: 'not_found' }, 404);
     if (env.MEDIA) await env.MEDIA.delete(key);
     await addUsed(env, -(it.bytes || 0));
     const next = { ...media, photos: (media.photos || []).filter((x) => x.key !== key), videos: (media.videos || []).filter((x) => x.key !== key) };
-    const patch = { media: next, updatedAt: new Date(deps.now()).toISOString() };
-    if (partner.photoUrl === it.url) patch.photoUrl = next.photos[0] ? next.photos[0].url : '';
-    await deps.patch('partners/' + user.uid, patch);
+    await save(next, ob ? null : { updatedAt: new Date(deps.now()).toISOString(), ...(partner.photoUrl === it.url ? { photoUrl: next.photos[0] ? next.photos[0].url : '' } : {}) });
     return json({ ok: true });
   }
   return json({ error: 'not_found' }, 404);

@@ -30,7 +30,27 @@ function lacks(p) {
   return out;
 }
 
+const DIR = JSON.parse(fs.readFileSync(root + 'shop/design-directions.json', 'utf8'));
 function brief(p) {
+  const d = DIR.items[p.id] || {};
+  if (d.sourcing) return { id: p.id, name: p.name, type: p.type, sourcing: true, slogan: d.slogan, note: 'Sourced product, not a print-on-demand design: needs a supplier first (shop/PROVIDERS-AND-CURATION.md). Slogan and detail kept for packaging.', missing: lacks(p) };
+  if (d.slogan) {
+    const kind = PRODUCT[p.visual] || PRODUCT.tee;
+    return { id: p.id, name: p.name, type: p.type, slogan: d.slogan,
+      designPrompt: [
+        'Design an ORIGINAL, print-ready graphic for a RoamWise ' + kind + '. RoamWise is a travel brand from Almora, Kumaon (Uttarakhand, India).',
+        'Main line of text, spelled EXACTLY: "' + d.slogan + '". Secondary small text, exactly: "' + (d.sub || '') + '". No other words, no fake letters.',
+        'Culture to draw from (respectfully, accurately): ' + d.culture + '.',
+        'Composition: ' + d.look + '. Placement: ' + d.placement + '.',
+        'Colours: ' + d.palette + '. Use at most 6 flat colours, crisp vector-like edges, no gradients that cannot print, no tiny details under 2 mm.',
+        'Trend cues for 2026 streetwear: ' + DIR.trends2026.slice(0, 4).join('; ') + '.',
+        'Rules: completely original artwork; no existing logos, brands, characters, celebrity faces or meme images; humour in words only. Transparent background, the artwork alone (no T-shirt, no mockup, no watermark), 4500 x 5400 px at 300 dpi, centred with 5% margin.',
+      ].join('\n'),
+      mockupPrompt: 'Now make a photorealistic e-commerce product photo of exactly that artwork printed on a ' + kind.split(' (')[0] + ' (' + d.palette.split(';')[0] + '), worn by a young Indian traveller on a pine-forest ridge in Almora at golden hour, artwork clearly visible and not distorted, natural fabric folds, no other branding, vertical 4:5, 1600 x 2000 px.',
+      flatPrompt: 'Also make a clean flat-lay of the same garment on a light stone floor with a brass Kumaoni lota and a sprig of pine, top-down, soft daylight, 1600 x 2000 px.',
+      listingFields: ['price (₹, Qikink cost + margin, see claude/shop-product-costs.md)', 'sizes and colours (Qikink variants)', 'material, GSM, fit and care', 'delivery estimate', 'alt text'],
+      missing: lacks(p) };
+  }
   const kind = PRODUCT[p.visual] || PRODUCT.tee;
   return {
     id: p.id, name: p.name, type: p.type,
