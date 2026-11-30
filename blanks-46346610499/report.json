@@ -1,0 +1,50 @@
+{
+ "images": 9,
+ "stopped": null,
+ "results": [
+  {
+   "key": "hoodie-back",
+   "error": "502 {\"error\":\"ai_failed: 3030: Input prompt contains NSFW content.\"}"
+  },
+  {
+   "key": "hoodie-front",
+   "model": "lucid-origin",
+   "file": "hoodie-front.png"
+  },
+  {
+   "key": "sweatshirt-back",
+   "model": "lucid-origin",
+   "file": "sweatshirt-back.png"
+  },
+  {
+   "key": "classic-tee-back",
+   "model": "lucid-origin",
+   "file": "classic-tee-back.png"
+  },
+  {
+   "key": "mug",
+   "model": "lucid-origin",
+   "file": "mug.png"
+  },
+  {
+   "key": "poster",
+   "model": "lucid-origin",
+   "file": "poster.png"
+  },
+  {
+   "key": "phone-case",
+   "model": "lucid-origin",
+   "file": "phone-case.png"
+  },
+  {
+   "key": "cap",
+   "model": "lucid-origin",
+   "file": "cap.png"
+  },
+  {
+   "key": "tote",
+   "model": "lucid-origin",
+   "file": "tote.png"
+  }
+ ]
+}
