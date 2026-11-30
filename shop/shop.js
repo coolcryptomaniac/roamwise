@@ -1,110 +1,238 @@
-(function() {
+/* RoamWise shop storefront (30 Nov 2026): one catalogue from the Worker (/shop/catalogue: server prices, only
+ * sellable items), a featured carousel, category and collection chips, search and sort, a product sheet with
+ * sizes, and a bag kept on this device. checkout.js turns the bag into a Cashfree / UPI / wallet order.
+ * Server text is set with textContent; images only from RoamWise hosts. When the Worker cannot be reached the
+ * static ready-to-buy catalogue (catalog.js) is shown and orders go to WhatsApp. */
+(function () {
   'use strict';
-  const catalog = window.RWShopCatalog;
-  const grid = document.getElementById('products');
-  let selected = null;
-  let activeFilter = 'all';
-  function render(filter) {
-    activeFilter = filter;
-    grid.replaceChildren();
-    const products = catalog.filter(p => filter === 'all' || p.category === filter);
-    products.forEach(p => {
-      const card = document.createElement('article');
-      card.className = 'product';
-      card.dataset.productId = p.id;
-      if (p.live) {
-        card.classList.add('live');
-        const img = document.createElement('img'); img.src = p.image; img.alt = p.alt; img.loading = 'lazy'; img.width = 360; img.style.cssText = 'max-width:100%;height:auto;border-radius:12px';
-        const ltype = document.createElement('p'); ltype.className = 'eyebrow'; ltype.textContent = p.type;
-        const ltitle = document.createElement('h3'); ltitle.textContent = p.name;
-        const ldesc = document.createElement('p'); ldesc.textContent = p.description;
-        const lprice = document.createElement('p'); const pb = document.createElement('strong'); pb.textContent = p.price + ' · Available now'; lprice.append(pb);
-        const link = document.createElement('a'); link.className = 'button'; link.href = p.href;
-        const sellsOnline = !!document.querySelector('[data-buy="' + p.id + '"]');
-        if (sellsOnline) link.dataset.buyJump = p.id; // checkout.js opens the payment panel under that product
-        link.textContent = sellsOnline ? 'Buy now →' : 'View and order →';
-        card.append(img, ltype, ltitle, ldesc, lprice, link); grid.append(card);
-        return;
-      }
-      const art = document.createElement('div');
-      art.className = 'concept ' + p.tone;
-      if (p.image && /^\/shop\/img\/[a-z0-9-]+\.(svg|png|webp|jpg)$/.test(p.image)) {
-        const preview = document.createElement('img');
-        preview.src = p.image; preview.alt = p.alt || (p.name + ' concept artwork, not an approved physical product');
-        preview.loading = 'lazy'; preview.className = 'concept-art';
-        art.classList.add('has-image'); art.append(preview);
-      }
-      if (p.visual) art.classList.add('visual-' + p.visual);
-      const motif = document.createElement('strong');
-      motif.textContent = p.motif;
-      const label = document.createElement('small');
-      label.textContent = 'ROAMWISE ORIGINAL · DESIGN PREVIEW';
-      if (p.visual) { const shape=document.createElement('span'); shape.className='merch-shape'; shape.setAttribute('aria-hidden','true'); art.append(shape); }
-      if (!art.classList.contains('has-image')) art.append(motif);
-      art.append(label);
-      const type = document.createElement('p'); type.className = 'eyebrow'; type.textContent = p.type;
-      const title = document.createElement('h3'); title.textContent = p.name;
-      const description = document.createElement('p'); description.textContent = p.description;
-      const status = document.createElement('p'); status.className = 'muted'; status.textContent = 'Design preview · Not yet for sale';
-      const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Enquire about this concept →';
-      button.addEventListener('click', () => {
-        selected = p;
-        document.getElementById('request-form').reset();
-        document.getElementById('selected-name').textContent = p.name;
-        document.getElementById('size').disabled = !p.sizes;
-        document.getElementById('size').closest('label').hidden = !p.sizes;
-        document.getElementById('message-panel').hidden = true;
-        document.getElementById('enquiry').hidden = false;
-        document.getElementById('enquiry').scrollIntoView({behavior:'smooth',block:'start'});
-        document.querySelector('#request-form ' + (p.sizes ? 'select' : 'input')).focus({preventScroll:true});
-      });
-      card.append(art, type, title, description, status, button); grid.append(card);
-    });
-    const nLive = products.filter(p => p.live).length;
-    document.getElementById('count').textContent = nLive ? nLive + ' available now · printed for you after payment' : 'New pieces are on their way. Check back soon.';
+  const API = String(window.RW_SHOP_API || 'https://roamwise-api.founder-f53.workers.dev').replace(/\/$/, '');
+  const $ = (id) => document.getElementById(id);
+  const ID = /^[a-z0-9-]{1,80}$/;
+  const IMG = /^(https:\/\/(roamwise\.co\.in|www\.roamwise\.co\.in)\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp)|https:\/\/[a-z0-9.-]+\/media\/r2\/shop\/designs\/[a-z0-9-]{2,80}\/[a-z0-9-]+\.(jpg|png)|\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp))$/;
+  const MAX_LINES = 5;
+  const money = (p) => '₹' + Math.round(p / 100).toLocaleString('en-IN');
+  const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & sweatshirts'], ['mugs', '☕', 'Mugs'], ['cases', '📱', 'Phone cases'], ['caps', '🧢', 'Caps'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['more', '🎁', 'Accessories']];
+  const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: 'RoamWise', trend: 'Trending', drops: 'New drops' };
+  const catOf = (t) => (/tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
+  const state = { products: [], open: false, cat: 'all', col: 'all', q: '', sort: 'pop', popular: [] };
+
+  function norm(p, i, rank) {
+    const type = String(p.type || '');
+    const full = String(p.name || '');
+    return {
+      id: p.id, full, title: full.split(' · ')[0] || full, type, cat: catOf(type + ' ' + full), collection: String(p.collection || ''),
+      pricePaise: Number(p.pricePaise) || 0, image: String(p.image || ''), description: String(p.description || ''),
+      variants: Array.isArray(p.variants) ? p.variants.filter((v) => v && ID.test(v.id || '')).map((v) => ({ id: v.id, label: String(v.label || v.id) })) : [],
+      maxQty: Math.max(1, Math.min(10, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto,
+    };
   }
-  document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
-    document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-    render(button.dataset.filter);
-  }));
-  document.getElementById('request-form').addEventListener('submit', event => {
-    event.preventDefault();
-    if (!selected || !event.target.reportValidity()) return;
-    const form = new FormData(event.target);
-    const message = ['Hello RoamWise,', 'I am interested in: ' + selected.name + ' (' + selected.id + ').',
-      selected.sizes ? 'Preferred size: ' + form.get('size') : 'Size: not applicable',
-      'Fulfilment: RoamWise will confirm materials, stock and delivery before payment',
-      'Payment preference: ' + (form.get('payment') === 'upi' ? 'UPI to roamwisepay@ybl after order confirmation' : 'Cashfree secure checkout after order confirmation'),
-      'Quantity: ' + form.get('quantity'), 'Delivery PIN: ' + (form.get('pincode') || 'Not supplied'),
-      'Please share final sample photos, specifications, full price, delivery estimate and return terms when ready.',
-      'I understand this is an enquiry only, not an order or reservation.'].join('\n');
-    document.getElementById('message').value = message;
-    document.getElementById('whatsapp').href = 'https://wa.me/919987379730?text=' + encodeURIComponent(message);
-    document.getElementById('email').href = 'mailto:support@roamwise.co.in?subject=' + encodeURIComponent('RoamWise shop enquiry: ' + selected.id) + '&body=' + encodeURIComponent(message);
-    document.getElementById('message-status').textContent = 'Message prepared, not sent. Open WhatsApp or email, then send when ready.';
-    document.getElementById('message-panel').hidden = false;
+  function fromStatic() {
+    return (window.RWShopCatalog || []).map((p, i) => norm({ id: p.id, name: p.name, type: p.type, image: p.image, description: p.description,
+      pricePaise: Number(String(p.price || '').replace(/[^\d]/g, '')) * 100, variants: [{ id: 'standard', label: 'Standard' }], maxQty: 5, collection: p.category }, i, []));
+  }
+  const ready = fetch(API + '/shop/catalogue').then((r) => (r.ok ? r.json() : Promise.reject(new Error('catalogue ' + r.status)))).then((d) => {
+    state.popular = (Array.isArray(d.popular) ? d.popular : []).filter((x) => ID.test(x));
+    state.products = (d.products || []).filter((p) => p && ID.test(p.id || '') && IMG.test(p.image || '') && Number(p.pricePaise) > 0).map((p, i) => norm(p, i, state.popular));
+    state.open = !!d.checkoutOpen && state.products.length > 0;
+    if (!state.products.length) throw new Error('empty catalogue');
+  }).catch(() => { state.products = fromStatic(); state.open = false; });
+
+  /* ---------- bag (this device only) ---------- */
+  const bag = {
+    get() { try { const b = JSON.parse(localStorage.getItem('rwShopBag') || '[]'); return Array.isArray(b) ? b.filter((l) => l && ID.test(l.id || '') && ID.test(l.variant || '') && l.qty > 0).slice(0, MAX_LINES) : []; } catch (_) { return []; } },
+    set(lines) { try { localStorage.setItem('rwShopBag', JSON.stringify(lines.slice(0, MAX_LINES))); } catch (_) { /* private mode */ } window.dispatchEvent(new Event('rw-bag')); },
+    add(id, variant, qty) {
+      const p = find(id); if (!p) return 'This item is not available.';
+      const lines = bag.get(), hit = lines.find((l) => l.id === id && l.variant === variant);
+      if (hit) hit.qty = Math.min(p.maxQty, hit.qty + qty);
+      else { if (lines.length >= MAX_LINES) return 'Your bag holds 5 different items. Check out first, then shop more.'; lines.push({ id, variant, qty: Math.min(p.maxQty, qty) }); }
+      bag.set(lines); return '';
+    },
+    remove(i) { const l = bag.get(); l.splice(i, 1); bag.set(l); },
+    clear() { bag.set([]); },
+  };
+  const find = (id) => state.products.find((p) => p.id === id);
+
+  function count(id) { // anonymous "popular now" signal, one per product per page view
+    if (!ID.test(id) || count.sent.has(id)) return; count.sent.add(id);
+    const body = JSON.stringify({ id });
+    try { if (navigator.sendBeacon && navigator.sendBeacon(API + '/shop/click', body)) return; } catch (_) { /* fall through */ }
+    fetch(API + '/shop/click', { method: 'POST', body, keepalive: true }).catch(() => {});
+  }
+  count.sent = new Set();
+
+  /* ---------- cards ---------- */
+  function card(p) {
+    const c = document.createElement('article'); c.className = 'card'; c.dataset.productId = p.id;
+    const ph = document.createElement('button'); ph.type = 'button'; ph.className = 'ph'; ph.setAttribute('aria-label', 'View ' + p.full);
+    const img = document.createElement('img'); img.src = p.image; img.alt = p.full; img.loading = 'lazy'; img.width = 400; img.height = 500;
+    ph.append(img);
+    if (p.pop >= 0 && p.pop < 4) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = p.pop === 0 ? 'Most loved' : 'Trending'; ph.append(b); }
+    else if (p.auto && p.order < 12) { const b = document.createElement('span'); b.className = 'badge new'; b.textContent = 'New'; ph.append(b); }
+    ph.addEventListener('click', () => openProduct(p.id));
+    const info = document.createElement('div'); info.className = 'info';
+    const kind = document.createElement('span'); kind.className = 'kind'; kind.textContent = p.type;
+    const h = document.createElement('h3'); h.textContent = p.title;
+    const row = document.createElement('div'); row.className = 'row';
+    const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = money(p.pricePaise);
+    const q = document.createElement('button'); q.type = 'button'; q.className = 'quick'; q.dataset.buy = p.id; q.textContent = 'Buy';
+    q.setAttribute('aria-label', 'Buy ' + p.full + ' for ' + money(p.pricePaise));
+    q.addEventListener('click', () => { if (p.variants.length > 1) openProduct(p.id); else buyNow(p.id, (p.variants[0] || {}).id, 1); });
+    row.append(pr, q); info.append(kind, h, row); c.append(ph, info);
+    return c;
+  }
+  function visible() {
+    const q = state.q.toLowerCase().trim();
+    let list = state.products.filter((p) => (state.cat === 'all' || p.cat === state.cat) && (state.col === 'all' || p.collection === state.col)
+      && (!q || (p.full + ' ' + p.type + ' ' + p.description + ' ' + (COLS[p.collection] || '')).toLowerCase().includes(q)));
+    const pop = (p) => (p.pop < 0 ? 999 : p.pop);
+    if (state.sort === 'low') list = list.sort((a, b) => a.pricePaise - b.pricePaise);
+    else if (state.sort === 'high') list = list.sort((a, b) => b.pricePaise - a.pricePaise);
+    else if (state.sort === 'new') list = list.sort((a, b) => (b.auto - a.auto) || a.order - b.order);
+    else list = list.sort((a, b) => pop(a) - pop(b) || a.order - b.order);
+    return list;
+  }
+  function render() {
+    const grid = $('grid'), list = visible();
+    grid.replaceChildren(...list.map(card));
+    $('empty').hidden = list.length > 0;
+    $('count').textContent = list.length + ' design' + (list.length === 1 ? '' : 's') + (state.open ? ' · printed for you after you order' : ' · order on WhatsApp');
+  }
+  function chips() {
+    const used = new Set(state.products.map((p) => p.cat));
+    const cats = $('cats'); cats.replaceChildren();
+    CATS.filter(([k]) => k === 'all' || used.has(k)).forEach(([k, icon, label]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.cat = k; b.setAttribute('aria-pressed', String(state.cat === k));
+      const i = document.createElement('i'); i.textContent = icon; b.append(i, document.createTextNode(label));
+      b.addEventListener('click', () => { state.cat = k; cats.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
+      cats.append(b);
+    });
+    const cols = $('cols'); cols.replaceChildren();
+    const have = [...new Set(state.products.map((p) => p.collection))].filter((c) => COLS[c]);
+    if (have.length < 2) { cols.hidden = true; return; }
+    ['all', ...have].forEach((k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.col = k; b.textContent = k === 'all' ? 'All collections' : COLS[k];
+      b.setAttribute('aria-pressed', String(state.col === k));
+      b.addEventListener('click', () => { state.col = k; cols.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
+      cols.append(b);
+    });
+  }
+  function popularShelf() {
+    const top = state.products.filter((p) => p.pop >= 0).sort((a, b) => a.pop - b.pop).slice(0, 8);
+    if (top.length < 2) return;
+    $('popular').replaceChildren(...top.map(card)); $('popular-shelf').hidden = false;
+  }
+
+  /* ---------- hero carousel ---------- */
+  const LINES = [['Wear the hills.', 'Rave the night.'], ['Pahad in your', 'wardrobe.'], ['Myar pahad,', 'nayi tarang.'], ['Chai in hand,', 'rave in heart.'], ['Born in Almora,', 'made for the world.']];
+  const GLOW = ['rgba(229,72,77,.38)', 'rgba(139,92,246,.4)', 'rgba(232,186,108,.32)', 'rgba(56,189,248,.3)', 'rgba(236,72,153,.35)'];
+  function hero() {
+    const picks = [];
+    const seen = new Set();
+    for (const p of [...state.products].sort((a, b) => (a.pop < 0 ? 999 : a.pop) - (b.pop < 0 ? 999 : b.pop) || a.order - b.order)) {
+      const key = p.title; if (seen.has(key) || p.cat !== 'tees' && picks.length < 3) continue;
+      seen.add(key); picks.push(p); if (picks.length >= 5) break;
+    }
+    if (!picks.length) picks.push(...state.products.slice(0, 3));
+    document.querySelector('.hero').hidden = !picks.length;
+    const wrap = $('slides'), dots = $('dots'); wrap.replaceChildren(); dots.replaceChildren();
+    picks.forEach((p, i) => {
+      const s = document.createElement('div'); s.className = 'slide'; s.style.setProperty('--glow', GLOW[i % GLOW.length]);
+      s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', (i + 1) + ' of ' + picks.length);
+      const t = document.createElement('div');
+      const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = i === 0 ? '🔥 New drop · ' + p.title : (COLS[p.collection] || 'RoamWise original') + ' · ' + p.title;
+      const h = document.createElement(i === 0 ? 'h1' : 'h2'); const [a, b] = LINES[i % LINES.length];
+      h.append(document.createTextNode(a + ' ')); const em = document.createElement('em'); em.textContent = b; h.append(em);
+      const d = document.createElement('p'); d.textContent = p.description.slice(0, 160);
+      const cta = document.createElement('div'); cta.className = 'cta';
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'btn gold'; go.textContent = 'Shop ' + p.title + ' →'; go.addEventListener('click', () => openProduct(p.id));
+      const from = document.createElement('span'); from.className = 'from'; from.textContent = money(p.pricePaise);
+      cta.append(go, from); t.append(tag, h, d, cta);
+      const art = document.createElement('div'); art.className = 'art';
+      const img = document.createElement('img'); img.src = p.image; img.alt = p.full; img.width = 330; img.height = 412; if (i) img.loading = 'lazy';
+      art.append(img); s.append(t, art); wrap.append(s);
+      const dot = document.createElement('button'); dot.type = 'button'; dot.setAttribute('role', 'tab'); dot.setAttribute('aria-label', 'Show ' + p.title);
+      dot.setAttribute('aria-selected', String(i === 0)); dot.addEventListener('click', () => go_(i)); dots.append(dot);
+    });
+    let at = 0, timer = null;
+    function go_(i) { at = (i + picks.length) % picks.length; wrap.scrollTo({ left: wrap.clientWidth * at, behavior: 'smooth' }); mark(); restart(); }
+    function mark() { dots.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-selected', String(k === at))); }
+    function restart() { clearInterval(timer); if (picks.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => go_(at + 1), 5500); }
+    wrap.addEventListener('scroll', () => { const i = Math.round(wrap.scrollLeft / Math.max(1, wrap.clientWidth)); if (i !== at) { at = i; mark(); } }, { passive: true });
+    wrap.addEventListener('pointerdown', () => clearInterval(timer));
+    restart();
+  }
+
+  /* ---------- product sheet ---------- */
+  let cur = null, size = '', qty = 1;
+  function openSheet(el) { el.hidden = false; document.body.style.overflow = 'hidden'; const f = el.querySelector('button,input'); if (f) f.focus({ preventScroll: true }); }
+  function closeSheet(el) { el.hidden = true; if ($('pv').hidden && $('buy').hidden) document.body.style.overflow = ''; }
+  document.addEventListener('click', (e) => { const x = e.target.closest('[data-close]'); if (x) closeSheet(x.closest('.sheet')); else if (e.target.classList && e.target.classList.contains('sheet')) closeSheet(e.target); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.sheet:not([hidden])').forEach(closeSheet); });
+  function openProduct(id) {
+    const p = find(id); if (!p) return;
+    cur = p; qty = 1; size = p.variants.length === 1 ? p.variants[0].id : '';
+    count(p.id);
+    $('pv-img').src = p.image; $('pv-img').alt = p.full;
+    $('pv-type').textContent = p.type + (COLS[p.collection] ? ' · ' + COLS[p.collection] : '');
+    $('pv-name').textContent = p.title; $('pv-price').textContent = money(p.pricePaise); $('pv-desc').textContent = p.description;
+    const sz = $('pv-sizes'); sz.replaceChildren();
+    sz.hidden = p.variants.length < 2;
+    p.variants.forEach((v) => {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.variant = v.id;
+      b.textContent = v.label.split('·').pop().trim(); b.title = v.label; b.setAttribute('aria-checked', String(v.id === size));
+      b.addEventListener('click', () => { size = v.id; sz.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); sync(); });
+      sz.append(b);
+    });
+    sync(); openSheet($('pv'));
+  }
+  function sync() {
+    $('pv-qty').textContent = String(qty);
+    const total = money(cur.pricePaise * qty);
+    $('pv-buy').textContent = size ? 'Buy now · ' + total : 'Choose a size';
+    $('pv-buy').disabled = !size; $('pv-add').disabled = !size;
+  }
+  $('pv-minus').addEventListener('click', () => { qty = Math.max(1, qty - 1); sync(); });
+  $('pv-plus').addEventListener('click', () => { qty = Math.min(cur.maxQty, qty + 1); sync(); });
+  $('pv-add').addEventListener('click', () => {
+    const err = bag.add(cur.id, size, qty); if (err) { $('pv-desc').textContent = err; return; }
+    $('pv-add').textContent = '✓ Added'; setTimeout(() => { $('pv-add').textContent = 'Add to bag'; }, 1400);
+    $('bag-open').classList.remove('bump'); void $('bag-open').offsetWidth; $('bag-open').classList.add('bump');
   });
-  document.getElementById('copy').addEventListener('click', async () => {
-    const message = document.getElementById('message');
-    try { await navigator.clipboard.writeText(message.value); document.getElementById('message-status').textContent = 'Copied. Paste into WhatsApp to +91 99873 79730 or email support@roamwise.co.in.'; }
-    catch (_) { message.focus(); message.select(); document.getElementById('message-status').textContent = 'Select and copy the message, then send via WhatsApp to +91 99873 79730 or email support@roamwise.co.in.'; }
+  $('pv-buy').addEventListener('click', () => buyNow(cur.id, size, qty));
+  function buyNow(id, variant, n) {
+    const p = find(id); if (!p || !variant) return;
+    count(id);
+    const lines = bag.get(); const hit = lines.find((l) => l.id === id && l.variant === variant);
+    if (!hit) { const err = bag.add(id, variant, n); if (err) { alertBag(err); return; } }
+    closeSheet($('pv')); openBag();
+  }
+  function alertBag(msg) { openBag(); $('buy-status').textContent = msg; }
+  function openBag() { window.dispatchEvent(new Event('rw-bag-open')); openSheet($('buy')); }
+  $('bag-open').addEventListener('click', openBag);
+  $('dock-go').addEventListener('click', openBag);
+  function badge() {
+    const lines = bag.get(), n = lines.reduce((s, l) => s + l.qty, 0);
+    $('bag-count').hidden = !n; $('bag-count').textContent = String(n);
+    const sub = lines.reduce((s, l) => { const p = find(l.id); return s + (p ? p.pricePaise * l.qty : 0); }, 0);
+    $('dock').hidden = !n || !$('buy').hidden;
+    $('dock-text').textContent = n + ' item' + (n > 1 ? 's' : '') + ' · ' + money(sub) + (sub >= 100000 ? ' · free delivery' : '');
+  }
+  window.addEventListener('rw-bag', badge);
+  new MutationObserver(badge).observe($('buy'), { attributes: true, attributeFilter: ['hidden'] });
+
+  /* ---------- controls ---------- */
+  let qt = null;
+  $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { state.q = $('q').value; render(); }, 150); });
+  $('sort').addEventListener('change', () => { state.sort = $('sort').value; render(); });
+
+  window.RWShop = { ready, find, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag };
+  ready.then(() => {
+    const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
+    bag.set(lines);
+    hero(); chips(); popularShelf(); render(); badge();
+    const want = new URLSearchParams(location.search).get('buy');
+    if (want && ID.test(want) && find(want)) openProduct(want);
+    window.dispatchEvent(new Event('rw-shop-ready'));
   });
-  render('all');
-  // Daily drafts are visible as previews only; never added to the server's paid catalogue.
-  if (typeof fetch === 'function') fetch('/shop/daily-products.json', {cache:'no-store'}).then(r => {
-    if (!r.ok) throw new Error('daily products unavailable');
-    return r.json();
-  }).then(data => {
-    if (!data || !Array.isArray(data.products)) return;
-    const safe = data.products.filter(p => p && typeof p.id === 'string'
-      && /^daily-[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(p.id)
-      && typeof p.name === 'string' && p.name.length <= 120
-      && typeof p.description === 'string' && p.description.length <= 350
-      && /^\/shop\/img\/daily-[0-9]{4}-[0-9]{2}-[0-9]{2}\.svg$/.test(p.image)
-      && p.live !== true && p.status === 'design-review').slice(-30);
-    /* Daily designs stay in review (shop/DESIGN-PIPELINE.md) and are not shown until they are ready to buy. */
-    void safe;
-    render(activeFilter);
-    window.dispatchEvent(new Event('rw-shop-catalogue-updated'));
-  }).catch(() => { /* Static catalogue still works when offline. */ });
 })();

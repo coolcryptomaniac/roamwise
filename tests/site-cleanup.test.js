@@ -33,8 +33,10 @@ test('partner doors stay accessible through native, initially closed disclosure'
     assert.ok([...doors.querySelectorAll('a')].some(a => a.getAttribute('href') === href), href);
   }
   assert.equal(doc.querySelectorAll('#quickGrid [onclick="openListing()"]') .length, 0);
-  assert.ok(doc.querySelector('#bigSix [onclick="openListing()"]'));
-  assert.doesNotMatch(doc.querySelector('.bs-creator').textContent, /Free stays/);
+  /* 30 Nov 2026: stays, creator match and creators x stays are covered by Discover, the join rail and the
+     Spotlight banner, so their tiles left the grid; the trip desk tile spans the row. */
+  for (const sel of ['#bigSix [onclick="openListing()"]', '#bigSix .bs-creator', '#bigSix .bs-prop']) assert.equal(doc.querySelector(sel), null, sel);
+  assert.ok(doc.querySelector('#bigSix .bs-wide[onclick="rwOpenTripDesk()"]'));
 });
 
 test('legal destinations remain available once each in the drawer', () => {

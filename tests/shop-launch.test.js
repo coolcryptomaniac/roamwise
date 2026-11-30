@@ -7,12 +7,28 @@ const root = path.resolve(__dirname, '..');
 const catalog = require('../shop/catalog.js');
 // Run with the repository's jsdom, or a runtime-provided installation during development.
 const {JSDOM} = require('jsdom');
-function setup() {
-  const dom = new JSDOM(fs.readFileSync(path.join(root,'shop/index.html'),'utf8'), {url:'https://www.roamwise.co.in/shop/',runScripts:'outside-only'});
-  dom.window.HTMLElement.prototype.scrollIntoView = function() {};
+const API = 'https://roamwise-api.founder-f53.workers.dev';
+const IMG = API + '/media/r2/shop/designs/';
+const P = (id, name, type, paise, extra = {}) => ({ id, name: name + ' · ' + type, type, pricePaise: paise, maxQty: 5, image: IMG + id.split('--')[0] + '/mockup.jpg', description: 'An original RoamWise design, printed on demand for you.', collection: 'rave', auto: true, variants: [{ id: 'black-s', label: 'Black · S' }, { id: 'black-m', label: 'Black · M' }], ...extra });
+const CAT = { checkoutOpen: true, popular: ['auto-20261130-rave-to-hell'], products: [
+  { id: 'almora-after-dark-hoodie', name: 'Almora After Dark', type: 'Unisex oversized hoodie', pricePaise: 199900, maxQty: 5, image: 'https://roamwise.co.in/shop/img/hoodie.jpg', description: 'Our first original.', variants: [{ id: 'black-s', label: 'Black · Size S' }] },
+  P('auto-20261130-rave-to-hell', 'Rave to Hell', 'Oversized graphic tee', 89900),
+  P('auto-20261130-rave-to-hell--hd', 'Rave to Hell', 'Oversized hoodie', 199900),
+  P('auto-20261130-agni-wolf--mg', 'Agni Wolf', 'Black coffee mug (11 oz)', 54900, { collection: 'kumaon', variants: [{ id: 'black-11-oz', label: 'Black · 11 oz' }] }),
+  P('auto-20261130-agni-wolf--pc', 'Agni Wolf', 'Glass phone case', 49900, { collection: 'kumaon', variants: [{ id: 'black-iphone-15', label: 'Glass case · iPhone 15' }] }),
+  { id: 'evil', name: 'Bad image', type: 'Oversized graphic tee', pricePaise: 100, image: 'https://evil.example/x.jpg', variants: [{ id: 'a', label: 'A' }] },
+] };
+function setup({ catalogue = { status: 200, body: CAT }, url = 'https://www.roamwise.co.in/shop/' } = {}) {
+  const dom = new JSDOM(fs.readFileSync(path.join(root,'shop/index.html'),'utf8'), {url, runScripts:'outside-only'});
+  const w = dom.window, calls = [];
+  w.HTMLElement.prototype.scrollIntoView = function() {};
+  w.matchMedia = () => ({ matches: true });
+  w.fetch = async (u, o = {}) => { calls.push({ path: u.replace(API, ''), body: o.body }); const r = u.endsWith('/shop/catalogue') ? catalogue : { status: 404, body: {} }; return { ok: r.status < 400, status: r.status, json: async () => r.body }; };
   for (const f of ['catalog.js','shop.js']) vm.runInContext(fs.readFileSync(path.join(root,'shop',f),'utf8'), dom.getInternalVMContext());
-  return dom;
+  return { dom, d: w.document, w, calls };
 }
+const tick = () => new Promise((r) => setTimeout(r, 30));
+
 test('catalogue IDs are unique; only ready-to-buy items reach the live shop', () => {
   assert.equal(new Set(catalog.all.map(p=>p.id)).size,catalog.all.length);
   for(const p of catalog.all) { assert.ok(['wear','travel','style','rave'].includes(p.category)); if(p.live) assert.ok(p.price); else assert.equal(p.price,undefined); }
@@ -25,35 +41,58 @@ test('catalogue IDs are unique; only ready-to-buy items reach the live shop', ()
   assert.equal(catalog.ready({...catalog[0],image:'/shop/img/x.svg'}),false,'placeholder vector art is not a product photo');
   assert.equal(catalog.ready({...catalog[0],description:'Short'}),false,'needs full details');
 });
-test('the shop renders only ready products, with filters, and never offers concept enquiries', () => {
-  const dom=setup(), d=dom.window.document;
-  assert.equal(d.querySelectorAll('.product').length,catalog.length);
-  assert.equal(d.querySelectorAll('.product.live').length,catalog.length);
-  assert.equal(d.querySelectorAll('.product button').length,0,'no "Enquire about this concept" buttons');
-  assert.doesNotMatch(d.querySelector('#products').textContent,/Design preview|Not yet for sale|concept/i);
-  assert.match(d.querySelector('#count').textContent,/available now/);
-  d.querySelector('[data-filter="style"]').click();
-  assert.equal(d.querySelectorAll('.product').length,catalog.filter(p=>p.category==='style').length);
-  d.querySelector('[data-filter="rave"]').click();
-  assert.equal(d.querySelectorAll('.product').length,catalog.filter(p=>p.category==='rave').length);
-  dom.window.close();
-});
-test('customers only see RoamWise branding, not supplier controls', () => {
-  const dom=setup(), d=dom.window.document;
-  assert.equal(d.querySelector('#provider'), null);
-  assert.equal(d.querySelector('#provider-options'), null);
-  assert.equal(d.querySelector('#providers'), null);
-  assert.doesNotMatch(d.querySelector('#products').textContent,/Qikink|Printrove|Printify/);
+
+test('storefront: server catalogue, safe images only, categories, search, sort and a featured carousel', async () => {
+  const { dom, d } = setup(); await tick();
+  const cards = [...d.querySelectorAll('#grid .card')];
+  assert.equal(cards.length, 5, 'the product with a non-RoamWise image is dropped');
+  assert.ok(!d.querySelector('[data-product-id="evil"]'));
+  assert.equal(cards[0].dataset.productId, 'auto-20261130-rave-to-hell', 'popular first');
+  assert.match(d.getElementById('count').textContent, /5 designs/);
+  const cats = [...d.querySelectorAll('#cats button')].map((b) => b.dataset.cat);
+  assert.deepEqual(cats, ['all', 'tees', 'hoodies', 'mugs', 'cases']);
+  d.querySelector('#cats [data-cat="mugs"]').click();
+  assert.deepEqual([...d.querySelectorAll('#grid .card')].map((c) => c.dataset.productId), ['auto-20261130-agni-wolf--mg']);
+  d.querySelector('#cats [data-cat="all"]').click();
+  d.getElementById('q').value = 'phone'; d.getElementById('q').dispatchEvent(new dom.window.Event('input')); await new Promise((r) => setTimeout(r, 200));
+  assert.deepEqual([...d.querySelectorAll('#grid .card')].map((c) => c.dataset.productId), ['auto-20261130-agni-wolf--pc']);
+  d.getElementById('q').value = ''; d.getElementById('q').dispatchEvent(new dom.window.Event('input')); await new Promise((r) => setTimeout(r, 200));
+  d.getElementById('sort').value = 'low'; d.getElementById('sort').dispatchEvent(new dom.window.Event('change'));
+  assert.equal(d.querySelector('#grid .card').dataset.productId, 'auto-20261130-agni-wolf--pc');
+  assert.ok(d.querySelectorAll('#slides .slide').length >= 1 && d.querySelector('#slides h1'));
+  assert.doesNotMatch(d.body.textContent, /qikink|printify|printrove/i, 'no supplier names');
   dom.window.close();
 });
 
-test('live products show as real cards with price and link to their order section; no supplier names visible', () => {
-  const dom=setup(),d=dom.window.document;
-  const live=[...d.querySelectorAll('.product.live')];
-  assert.equal(live.length,4);
-  assert.deepEqual(live.map(c=>c.querySelector('a').getAttribute('href')),['#almora-after-dark','#roamwise-mandala-headband','#roamwise-mandala-tote','#aipan-scarf']);
-  assert.match(live[0].textContent,/₹1,999 · Available now/);
-  assert.equal(live[0].querySelector('button'),null);
-  assert.doesNotMatch(d.documentElement.outerHTML,/qikink|printify|printrove/i);
+test('product sheet: pick a size, add to bag (kept on this device), and the bag badge counts it', async () => {
+  const { dom, d, w } = setup(); await tick();
+  d.querySelector('[data-product-id="auto-20261130-rave-to-hell--hd"] .ph').click();
+  assert.equal(d.getElementById('pv').hidden, false);
+  assert.equal(d.getElementById('pv-name').textContent, 'Rave to Hell');
+  assert.equal(d.getElementById('pv-buy').disabled, true, 'size first');
+  d.querySelector('#pv-sizes [data-variant="black-m"]').click();
+  d.getElementById('pv-plus').click();
+  assert.match(d.getElementById('pv-buy').textContent, /₹3,998/);
+  d.getElementById('pv-add').click();
+  assert.deepEqual(JSON.parse(w.localStorage.getItem('rwShopBag')), [{ id: 'auto-20261130-rave-to-hell--hd', variant: 'black-m', qty: 2 }]);
+  assert.equal(d.getElementById('bag-count').textContent, '2');
+  dom.window.close();
+});
+
+test('one-size products buy straight from the card; the deep link ?buy= opens that product', async () => {
+  const { dom, d, w } = setup({ url: 'https://www.roamwise.co.in/shop/?buy=auto-20261130-agni-wolf--mg' }); await tick();
+  assert.equal(d.getElementById('pv').hidden, false);
+  assert.equal(d.getElementById('pv-name').textContent, 'Agni Wolf');
+  d.querySelector('#pv [data-close]').click();
+  d.querySelector('[data-product-id="auto-20261130-agni-wolf--mg"] .quick').click();
+  assert.equal(d.getElementById('buy').hidden, false, 'bag opens for checkout');
+  assert.equal(JSON.parse(w.localStorage.getItem('rwShopBag'))[0].variant, 'black-11-oz');
+  dom.window.close();
+});
+
+test('offline: the static ready-to-buy catalogue still shows, and ordering goes to WhatsApp', async () => {
+  const { dom, d } = setup({ catalogue: { status: 503, body: {} } }); await tick();
+  assert.equal(d.querySelectorAll('#grid .card').length, catalog.length);
+  assert.match(d.getElementById('count').textContent, /WhatsApp/);
   dom.window.close();
 });

@@ -15,7 +15,11 @@ For every entry in shop/curated-src/designs.json:
      _blank/tee-black-back.png, the same photo with a back neckline) with fabric shading.
 Writes shop/curated/<id>/{print.png (back), pocket.png (front), back.jpg, front.jpg, mockup.jpg}.
 mockup.jpg is the listing image: the back, with a small front view inset.
-Only the oversized tee is listed for these designs (the one garment with a real photo template).
+30 Nov 2026: every other product with a photographed blank in _blank/ and a print area in blanks.json
+(hoodie, sweatshirt, classic tee, mug, framed poster, phone case, cap, tote) gets its own print file and a photo
+mockup, mockup-<short>.jpg; products.json lists them and the workflow marks each one 'ph-<short>' in the D1 row,
+so the Worker lists the design on that product too. "kind": "painting" entries are full-bleed paintings (no
+transparent background): a "crop" [x0, y0, x1, y1] becomes the back print with soft, feathered edges.
 usage: python3 tools/shop-engine/curated.py [--only ID]"""
 import argparse, json, pathlib, sys
 import numpy as np, cv2
@@ -115,19 +119,111 @@ def listing(back, front):
     return out
 
 
+BLANKS = SRC / 'blanks.json'
+# print files: (width, height) in px at 300 dpi
+SIZES = {'mug': (2700, 1050), 'framed-poster': (3508, 4961), 'phone-case': (960, 1980), 'cap': (1200, 750), 'tote-bag': (3000, 3000)}
+FILES = {'mug': 'mug.png', 'framed-poster': 'poster.png', 'phone-case': 'case.png', 'cap': 'cap.png', 'tote-bag': 'tote.png'}
+SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb'}
+ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag']
+
+
+def feather(img, frac=0.07):
+    """Full-bleed painting -> RGBA whose edges fade out softly (no hard rectangle on the garment)."""
+    img = img.convert('RGB')
+    w, h = img.size
+    m = Image.new('L', (w, h), 0)
+    from PIL import ImageDraw
+    p = int(min(w, h) * frac)
+    ImageDraw.Draw(m).rounded_rectangle((p, p, w - p, h - p), radius=p, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(p * 0.6))
+    out = img.copy(); out.putalpha(m)
+    return out
+
+
+def cover(img, w, h, cx=0.5):
+    """Scale to cover w x h and crop around horizontal centre cx (0..1)."""
+    s = max(w / img.width, h / img.height)
+    r = img.resize((max(w, round(img.width * s)), max(h, round(img.height * s))), Image.LANCZOS)
+    x = min(max(0, round(r.width * cx - w / 2)), r.width - w)
+    y = (r.height - h) // 2
+    return r.crop((x, y, x + w, y + h))
+
+
+def on(bg, art, w, h, margin=0.08, top=False):
+    c = Image.new('RGBA', (w, h), bg)
+    a = art.copy(); a.thumbnail((int(w * (1 - 2 * margin)), int(h * (1 - 2 * margin))), Image.LANCZOS)
+    c.alpha_composite(a, ((w - a.width) // 2, int(h * margin) if top else (h - a.height) // 2))
+    return c
+
+
+def place(photo, art, box, cover_fit=True):
+    """Art into the blank photo's print area with the photo's own light and folds (as mockup())."""
+    x, y, w, h = box
+    a = (cover(art.convert('RGBA'), w, h) if cover_fit else on((0, 0, 0, 0), art, w, h, margin=0)).convert('RGBA')
+    shade = np.array(photo.crop((x, y, x + w, y + h)).convert('L').filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
+    shade = 0.80 + 0.20 * (shade - shade.min()) / max(1.0, shade.max() - shade.min())
+    arr = np.array(a).astype(np.float32)
+    arr[:, :, :3] *= shade[:, :, None]
+    out = photo.copy()
+    out.paste(Image.fromarray(arr.astype(np.uint8)), (x, y), Image.fromarray(arr.astype(np.uint8)))
+    return out
+
+
+def products(d, od, pr, pk, painting, badge):
+    """Print file + photo mockup for every other product with a photographed blank. Returns the list made."""
+    if not BLANKS.exists():
+        return []
+    cfg = json.loads(BLANKS.read_text())
+    want = d.get('products', ALL)
+    made = []
+    cx = d.get('cx', 0.5)
+    for t in want:
+        b = cfg.get(t)
+        if not b or not (SRC / '_blank' / b['file']).exists():
+            continue
+        photo = Image.open(SRC / '_blank' / b['file']).convert('RGB')
+        if t in ('hoodie', 'sweatshirt', 'classic-tee'):
+            view = place(photo, pr, b['box'], cover_fit=False)
+            if pk is not None and b.get('front') and (SRC / '_blank' / b['front']['file']).exists():
+                fr = place(Image.open(SRC / '_blank' / b['front']['file']).convert('RGB'), pk, b['front']['box'], cover_fit=False)
+                view = listing(view, fr)
+        else:
+            w, h = SIZES[t]
+            if t == 'cap':
+                f = on((0, 0, 0, 0), badge if badge is not None else pr, w, h, margin=0.04)
+            elif painting is not None:
+                f = cover(painting, w, h, cx).convert('RGBA') if t != 'tote-bag' else feather(cover(painting, w, h, cx))
+            elif t == 'tote-bag':
+                f = on((0, 0, 0, 0), pr, w, h, margin=0.04)
+            else:
+                f = on((0, 0, 0, 255) if t != 'framed-poster' else (14, 16, 30, 255), pr, w, h, margin=0.06 if t != 'phone-case' else 0.03)
+            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case') else f).save(od / FILES[t], optimize=True)
+            view = place(photo, f, b['box'], cover_fit=t != 'cap')
+            for kx, ky, kw, kh in b.get('keep', []):  # parts of the blank that sit above the print (camera module)
+                view.paste(photo.crop((kx, ky, kx + kw, ky + kh)), (kx, ky))
+        view.convert('RGB').save(od / f'mockup-{SHORT[t]}.jpg', quality=88, optimize=True, progressive=True)
+        made.append(t)
+    return made
+
+
 def build(d):
     src = Image.open(SRC / d['src'])
+    painting = src.convert('RGB') if d.get('kind') == 'painting' else None
+    if painting is not None:
+        x0, y0, x1, y1 = d['crop']
+        src = feather(painting.crop((x0, y0, x1, y1)))
     box = d.get('pocket')
     # pocketFrom: take the badge from another sheet (cloud-engine art has no badge of its own); then the
     # box is in that sheet's pixels and nothing is blanked in this one.
     psrc = Image.open(SRC / d['pocketFrom']) if d.get('pocketFrom') else src
-    art = main_art(src, d.get('keep', 'largest'), d.get('cutX'), hole=None if d.get('pocketFrom') else box)
+    art = src if painting is not None else main_art(src, d.get('keep', 'largest'), d.get('cutX'), hole=None if d.get('pocketFrom') else box)
     big, how = upscale_rgba(art)
     pr = fit(big, PRINT_W, PRINT_H)
     od = OUT / d['id']
     od.mkdir(parents=True, exist_ok=True)
     pr.save(od / 'print.png', optimize=True)
     res = {'id': d['id'], 'upscale': how, 'coverage': round(float((np.array(pr)[:, :, 3] > 20).mean()), 3)}
+    badge = pk = None
     if box:
         badge, _ = upscale_rgba(pocket_art(psrc, box))
         pk = pocket_canvas(badge)
@@ -139,6 +235,9 @@ def build(d):
         res['pocket'] = True
     else:
         mockup(pr).save(od / 'mockup.jpg', quality=88, optimize=True, progressive=True)
+    made = products(d, od, pr, pk, painting, badge)
+    (od / 'products.json').write_text(json.dumps({'products': made, 'short': [SHORT[t] for t in made]}))
+    res['products'] = made
     print(d['id'], 'art', art.size, how, 'print coverage', round(res['coverage'] * 100, 1), '%', 'pocket' if box else '')
     return res
 

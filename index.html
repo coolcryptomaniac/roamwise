@@ -767,7 +767,6 @@ body[data-view="home"] #rwEveryday,body[data-view="home"] #promofilm {display:no
 
 
 
-<section class="v v-home" id="rwFeatured" aria-label="Featured partners"></section>
 
 <section class="v v-home" id="rwMatchLinks" aria-label="Find your match">
   <style>
@@ -794,12 +793,9 @@ body[data-view="home"] #rwEveryday,body[data-view="home"] #promofilm {display:no
 
 <section class="v v-home" id="bigSix" aria-label="Main ways to use RoamWise" style="margin:14px 0 4px">
   <div class="bs-grid">
-    <button type="button" class="bs-tile bs-stay" onclick="openListing()"><span class="bs-ic" aria-hidden="true">&#127969;</span><b>Book &amp; Stay</b><small>Local stays. Enquire on WhatsApp.</small></button>
-<button type="button" class="bs-tile bs-stay" onclick="rwOpenTripDesk()"><b>Flights, trains &amp; rides</b><small>Electric first. Your whole trip together.</small></button>
+<button type="button" class="bs-tile bs-stay bs-wide" onclick="rwOpenTripDesk()"><span class="bs-ic" aria-hidden="true">&#9992;&#65039;</span><b>Flights, trains &amp; rides</b><small>Electric first. Your whole trip together.</small></button>
     <a class="bs-tile bs-nomad" href="nomads/"><span class="bs-ic" aria-hidden="true">&#128187;</span><b>Nomad Match</b><small>Work stays, 15 days to 3 months.</small></a>
     <a class="bs-tile bs-quiet" href="quiet/"><span class="bs-ic" aria-hidden="true">&#129496;</span><b>Quiet Himalaya</b><small>Peaceful stays for readers, writers and yoga.</small></a>
-    <a class="bs-tile bs-creator" href="creators/match.html?role=creator&amp;invite=founding"><span class="bs-ic" aria-hidden="true">&#127909;</span><b>Creator Match</b><small>Agree a paid, hosted or hybrid collaboration.</small></a>
-    <a class="bs-tile bs-prop" href="creators/match.html?role=property"><span class="bs-ic" aria-hidden="true">&#129309;</span><b>Creators &times; Stays</b><small>Hosts: find creators who fit.</small></a>
     <button type="button" class="bs-tile bs-fit" onclick="openFitnessStays()"><span class="bs-ic" aria-hidden="true">&#127947;&#65039;</span><b>Fitness-first stays</b><small>Gyms and yoga near your stay.</small></button>
     <button type="button" class="bs-tile bs-sacred" onclick="tabGo('sacred')"><span class="bs-ic" aria-hidden="true">&#2384;</span><b>Sacred journeys</b><small>Digital Bhakti and pilgrimages.</small></button>
   </div>
@@ -997,7 +993,6 @@ body[data-view="home"] #rwEveryday,body[data-view="home"] #promofilm {display:no
   <script src="/js/ui/nomad-plans.js" defer></script>
   <script src="/js/ui/home-daily.js" defer></script>
   <script src="/js/ui/home-promo.js" defer></script>
-  <script src="/js/ui/featured-strip.js" defer></script>
   <script src="/js/ui/stay-deeplink.js" defer></script>
   <script src="/memories/memories.js" defer></script>
   <script src="/books/books.js" defer></script>
@@ -1928,15 +1923,27 @@ body[data-view="home"] #rwEveryday,body[data-view="home"] #promofilm {display:no
   </div>
 </div>
 
+<section class="v v-home" id="rwSpotlightFoot" aria-roledescription="carousel" aria-label="More from RoamWise" hidden></section>
 <footer class="v v-home" id="rwHomeFooter" aria-label="RoamWise footer">
- <nav aria-label="Company and help"><a href="/about.html">About &amp; founder</a><a href="/team/">Team</a><a href="/onboard/">Join RoamWise</a><a href="/creators/">Creators</a><a href="/corporate/">For teams</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/more/">More tools</a></nav>
+ <div class="rwf-top">
+  <a class="rwf-brand" href="/"><img src="/assets/img/roamwise-logo-176.webp" width="44" height="44" alt="" loading="lazy" decoding="async"><span><b>ROAMWISE</b><small>Almora to global</small></span></a>
+  <p class="rwf-tag">Plan, stay, create and shop the Himalaya with Ailon Tusk, your travel copilot. Built in Almora, for travellers everywhere.</p>
+  <div class="rwf-social"><a href="https://youtube.com/@mohucool" target="_blank" rel="noopener" aria-label="YouTube">▶ YouTube</a><a href="https://wa.me/919987379730" target="_blank" rel="noopener" aria-label="WhatsApp">💬 WhatsApp</a><a href="mailto:support@roamwise.co.in" aria-label="Email support">✉ Email</a></div>
+ </div>
+ <nav class="rwf-cols" aria-label="Site map">
+  <div><h3>Plan &amp; stay</h3><a href="#app" onclick="event.preventDefault();tabGo('plan');scrollTo(0,document.getElementById('app').offsetTop-10)">Plan a trip</a><a href="/packages/">Stays &amp; packages</a><a href="/nomads/">Nomad Match</a><a href="/quiet/">Quiet Himalaya</a><a href="/pilgrimage/">Sacred journeys</a><a href="/kainchi/">Kainchi Dham planner</a><a href="/map/">Uttarakhand map</a><a href="/business/">Business travel</a></div>
+  <div><h3>Join &amp; earn</h3><a href="/onboard/">Join RoamWise</a><a href="/feature/">Get featured</a><a href="/creators/">Creators</a><a href="/network/match/">Creators × Stays</a><a href="/local-business/">Local businesses</a><a href="/corporate/">For teams</a><a href="/me/">My RoamWise</a></div>
+  <div><h3>Shop &amp; culture</h3><a href="/shop/">Shop</a><a href="/music/store/">Music</a><a href="/books/">Books</a><a href="/creators/gallery.html">Artists</a><a href="/memories/">Memories</a><a href="/blog/">Blog</a><a href="/gift/">Gift cards</a></div>
+  <div><h3>Company</h3><a href="/about.html">About &amp; founder</a><a href="/team/">Team</a><a href="/careers/">Careers</a><a href="/contact.html">Contact</a><a href="/pricing.html">Pricing</a><a href="/more/">More tools</a></div>
+ </nav>
  <a class="rw-programs" href="/ecosystem.html" aria-label="RoamWise is accepted into NVIDIA Inception, the Sarvam Startup Program and the Google for Startups Cloud Program">
   <img src="/assets/img/roamwise-logo-176.webp" width="44" height="44" alt="" loading="lazy" decoding="async">
   <span class="rw-prog-body"><small>⚡ ACCEPTED INTO</small>
    <span class="rw-volt" data-text="NVIDIA Inception">NVIDIA Inception</span><i>·</i><span class="rw-volt" data-text="Sarvam Startup Program">Sarvam Startup Program</span><i>·</i><span class="rw-volt" data-text="Google for Startups">Google for Startups</span>
   </span>
  </a>
- <p>RoamWise · Almora, Uttarakhand · Ailon Tusk travel copilot · Booking prices and availability require supplier confirmation.</p>
+ <div class="rwf-legal"><span>© RoamWise · Almora, Uttarakhand</span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/refund-policy.html">Cancellation &amp; refunds</a></div>
+ <p class="rwf-note">Booking prices and availability need supplier confirmation.</p>
 </footer>
 <!-- SETTINGS MODAL -->
 <div class="overlay" id="settingsOverlay">
@@ -2035,7 +2042,6 @@ body[data-view="home"] #rwEveryday,body[data-view="home"] #promofilm {display:no
 <script src="js/payments/qr-scan.js" defer></script>
 <script src="js/ui/nmims-event-banner.js" defer></script>
 <script src="js/ui/rave-card.js" defer></script>
-<script src="js/ui/creator-property-board.js" defer></script>
 <script src="js/ui/dussehra-card.js" defer></script>
 <script src="js/ui/music-gallery.js" defer></script>
 <script src="js/ui/music-room.js" defer></script>

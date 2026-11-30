@@ -1,199 +1,221 @@
-/* Buy now for live shop products. Each product's "Buy now" button opens the checkout panel directly
- * under itself (Cashfree or UPI). Prices and totals always come from the Worker; this file never computes
- * money. Server text is written with textContent only. When the Worker says checkout is closed (or cannot
- * be reached) the same panel offers a prefilled WhatsApp order instead, so a buyer is never stuck. */
-(function() {
+/* RoamWise shop checkout (30 Nov 2026): the bag becomes an order in one sheet.
+ * - Returning buyers: delivery details saved on this device (opt-in), so checkout is one tap: the total is
+ *   quoted as soon as the bag opens and the button reads "Pay ₹X securely".
+ * - Every field is checked live (name, mobile, email, address, PIN, city, state) before anything is sent.
+ * - Prices, delivery and totals always come from the Worker (/shop/quote, /shop/order); this file never
+ *   sends or computes a price. Cashfree (UPI, cards, net banking), our UPI ID with a QR, or wallet credit.
+ * - When checkout is closed or the Worker is unreachable, the same sheet offers a prefilled WhatsApp order.
+ * Server text is written with textContent only. */
+(function () {
   'use strict';
   const root = document.getElementById('buy');
-  if (!root) return;
+  if (!root || !window.RWShop) return;
+  const S = window.RWShop;
   const API = String(window.RW_SHOP_API || 'https://roamwise-api.founder-f53.workers.dev').replace(/\/$/, '');
   const WA = '919987379730';
   const $ = (id) => document.getElementById(id);
   const form = $('buy-form');
   const ORDER_RE = /^RWS-[A-HJKMNP-Z2-9]{10}$/;
-  let products = [];
-  let product = null;
-  let quote = null;
-  let checkoutOpen = false;
-  let loaded = null; // promise for the catalogue request
-  /* RoamWise wallet: the private wallet token from a wallet link (?wallet=) or the wallet page on this device. */
+  const STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+  const RULES = {
+    'buy-name': [/^[\p{L}\p{M} .'-]{2,80}$/u, 'Your name in letters.'],
+    'buy-phone': [(v) => /^(\+?91|0)?[6-9]\d{9}$/.test(v.replace(/[\s()-]/g, '')), 'A 10-digit Indian mobile number.'],
+    'buy-email': [/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i, 'An email like name@example.com.'],
+    'buy-line1': [(v) => v.length >= 5 && /\p{L}/u.test(v) && !/https?:|www\./i.test(v), 'House number, street and area.'],
+    'buy-line2': [(v) => !v || !/https?:|www\./i.test(v), 'No links, please.'],
+    'buy-pin': [/^[1-9]\d{5}$/, '6-digit PIN code.'],
+    'buy-city': [/^[\p{L}\p{M} .'()-]{2,60}$/u, 'Town or city in letters.'],
+    'buy-state': [(v) => STATES.includes(v), 'Choose your state.'],
+  };
+  let quote = null, qTimer = null, qSeq = 0;
   let walletT = new URLSearchParams(location.search).get('wallet') || '';
   try { if (walletT) localStorage.setItem('rwWalletT', walletT); else walletT = localStorage.getItem('rwWalletT') || ''; } catch (_) { /* private mode */ }
   let walletPaise = 0;
 
-  const money = (paise) => '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 });
-  const say = (id, text) => { $(id).textContent = text; };
-  async function api(path, options) {
-    const res = await fetch(API + path, options);
-    return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-  }
+  const money = (p) => '₹' + (p / 100).toLocaleString('en-IN', { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
+  const say = (id, t) => { $(id).textContent = t; };
+  async function api(path, opt) { const r = await fetch(API + path, opt); return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }; }
   const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const store = {
-    set(id, token) { try { localStorage.setItem('rwShopOrder.' + id, token); } catch (_) { /* private mode */ } },
-    get(id) { try { return localStorage.getItem('rwShopOrder.' + id); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* private mode */ } },
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    del(k) { try { localStorage.removeItem(k); } catch (_) { /* private mode */ } },
   };
-  const val = (name) => form.elements[name].value.trim();
-  const cart = () => [{ id: product.id, variant: val('variant'), qty: Number(val('qty')) }];
-  const ship = () => ({ line1: val('line1'), line2: val('line2'), city: val('city'), state: val('state'), pin: val('pin') });
-  const customer = () => ({ name: val('buyName'), phone: val('buyPhone'), email: val('buyEmail') });
+  const val = (id) => ($(id).value || '').trim();
 
-  function resetQuote() { quote = null; $('buy-methods').hidden = true; $('buy-pay').hidden = true; say('buy-summary', ''); }
-  ['product', 'variant', 'qty', 'pin'].forEach((n) => form.elements[n].addEventListener('input', resetQuote));
+  const sel = $('buy-state');
+  sel.append(new Option('Choose…', ''), ...STATES.map((s) => new Option(s, s)));
 
-  function setProduct(id) {
-    product = products.find((p) => p.id === id) || products[0] || null;
-    if (!product) return;
-    $('buy-product').value = product.id;
-    const select = $('buy-variant'); select.replaceChildren();
-    product.variants.forEach((v) => { const o = document.createElement('option'); o.value = v.id; o.textContent = v.label + ' · ' + money(product.pricePaise); select.append(o); });
-    form.elements.qty.max = String(product.maxQty);
-    if (Number(form.elements.qty.value) > product.maxQty) form.elements.qty.value = String(product.maxQty);
-    say('buy-title', 'Buy ' + product.name);
-    resetQuote();
-  }
-
-  /* The product's own WhatsApp link in its section, used as the fallback order route. */
-  function whatsappFor(button) {
-    const section = button && button.closest('section');
-    const link = section && section.querySelector('a[href^="https://wa.me/"]');
-    return link ? link.href : 'https://wa.me/' + WA;
-  }
-  function showClosed(button, reason) {
-    form.hidden = true; $('buy-intro').hidden = true;
-    const p = $('buy-closed'); p.hidden = false; p.replaceChildren();
-    p.append(document.createTextNode(reason + ' '));
-    const a = document.createElement('a'); a.className = 'button'; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.href = whatsappFor(button); a.textContent = 'Order on WhatsApp instead';
-    p.append(a);
-  }
-
-  /* Open the checkout panel immediately after the clicked Buy now button. */
-  async function openFor(id, button) {
-    if (button) button.after(root);
-    root.hidden = false;
-    $('buy-upi').hidden = true; $('buy-closed').hidden = true; $('buy-intro').hidden = false; form.hidden = false;
-    await loaded;
-    if (!checkoutOpen || !products.some((p) => p.id === id)) {
-      showClosed(button, 'Online payment is not available for this item right now. No payment can be taken here.');
-    } else {
-      setProduct(id);
-      $('buy-product-row').hidden = !!button; // the button already chose the product
+  /* ---------- field checks ---------- */
+  function check(id, quiet) {
+    const el = $(id), [rule, msg] = RULES[id], v = val(id);
+    const ok = typeof rule === 'function' ? rule(v) : rule.test(v);
+    if (!quiet) {
+      el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      const box = el.closest('label'); let e = box.querySelector('.err');
+      if (!ok) { if (!e) { e = document.createElement('span'); e.className = 'err'; e.setAttribute('role', 'alert'); box.append(e); } e.textContent = msg; } else if (e) e.remove();
     }
-    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const first = form.hidden ? null : $('buy-name');
-    if (first && first.focus) first.focus({ preventScroll: true });
+    return ok;
   }
-  document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-buy]');
-    if (button) { event.preventDefault(); openFor(button.dataset.buy, button); return; }
-    const jump = event.target.closest('[data-buy-jump]');
-    if (jump) {
-      const target = document.querySelector('[data-buy="' + jump.dataset.buyJump + '"]');
-      if (target) { event.preventDefault(); openFor(jump.dataset.buyJump, target); }
-    }
+  const allOk = (quiet) => Object.keys(RULES).map((id) => check(id, quiet)).every(Boolean);
+  Object.keys(RULES).forEach((id) => {
+    $(id).addEventListener('blur', () => { if (val(id) || id !== 'buy-line2') check(id); });
+    $(id).addEventListener('input', () => { if ($(id).getAttribute('aria-invalid') === 'true') check(id); schedule(); });
+    $(id).addEventListener('change', schedule);
   });
 
-  const STATUS_TEXT = {
-    paid: 'Payment received. Your order is confirmed. We will update you on WhatsApp.',
-    refunded_to_wallet: 'This order was refunded. The money is on its way back to the way you paid; check your email for details.',
-    awaiting_payment: 'We have not received confirmation of your payment yet. If money left your account, do not pay again; message us with your order ID.',
-    awaiting_upi_payment: 'Waiting for your UPI payment to be verified in our bank record. This is not instant. Do not pay twice.',
-    payment_setup_failed: 'The payment could not be started and no money was taken. Please try again.',
-  };
-  async function showStatus(orderId, attempts) {
-    const token = store.get(orderId);
-    root.hidden = false;
-    say('buy-status', 'Order ' + orderId);
-    if (!token) { say('buy-status', 'Order ' + orderId + '. We cannot show its status in this browser. Message us on WhatsApp with this order ID.'); return; }
-    const r = await api('/shop/order/' + orderId + '/status', { headers: { Authorization: 'Bearer ' + token } }).catch(() => null);
-    if (!r || !r.ok) { say('buy-status', 'Order ' + orderId + ': ' + ((r && r.data.message) || 'we could not check this order right now.')); return; }
-    say('buy-status', 'Order ' + orderId + ' · ' + money(r.data.totalPaise) + '. ' + (STATUS_TEXT[r.data.status] || 'Status: ' + r.data.status));
-    if (r.data.status === 'awaiting_payment' && attempts > 0) setTimeout(() => showStatus(orderId, attempts - 1), 3000);
+  /* ---------- saved buyer (one-tap checkout next time) ---------- */
+  const FIELDS = { name: 'buy-name', phone: 'buy-phone', email: 'buy-email', line1: 'buy-line1', line2: 'buy-line2', pin: 'buy-pin', city: 'buy-city', state: 'buy-state' };
+  function loadSaved() {
+    let b = null; try { b = JSON.parse(store.get('rwShopBuyer') || 'null'); } catch (_) { b = null; }
+    if (!b || typeof b !== 'object') return false;
+    Object.entries(FIELDS).forEach(([k, id]) => { if (typeof b[k] === 'string' && !val(id)) $(id).value = b[k].slice(0, 120); });
+    if (!allOk(true)) return false;
+    say('buy-saved-text', 'Deliver to ' + val('buy-name') + ', ' + val('buy-line1') + ', ' + val('buy-city') + ' ' + val('buy-pin'));
+    $('buy-saved').hidden = false; $('buy-fields').hidden = true;
+    return true;
   }
+  $('buy-change').addEventListener('click', () => { $('buy-fields').hidden = false; $('buy-saved').hidden = true; $('buy-name').focus(); });
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const el = document.createElement('script'); el.src = src; el.onload = resolve; el.onerror = () => reject(new Error('load ' + src));
-      document.head.append(el);
+  /* ---------- bag lines ---------- */
+  function render() {
+    const lines = S.bag.get(), ul = $('buy-lines'); ul.replaceChildren();
+    lines.forEach((l, i) => {
+      const p = S.find(l.id); if (!p) return;
+      const v = p.variants.find((x) => x.id === l.variant) || { label: '' };
+      const li = document.createElement('li');
+      const img = document.createElement('img'); img.src = p.image; img.alt = ''; img.width = 64; img.height = 76;
+      const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = p.title;
+      const sm = document.createElement('small'); sm.textContent = p.type + (v.label && v.label !== 'Standard' ? ' · ' + v.label : '') + ' · ' + l.qty + ' × ' + S.money(p.pricePaise);
+      t.append(b, sm);
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.textContent = 'Remove'; rm.setAttribute('aria-label', 'Remove ' + p.title);
+      rm.addEventListener('click', () => { S.bag.remove(i); });
+      li.append(img, t, rm); ul.append(li);
     });
+    const empty = !lines.length;
+    $('buy-empty').hidden = !empty; $('buy-title').textContent = empty ? 'Your bag' : 'Checkout';
+    if (empty) { form.hidden = true; $('buy-closed').hidden = true; return; }
+    if (!S.isOpen()) { showClosed(lines); return; }
+    $('buy-closed').hidden = true; form.hidden = false;
+    schedule(0);
   }
-  function showUpi(data) {
-    say('buy-upi-amount', '₹' + data.upi.amount); say('buy-upi-id', data.upi.pa); say('buy-upi-ref', data.orderId);
-    $('buy-upi-open').href = data.upi.uri;
-    $('buy-upi-wa').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hello RoamWise, I paid ₹' + data.upi.amount + ' by UPI for order ' + data.orderId + '. UTR: ');
-    $('buy-upi').hidden = false; form.hidden = true;
-    loadScript('/vendor/qrcodejs/1.0.0/qrcode.min.js').then(() => {
-      $('buy-upi-qr').replaceChildren();
-      new window.QRCode($('buy-upi-qr'), { text: data.upi.uri, width: 180, height: 180 });
-    }).catch(() => { /* the Open UPI app button still works */ });
-    say('buy-status', STATUS_TEXT.awaiting_upi_payment);
+  function showClosed(lines) {
+    form.hidden = true;
+    const box = $('buy-closed'); box.hidden = false; box.replaceChildren();
+    const p = document.createElement('p'); p.textContent = 'Online payment is not available right now, so no payment can be taken here. Send your order on WhatsApp and we will confirm the total and delivery first.';
+    const items = lines.map((l) => { const x = S.find(l.id); const v = x && x.variants.find((y) => y.id === l.variant); return x ? '• ' + x.full + (v && v.label !== 'Standard' ? ' (' + v.label + ')' : '') + ' × ' + l.qty : ''; }).filter(Boolean);
+    const a = document.createElement('a'); a.className = 'btn gold'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Namaste RoamWise! I would like to order:\n' + items.join('\n') + '\nMy delivery PIN code is ');
+    a.textContent = 'Order on WhatsApp';
+    box.append(p, a);
   }
 
-  $('buy-quote').addEventListener('click', async () => {
-    resetQuote();
-    if (!product) return;
-    const r = await post('/shop/quote', { items: cart(), pin: val('pin') }).catch(() => null);
-    if (!r) { say('buy-summary', 'Could not reach checkout. Please order on WhatsApp.'); return; }
-    if (!r.ok) { say('buy-summary', r.data.message || 'Could not price this order.'); return; }
+  /* ---------- live quote ---------- */
+  const cart = () => S.bag.get().map((l) => ({ id: l.id, variant: l.variant, qty: l.qty }));
+  function resetQuote(msg) {
+    quote = null; $('buy-methods').hidden = true;
+    $('buy-pay').disabled = true; $('buy-pay').textContent = msg || 'Enter delivery details';
+  }
+  function schedule(ms) { clearTimeout(qTimer); qTimer = setTimeout(getQuote, ms == null ? 450 : ms); }
+  async function getQuote() {
+    if (form.hidden || !S.bag.get().length) return;
+    if (!check('buy-pin', true)) { resetQuote(); say('buy-summary', ''); return; }
+    const seq = ++qSeq;
+    say('buy-summary', 'Checking delivery to ' + val('buy-pin') + '…');
+    const r = await post('/shop/quote', { items: cart(), pin: val('buy-pin') }).catch(() => null);
+    if (seq !== qSeq) return;
+    if (!r) { resetQuote('Try again'); say('buy-summary', 'Could not reach checkout. Check your connection or order on WhatsApp.'); return; }
+    if (!r.ok) { resetQuote('Check your bag'); say('buy-summary', r.data.message || 'Could not price this order.'); return; }
     quote = r.data;
-    say('buy-summary', 'Item ' + money(quote.subtotalPaise) + ' + delivery ' + money(quote.shippingPaise) + ' = ' + money(quote.totalPaise));
+    say('buy-summary', 'Items ' + money(quote.subtotalPaise) + ' + delivery ' + (quote.shippingPaise ? money(quote.shippingPaise) : 'free') + ' = ' + money(quote.totalPaise));
     let first = true;
     form.querySelectorAll('input[name="payMethod"]').forEach((radio) => {
-      const open = radio.value === 'wallet' ? walletPaise >= quote.totalPaise && quote.totalPaise % 100 === 0 : !!quote.methods[radio.value];
-      radio.closest('label').hidden = !open; radio.disabled = !open; radio.checked = open && first;
+      const open = radio.value === 'wallet' ? walletPaise >= quote.totalPaise && quote.totalPaise % 100 === 0 : !!(quote.methods || {})[radio.value];
+      radio.closest('label').hidden = !open; radio.disabled = !open; if (open && first) radio.checked = true;
       if (open) first = false;
     });
-    $('buy-methods').hidden = first; $('buy-pay').hidden = first;
-    if (first) say('buy-summary', 'Online payment is not available right now. Please order on WhatsApp.');
-    else $('buy-pay').textContent = 'Place order and pay ' + money(quote.totalPaise);
-  });
+    if (first) { resetQuote('Order on WhatsApp'); say('buy-summary', 'Online payment is not available right now. Please order on WhatsApp.'); showClosed(S.bag.get()); return; }
+    $('buy-methods').hidden = false;
+    const ready = allOk(true);
+    $('buy-pay').disabled = false;
+    $('buy-pay').textContent = ready ? 'Pay ' + money(quote.totalPaise) + ' securely' : 'Continue · ' + money(quote.totalPaise);
+  }
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!quote || !form.reportValidity()) return;
+  /* ---------- place order and pay ---------- */
+  function loadScript(src) {
+    return new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('load ' + src)); document.head.append(el); });
+  }
+  function showUpi(d) {
+    say('buy-upi-amount', '₹' + d.upi.amount); say('buy-upi-id', d.upi.pa); say('buy-upi-ref', d.orderId);
+    $('buy-upi-open').href = d.upi.uri;
+    $('buy-upi-wa').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hello RoamWise, I paid ₹' + d.upi.amount + ' by UPI for order ' + d.orderId + '. UTR: ');
+    $('buy-upi').hidden = false; form.hidden = true;
+    loadScript('/vendor/qrcodejs/1.0.0/qrcode.min.js').then(() => { $('buy-upi-qr').replaceChildren(); new window.QRCode($('buy-upi-qr'), { text: d.upi.uri, width: 180, height: 180 }); }).catch(() => { /* the Open UPI app button still works */ });
+    say('buy-status', STATUS.awaiting_upi_payment);
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!allOk(false)) {
+      $('buy-fields').hidden = false; $('buy-saved').hidden = true;
+      const bad = form.querySelector('[aria-invalid="true"]'); if (bad) bad.focus();
+      say('buy-status', 'Please fix the highlighted details.'); return;
+    }
+    if (!quote) { await getQuote(); if (!quote) return; }
     const method = (form.querySelector('input[name="payMethod"]:checked') || {}).value;
     if (!method) return;
-    $('buy-pay').disabled = true;
-    say('buy-status', 'Creating your order…');
-    const r = await post('/shop/order', { items: cart(), customer: customer(), ship: ship(), method, ...(method === 'wallet' ? { wallet: walletT } : {}) }).catch(() => null);
+    if ($('buy-remember').checked) store.set('rwShopBuyer', JSON.stringify(Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, val(id)]))));
+    else store.del('rwShopBuyer');
+    $('buy-pay').disabled = true; say('buy-status', 'Creating your order…');
+    const r = await post('/shop/order', {
+      items: cart(),
+      customer: { name: val('buy-name'), phone: val('buy-phone'), email: val('buy-email') },
+      ship: { line1: val('buy-line1'), line2: val('buy-line2'), city: val('buy-city'), state: val('buy-state'), pin: val('buy-pin') },
+      method, ...(method === 'wallet' ? { wallet: walletT } : {}),
+    }).catch(() => null);
     $('buy-pay').disabled = false;
     if (!r || !r.ok) { say('buy-status', (r && r.data.message) || 'Could not create the order. No payment was taken.'); return; }
-    store.set(r.data.orderId, r.data.token);
-    if (r.data.method === 'upi') { showUpi(r.data); return; }
-    if (r.data.method === 'wallet') { form.hidden = true; showStatus(r.data.orderId, 0); return; }
+    store.set('rwShopOrder.' + r.data.orderId, r.data.token);
+    if (r.data.method === 'upi') { S.bag.clear(); showUpi(r.data); return; }
+    if (r.data.method === 'wallet') { S.bag.clear(); form.hidden = true; showStatus(r.data.orderId, 0); return; }
     try {
       await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
-      const cashfree = window.Cashfree({ mode: r.data.environment === 'production' ? 'production' : 'sandbox' });
+      const cf = window.Cashfree({ mode: r.data.environment === 'production' ? 'production' : 'sandbox' });
       say('buy-status', 'Opening secure payment…');
-      cashfree.checkout({ paymentSessionId: r.data.payment_session_id, redirectTarget: '_self' });
+      cf.checkout({ paymentSessionId: r.data.payment_session_id, redirectTarget: '_self' });
     } catch (_) {
       say('buy-status', 'Could not open the payment window. No money was taken for this attempt. Try again or pay by UPI.');
     }
   });
 
-  loaded = (async function init() {
-    const params = new URLSearchParams(location.search);
-    const returned = params.get('order_id');
-    if (returned && ORDER_RE.test(returned)) showStatus(returned, 10);
+  /* ---------- order status after returning from payment ---------- */
+  const STATUS = {
+    paid: '✓ Payment received. Your order is confirmed; we will update you on WhatsApp and email.',
+    refunded_to_wallet: 'This order was refunded. Check your email for details.',
+    awaiting_payment: 'We have not received confirmation of your payment yet. If money left your account, do not pay again; message us with your order ID.',
+    awaiting_upi_payment: 'Waiting for your UPI payment to be verified in our bank record. This is not instant. Do not pay twice.',
+    payment_setup_failed: 'The payment could not be started and no money was taken. Please try again.',
+  };
+  async function showStatus(id, tries) {
+    const token = store.get('rwShopOrder.' + id);
+    root.hidden = false; document.body.style.overflow = 'hidden';
+    $('buy-title').textContent = 'Your order';
+    if (!token) { say('buy-status', 'Order ' + id + '. We cannot show its status in this browser. Message us on WhatsApp with this order ID.'); return; }
+    const r = await api('/shop/order/' + id + '/status', { headers: { Authorization: 'Bearer ' + token } }).catch(() => null);
+    if (!r || !r.ok) { say('buy-status', 'Order ' + id + ': ' + ((r && r.data.message) || 'we could not check this order right now.')); return; }
+    if (r.data.status === 'paid') S.bag.clear();
+    say('buy-status', 'Order ' + id + ' · ' + money(r.data.totalPaise) + '. ' + (STATUS[r.data.status] || 'Status: ' + r.data.status));
+    if (r.data.status === 'awaiting_payment' && tries > 0) setTimeout(() => showStatus(id, tries - 1), 3000);
+  }
+
+  window.addEventListener('rw-bag', () => { if (!root.hidden) render(); });
+  window.addEventListener('rw-bag-open', () => { say('buy-status', ''); $('buy-upi').hidden = true; loadSaved(); render(); });
+  S.ready.then(() => {
+    const back = new URLSearchParams(location.search).get('order_id');
+    if (back && ORDER_RE.test(back)) { form.hidden = true; $('buy-lines').replaceChildren(); showStatus(back, 10); }
     if (walletT) api('/wallet?t=' + encodeURIComponent(walletT)).then((w) => {
       if (!w.ok) return;
       walletPaise = (w.data.wallet.balance || 0) * 100;
       say('buy-wallet-label', 'RoamWise wallet credit (' + money(walletPaise) + ' available)');
     }).catch(() => { /* wallet is optional */ });
-    const r = await api('/shop/catalogue').catch(() => null);
-    if (r && r.ok) {
-      products = r.data.products || [];
-      checkoutOpen = !!r.data.checkoutOpen && products.length > 0;
-      const pick = $('buy-product');
-      products.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name + ' · ' + money(p.pricePaise); pick.append(o); });
-      pick.addEventListener('change', () => setProduct(pick.value));
-    }
-  })();
-
-  /* Deep link from the homepage: /shop/?buy=<id> opens checkout under that product's button. */
-  const requested = new URLSearchParams(location.search).get('buy');
-  if (requested && /^[a-z0-9-]{1,60}$/.test(requested)) {
-    const button = document.querySelector('[data-buy="' + requested + '"]');
-    if (button) openFor(requested, button);
-  }
+  });
 })();

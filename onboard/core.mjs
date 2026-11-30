@@ -29,6 +29,35 @@ export const RE = {
   vehicle: /^[A-Z]{2}[ -]?\d{1,2}[ -]?[A-Z]{0,3}[ -]?\d{1,4}$|^\d{2}BH\d{4}[A-Z]{1,2}$/,
 };
 
+/* Per-field formats for free-text fields (30 Nov 2026). Applied by checkField() on the Worker and live in the
+   browser via fieldError(). Text fields without an entry must still contain a letter and no links. */
+const NAME_RE = /^[\p{L}\p{M} .'\-]{2,100}$/u;
+const NO_LINK = /(https?:\/\/|www\.)/i;
+export const TEXT_RULES = {
+  fullName: [NAME_RE, 'Your name in letters, as on your ID.'],
+  payoutName: [NAME_RE, 'Account holder name in letters, as the bank shows it.'],
+  town: [/^[\p{L}\p{M} .,'()\-]{2,60}$/u, 'Town or city in letters, like Almora.'],
+  businessName: [/^(?=.*\p{L})[\p{L}\p{M}\p{N} .,'&()\-\/+]{2,100}$/u, 'Business name in letters and numbers (no links).'],
+  signerRole: [/^[\p{L}\p{M} .,'&()\-\/]{2,60}$/u, 'Your role in words, like Owner or Director.'],
+  pin: [/^[1-9]\d{5}$/, 'PIN code must be 6 digits.'],
+  gstin: [/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]$/, 'GSTIN has 15 characters, like 05ABCDE1234F1Z5.'],
+  payoutUpi: [/^[\w.-]{2,256}@[a-z][a-z0-9]{1,63}$/i, 'UPI ID looks like name@okaxis.'],
+  payoutAccount: [/^[\d ]{9,22}$/, 'Bank account number has 9–18 digits.'],
+  payoutIfsc: [/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, 'IFSC looks like SBIN0001234.'],
+  pan: [/^[A-Za-z]{5}\d{4}[A-Za-z]$/, 'PAN looks like ABCDE1234F.'],
+  vehicleReg: [/^[A-Za-z]{2}[ -]?\d{1,2}[ -]?[A-Za-z]{0,3}[ -]?\d{1,4}$|^\d{2}BH\d{4}[A-Za-z]{1,2}$/i, 'Registration like UK01AB1234.'],
+  fssai: [/^[\d ]{14,17}$/, 'FSSAI number has 14 digits.'],
+  licence: [/^[A-Za-z0-9][A-Za-z0-9\/\-. ]{2,39}$/, 'Licence number: letters, numbers, / or - only.'],
+  adventureReg: [/^[A-Za-z0-9][A-Za-z0-9\/\-. ]{2,39}$/, 'Registration number: letters, numbers, / or - only.'],
+  languages: [/^[\p{L}\p{M} ,/&()\-]{2,120}$/u, 'Languages in words, separated by commas.'],
+};
+/* The message for one field's raw value, or '' when it is fine (used live in the browser). */
+export function fieldError(f, raw) {
+  const errors = [];
+  checkField(f, raw, errors);
+  return errors[0] ? (typeof errors[0] === 'string' ? errors[0] : '') : '';
+}
+
 /* Disposable inboxes never receive a signed MOU (short list; extend in config/onboarding.blockDomains). */
 const DISPOSABLE = ['mailinator.com', 'yopmail.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com', 'trashmail.com', 'sharklasers.com', 'getnada.com', 'dispostable.com', 'temp-mail.org'];
 
@@ -68,6 +97,11 @@ function checkField(f, raw, errors) {
   if (f.type === 'email') { v = v.toLowerCase(); if (!RE.email.test(v)) errors.push('Enter a valid email address.'); }
   if (f.type === 'url') { if (!/^https?:\/\//i.test(v)) v = 'https://' + v; v = v.replace(/^http:/i, 'https:'); if (!RE.url.test(v)) errors.push(f.label + ': enter a full https:// link.'); }
   if (f.type === 'select' && !(f.opts || []).includes(v)) errors.push(f.label + ': choose an option from the list.');
+  if (f.type === 'text') {
+    const rule = TEXT_RULES[f.k];
+    if (rule) { if (!rule[0].test(v) || NO_LINK.test(v)) errors.push(f.label + ': ' + rule[1]); }
+    else if (!/\p{L}|\d/u.test(v) || NO_LINK.test(v)) errors.push(f.label + ': write this in words (no links).');
+  }
   if (f.type === 'tel') { const p = phoneE164(v); if (!p) errors.push('Enter a valid WhatsApp number (10-digit Indian mobile or +country code).'); else v = p; }
   return v;
 }

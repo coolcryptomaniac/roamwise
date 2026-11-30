@@ -16,8 +16,11 @@
    ========================================================================= */
 (function () {
   'use strict';
-  var host = document.getElementById('rwSpotlight');
-  if (!host) return;
+  /* 30 Nov 2026: two banners from one config. slot 'top' (default) above the hero, slot 'foot' above the footer.
+     Paid "Featured" partners (Worker /featured + /featured/featured.json) join the top banner as slides instead of
+     taking their own strip on the page; with none live, the pinned "Be featured here" slide invites partners. */
+  var HOSTS = [['top', document.getElementById('rwSpotlight')], ['foot', document.getElementById('rwSpotlightFoot')]].filter(function (h) { return h[1]; });
+  if (!HOSTS.length) return;
   var API = 'https://roamwise-api.founder-f53.workers.dev/promos';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -51,7 +54,7 @@
     return href + (href.indexOf('?') < 0 ? '?' : '&') + 'utm_source=spotlight&utm_medium=banner&utm_content=' + encodeURIComponent(id || 'slide');
   }
 
-  function render(slides, interval) {
+  function render(host, slides, interval) {
     if (!slides.length) { host.hidden = true; return; }
     host.hidden = false;
     host.innerHTML =
@@ -97,17 +100,42 @@
     start();
   }
 
-  function load() {
+  function getJson(u, ms) {
     var ctrl = window.AbortController ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 1800);
-    return fetch(API, ctrl ? { signal: ctrl.signal } : {}).then(function (r) { clearTimeout(t); if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) { if (!d || !d.items || !d.items.length) throw 0; return d; })
-      .catch(function () { return fetch('/data/promos.json').then(function (r) { return r.json(); }); });
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 1800);
+    return fetch(u, ctrl ? { signal: ctrl.signal, cache: 'no-cache' } : {}).then(function (r) { clearTimeout(t); if (!r.ok) throw 0; return r.json(); });
+  }
+  function load() {
+    var stat = getJson('/data/promos.json', 4000).catch(function () { return { items: [] }; });
+    return getJson(API).then(function (d) { if (!d || !d.items || !d.items.length) throw 0; return d; })
+      .then(function (live) { /* pinned defaults (e.g. the foot banner, "Be featured") stay even when the admin list is live */
+        return stat.then(function (st) { var ids = {}; live.items.forEach(function (p) { ids[p.id] = 1; }); return { interval: live.interval, items: live.items.concat((st.items || []).filter(function (p) { return p && p.pinned && !ids[p.id]; })) }; });
+      }).catch(function () { return stat; });
+  }
+  /* Paid Featured slots -> top-banner slides (theme night). Same sources the old Featured strip used. */
+  function featured() {
+    var today = istToday();
+    var get = function (u) { return getJson(u, 2500).catch(function () { return { items: [] }; }); };
+    return Promise.all([get('https://roamwise-api.founder-f53.workers.dev/featured'), get('/featured/featured.json')]).then(function (d) {
+      var seen = {}, out = [];
+      [].concat((d[0] && d[0].items) || [], (d[1] && d[1].items) || []).forEach(function (i) {
+        var k = i && (i.id || i.name); if (!k || seen[k] || !i.href || (i.until && i.until < today)) return; seen[k] = 1;
+        if (!/^https:\/\/|^\/(?!\/)/.test(String(i.href))) return;
+        out.push({ id: 'featured-' + String(k).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30), kind: 'promo', title: String(i.name).slice(0, 90),
+          text: ([i.kind, i.town].filter(Boolean).join(' · ') + (i.blurb ? ' · ' + i.blurb : '')).slice(0, 180), cta: 'Have a look', href: i.href,
+          image: i.image && /^\/(?!\/)/.test(i.image) ? i.image : '', badge: 'Featured', theme: 'night', priority: 75 + Math.min(20, (i.tier || 0) * 5), weight: 5 });
+      });
+      return out.slice(0, 6);
+    });
   }
 
   /** @type {any} */ (window).RWSpotlight = { pick: pick, tag: tag };
-  load().then(function (d) {
-    var ctx = { today: istToday(), country: userCountry(), signedIn: signedIn(), view: view() };
-    render(pick(d.items, ctx), Math.max(3, Math.min(15, +d.interval || 6)));
-  }).catch(function () { host.hidden = true; });
+  Promise.all([load(), featured().catch(function () { return []; })]).then(function (r) {
+    var d = r[0] || { items: [] }, ctx = { today: istToday(), country: userCountry(), signedIn: signedIn(), view: view() };
+    var all = (d.items || []).concat(r[1]);
+    if (r[1].length) all = all.filter(function (p) { return p.id !== 'be-featured'; }); /* real partners replace the invitation */
+    HOSTS.forEach(function (h) {
+      render(h[1], pick(all.filter(function (p) { return (p.slot === 'foot' ? 'foot' : 'top') === h[0]; }), ctx), Math.max(3, Math.min(15, +d.interval || 6)));
+    });
+  }).catch(function () { HOSTS.forEach(function (h) { h[1].hidden = true; }); });
 })();

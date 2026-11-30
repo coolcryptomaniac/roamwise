@@ -20,8 +20,6 @@ test('home quick-access shortcuts name the file inside the Android app', () => {
 test('links rendered by scripts are rooted and point at real files', () => {
   assert.match(read('js/trip-desk/ui.js'), /href="\/partner\/index\.html"/);
   assert.doesNotMatch(read('js/trip-desk/ui.js'), /href="partner\/"/);
-  const board = read('js/ui/creator-property-board.js');
-  assert.doesNotMatch(board, /href="creators\//);
   assert.ok(fs.existsSync('partner/index.html') && fs.existsSync('creators/match.html'));
 });
 

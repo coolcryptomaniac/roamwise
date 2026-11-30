@@ -184,6 +184,166 @@
    ],
    "pocketFrom": "jaagar.png",
    "source": "cloud-art:flux-2-dev"
+  },
+  {
+   "id": "auto-20261130-agni-wolf",
+   "src": "agni-wolf.jpg",
+   "kind": "painting",
+   "crop": [
+    530,
+    0,
+    1336,
+    941
+   ],
+   "cx": 0.55,
+   "title": "Agni Wolf",
+   "tagline": "A pahadi girl and a wolf of living fire under a blood moon, monsoon rain on the river stones. KumAIonyX painting as a big back print, KumAIonyX badge on the chest.",
+   "collection": "kumaon",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "founder-art:kumaionyx-painting"
+  },
+  {
+   "id": "auto-20261130-storm-caller",
+   "src": "storm-caller.jpg",
+   "kind": "painting",
+   "crop": [
+    400,
+    0,
+    1206,
+    941
+   ],
+   "cx": 0.45,
+   "title": "Storm Caller",
+   "tagline": "Golden lightning wraps a headphone hero as the Himalayan storm breaks. KumAIonyX painting as a big back print, badge on the chest.",
+   "collection": "rave",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "founder-art:kumaionyx-painting"
+  },
+  {
+   "id": "auto-20261130-blood-moon-oath",
+   "src": "blood-moon-oath.jpg",
+   "kind": "painting",
+   "crop": [
+    330,
+    0,
+    1136,
+    941
+   ],
+   "cx": 0.45,
+   "title": "Blood Moon Oath",
+   "tagline": "A white-haired wanderer raises a hand marked with a burning crescent, a hooded order behind him. KumAIonyX painting as a back print.",
+   "collection": "rave",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "founder-art:kumaionyx-painting"
+  },
+  {
+   "id": "auto-20261130-rooftop-run",
+   "src": "rooftop-run.jpg",
+   "kind": "painting",
+   "crop": [
+    700,
+    0,
+    1506,
+    941
+   ],
+   "cx": 0.62,
+   "title": "Rooftop Run",
+   "tagline": "Red scarf, katana and headphones: a chase across rain-soaked monastery rooftops. KumAIonyX painting as a big back print.",
+   "collection": "rave",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "founder-art:kumaionyx-painting"
+  },
+  {
+   "id": "auto-20261130-crescent-mask",
+   "src": "crescent-mask.jpg",
+   "kind": "painting",
+   "crop": [
+    640,
+    0,
+    1446,
+    941
+   ],
+   "cx": 0.62,
+   "title": "Crescent Mask",
+   "tagline": "A cracked white mask, a red eye and the crescent order in the rain. KumAIonyX painting as a big back print.",
+   "collection": "rave",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "founder-art:kumaionyx-painting"
+  },
+  {
+   "id": "auto-20261130-blood-moon-beats",
+   "src": "blood-moon-beats.jpg",
+   "kind": "painting",
+   "crop": [
+    330,
+    0,
+    1136,
+    941
+   ],
+   "cx": 0.45,
+   "title": "Blood Moon Beats",
+   "tagline": "Headphones on, rain on the face, a blood moon over the monastery town. KumAIonyX painting as a big back print.",
+   "collection": "songs",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "founder-art:kumaionyx-painting"
+  },
+  {
+   "id": "auto-20261130-temple-night",
+   "src": "temple-night.jpg",
+   "kind": "painting",
+   "crop": [
+    420,
+    0,
+    1226,
+    941
+   ],
+   "cx": 0.5,
+   "type": "framed-poster",
+   "products": [
+    "framed-poster",
+    "mug",
+    "phone-case"
+   ],
+   "title": "Temple Night",
+   "tagline": "A dancer in silver and maroon under a blood moon, temple bells and diyas in the rain. Wall art, mug and phone case only (no deity imagery on clothing).",
+   "collection": "kumaon",
+   "source": "founder-art:kumaionyx-painting"
   }
  ]
 }

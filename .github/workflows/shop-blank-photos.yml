@@ -1,0 +1,56 @@
+name: Shop — blank product photos
+# Plain studio photos of the Qikink blanks (hoodie, sweatshirt, classic tee, mug, poster, phone case, cap, tote)
+# from the Worker's free-tier Workers AI bridge (tools/shop-engine/blank-photos.py). Results go to the branch
+# shop-art/candidates (folder blanks-<run id>/) for review; a reviewer copies the picked photo to
+# shop/curated-src/_blank/ and records its print area in shop/curated-src/blanks.json. Nothing is sold here.
+# Runs by hand, or on a push to a shop-blanks/* branch. Workers AI's free allocation is shared: keep max small.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Keys, comma separated (blank = all)'
+        required: false
+      model:
+        description: 'lucid-origin, flux-2-dev or flux-2-klein-9b'
+        required: false
+        default: 'lucid-origin'
+  push:
+    branches: ['shop-blanks/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shop-blank-photos
+  cancel-in-progress: false
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          python -m pip install --disable-pip-version-check -q 'pillow==12.0.0' 'opencv-contrib-python-headless==4.10.0.84' numpy
+          npm i -g wrangler@4 >/dev/null
+      - name: Draw blanks
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python tools/shop-engine/blank-photos.py --out build/blanks --model "${{ inputs.model || 'lucid-origin' }}" --max 10 ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          cat build/blanks/report.json
+      - name: Push for review
+        run: |
+          git config user.name "roamwise-merch-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/c && cp -r build/blanks /tmp/c/blanks-${{ github.run_id }}
+          git fetch --depth 1 origin shop-art/candidates && git checkout -q -B cand FETCH_HEAD
+          cp -r /tmp/c/blanks-${{ github.run_id }} .
+          git add blanks-${{ github.run_id }}
+          git commit -qm "blank product photos: run ${{ github.run_id }}"
+          git push -q origin HEAD:shop-art/candidates

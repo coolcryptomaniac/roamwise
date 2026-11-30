@@ -32,7 +32,7 @@
 <script type="module">
 import { $, esc, onUser, googleSignIn, initAuth } from '../../onboard/client.js';
 initAuth();
-const F = [['id', 'ID (short, unique)'], ['kind', 'Kind', ['offer', 'join', 'shop', 'info', 'event', 'promo']], ['title', 'Title'], ['text', 'Text (one or two lines)'], ['cta', 'Button text'], ['href', 'Link (/path or https://…)'], ['image', 'Image (/media/destinations/almora.webp or https://…webp)'], ['badge', 'Badge'], ['theme', 'Theme', ['gold', 'teal', 'violet', 'rose', 'night']], ['start', 'Start (YYYY-MM-DD)'], ['end', 'End (YYYY-MM-DD)'], ['priority', 'Priority 0–100'], ['weight', 'Weight 1–10'], ['countries', 'Only countries (IN,AE…) — blank = all'], ['signedIn', 'Audience', ['everyone', 'signed-in only', 'signed-out only']]];
+const F = [['id', 'ID (short, unique)'], ['kind', 'Kind', ['offer', 'join', 'shop', 'info', 'event', 'promo']], ['title', 'Title'], ['text', 'Text (one or two lines)'], ['cta', 'Button text'], ['href', 'Link (/path or https://…)'], ['image', 'Image (/media/destinations/almora.webp or https://…webp)'], ['badge', 'Badge'], ['theme', 'Theme', ['gold', 'teal', 'violet', 'rose', 'night']], ['slot', 'Banner', ['top', 'foot']], ['start', 'Start (YYYY-MM-DD)'], ['end', 'End (YYYY-MM-DD)'], ['priority', 'Priority 0–100'], ['weight', 'Weight 1–10'], ['countries', 'Only countries (IN,AE…) — blank = all'], ['signedIn', 'Audience', ['everyone', 'signed-in only', 'signed-out only']]];
 let items = [];
 const doc = () => firebase.firestore().doc('config/promos');
 function field(i, [k, label, opts]) {
