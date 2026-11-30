@@ -1,0 +1,16 @@
+{
+ "images": 2,
+ "stopped": null,
+ "results": [
+  {
+   "key": "hoodie-back",
+   "model": "lucid-origin",
+   "file": "hoodie-back.png"
+  },
+  {
+   "key": "phone-case",
+   "model": "lucid-origin",
+   "file": "phone-case.png"
+  }
+ ]
+}
