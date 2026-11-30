@@ -1,0 +1,127 @@
+{
+ "images": 8,
+ "stopped": null,
+ "results": [
+  {
+   "key": "rave-to-throne",
+   "model": "flux-2-dev",
+   "seed": 7014,
+   "error": "502 {\"error\":\"ai_failed: 3030: Your output has been flagged. Please choose another prompt / input image combination\"}"
+  },
+  {
+   "key": "rave-to-dream",
+   "title": "RAVE TO DREAM",
+   "model": "flux-2-dev",
+   "seed": 7013,
+   "file": "rave-to-dream/flux-2-dev-7013.png",
+   "passed": false,
+   "checks": {
+    "title_spelled": false,
+    "coverage": true,
+    "black_edges": true
+   },
+   "coverage": 0.419,
+   "edge_dark": 0.955,
+   "ocr": []
+  },
+  {
+   "key": "rave-to-spell",
+   "title": "RAVE TO SPELL",
+   "model": "flux-2-dev",
+   "seed": 7013,
+   "file": "rave-to-spell/flux-2-dev-7013.png",
+   "passed": false,
+   "checks": {
+    "title_spelled": true,
+    "coverage": true,
+    "black_edges": false
+   },
+   "coverage": 0.419,
+   "edge_dark": 0.795,
+   "ocr": [
+    "RAVE",
+    "SPELL"
+   ]
+  },
+  {
+   "key": "rave-to-rise-buransh",
+   "title": "RAVE TO RISE",
+   "model": "flux-2-dev",
+   "seed": 7020,
+   "file": "rave-to-rise-buransh/flux-2-dev-7020.png",
+   "passed": false,
+   "checks": {
+    "title_spelled": false,
+    "coverage": true,
+    "black_edges": true
+   },
+   "coverage": 0.436,
+   "edge_dark": 1.0,
+   "ocr": []
+  },
+  {
+   "key": "kafal-season",
+   "title": "KAFAL",
+   "model": "flux-2-dev",
+   "seed": 7012,
+   "file": "kafal-season/flux-2-dev-7012.png",
+   "passed": false,
+   "checks": {
+    "title_spelled": false,
+    "coverage": true,
+    "black_edges": true
+   },
+   "coverage": 0.333,
+   "edge_dark": 1.0,
+   "ocr": []
+  },
+  {
+   "key": "buransh-bloom",
+   "title": "BURANSH",
+   "model": "flux-2-dev",
+   "seed": 7013,
+   "file": "buransh-bloom/flux-2-dev-7013.png",
+   "passed": false,
+   "checks": {
+    "title_spelled": false,
+    "coverage": true,
+    "black_edges": true
+   },
+   "coverage": 0.353,
+   "edge_dark": 1.0,
+   "ocr": []
+  },
+  {
+   "key": "ghughuti",
+   "title": "GHUGHUTI",
+   "model": "flux-2-dev",
+   "seed": 7008,
+   "file": "ghughuti/flux-2-dev-7008.png",
+   "passed": false,
+   "checks": {
+    "title_spelled": false,
+    "coverage": true,
+    "black_edges": true
+   },
+   "coverage": 0.37,
+   "edge_dark": 1.0,
+   "ocr": []
+  },
+  {
+   "key": "chholiya",
+   "title": "CHHOLIYA",
+   "model": "flux-2-dev",
+   "seed": 7008,
+   "file": "chholiya/flux-2-dev-7008.png",
+   "passed": false,
+   "checks": {
+    "title_spelled": false,
+    "coverage": true,
+    "black_edges": true
+   },
+   "coverage": 0.287,
+   "edge_dark": 1.0,
+   "ocr": []
+  }
+ ]
+}
