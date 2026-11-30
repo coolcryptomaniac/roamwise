@@ -1,13 +1,19 @@
 {
- "note": "Founder-made art (KumAIonyX, 29 Nov 2026) -> print files + photo mockups by tools/shop-engine/curated.py. Only designs listed here (and approved) are sold; D1 rows: worker/migrations/0010_curated_designs.sql.",
+ "note": "Founder-made art (KumAIonyX, 29 Nov 2026) -> back print + chest-pocket badge + photo mockups (front and back) by tools/shop-engine/curated.py. Only designs listed here (and approved) are sold; D1 rows: worker/migrations/0010_curated_designs.sql.",
  "designs": [
   {
    "id": "auto-20261130-rave-to-passion",
    "src": "rave-to-passion.png",
    "title": "Rave to Passion",
-   "tagline": "KumAIonyX cyber pop: a lone swordsman under a blood moon, neon pink and red. Oversized front print.",
+   "tagline": "KumAIonyX cyber pop: a lone swordsman under a blood moon, neon pink and red. Big back print, KumAIonyX badge on the chest pocket.",
    "collection": "rave",
-   "keep": "largest"
+   "keep": "largest",
+   "pocket": [
+    835,
+    85,
+    1254,
+    425
+   ]
   },
   {
    "id": "auto-20261130-kumaionyx-himalaya",
@@ -16,16 +22,28 @@
    "tagline": "Pahad ki dhun, bhavishya ki aag. Snow peaks, temples and a red-thread headphone hero.",
    "collection": "songs",
    "keep": "largest",
-   "cutX": 898
+   "cutX": 898,
+   "pocket": [
+    850,
+    100,
+    1254,
+    460
+   ]
   },
   {
    "id": "auto-20261130-rave-to-hell",
    "src": "rave-to-hell.png",
    "title": "Rave to Hell",
-   "tagline": "KumAIonyX cyber pop: chains, a crimson citadel and the Rave to Hell drop. Oversized front print.",
+   "tagline": "KumAIonyX cyber pop: chains, a crimson citadel and the Rave to Hell drop. Big back print, KumAIonyX badge on the chest pocket.",
    "collection": "rave",
    "keep": "largest",
-   "cutX": 850
+   "cutX": 850,
+   "pocket": [
+    820,
+    80,
+    1210,
+    440
+   ]
   },
   {
    "id": "auto-20261130-neon-dreamcode",
@@ -33,7 +51,13 @@
    "title": "Neon Dreamcode",
    "tagline": "Myar pahad, nayi tarang. Neon Himalaya, cherry blossom and a headphone wanderer.",
    "collection": "songs",
-   "keep": "largest"
+   "keep": "largest",
+   "pocket": [
+    35,
+    75,
+    392,
+    292
+   ]
   },
   {
    "id": "auto-20261130-jaagar",
@@ -41,7 +65,13 @@
    "title": "Jaagar",
    "tagline": "Myar pahad, myar jaagar. The Kumaoni night of the dhol, bells and a blood-red moon.",
    "collection": "kumaon",
-   "keep": "all"
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
   }
  ]
 }
