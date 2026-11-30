@@ -1,15 +1,116 @@
 {
-  "updatedAt": "2026-11-03",
+  "updatedAt": "2026-11-30",
   "note": "Information only. Natasha decides what to apply for. Always confirm dates, fees and eligibility with the organisers.",
   "items": [
-    {"id":"kangra-art-museum","tier":"himachal","title":"Kangra Art Museum shows","place":"Dharamshala, Himachal Pradesh","when":"Next edition not announced","status":"Watch","blurb":"An international group painting exhibition was held at the museum in Dec 2024. Watch the museum and local arts bodies for the next one.","url":"https://kangraarts.org/","checked":"2026-11-03"},
-    {"id":"artscapes-women-artists","tier":"himachal","title":"Artscapes Women Artists Exhibition","place":"Chandigarh, Punjab Kala Bhawan","when":"Shown in March every year","status":"2027 call expected","blurb":"Annual juried show for women artists, any career stage. The 2026 call closed on 9 Jan with a ₹850 entry fee for professionals. The 2027 call is expected around the same time of year.","url":"https://indiaartfair.in/noticeboard/artscapes","checked":"2026-11-03"},
-    {"id":"chandigarh-lka","tier":"himachal","title":"Chandigarh Lalit Kala Akademi annual exhibition","place":"Chandigarh","when":"Annual","status":"Watch","blurb":"The Akademi lists an annual art exhibition form under Downloads. Deadlines are not published on the page,.","url":"https://lalitkalachandigarh.com/","checked":"2026-11-03"},
-    {"id":"chitra-santhe","tier":"national","title":"Chitra Santhe","place":"Bengaluru","when":"Sun 31 Jan 2027","status":"Dates announced","blurb":"Open-air art market run by Karnataka Chitrakala Parishath. About 1,500 artists sold directly to the public in 2025, with around 5 lakh visitors. Application window not confirmed.","url":null,"checked":"2026-11-03"},
-    {"id":"kala-ghoda","tier":"national","title":"Kala Ghoda Arts Festival","place":"Mumbai","when":"30 Jan to 7 Feb 2027","status":"Dates announced","blurb":"Nine-day arts festival in South Mumbai, theme MultipliCity. No visual-artist stall route has been announced yet.","url":"https://kalaghodaassociation.com/","checked":"2026-11-03"},
-    {"id":"india-art-fair","tier":"national","title":"India Art Fair","place":"New Delhi, NSIC Exhibition Grounds","when":"4 to 7 Feb 2027","status":"Visit and network","blurb":"Independent artists cannot apply to the main sections; applications closed in 2026. Good for meeting galleries. Open calls appear on its Noticeboard.","url":"https://indiaartfair.in/noticeboard","checked":"2026-11-03"},
-    {"id":"cima-art-mela","tier":"national","title":"CIMA Art Mela","place":"New Delhi, India Habitat Centre","when":"Last held 23 to 29 Mar 2025","status":"Watch","blurb":"An affordable art fair with works listed from ₹5,000 to ₹5 lakh. No 2026 edition found yet.","url":"https://cimaartindia.com/","checked":"2026-11-03"},
-    {"id":"lalit-kala-national","tier":"national","title":"Lalit Kala Akademi National Exhibition of Art","place":"New Delhi","when":"Annual","status":"Watch","blurb":"The 65th edition, with 20 awards, was held in 2026. Watch the Akademi's site for the next call.","url":"https://lalitkala.gov.in/","checked":"2026-11-03"},
-    {"id":"affordable-art-fair","tier":"international","title":"Affordable Art Fair","place":"Singapore, Hong Kong, London","when":"Several editions a year","status":"Gallery route","blurb":"Galleries exhibit at these fairs (97 in Singapore in 2026), so the way in is a gallery that represents an artist. An online portfolio is the first step.","url":"https://affordableartfair.com/fairs/","checked":"2026-11-03"}
+    {
+      "id": "kangra-art-museum",
+      "tier": "himachal",
+      "title": "Kangra Art Museum shows",
+      "place": "Dharamshala, Himachal Pradesh",
+      "when": "Next edition not announced",
+      "status": "Watch",
+      "blurb": "An international group painting exhibition was held at the museum in Dec 2024. Watch the museum and local arts bodies for the next one.",
+      "url": "https://kangraarts.org/",
+      "checked": "2026-11-03"
+    },
+    {
+      "id": "artscapes-women-artists",
+      "tier": "himachal",
+      "title": "Artscapes Women Artists Exhibition",
+      "place": "Chandigarh, Punjab Kala Bhawan",
+      "when": "Shown in March every year",
+      "status": "2027 call opening soon",
+      "blurb": "Annual juried show for women artists, any career stage. Artscapes lists the 13th edition (2027) as \"submissions opening soon\", with no deadline published yet. The 2026 call had closed on 9 Jan with a ₹850 entry fee for professionals.",
+      "url": "https://artscapesindia.com/submission-details/",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "chandigarh-lka",
+      "tier": "himachal",
+      "title": "Chandigarh Lalit Kala Akademi annual exhibition",
+      "place": "Chandigarh",
+      "when": "Annual",
+      "status": "Watch",
+      "blurb": "The Akademi lists an annual art exhibition form under Downloads. Deadlines are not published on the page,.",
+      "url": "https://lalitkalachandigarh.com/",
+      "checked": "2026-11-03"
+    },
+    {
+      "id": "chitra-santhe",
+      "tier": "national",
+      "title": "Chitra Santhe",
+      "place": "Bengaluru",
+      "when": "Sun 3 Jan 2027",
+      "status": "Registration closed",
+      "blurb": "Open-air art market run by Karnataka Chitrakala Parishath, the 24th edition. The organiser's site says registration is closed, so this one is for visiting; watch the site for the next edition's call. More than 1,500 artists take part each year.",
+      "url": "https://chitrasanthe.in/",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "kala-ghoda",
+      "tier": "national",
+      "title": "Kala Ghoda Arts Festival",
+      "place": "Mumbai",
+      "when": "30 Jan to 7 Feb 2027",
+      "status": "Dates announced",
+      "blurb": "Nine-day arts festival in South Mumbai, theme MultipliCity, with visual art exhibitions among its strands. No visual-artist application route has been announced yet.",
+      "url": "https://kalaghodaassociation.com/",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "india-art-fair",
+      "tier": "national",
+      "title": "India Art Fair",
+      "place": "New Delhi, NSIC Exhibition Grounds",
+      "when": "4 to 7 Feb 2027",
+      "status": "Visit and network",
+      "blurb": "Independent artists cannot apply to the main sections; applications closed in 2026. Good for meeting galleries. Open calls appear on its Noticeboard.",
+      "url": "https://indiaartfair.in/noticeboard",
+      "checked": "2026-11-03"
+    },
+    {
+      "id": "cima-art-mela",
+      "tier": "national",
+      "title": "CIMA Art Mela",
+      "place": "New Delhi, India Habitat Centre",
+      "when": "Last held 23 to 29 Mar 2025",
+      "status": "Watch",
+      "blurb": "An affordable art fair with works listed from ₹5,000 to ₹5 lakh. No 2026 edition found yet.",
+      "url": "https://cimaartindia.com/",
+      "checked": "2026-11-03"
+    },
+    {
+      "id": "lalit-kala-national",
+      "tier": "national",
+      "title": "Lalit Kala Akademi National Exhibition of Art",
+      "place": "New Delhi",
+      "when": "Annual",
+      "status": "Watch",
+      "blurb": "The 65th edition, with 20 awards, was held in 2026. Watch the Akademi's site for the next call.",
+      "url": "https://lalitkala.gov.in/",
+      "checked": "2026-11-03"
+    },
+    {
+      "id": "affordable-art-fair",
+      "tier": "international",
+      "title": "Affordable Art Fair",
+      "place": "Singapore, Hong Kong, London",
+      "when": "Several editions a year",
+      "status": "Gallery route",
+      "blurb": "Galleries exhibit at these fairs (97 in Singapore in 2026), so the way in is a gallery that represents an artist. An online portfolio is the first step.",
+      "url": "https://affordableartfair.com/fairs/",
+      "checked": "2026-11-03"
+    },
+    {
+      "id": "pollock-krasner",
+      "tier": "international",
+      "title": "Pollock-Krasner Foundation grants",
+      "place": "Online (New York based foundation)",
+      "when": "Rolling, no deadlines",
+      "status": "Rolling applications",
+      "blurb": "Unrestricted grants of up to $50,000 for professional painters, sculptors and artists working on paper. Artists must be actively exhibiting in professional venues; students are not eligible. Review takes nine to twelve months.",
+      "url": "https://www.pkf.org/apply/how-to-apply/",
+      "checked": "2026-11-30"
+    }
   ]
 }
