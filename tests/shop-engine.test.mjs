@@ -177,3 +177,31 @@ test('a design with mug and poster files is also sold as a mug and a framed post
   /* no extras files yet -> no mug product */
   assert.equal(productFromDesign(row({ status: 'live' }), blanks, { type: 'mug' }), null);
 });
+
+test('art bridge: allowlisted models and RoamWise-hosted style refs only (cloud art engine, 30 Nov 2026)', async () => {
+  const { handleShopArt, ART_MODELS } = await import('../worker/lib/shop-engine.js');
+  const n = (c) => c.repeat(64);
+  const store = new Map(['a', 'b', 'c', 'd'].map((c) => ['shop-engine/nonce/' + n(c), { uploaded: new Date() }]));
+  const calls = [];
+  const env = {
+    RECORDS: { get: async (k) => store.get(k) || null, delete: async (k) => { store.delete(k); } },
+    AI: { run: async (m, a) => { calls.push([m, a]); return { image: 'QUJD' }; } },
+  };
+  const req = (o) => new Request('https://x.test/shop/engine/art', { method: 'POST', body: JSON.stringify({ prompt: 'a Kumaoni poster on black background', seed: 2, ...o }) });
+  assert.equal((await handleShopArt(req({ nonce: n('a'), model: 'dall-e' }), env)).status, 400);
+  assert.equal((await handleShopArt(req({ nonce: n('a'), model: 'flux-2-dev', refs: ['https://evil.test/x.png'] }), env)).status, 400);
+  const lucid = await handleShopArt(req({ nonce: n('a'), model: 'lucid-origin', width: 1024, height: 1280 }), env);
+  assert.equal((await lucid.json()).model, 'lucid-origin');
+  assert.equal(calls[0][0], ART_MODELS['lucid-origin']); assert.equal(calls[0][1].height, 1280);
+  const realFetch = globalThis.fetch; const fetched = [];
+  globalThis.fetch = async (u) => { fetched.push(u); return new Response(new Uint8Array([1, 2, 3])); };
+  try {
+    const dev = await handleShopArt(req({ nonce: n('b'), model: 'flux-2-dev', refs: ['/shop/engine/refs/kumaionyx-style.jpg'] }), env);
+    assert.equal((await dev.json()).model, 'flux-2-dev');
+  } finally { globalThis.fetch = realFetch; }
+  assert.deepEqual(fetched, ['https://roamwise.co.in/shop/engine/refs/kumaionyx-style.jpg']);
+  env.AI.run = async () => { throw new Error('4006: daily free allocation used'); };
+  const q = await handleShopArt(req({ nonce: n('c'), model: 'flux-2-dev' }), env);
+  assert.equal(q.status, 502, 'a chosen model reports its error instead of silently falling back');
+  assert.match((await q.json()).error, /4006/);
+});

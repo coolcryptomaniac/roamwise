@@ -1,0 +1,21 @@
+{
+ "note": "Cloud art engine queue (tools/shop-engine/cloud-art.py, workflow shop-cloud-art.yml). Each item becomes poster-style tee art on pure black, drawn by a free-tier Workers AI model in the founder's KumAIonyX style (refs = style references, FLUX.2 dev). Candidates go to the branch shop-art/candidates for review; only picked art is copied to shop/curated-src and listed. Titles are checked by OCR. No real brands, franchises, logos or characters.",
+ "items": [
+  {"key": "rave-to-throne", "title": "RAVE TO THRONE", "collection": "rave", "refs": ["/shop/engine/refs/kumaionyx-jaagar.jpg"],
+   "scene": "a hooded lone figure with glowing red headphones seated on a towering throne carved from Himalayan rock, gold and crimson light, snow peaks and a blood-red moon behind, sound waves rising like smoke"},
+  {"key": "rave-to-dream", "title": "RAVE TO DREAM", "collection": "rave", "refs": ["/shop/engine/refs/kumaionyx-neon.jpg"],
+   "scene": "a dreaming wanderer with neon headphones floating above moonlit Himalayan ridges, blue-violet nebula sky, luminous sound waves turning into stars, cherry blossom petals drifting"},
+  {"key": "rave-to-spell", "title": "RAVE TO SPELL", "collection": "rave", "refs": ["/shop/engine/refs/kumaionyx-neon.jpg"],
+   "scene": "a glowing illusion eye at the centre of an original circular sigil made of cosmic lines and audio waveforms, a hooded figure below raising one hand, violet and magenta light, mountain silhouettes"},
+  {"key": "rave-to-rise-buransh", "title": "RAVE TO RISE", "collection": "rave", "refs": ["/shop/engine/refs/kumaionyx-jaagar.jpg"],
+   "scene": "a rising red sun behind scarlet Himalayan peaks, a hooded figure with headphones climbing upward, bold red rhododendron (buransh) flowers framing the scene, upward motion and sparks"},
+  {"key": "kafal-season", "title": "KAFAL", "collection": "kumaon", "refs": ["/shop/engine/refs/kumaionyx-jaagar.jpg"],
+   "scene": "a branch heavy with ripe red kafal berries and glossy green leaves, a small Himalayan bulbul perched on it, pine forest and snow peaks behind under a red summer sun"},
+  {"key": "buransh-bloom", "title": "BURANSH", "collection": "kumaon", "refs": ["/shop/engine/refs/kumaionyx-jaagar.jpg"],
+   "scene": "a bold cluster of deep red rhododendron (buransh) flowers on a dark gnarled branch, a ridge of blue-white Himalayan peaks behind, a Kumaoni stone temple in the distance, spring light"},
+  {"key": "ghughuti", "title": "GHUGHUTI", "collection": "kumaon", "refs": ["/shop/engine/refs/kumaionyx-jaagar.jpg"],
+   "scene": "a spotted dove (ghughuti) on the edge of a slate-roof Kumaoni house, dawn sky with a large soft sun circle, terraced fields and mountains below, warm folk-art details"},
+  {"key": "chholiya", "title": "CHHOLIYA", "collection": "kumaon", "refs": ["/shop/engine/refs/kumaionyx-jaagar.jpg"],
+   "scene": "two Chholiya folk dancers in white robes and red turbans crossing curved swords and round shields mid-leap, dhol and ransingha behind, red ribbons of motion, mountain village at dusk"}
+ ]
+}
