@@ -69,12 +69,20 @@ export function productFromDesign(row, blanks, opts = {}) {
   const placement = type.placement || (row.placement === 'front' ? 'front' : 'back');
   const swap = (u, f) => (isExtra ? String(u).replace(/[^/]+$/, f) : u);
   const link = swap(row.print_url, type.file), mockup = swap(row.mockup_url, type.mockup);
+  /* Back print + chest-pocket badge (founder decision, 30 Nov 2026): rows with 'pocket' in extras carry a second
+   * file, pocket.png, a full 12x14 in front canvas with the small badge at the pocket position, printed on the
+   * front. The big art is the back print. Mockups: back.jpg / front.jpg beside mockup.jpg (the listing image). */
+  const pocket = !isExtra && placement === 'back' && String(row.extras || '').split(',').includes('pocket')
+    ? Object.freeze({ link: String(row.print_url).replace(/[^/]+$/, 'pocket.png'), mockup: String(row.mockup_url).replace(/[^/]+$/, 'front.jpg'), widthIn: 12, heightIn: 14 })
+    : null;
+  const designMockup = pocket ? String(row.mockup_url).replace(/[^/]+$/, 'back.jpg') : mockup;
   const variants = typeBlanks
     .filter((b) => b && /^[a-z0-9-]{1,24}$/.test(b.id || '') && typeof b.sku === 'string' && b.sku.length > 0 && b.sku.length <= 50)
     .map((b) => Object.freeze({
       id: b.id, label: String(b.label || b.id).slice(0, 60), qikinkSku: b.sku,
       design: Object.freeze({
-        code: (isExtra ? row.id + '-' + SHORT[typeKey] : row.id).slice(0, 50), placement, link, mockup,
+        code: (isExtra ? row.id + '-' + SHORT[typeKey] : row.id).slice(0, 50), placement, link, mockup: designMockup,
+        ...(pocket ? { pocket } : {}),
         widthIn: (companion ? type.printW : Number(row.print_w_in)) || type.printW, heightIn: (companion ? type.printH : Number(row.print_h_in)) || type.printH,
         ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
       }),

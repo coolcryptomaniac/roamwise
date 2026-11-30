@@ -69,6 +69,8 @@ export function buildQikinkOrder(order, skuFor) {
     }
     const https = (u) => typeof u === 'string' && /^https:\/\/\S+$/.test(u);
     if (!https(design.link) || !https(design.mockup) || !design.code) return { error: 'bad_design', detail: l.id };
+    const pk = design.pocket;
+    if (pk && (!https(pk.link) || !https(pk.mockup))) return { error: 'bad_design', detail: l.id };
     line_items.push({
       search_from_my_products: 0, quantity: l.qty, sku, price: Number(rupees(l.unitPaise)),
       print_type_id: String(design.printTypeId || DEFAULT_PRINT_TYPE),
@@ -77,7 +79,12 @@ export function buildQikinkOrder(order, skuFor) {
         width_inches: Number(design.widthIn) || 12, height_inches: Number(design.heightIn) || 14,
         placement_sku: design.placement === 'front' ? 'fr' : 'bk',
         design_link: design.link, mockup_link: design.mockup,
-      }],
+      }].concat(pk ? [{
+        /* chest-pocket badge: a full 12x14 in front canvas, so the badge lands on the chest at Qikink's front alignment */
+        design_code: qikinkDesignCode(design.code + '-pocket'),
+        width_inches: Number(pk.widthIn) || 12, height_inches: Number(pk.heightIn) || 14,
+        placement_sku: 'fr', design_link: pk.link, mockup_link: pk.mockup,
+      }] : []),
     });
   }
   const nm = splitName(order.customer.name);

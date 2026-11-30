@@ -29,3 +29,36 @@ test('curated designs list real source art and only founder-safe entries', () =>
   assert.ok(existsSync(new URL('../shop/curated-src/_blank/tee-black-front.png', import.meta.url)));
   assert.match(readFileSync(new URL('../worker/wrangler.toml', import.meta.url), 'utf8'), /SHOP_CURATED_ONLY = "true"/);
 });
+
+test('back print + chest-pocket badge: two Qikink designs on one line (30 Nov 2026)', async () => {
+  const { buildQikinkOrder } = await import('../worker/lib/qikink-core.js');
+  const r = row('auto-20261130-jaagar', 'curated:founder-art', { placement: 'back', extras: 'pocket' });
+  const p = productFromDesign(r, blanks, { curatedOnly: true });
+  const d = p.variants[0].design;
+  assert.equal(d.placement, 'back');
+  assert.match(d.link, /\/print\.png$/); assert.match(d.mockup, /\/back\.jpg$/);
+  assert.match(d.pocket.link, /\/pocket\.png$/); assert.match(d.pocket.mockup, /\/front\.jpg$/);
+  assert.match(p.image, /\/mockup\.jpg$/, 'listing keeps the combined back + front image');
+  const order = { orderId: 'RWS-ABCDEFGHJK', totalPaise: 89900, customer: { name: 'A B', email: 'a@b.in', phone: '9999999999' },
+    ship: { line1: 'House 1, Mall Road', city: 'Almora', pin: '263601', state: 'Uttarakhand' },
+    lines: [{ id: p.id, variant: 'm', qty: 1, unitPaise: 89900 }] };
+  const built = buildQikinkOrder(order, () => ({ sku: 'UOsMRnHs-Bk-M', design: d }));
+  assert.ok(built.body, JSON.stringify(built));
+  const ds = built.body.line_items[0].designs;
+  assert.deepEqual(ds.map((x) => x.placement_sku), ['bk', 'fr']);
+  assert.ok(ds.every((x) => x.design_code.length <= 20));
+  assert.notEqual(ds[0].design_code, ds[1].design_code);
+  // rows without the pocket flag keep the old single front print
+  const old = productFromDesign(row('auto-20261130-rave-to-hell', 'curated:founder-art'), blanks, { curatedOnly: true });
+  assert.equal(old.variants[0].design.pocket, undefined);
+  assert.equal(old.variants[0].design.placement, 'front');
+});
+
+test('every curated design has a pocket badge box and the back-view blank exists', () => {
+  const cfg = JSON.parse(readFileSync(new URL('../shop/curated-src/designs.json', import.meta.url), 'utf8'));
+  for (const d of cfg.designs) {
+    assert.ok(Array.isArray(d.pocket) && d.pocket.length === 4 && d.pocket[0] < d.pocket[2] && d.pocket[1] < d.pocket[3], d.id);
+    assert.doesNotMatch(d.tagline, /front print/i, d.id + ': the big art is now on the back');
+  }
+  assert.ok(existsSync(new URL('../shop/curated-src/_blank/tee-black-back.png', import.meta.url)));
+});
