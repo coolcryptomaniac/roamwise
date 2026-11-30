@@ -68,7 +68,7 @@ test('every curated design has a pocket badge box and the back-view blank exists
 
 test('curated designs sell on other products only where they were photographed on that product (30 Nov 2026)', () => {
   const b = (sku) => [{ id: 'black-m', label: 'Black · M', sku }];
-  const blanks = { 'oversized-tee': b('UOsMRnHs-Bk-M'), hoodie: b('UOsHd-Bk-M'), sweatshirt: b('USs-Bk-M'), mug: b('UBCM-Bk-11 OZ'), 'phone-case': b('iPhGlCs-Bk-iPhone 15'), tote: b('ULargeTb-Bk-NA') };
+  const blanks = { 'oversized-tee': b('UOsMRnHs-Bk-M'), hoodie: b('UOsHd-Bk-M'), sweatshirt: b('USs-Bk-M'), mug: b('UBCM-Bk-11 OZ'), 'phone-case': b('UiPhGlCs-Wh-iPhone 15'), tote: b('ULargeTb-Bk-NA') };
   const base = 'https://roamwise-api.founder-f53.workers.dev/media/r2/shop/designs/auto-20261130-agni-wolf/';
   const r = { id: 'auto-20261130-agni-wolf', product_type: 'oversized-tee', title: 'Agni Wolf', tagline: 'x', collection: 'kumaon', status: 'live', source: 'curated:founder-art',
     print_url: base + 'print.png', mockup_url: base + 'mockup.jpg', placement: 'back', extras: 'pocket,mug,case,tote,ph-hd,ph-mg,ph-pc,ph-tb', print_w_in: 12, print_h_in: 14 };

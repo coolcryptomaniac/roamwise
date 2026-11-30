@@ -31,3 +31,4 @@ body > .xsec .exp{border-radius:18px}
 @keyframes rwpEnter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .rwp-enter{animation:rwpEnter .6s cubic-bezier(.2,.8,.2,1) both}
 @media(prefers-reduced-motion:reduce){.rwp-enter{animation:none}}
+.bs-grid>.bs-tile.bs-wide{grid-column:1/-1;min-height:0!important;padding-top:18px!important}

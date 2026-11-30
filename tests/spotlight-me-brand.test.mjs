@@ -77,3 +77,19 @@ test('every form page carries the RoamWise brand kit', () => {
   const out = execFileSync(process.execPath, ['tools/apply-brand.mjs', '--check'], { cwd: new URL('..', import.meta.url).pathname }).toString();
   assert.match(out, /Brand check passed/);
 });
+
+test('home (30 Nov 2026): featured partners live in the Spotlight, a second banner sits above one footer', () => {
+  const h = read('index.html');
+  assert.ok(!h.includes('id="rwFeatured"') && !h.includes('featured-strip.js'), 'no separate Featured strip');
+  assert.ok(!h.includes('creator-property-board.js'), 'no duplicate Creators x Stays board');
+  const foot = h.indexOf('id="rwSpotlightFoot"');
+  assert.ok(foot > 0 && foot < h.indexOf('id="rwHomeFooter"'), 'foot banner just above the footer');
+  const d = JSON.parse(read('data/promos.json'));
+  const byId = Object.fromEntries(d.items.map((p) => [p.id, p]));
+  assert.equal(byId['be-featured'].href, '/feature/'); assert.equal(byId['be-featured'].pinned, true);
+  assert.ok(d.items.filter((p) => p.slot === 'foot').length >= 3, 'foot banner has slides');
+  const js = read('js/ui/rw-spotlight.js');
+  assert.match(js, /rwSpotlightFoot/); assert.match(js, /\/featured\/featured\.json/); assert.match(js, /be-featured/);
+  const out = sanitisePromos({ items: [{ id: 'x', title: 'X', href: '/shop/', slot: 'foot', pinned: true }, { id: 'y', title: 'Y', href: '/shop/', slot: 'nope' }] });
+  assert.equal(out.items[0].slot, 'foot'); assert.equal(out.items[0].pinned, true); assert.equal(out.items[1].slot, 'top');
+});

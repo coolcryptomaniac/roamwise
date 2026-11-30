@@ -31,7 +31,9 @@ html[data-rw-design] body.shell[data-view="home"] #rwSalesCarousels .rw-sales-co
 #rwPartnerFrontdoors{max-width:1080px;margin:14px auto 22px;padding:0 14px}
 #rwPartnerFrontdoors h2{color:#f3d29b;margin:0;font-size:clamp(20px,3.4vw,26px);line-height:1.2}
 #rwPartnerFrontdoors p{margin:8px 0 13px;color:#d7c6d5;font-size:13px;line-height:1.55}
-#rwPartnerFrontdoors .rw-partner-door-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+/* 30 Nov 2026: role cards are a swipe rail (less scrolling past the join section) */
+#rwPartnerFrontdoors .rw-partner-door-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:thin}
+#rwPartnerFrontdoors .rw-partner-door-grid>.rw-partner-door{scroll-snap-align:start}
 #rwPartnerFrontdoors .rw-partner-door{
  display:flex;flex-direction:column;gap:8px;text-decoration:none;
  border:1.5px solid #ac85ae8c;border-radius:19px;background:linear-gradient(155deg,#312039,#19162b);
@@ -42,10 +44,29 @@ html[data-rw-design] body.shell[data-view="home"] #rwSalesCarousels .rw-sales-co
 #rwPartnerFrontdoors .rw-partner-door strong{font-size:16px;line-height:1.25}
 #rwPartnerFrontdoors .rw-partner-door small{font-size:12px;line-height:1.45;color:#dac9df}
 #rwPartnerFrontdoors .rw-partner-door span:last-child{margin-top:auto;color:#f5cc8b;font-size:12px;font-weight:750}
-#rwHomeFooter{border-top:1px solid #72567980;margin:35px auto 20px;max-width:1080px;padding:19px 14px 8px;color:#d0c1d6;font-size:12px}
-#rwHomeFooter nav{display:flex;gap:9px 16px;flex-wrap:wrap}
+#rwHomeFooter{position:relative;margin:28px auto 96px;max-width:1080px;padding:22px 18px 14px;color:#cfc3d8;font-size:13px;border-radius:26px;border:1px solid rgba(232,186,108,.22);background:radial-gradient(600px 240px at 90% 0%,rgba(139,92,246,.18),transparent 70%),radial-gradient(500px 220px at 0% 100%,rgba(229,72,77,.12),transparent 70%),linear-gradient(180deg,#141020,#0b0a14);overflow:hidden}
+#rwHomeFooter::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#e8ba6c,#e5484d,#8b5cf6,#e8ba6c);background-size:200% 100%;animation:rwfFlow 8s linear infinite}
+@keyframes rwfFlow{to{background-position:200% 0}}
 #rwHomeFooter a{color:#e6cdad;text-decoration:none}
-#rwHomeFooter a:focus-visible{outline:2px solid #eebf7d}
+#rwHomeFooter a:hover{color:#fff}
+#rwHomeFooter a:focus-visible{outline:2px solid #eebf7d;outline-offset:2px;border-radius:6px}
+#rwHomeFooter,#rwHomeFooter .rwf-cols{text-align:left}
+#rwHomeFooter .rwf-top{display:grid;gap:10px}
+#rwHomeFooter .rwf-brand{display:flex;align-items:center;gap:12px}
+#rwHomeFooter .rwf-brand img{width:44px;height:44px;border-radius:12px;border:1px solid #e8ba6c;box-shadow:0 0 18px rgba(232,186,108,.3)}
+#rwHomeFooter .rwf-brand b{display:block;letter-spacing:.22em;font-size:14px;color:#f6ecd9}
+#rwHomeFooter .rwf-brand small{color:#e8ba6c;letter-spacing:.14em;font-size:10.5px;text-transform:uppercase}
+#rwHomeFooter .rwf-tag{margin:0;max-width:560px;line-height:1.6;color:#bfb3c8}
+#rwHomeFooter .rwf-social{display:flex;gap:8px;flex-wrap:wrap}
+#rwHomeFooter .rwf-social a{border:1px solid rgba(232,186,108,.3);border-radius:999px;padding:7px 12px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.03)}
+#rwHomeFooter .rwf-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:20px 0 6px}
+#rwHomeFooter .rwf-cols h3{margin:0 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#e8ba6c}
+#rwHomeFooter .rwf-cols a{display:block;padding:4px 0;font-size:13px;color:#d8cbe0}
+#rwHomeFooter .rwf-legal{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;border-top:1px solid rgba(255,255,255,.08);padding-top:12px;margin-top:8px;font-size:12px;color:#9b90a8}
+#rwHomeFooter .rwf-legal a{color:#bfb3c8}
+#rwHomeFooter .rwf-note{margin:6px 0 0;font-size:11px;color:#7f7690}
+@media(max-width:750px){#rwHomeFooter .rwf-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}#rwHomeFooter{margin:22px 10px 100px}}
+@media(prefers-reduced-motion:reduce){#rwHomeFooter::before{animation:none}}
 @media(max-width:750px){
  .nav .sw-tabs,.nav #modeChip,.nav #xpChip,.nav #rwAudioQuickToggle{display:none!important}
  .nav #proBtn{display:none!important} /* Pro lives in pricing/More instead */
@@ -64,8 +85,8 @@ html[data-rw-design] body.shell[data-view="home"] #rwSalesCarousels .rw-sales-co
  html[data-rw-design] body.shell[data-view="home"] #copilotHero .copilot-compose:focus-within #heroInput{
    height:166px!important;min-height:166px!important
  }
- #rwPartnerFrontdoors .rw-partner-door-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #rwPartnerFrontdoors .rw-partner-door{padding:13px;min-height:150px}
+ #rwPartnerFrontdoors .rw-partner-door-grid{grid-auto-columns:minmax(158px,46%)}
+ #rwPartnerFrontdoors .rw-partner-door{padding:13px;min-height:138px}
  #rwPartnerFrontdoors .rw-partner-door strong{font-size:14px}
 }
 @media(max-width:370px){

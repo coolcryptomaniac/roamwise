@@ -34,10 +34,13 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'iPhGlCs', 'USb'], sent);
+  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap'], sent);
   let s = await runQikinkAutosetup(env, { fetchImpl: fake });
   for (let i = 0; i < 3 && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
   assert.deepEqual(s.missing, []);
+  const pcb = (await blanksFor(env, {}))['phone-case'];
+  assert.equal(pcb[0].sku, 'UiPhGlCs-Wh-iPhone 15'); assert.equal(pcb[0].label, 'Glass case · iPhone 15');
+  assert.ok(pcb.some((b) => b.label === 'Glass case · iPhone 13 Pro'));
   assert.equal(s.state, 'done');
   const blanks = await blanksFor(env, { 'oversized-tee': [], hoodie: [], tote: [] });
   assert.deepEqual(blanks['oversized-tee'].map((b) => b.sku), ['UOsMRnHs-Bk-S', 'UOsMRnHs-Bk-M', 'UOsMRnHs-Bk-L', 'UOsMRnHs-Bk-XL', 'UOsMRnHs-Bk-XXL']);

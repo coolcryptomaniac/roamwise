@@ -40,10 +40,10 @@ Each passing design is sold as up to 6 products, all black blanks, all made on d
 | tote | Everyday Large Tote bag | `ULargeTb-Bk-NA` | print.png |
 | mug | Black Coffee Mug 11 oz | `UBCM-Bk-11 OZ` | mug.png (`tools/shop-engine/extras.py`) |
 | framed-poster | Framed Poster A3 | `UFPos-Bk-A3 Frame poster` | poster.png |
-| phone-case | Glass phone case (iPhone models) | `iPhGlCs-Bk-<model>` (to confirm) | case.png |
-| cap | Classic Snapback Cap, SB30 | `USb-Bk-NA` / `SB30-Bk-NA` (to confirm) | cap.png (KumAIonyX badge) |
+| phone-case | iPhone Glass Case (10 popular models) | `UiPhGlCs-Wh-<model>` | case.png |
+| cap | Classic Snapback Cap SB30 (or Classic baseball Cap BC33) | `USbcap-Bk-NA` / `UBsCap-Bk-NA` | cap.png (KumAIonyX badge) |
 | tote-bag | Everyday Large Tote bag (same blank as tote) | `ULargeTb-Bk-NA` | tote.png |
-The autosetup proves each SKU and its print type with sandbox orders before anything is sold. The phone-case and cap codes are guesses until checked against Qikink's SKU sheet: add the exact code to R2 `shop-engine/qikink-candidates.json` (no deploy needed) and the next run proves it.
+The autosetup proves each SKU and its print type with sandbox orders before anything is sold. Codes are from Qikink's SKU sheet (30 Nov 2026); the sandbox still proves the print type before anything is sold.
 
 ## Curated designs on every product (30 Nov 2026)
 Curated (founder-made) designs are sold on a product only when they were photographed on it. `shop/curated-src/blanks.json` holds the photographed blanks (made once in the cloud by `shop-blank-photos.yml`, free-tier Workers AI) and their print areas. `tools/shop-engine/curated.py` writes each product's print file and photo mockup (`mockup-<short>.jpg`); the curated workflow marks it `ph-<short>` in the D1 row and the Worker lists it. Full-bleed paintings use `"kind": "painting"` with a `crop` for the back print. Designs with deity imagery are wall art, mugs and phone cases only (`"type": "framed-poster"`). Costs and margins are kept outside this public repo.
