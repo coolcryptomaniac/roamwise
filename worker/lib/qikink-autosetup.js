@@ -24,8 +24,14 @@ export const CANDIDATES = Object.freeze({
   'tote': [{ code: 'ULargeTb', label: 'Black', sizes: ['NA'], printTypes: ['1', '17'], placement: 'fr' }], // Everyday Large Tote bag
   'mug': [{ code: 'UBCM', label: 'Black · 11 oz', sizes: ['11 OZ'], printTypes: ['23', '5', '1', '17'], placement: 'fr', extra: 'mug' }],        // Black Coffee Mug
   'framed-poster': [{ code: 'UFPos', label: 'Black frame · A3', sizes: ['A3 Frame poster'], printTypes: ['5', '1', '23', '17'], placement: 'fr', extra: 'poster' }], // Framed Poster
+  /* 30 Nov 2026 (founder: mobile covers and caps). These codes are NOT from the SKU sheet yet: they are probed in
+   * the sandbox like the rest and sell only if Qikink accepts them. The exact codes can be added without a deploy
+   * in R2 shop-engine/qikink-candidates.json, e.g. {"phone-case":[{"code":"...","colour":"Bk","sizes":["iPhone 15"]}]}. */
+  'phone-case': [{ code: 'iPhGlCs', label: 'Glass case', colour: 'Bk', sizes: ['iPhone 15', 'iPhone 14', 'iPhone 13', 'iPhone 16', 'iPhone 15 Pro'], printTypes: ['5', '23', '1'], placement: 'fr', extra: 'case' }], // Glass phone case
+  'cap': [{ code: 'USb', label: 'Black snapback cap', sizes: ['NA'], printTypes: ['3', '1', '5'], placement: 'fr', extra: 'cap' }, { code: 'SB30', label: 'Black snapback cap', sizes: ['NA'], printTypes: ['3', '1', '5'], placement: 'fr', extra: 'cap' }], // Classic Snapback Cap SB30
 });
-const EXTRA_FILES = { mug: ['mug.png', 'mug-mockup.jpg', 9, 3.5], poster: ['poster.png', 'poster-mockup.jpg', 11.7, 16.5] };
+const EXTRA_FILES = { mug: ['mug.png', 'mug-mockup.jpg', 9, 3.5], poster: ['poster.png', 'poster-mockup.jpg', 11.7, 16.5], case: ['case.png', 'case-mockup.jpg', 3.2, 6.6], cap: ['cap.png', 'cap-mockup.jpg', 4, 2.5] };
+const skuOf = (c, size) => c.code + '-' + (/^[A-Za-z]{1,4}$/.test(c.colour || '') ? c.colour : 'Bk') + '-' + size;
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 18);
 /* Extra codes copied from Qikink's catalogue can be added without a deploy: R2 shop-engine/qikink-candidates.json
  * = { "<type>": [{ "code": "UH26", "label": "Black", "sizes": ["S","M"] }] }. They are tried first. */
@@ -131,19 +137,19 @@ export async function runQikinkAutosetup(env, deps = {}) {
     const cands = [...(Array.isArray(extra[type]) ? extra[type].filter((c) => c && /^[A-Za-z0-9]{2,20}$/.test(c.code)) : []), ...CANDIDATES[type]];
     outer: for (const c of cands) {
       const sizes = c.sizes || SIZES, place_ = c.placement || 'bk';
-      if (tried.has(c.code + '-Bk-' + sizes[0])) continue; // Qikink already said this SKU does not exist
+      if (tried.has(skuOf(c, sizes[0]))) continue; // Qikink already said this SKU does not exist
       for (const pt of (c.printTypes || APPAREL_PT)) {
-        const r = await place(c.code + '-Bk-' + sizes[0], design, pt, place_);
+        const r = await place(skuOf(c, sizes[0]), design, pt, place_);
         if (r.stop) break outer;
         if (r.ok) { found = { c, pt, sizes }; break outer; }
         if (!/print.?type/i.test(r.err)) break; // only retry print types when Qikink complains about them
       }
     }
     if (!found) continue;
-    const entry = (s) => ({ id: 'black-' + slug(s), label: found.sizes.length > 1 ? found.c.label + ' · ' + s : found.c.label, sku: found.c.code + '-Bk-' + s, printTypeId: found.pt });
+    const entry = (s) => ({ id: 'black-' + slug(s), label: found.sizes.length > 1 ? found.c.label + ' · ' + s : found.c.label, sku: skuOf(found.c, s), printTypeId: found.pt });
     const list = [entry(found.sizes[0])];
     for (const sz of found.sizes.slice(1)) {
-      const r = await place(found.c.code + '-Bk-' + sz, design, found.pt, found.c.placement || 'bk');
+      const r = await place(skuOf(found.c, sz), design, found.pt, found.c.placement || 'bk');
       if (r.ok) list.push(entry(sz));
     }
     proven[type] = list;

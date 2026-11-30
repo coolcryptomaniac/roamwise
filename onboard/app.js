@@ -1,7 +1,7 @@
 /* onboard/app.js — the self-onboarding form. Same rules as the Worker (roles.mjs, core.mjs, mou.mjs),
    so mistakes are caught while typing; the Worker re-checks everything before anything is saved. */
 import { ROLES, COMMON, EARNINGS_CAP_INR, MEDIA } from './roles.mjs';
-import { validate, plansFor, signatureMatches } from './core.mjs';
+import { validate, plansFor, signatureMatches, fieldError } from './core.mjs';
 import { buildMou } from './mou.mjs';
 import { $, esc, rs, api, onUser, googleSignIn, emailSignIn, resetPassword, currentUser, cashfreeCheckout, initAuth } from './client.js';
 
@@ -21,6 +21,20 @@ function fieldHtml(f) {
   else input = '<input id="' + id + '" name="' + f.k + '" type="' + ({ email: 'email', tel: 'tel', url: 'url', number: 'number' }[f.type] || 'text') + '"' + (f.max && f.type !== 'number' ? ' maxlength="' + f.max + '"' : '') + (f.type === 'number' ? ' inputmode="numeric" min="' + (f.min ?? '') + '" max="' + (f.max ?? '') + '"' : '') + (f.type === 'tel' ? ' inputmode="tel" autocomplete="tel"' : '') + (f.k === 'fullName' ? ' autocomplete="name"' : '') + '>';
   return '<label class="ob-f' + full + '">' + esc(f.label) + req + input + help + '</label>';
 }
+
+/* Live checks: each field shows its own message after the first blur and clears as it is fixed (same rules as the Worker). */
+function fieldByKey(k) { const R = ROLES[S.role]; return R ? [...COMMON.identity, ...COMMON.business, ...R.fields, ...(R.earns ? COMMON.payout : [])].find((f) => f.k === k) : null; }
+function liveCheck(el) {
+  const f = fieldByKey(el.name); if (!f || f.type === 'multi') return;
+  const msg = fieldError(f, el.value), box = el.closest('.ob-f') || el.parentNode;
+  let e = box.querySelector('.ob-err');
+  el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  if (msg) { if (!e) { e = document.createElement('span'); e.className = 'ob-err'; e.setAttribute('role', 'alert'); box.appendChild(e); } e.textContent = msg.replace(f.label + ': ', ''); }
+  else if (e) e.remove();
+}
+const touchedFields = new Set();
+document.addEventListener('focusout', (ev) => { const el = ev.target; if (el && el.closest && el.closest('#obForm') && el.name && !/^(plan|signature)$/.test(el.name)) { touchedFields.add(el.name); liveCheck(el); } });
+document.addEventListener('input', (ev) => { const el = ev.target; if (el && el.closest && el.closest('#obForm') && touchedFields.has(el.name)) liveCheck(el); });
 
 function readForm() {
   const form = $('obForm'), out = {};

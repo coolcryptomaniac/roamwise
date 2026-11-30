@@ -5,129 +5,92 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 const root = path.resolve(__dirname, '..');
+const API = 'https://roamwise-api.founder-f53.workers.dev';
 const ID = 'RWS-ABCDEFGHJK';
+const HOODIE = {id: 'auto-20261130-rave-to-hell--hd', name: 'Rave to Hell · Oversized hoodie', type: 'Oversized hoodie', pricePaise: 199900, maxQty: 5,
+  image: API + '/media/r2/shop/designs/auto-20261130-rave-to-hell/mockup-hd.jpg', description: 'Back print.', variants: [{id: 'black-m', label: 'Black · M'}]};
 
-function setup({open = true, url = 'https://www.roamwise.co.in/shop/', routes = {}} = {}) {
+function setup({open = true, url = 'https://www.roamwise.co.in/shop/', routes = {}, bag = [{id: HOODIE.id, variant: 'black-m', qty: 1}], buyer = null} = {}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root, 'shop/index.html'), 'utf8'), {url, runScripts: 'outside-only'});
-  const w = dom.window; const calls = [];
+  const w = dom.window, calls = [];
   w.HTMLElement.prototype.scrollIntoView = function() {};
+  w.matchMedia = () => ({matches: true});
+  w.localStorage.setItem('rwShopBag', JSON.stringify(bag));
+  if (buyer) w.localStorage.setItem('rwShopBuyer', JSON.stringify(buyer));
   w.fetch = async (u, o = {}) => {
-    const p = u.replace('https://roamwise-api.founder-f53.workers.dev', '');
+    const p = u.replace(API, '');
     calls.push({path: p, method: o.method || 'GET', headers: o.headers || {}, body: o.body ? JSON.parse(o.body) : null});
-    const r = routes[p] ? routes[p](o) : {status: 404, body: {}};
+    const r = routes[p] ? routes[p](o) : p === '/shop/catalogue' ? {status: 200, body: {checkoutOpen: open, products: [HOODIE]}} : {status: 404, body: {}};
     return {ok: r.status < 400, status: r.status, json: async () => r.body};
   };
-  const catalogue = {status: 200, body: {checkoutOpen: open, products: [{id: 'almora-after-dark-hoodie', pricePaise: 199900, maxQty: 5, variants: [{id: 'black-s', label: 'Black · Size S'}]}]}};
-  routes['/shop/catalogue'] = routes['/shop/catalogue'] || (() => catalogue);
-  vm.runInContext(fs.readFileSync(path.join(root, 'shop/checkout.js'), 'utf8'), dom.getInternalVMContext());
+  for (const f of ['catalog.js', 'shop.js', 'checkout.js']) vm.runInContext(fs.readFileSync(path.join(root, 'shop', f), 'utf8'), dom.getInternalVMContext());
   return {dom, d: w.document, calls, w};
 }
-const tick = () => new Promise((r) => setTimeout(r, 20));
-function fill(d) {
-  const set = (id, v) => { d.getElementById(id).value = v; };
-  set('buy-name', 'Asha Rawat'); set('buy-phone', '9876543210'); set('buy-email', 'asha@example.com'); set('buy-line1', '12 Mall Road'); set('buy-city', 'Almora'); set('buy-state', 'Uttarakhand'); set('buy-pin', '263601');
-}
+const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+const BUYER = {name: 'Asha Rawat', phone: '9876543210', email: 'asha@example.com', line1: '12 Mall Road', line2: '', pin: '263601', city: 'Almora', state: 'Uttarakhand'};
+const QUOTE = () => ({status: 200, body: {ok: true, subtotalPaise: 199900, shippingPaise: 0, totalPaise: 199900, methods: {cashfree: true, upi: true}}});
 
-test('Buy now while checkout is closed opens the panel under the button with a WhatsApp order, no payment form', async () => {
+test('checkout closed: the bag offers a prefilled WhatsApp order and no payment form', async () => {
   const {dom, d} = setup({open: false}); await tick();
-  assert.equal(d.getElementById('buy').hidden, true);
-  assert.match(d.querySelector('#almora-after-dark a.button').href, /wa\.me\/919987379730/);
-  const btn = d.querySelector('[data-buy="almora-after-dark-hoodie"]');
-  assert.equal(btn.hidden, false);
-  btn.click(); await tick();
-  assert.equal(d.getElementById('buy').hidden, false);
-  assert.equal(btn.nextElementSibling.id, 'buy'); // checkout sits right after the Buy now button
+  d.getElementById('bag-open').click(); await tick();
   assert.equal(d.getElementById('buy-form').hidden, true);
-  assert.match(d.querySelector('#buy-closed a').href, /wa\.me\/919987379730\?text=.*Almora%20After%20Dark/);
+  assert.match(d.querySelector('#buy-closed a').href, /wa\.me\/919987379730\?text=.*Rave%20to%20Hell/);
   dom.window.close();
 });
 
-test('Buy now when the checkout service is unreachable still offers a WhatsApp order', async () => {
-  const {dom, d} = setup({routes: {'/shop/catalogue': () => ({status: 503, body: {}})}}); await tick();
-  d.querySelector('[data-buy="roamwise-mandala-tote"]').click(); await tick();
-  assert.equal(d.getElementById('buy-form').hidden, true);
-  assert.match(d.querySelector('#buy-closed a').href, /Tote%20Bag/);
+test('new buyer: every field is checked before anything is sent; bad details never reach the server', async () => {
+  const {dom, d, calls} = setup({routes: {'/shop/quote': QUOTE}}); await tick();
+  d.getElementById('bag-open').click(); await tick();
+  assert.equal(d.getElementById('buy-fields').hidden, false);
+  const set = (id, v) => { const el = d.getElementById(id); el.value = v; el.dispatchEvent(new dom.window.Event('input')); };
+  set('buy-name', 'A1'); set('buy-phone', '12345'); set('buy-email', 'nope'); set('buy-pin', '063601');
+  d.getElementById('buy-form').dispatchEvent(new dom.window.Event('submit', {cancelable: true})); await tick(500);
+  assert.equal(calls.filter((c) => c.path === '/shop/order').length, 0);
+  assert.equal(calls.filter((c) => c.path === '/shop/quote').length, 0, 'no quote for an invalid PIN');
+  assert.ok(d.querySelectorAll('[aria-invalid="true"]').length >= 5);
   dom.window.close();
 });
 
-test('open checkout: quote shows server totals, UPI order shows exact amount, and no price is sent', async () => {
-  const routes = {
-    '/shop/quote': () => ({status: 200, body: {ok: true, subtotalPaise: 199900, shippingPaise: 9900, totalPaise: 209800, methods: {cashfree: true, upi: true}}}),
-    '/shop/order': () => ({status: 200, body: {orderId: ID, token: 'tok', method: 'upi', totalPaise: 209800, upi: {pa: 'roamwisepay@ybl', amount: '2098.00', uri: 'upi://pay?pa=roamwisepay%40ybl&am=2098.00'}}}),
-  };
-  const {dom, d, calls} = setup({routes}); await tick();
-  assert.equal(d.getElementById('buy').hidden, true); // nothing opens until a Buy now is tapped
-  d.querySelector('[data-buy="almora-after-dark-hoodie"]').click(); await tick();
-  assert.equal(d.getElementById('buy').hidden, false);
-  assert.equal(d.getElementById('buy-product-row').hidden, true);
-  assert.equal(d.getElementById('buy-variant').options.length, 1);
-  fill(d);
-  d.getElementById('buy-quote').click(); await tick();
-  assert.match(d.getElementById('buy-summary').textContent, /₹1,999 \+ delivery ₹99 = ₹2,098/);
-  assert.equal(d.getElementById('buy-methods').hidden, false);
+test('returning buyer: saved details give a one-tap "Pay ₹X securely"; UPI order shows the exact amount; no price is sent', async () => {
+  const routes = {'/shop/quote': QUOTE,
+    '/shop/order': () => ({status: 200, body: {orderId: ID, token: 'tok', method: 'upi', totalPaise: 199900, upi: {pa: 'roamwisepay@ybl', amount: '1999.00', uri: 'upi://pay?pa=roamwisepay%40ybl&am=1999.00'}}})};
+  const {dom, d, calls, w} = setup({routes, buyer: BUYER}); await tick();
+  d.getElementById('bag-open').click(); await tick(100);
+  assert.equal(d.getElementById('buy-saved').hidden, false);
+  assert.match(d.getElementById('buy-saved-text').textContent, /Asha Rawat, 12 Mall Road, Almora 263601/);
+  assert.match(d.getElementById('buy-summary').textContent, /₹1,999/);
+  assert.equal(d.getElementById('buy-pay').textContent, 'Pay ₹1,999 securely');
   d.querySelector('input[name="payMethod"][value="upi"]').checked = true;
-  d.getElementById('buy-form').requestSubmit(); await tick();
-  const order = calls.find((c) => c.path === '/shop/order').body;
-  assert.equal(order.method, 'upi');
-  assert.deepEqual(Object.keys(order).sort(), ['customer', 'items', 'method', 'ship']); // no price or total ever sent
+  d.getElementById('buy-form').dispatchEvent(new dom.window.Event('submit', {cancelable: true})); await tick(100);
+  const order = calls.find((c) => c.path === '/shop/order');
+  assert.deepEqual(order.body.items, [{id: HOODIE.id, variant: 'black-m', qty: 1}]);
+  assert.equal(order.body.method, 'upi');
+  assert.equal(JSON.stringify(order.body).includes('Paise'), false, 'browser never sends a price');
+  assert.equal(order.body.ship.pin, '263601');
   assert.equal(d.getElementById('buy-upi').hidden, false);
-  assert.equal(d.getElementById('buy-upi-amount').textContent, '₹2098.00');
-  assert.equal(d.getElementById('buy-upi-ref').textContent, ID);
-  assert.match(d.getElementById('buy-upi-open').href, /^upi:\/\/pay\?/);
-  assert.equal(dom.window.localStorage.getItem('rwShopOrder.' + ID), 'tok');
+  assert.equal(d.getElementById('buy-upi-amount').textContent, '₹1999.00');
+  assert.equal(w.localStorage.getItem('rwShopOrder.' + ID), 'tok');
+  assert.equal(w.localStorage.getItem('rwShopBag'), '[]', 'bag cleared after the order');
   dom.window.close();
 });
 
-test('a refused quote (for example unconfigured delivery) shows the server message and no pay button', async () => {
-  const routes = {'/shop/quote': () => ({status: 422, body: {error: 'shipping_not_available', message: 'We will confirm delivery to this PIN code on WhatsApp before you pay.'}})};
-  const {dom, d} = setup({routes}); await tick();
-  d.querySelector('[data-buy="almora-after-dark-hoodie"]').click(); await tick();
-  fill(d); d.getElementById('buy-quote').click(); await tick();
-  assert.match(d.getElementById('buy-summary').textContent, /confirm delivery to this PIN code on WhatsApp/);
-  assert.equal(d.getElementById('buy-pay').hidden, true);
+test('a refused quote shows the server message and the pay button stays off', async () => {
+  const routes = {'/shop/quote': () => ({status: 400, body: {message: 'We will confirm delivery to this PIN code on WhatsApp before you pay.'}})};
+  const {dom, d} = setup({routes, buyer: BUYER}); await tick();
+  d.getElementById('bag-open').click(); await tick(100);
+  assert.match(d.getElementById('buy-summary').textContent, /confirm delivery/);
+  assert.equal(d.getElementById('buy-pay').disabled, true);
   dom.window.close();
 });
 
-test('returning from Cashfree checks status with the stored order token', async () => {
-  const routes = {['/shop/order/' + ID + '/status']: () => ({status: 200, body: {orderId: ID, status: 'paid', totalPaise: 209800}})};
-  const {dom, d, calls} = setup({url: 'https://www.roamwise.co.in/shop/?order_id=' + ID, routes});
-  // init has already run once without a token; store it and run the script again, as a returning visit would
-  dom.window.localStorage.setItem('rwShopOrder.' + ID, 'tok');
-  vm.runInContext(fs.readFileSync(path.join(root, 'shop/checkout.js'), 'utf8'), dom.getInternalVMContext());
-  await tick();
-  const status = calls.find((c) => c.path === '/shop/order/' + ID + '/status');
-  assert.equal(status.headers.Authorization, 'Bearer tok');
+test('returning from Cashfree checks the status with the stored order token and clears the bag when paid', async () => {
+  const routes = {['/shop/order/' + ID + '/status']: () => ({status: 200, body: {status: 'paid', totalPaise: 199900}})};
+  const {dom, d, calls, w} = setup({url: 'https://www.roamwise.co.in/shop/?order_id=' + ID, routes});
+  w.localStorage.setItem('rwShopOrder.' + ID, 'tok');
+  await tick(100);
+  const st = calls.find((c) => c.path === '/shop/order/' + ID + '/status');
+  assert.equal(st.headers.Authorization, 'Bearer tok');
   assert.match(d.getElementById('buy-status').textContent, /Payment received/);
-  dom.window.close();
-});
-
-test('product picker: lists every live product, switches variants, price and max quantity, and orders the chosen one', async () => {
-  const body = {checkoutOpen: true, products: [
-    {id: 'almora-after-dark-hoodie', name: 'Hoodie', pricePaise: 199900, maxQty: 5, variants: [{id: 'black-s', label: 'Black · Size S'}]},
-    {id: 'roamwise-mandala-tote', name: 'Tote', pricePaise: 79900, maxQty: 3, variants: [{id: 'standard', label: 'Red · Standard size'}]}]};
-  const routes = {'/shop/catalogue': () => ({status: 200, body}), '/shop/quote': () => ({status: 200, body: {ok: true, subtotalPaise: 79900, shippingPaise: 9900, totalPaise: 89800, methods: {cashfree: true, upi: true}}})};
-  const {dom, d, calls} = setup({routes}); await tick();
-  const pick = d.getElementById('buy-product');
-  assert.equal(pick.options.length, 2);
-  // the Buy now button on the tote section selects the tote and opens checkout right under it
-  const btn = d.querySelector('[data-buy="roamwise-mandala-tote"]');
-  assert.equal(btn.hidden, false);
-  btn.click(); await tick();
-  assert.equal(btn.nextElementSibling.id, 'buy');
-  assert.equal(pick.value, 'roamwise-mandala-tote');
-  assert.match(d.getElementById('buy-variant').textContent, /Red · Standard size · ₹799/);
-  assert.equal(d.getElementById('buy-qty').max, '3');
-  fill(d);
-  d.getElementById('buy-quote').click(); await tick();
-  const q = calls.find((c) => c.path === '/shop/quote').body;
-  assert.deepEqual(q.items, [{id: 'roamwise-mandala-tote', variant: 'standard', qty: 1}]);
-  dom.window.close();
-});
-
-test('homepage deep link ?buy= opens checkout under that product', async () => {
-  const {dom, d} = setup({url: 'https://www.roamwise.co.in/shop/?buy=almora-after-dark-hoodie'}); await tick();
-  assert.equal(d.getElementById('buy').hidden, false);
-  assert.equal(d.querySelector('[data-buy="almora-after-dark-hoodie"]').nextElementSibling.id, 'buy');
-  assert.equal(d.getElementById('buy-product').value, 'almora-after-dark-hoodie');
+  assert.equal(w.localStorage.getItem('rwShopBag'), '[]');
   dom.window.close();
 });

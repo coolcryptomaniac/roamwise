@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Blank product photos for the curated shop mockups (30 Nov 2026).
+
+The founder rule is that every listing shows the product it is sold on, so a hoodie is never sold with a tee
+picture. curated.py had one photographed blank (the black oversized tee). This asks the Worker's free-tier
+Workers AI bridge (same one-time-nonce bridge as cloud-art.py) for plain, unprinted studio photos of the other
+Qikink blanks we sell: hoodie, sweatshirt, classic tee, mug, framed poster, phone case, cap and tote.
+A reviewer then picks one per product, copies it to shop/curated-src/_blank/<name>.png and records the print
+area in shop/curated-src/blanks.json. Nothing is listed for sale here.
+usage: blank-photos.py --out build/blanks [--only hoodie-back,mug] [--model lucid-origin] [--max 10]"""
+import argparse, io, json, pathlib, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import importlib
+cloud = importlib.import_module('cloud-art')  # bridge() and the quota pattern
+
+STUDIO = ('Professional e-commerce studio product photograph, single product centred, straight-on view, soft even '
+          'light, plain light-grey seamless background, sharp focus, realistic fabric or material texture. '
+          'The product is completely blank and unprinted: no logo, no text, no graphic, no label, no tag visible, no person. ')
+BLANKS = {
+    'hoodie-back': 'Flat lay of a plain black cotton pullover hoodie, rear side facing the camera, hood lying flat at the top, sleeves at the sides, no pocket visible.',
+    'hoodie-front': 'A plain black oversized cotton pullover hoodie seen from the FRONT, hood down, kangaroo pocket, drawstrings, laid flat and symmetrical.',
+    'sweatshirt-back': 'A plain black crewneck sweatshirt seen from the BACK, laid flat and symmetrical, ribbed cuffs and hem.',
+    'classic-tee-back': 'A plain black regular-fit crew-neck cotton T-shirt seen from the BACK, laid flat and symmetrical.',
+    'mug': 'A plain glossy black ceramic 11 oz coffee mug, side view with the handle on the right, the large smooth blank side facing the camera.',
+    'poster': 'A thin black wooden picture frame, portrait A3, hanging on a warm off-white wall, with a plain matte BLACK blank print inside, nothing drawn on it, front view, no perspective.',
+    'phone-case': 'Rear view of a slim glossy black protective phone case on a smartphone, standing upright, square camera module at the top left corner, large smooth blank flat surface below it, no screen visible.',
+    'cap': 'A plain black six-panel cotton baseball cap, front view, curved brim, large blank smooth front panel.',
+    'tote': 'A plain black canvas tote bag, front view, flat, long handles above, large blank front.',
+}
+SIZES = {'mug': (1280, 1024), 'cap': (1280, 1024)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default='build/blanks')
+    ap.add_argument('--only')
+    ap.add_argument('--model', default='lucid-origin')
+    ap.add_argument('--max', type=int, default=10)
+    a = ap.parse_args()
+    from PIL import Image
+    keys = a.only.split(',') if a.only else list(BLANKS)
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    report, used, stop = [], 0, None
+    for k in keys:
+        if k not in BLANKS or used >= a.max or stop:
+            continue
+        cloud.W, cloud.H = SIZES.get(k, (1024, 1280))
+        raw, model, err = cloud.bridge(STUDIO + BLANKS[k], 4100 + len(k), a.model, [])
+        used += 1
+        if err:
+            report.append({'key': k, 'error': err})
+            print(k, 'FAILED', err, file=sys.stderr)
+            if cloud.QUOTA.search(err):
+                stop = 'quota: ' + err[:120]
+            continue
+        Image.open(io.BytesIO(raw)).convert('RGB').save(out / f'{k}.png', optimize=True)
+        report.append({'key': k, 'model': model, 'file': f'{k}.png'})
+        print(k, 'ok', model)
+    (out / 'report.json').write_text(json.dumps({'images': used, 'stopped': stop, 'results': report}, indent=1))
+    print('images used:', used, stop or '')
+
+
+if __name__ == '__main__':
+    main()

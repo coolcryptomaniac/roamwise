@@ -48,3 +48,4 @@ label.ob-f{display:grid;gap:5px;font-size:14px;font-weight:600}
 .ob-foot{max-width:860px;margin:0 auto;padding:0 18px 40px;color:var(--mut);font-size:12.5px}
 @media(max-width:640px){.ob-fields,.ob-sign{grid-template-columns:1fr}.ob-card{padding:16px}}
 @media print{body{background:#fff;color:#000}.ob-nav,.ob-btns{display:none}}
+.ob-err{display:block;color:#ff8a8a;font-size:12.5px;font-weight:600;margin-top:4px}.ob-f [aria-invalid="true"]{border-color:#ff8a8a!important;box-shadow:0 0 0 3px rgba(255,138,138,.15)}

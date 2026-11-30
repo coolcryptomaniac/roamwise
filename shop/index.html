@@ -1,54 +1,141 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kumaon Collection · RoamWise</title><meta name="description" content="RoamWise originals from Kumaon, ready to buy online with Cashfree. Every piece is printed for you after payment and shipped across India."><link rel="canonical" href="https://roamwise.co.in/shop/"><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="shop.css"><link rel="stylesheet" href="merch-studio.css"><script src="catalog.js" defer></script><script src="shop.js" defer></script><script src="merch-studio.js" defer></script><script src="engine-drops.js" defer></script><script src="checkout.js" defer></script><link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script></head>
-<body><a class="skip" href="#merch-studio">Skip to product discovery</a><header><a class="brand" href="/">ROAMWISE <span>ALMORA TO GLOBAL</span></a><nav aria-label="Shop navigation"><a href="#merch-studio">Discover</a><a href="#collection">Collection</a><a href="#how">How it works</a><a href="/creators/gallery.html">Meet the artists ↗</a></nav></header>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoamWise Shop · Wear the hills, rave the night</title>
+<meta name="description" content="RoamWise originals: KumAIonyX Rave Series and Kumaon designs on tees, hoodies, sweatshirts, mugs, phone cases, caps, posters and totes. Printed for you in India, secure Cashfree checkout, free delivery from ₹1,000.">
+<link rel="canonical" href="https://roamwise.co.in/shop/">
+<link rel="icon" href="/assets/img/roamwise-logo-176.webp">
+<meta property="og:title" content="RoamWise Shop · Wear the hills, rave the night">
+<meta property="og:description" content="Original Himalayan cyber-pop merch, printed for you after you order.">
+<meta property="og:image" content="https://roamwise.co.in/shop/img/kumaionyx-drop.webp">
+<meta name="theme-color" content="#080B18">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css">
+<link rel="stylesheet" href="shop.css">
+<script src="catalog.js" defer></script>
+<script src="shop.js" defer></script>
+<script src="checkout.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#grid">Skip to products</a>
+<header class="top" data-rw-brand>
+  <a class="logo" href="/"><img src="/assets/img/roamwise-logo-176.webp" alt="" width="34" height="34"><span>ROAMWISE <em>SHOP</em></span></a>
+  <label class="search" for="q"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search tees, hoodies, mugs…" maxlength="60" autocomplete="off" aria-label="Search the shop"></label>
+  <button class="bag-btn" id="bag-open" type="button" aria-label="Open your bag">🛍<b id="bag-count" hidden>0</b></button>
+</header>
+
 <main>
-<section id="merch-studio" aria-labelledby="merch-title">
-  <div class="merch-inner">
-    <p class="merch-kicker">ROAMWISE ORIGINALS · AILON-INSPIRED DISCOVERY</p>
-    <h2 id="merch-title">Find your next favourite drop.</h2>
-    <p class="merch-subtitle">Discover original Raveverse and Kumaoni designs. See real prices only for products with checkout enabled; others are previews until approved.</p>
-    <form id="merch-search" role="search" aria-label="Find RoamWise apparel">
-      <label class="merch-search-field" for="merch-query"><span class="merch-search-icon" aria-hidden="true">✦</span><input id="merch-query" type="search" maxlength="140" placeholder="Try 'Rave hoodie' or 'Aipan oversized tee'" autocomplete="off"></label>
-      <button type="button" id="merch-mic" aria-label="Speak a product search" title="Speak a product search">🎙</button>
-      <button type="submit" id="merch-find">Find designs</button>
-    </form>
-    <div class="merch-quick" aria-label="Popular themes">
-      <button type="button" data-merch-suggest="rave">Rave Series</button>
-      <button type="button" data-merch-suggest="kumaon">Kumaon</button>
-      <button type="button" data-merch-suggest="hoodie">Hoodies</button>
-      <button type="button" data-merch-suggest="tee">T-shirts</button>
+  <section class="hero" aria-roledescription="carousel" aria-label="Featured drops">
+    <div class="slides" id="slides" tabindex="0"></div>
+    <div class="dots" id="dots" role="tablist" aria-label="Choose a featured drop"></div>
+  </section>
+
+  <ul class="perks" aria-label="Why shop here">
+    <li><b>🖨 Printed for you</b><span>Made after you order, no waste</span></li>
+    <li><b>🚚 Free delivery</b><span>On orders from ₹1,000 · ₹99 below</span></li>
+    <li><b>🔒 Cashfree secure</b><span>UPI, cards, net banking · GST invoice</span></li>
+    <li><b>🏔 From Almora</b><span>Pahadi roots, global sound</span></li>
+  </ul>
+
+  <nav class="chips" id="cats" aria-label="Shop by category"></nav>
+  <nav class="chips small" id="cols" aria-label="Shop by collection"></nav>
+
+  <section class="shelf" id="popular-shelf" hidden aria-labelledby="pop-h">
+    <div class="shelf-head"><h2 id="pop-h">🔥 Trending in the hills</h2><span class="muted">What people are loving right now</span></div>
+    <div class="rail" id="popular"></div>
+  </section>
+
+  <section aria-labelledby="all-h">
+    <div class="shelf-head">
+      <h2 id="all-h">Shop the drop</h2>
+      <span class="muted" id="count" role="status">Loading the shop…</span>
+      <label class="sort">Sort <select id="sort"><option value="pop">Popular</option><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label>
     </div>
-    <div class="merch-head"><div><h3>Curated for you</h3><p id="merch-count" role="status">Choose a design to see your next step.</p></div>
-      <div class="merch-nav"><button type="button" id="merch-prev" aria-label="Previous products">‹</button><button type="button" id="merch-next" aria-label="Next products">›</button></div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <p class="empty" id="empty" hidden>Nothing matches that yet. Try “hoodie”, “mug” or “Rave”.</p>
+  </section>
+
+  <section class="story">
+    <div>
+      <p class="eyebrow">KUMAIONYX × ROAMWISE</p>
+      <h2>Myar pahad, nayi tarang.</h2>
+      <p>Every design starts as a song by Mohit Pandey, made in Almora: Kumaoni roots, cyber-pop beats. We print each piece only after you order it, so nothing sits in a warehouse.</p>
+      <p class="muted">Sizes run oversized. Unsure? Order your usual size for a relaxed fit, one size down for a closer fit.</p>
     </div>
-    <div id="merch-cards" class="merch-cards" aria-label="Swipeable product recommendations" tabindex="0"></div>
-    <div class="merch-summary" aria-live="polite"><div><span class="merch-summary-label">Selected design</span><strong id="merch-selected-name">Choose a product</strong><span id="merch-selected-note">No purchase is made until you approve checkout.</span></div><button id="merch-action" type="button" disabled>Select a design</button></div>
-    <p class="merch-note">Concept designs are not stock or offers. Supplier SKU, final garment print, sample quality, prices and delivery are verified before sale.</p>
+    <ol class="how">
+      <li><b>Pick</b> a design and size</li>
+      <li><b>Pay</b> in one tap with Cashfree or UPI</li>
+      <li><b>Printed</b> for you in 3–5 days</li>
+      <li><b>Delivered</b> with tracking across India</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Questions? <a href="https://wa.me/919987379730" target="_blank" rel="noopener">WhatsApp +91 99873 79730</a> · <a href="mailto:support@roamwise.co.in">support@roamwise.co.in</a></p>
+  <p><a href="/refund-policy.html">Returns &amp; refunds</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/creators/gallery.html">Meet the artists</a></p>
+</footer>
+
+<!-- product sheet -->
+<div class="sheet" id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pv-name">
+  <div class="sheet-card">
+    <button class="x" type="button" data-close aria-label="Close">✕</button>
+    <div class="pv-media"><img id="pv-img" alt="" width="600" height="700"></div>
+    <div class="pv-body">
+      <p class="eyebrow" id="pv-type"></p>
+      <h2 id="pv-name"></h2>
+      <p class="price" id="pv-price"></p>
+      <p id="pv-desc" class="muted"></p>
+      <div id="pv-sizes" class="sizes" role="radiogroup" aria-label="Choose a size"></div>
+      <div class="qty"><button type="button" id="pv-minus" aria-label="One less">−</button><output id="pv-qty">1</output><button type="button" id="pv-plus" aria-label="One more">+</button></div>
+      <div class="pv-actions"><button class="btn gold" id="pv-buy" type="button">Buy now</button><button class="btn ghost" id="pv-add" type="button">Add to bag</button></div>
+      <p class="tiny">Printed for you after payment · Free delivery from ₹1,000 · Pay by UPI, card or net banking</p>
+    </div>
   </div>
-</section>
-<section id="aipan-scarf" aria-labelledby="scarf-title">
-<p class="eyebrow">ALMORA TO GLOBAL · KUMAON COLLECTION</p>
-<h2 id="scarf-title">RoamWise Aipan Scarf</h2>
-<figure><img src="/shop/img/aipan-scarf.webp" alt="Geru-red scarf artwork with ivory floral borders and a Himalayan ridgeline" width="420" style="max-width:100%;height:auto"><figcaption>RoamWise print design</figcaption></figure>
-<p>Tie a little Kumaon around your neck or onto your travel bag. Our Aipan-inspired print pairs geru red with ivory flowers and mountain borders.</p>
-<p><strong>₹349 each · 80 × 80 cm</strong></p>
-<a class="button" href="https://wa.me/919987379730?text=Namaste%20RoamWise%21%20I%20would%20like%20to%20order%20the%2080%20%C3%97%2080%20cm%20Aipan%20Scarf%20at%20%E2%82%B9349.%20Quantity%3A%20__.%20Delivery%20PIN%3A%20__.%20Please%20confirm%20the%20total%20and%20delivery%20date.">Order on WhatsApp</a>
-<h3>A gift for the whole group</h3>
-<p>Welcome wedding guests, retreat groups or homestay visitors with matching scarves. Send your quantity, delivery PIN and occasion date for a bulk quote.</p>
-<a class="button" href="https://wa.me/919987379730?text=Namaste%20RoamWise%21%20Please%20quote%20a%20group%20order%20for%20the%2080%20%C3%97%2080%20cm%20Aipan%20Scarf.%20Occasion%3A%20__.%20Quantity%3A%20__.%20Required%20by%3A%20__.%20Delivery%20PIN%3A%20__.">Request a bulk quote</a>
-<p class="muted">We’ll confirm shipping, your final total and delivery estimate on WhatsApp.</p>
-</section><section id="almora-after-dark" aria-labelledby="hoodie-title"><p class="eyebrow">ROAMWISE · ALMORA AFTER DARK</p><h2 id="hoodie-title">Almora After Dark Oversized Hoodie</h2><img src="/shop/img/hoodie.jpg" alt="RoamWise product preview of the black Almora After Dark hoodie" width="360" style="max-width:100%;height:auto"><p>A geru-red Himalayan ridgeline across the back, a small mountain crest on the chest and an Aipan-inspired stripe on the right sleeve.</p><p><strong>₹1,999</strong> · Black · Size S · Unisex oversized fit<br>400 GSM · 90% cotton and 10% polyester</p><button class="button" type="button" data-buy="almora-after-dark-hoodie">Buy now · ₹1,999</button> <a class="button secondary" href="https://wa.me/919987379730?text=I%27d%20like%20to%20order%20the%20RoamWise%20Almora%20After%20Dark%20hoodie%2C%20black%2C%20size%20S%2C%20at%20%E2%82%B91%2C999.%20My%20delivery%20PIN%20code%20is%20">Order size S on WhatsApp</a><p class="muted">Send your delivery PIN code to confirm shipping, the final total and delivery estimate before payment.</p>
-</section><section id="roamwise-mandala-headband" class="live-product"><p class="eyebrow">ROAMWISE · MADE ON DEMAND</p><h2>RoamWise Red Mandala Headband</h2><img src="/shop/img/headband.jpg" alt="RoamWise product preview of the RoamWise Red Mandala Headband" width="360" loading="lazy" style="max-width:100%;height:auto"><p>A stretch headband with a cream mandala and floral border on geru red. Standard size.</p><p><strong>₹199</strong> · All-over printed on demand</p><button class="button" type="button" data-buy="roamwise-mandala-headband">Buy now · ₹199</button> <a class="button secondary" href="https://wa.me/919987379730?text=I%27d%20like%20to%20order%20the%20RoamWise%20Red%20Mandala%20Headband%20at%20%E2%82%B9199.%20My%20delivery%20PIN%20code%20is%20">Order on WhatsApp</a></section><section id="roamwise-mandala-tote" class="live-product"><p class="eyebrow">ROAMWISE · MADE ON DEMAND</p><h2>RoamWise Red Mandala Large Tote Bag</h2><img src="/shop/img/tote.jpg" alt="RoamWise product preview of the RoamWise Red Mandala Large Tote Bag" width="360" loading="lazy" style="max-width:100%;height:auto"><p>A large tote with a cream mandala, floral corners and a mountain-ridge border on geru red. Standard size.</p><p><strong>₹799</strong> · All-over printed on demand</p><button class="button" type="button" data-buy="roamwise-mandala-tote">Buy now · ₹799</button> <a class="button secondary" href="https://wa.me/919987379730?text=I%27d%20like%20to%20order%20the%20RoamWise%20Red%20Mandala%20Large%20Tote%20Bag%20at%20%E2%82%B9799.%20My%20delivery%20PIN%20code%20is%20">Order on WhatsApp</a></section><section class="hero"><div><p class="eyebrow">THE KUMAON COLLECTION · CONCEPT PREVIEW</p><h1>Carry a little<br><em>pahad.</em></h1><p class="intro">Rooted in the hills. Made for wherever you go. Discover our first clothing concepts and help shape a smaller, more thoughtful travel collection.</p><a class="button" href="#collection">Explore the first drop ↓</a><p class="muted">Concept previews below · Enquiries welcome</p></div><div class="landscape" aria-hidden="true"><span class="sun"></span><span class="peak back"></span><span class="peak front"></span><div class="mountain-type">PAHAD<br><small>WITH YOU, ALWAYS.</small></div><span class="border-art">◇ · ◇ · ◇ · ◇ · ◇ · ◇</span></div></section>
-<section id="popular-now" hidden aria-labelledby="popular-title"><p class="eyebrow">POPULAR NOW · CHOSEN BY SHOPPERS</p><h2 id="popular-title">What people are loving</h2><p class="muted">Ranked by what visitors click and buy on RoamWise.</p><div id="popular-now-grid" class="grid"></div></section>
-<section id="new-drops" hidden aria-labelledby="drops-title"><p class="eyebrow">NEW DROPS · PRINTED ON DEMAND</p><h2 id="drops-title">Fresh designs, made when you order</h2><p class="muted">Original RoamWise designs. Each piece is printed for you after payment; the picture is a design preview, not a photo of a sample.</p><div id="new-drops-grid" class="grid"></div></section>
-<section id="collection"><p class="eyebrow">ROAMWISE ORIGINALS · RAVE SERIES</p><h2>Explore the drops</h2><p>Explore RoamWise Originals and the Rave Series. Everything shown here is ready to buy: price, size, material and delivery are shown before you pay. New designs appear only once they are ready.</p><div class="filters" role="group" aria-label="Filter collection"><button type="button" data-filter="all" aria-pressed="true">Everything</button><button type="button" data-filter="wear" aria-pressed="false">Kumaon wear</button><button type="button" data-filter="travel" aria-pressed="false">Travel essentials</button><button type="button" data-filter="style" aria-pressed="false">Accessories</button><button type="button" data-filter="rave" aria-pressed="false">Rave Series</button></div><p id="count" class="muted" role="status"></p><div class="grid" id="products"></div><noscript><p>Explore RoamWise tees, hoodies, totes, travel essentials and Rave Series concept designs. Email <a href="mailto:support@roamwise.co.in?subject=Kumaon%20collection%20enquiry">support@roamwise.co.in</a> to enquire. Only products with confirmed checkout availability can be purchased online.</p></noscript></section>
-<section id="enquiry" class="enquiry" hidden><p class="eyebrow">YOUR COLLECTION ENQUIRY</p><h2 id="selected-name"></h2><form id="request-form"><label>Preferred size<select name="size" id="size"><option>M</option><option>L</option><option>S</option><option>XL</option><option>XXL</option><option>Unsure — share size chart</option></select></label><label>Quantity<input name="quantity" type="number" min="1" max="50" value="1" required></label><label>Delivery PIN code (optional)<input name="pincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit Indian PIN"></label><label>Preferred payment method<select name="payment"><option value="cashfree">Cashfree secure checkout</option><option value="upi">UPI · roamwisepay@ybl</option></select></label><p>Payment is only requested after we confirm your item, full price and delivery details. UPI recipient: <strong>roamwisepay@ybl</strong>. Concepts are not on sale yet, so do not pay for an unconfirmed enquiry.</p><p>We prepare a message on your device. Open WhatsApp to +91 99873 79730, use your email app or copy the message. This does not place an order or subscribe you to marketing.</p><button class="button" type="submit">Prepare enquiry →</button></form><div id="message-panel" hidden><label>Your message<textarea id="message" rows="8" readonly></textarea></label><div class="actions"><a id="whatsapp" class="button" target="_blank" rel="noopener noreferrer">Open WhatsApp</a><a id="email" class="button">Open email app</a><button id="copy" type="button">Copy message</button></div><p id="message-status" role="status">Message prepared, not sent. Choose WhatsApp or email below.</p></div></section>
-<section id="how"><p class="eyebrow">A SLOWER, BETTER START</p><h2>Made with intention.</h2><div class="steps"><article><b>01 / Explore</b><h3>Pick your piece</h3><p>Choose a design, size and quantity. The price you see is the price you pay, delivery included above ₹1,000.</p></article><article><b>02 / Check</b><h3>Pay securely</h3><p>Pay online with Cashfree by UPI, card or net banking. You get a receipt and a GST invoice by email.</p></article><article><b>03 / Decide</b><h3>Made for you</h3><p>Your piece is printed after payment and shipped with tracking. Delivery estimate and returns are shown at checkout.</p></article></div></section>
-<section class="artist"><div><p class="eyebrow">OUR DESIGNS. YOUR JOURNEYS.</p><h2>Designed by RoamWise. Made on demand.</h2><p>Our founder supplies and approves the designs, developed with AI assistance. Production is handled by RoamWise through vetted fulfilment partners. Each new design is offered for purchase only after sample, pricing and delivery checks. We send order updates on WhatsApp.</p></div><a class="button" href="mailto:founder@roamwise.co.in?subject=Kumaon%20collection%20design%20suggestion">Suggest a design ↗</a></section><div id="buy" hidden><h3 id="buy-title">Secure checkout</h3><p id="buy-closed" class="muted" hidden></p><p class="muted" id="buy-intro">Enter your details and PIN code. We show the final total before you pay with Cashfree (UPI, cards, netbanking) or UPI directly to roamwisepay@ybl.</p><p class="muted"><strong>Delivery:</strong> free on orders of ₹1,000 or more. Otherwise ₹99, or ₹149 to the north-east, Jammu &amp; Kashmir, Ladakh, Andaman and Lakshadweep.</p>
-<form id="buy-form" novalidate><label id="buy-product-row">Product<select id="buy-product" name="product"></select></label><label>Item<select id="buy-variant" name="variant"></select></label><label>Quantity<input id="buy-qty" name="qty" type="number" min="1" max="5" value="1" required></label><label>Full name<input id="buy-name" name="buyName" autocomplete="name" maxlength="80" required></label><label>Mobile number<input id="buy-phone" name="buyPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="10-digit mobile" required></label><label>Email<input id="buy-email" name="buyEmail" type="email" autocomplete="email" maxlength="160" required></label><label>Address<input id="buy-line1" name="line1" autocomplete="address-line1" maxlength="120" placeholder="House, street, area" required></label><label>Address line 2 (optional)<input id="buy-line2" name="line2" autocomplete="address-line2" maxlength="120"></label><label>City / town<input id="buy-city" name="city" autocomplete="address-level2" maxlength="60" required></label><label>State<select id="buy-state" name="state" autocomplete="address-level1" required><option value="">Select state</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option></select></label><label>PIN code<input id="buy-pin" name="pin" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="6-digit PIN" required></label>
-<button id="buy-quote" class="button" type="button">Check delivery and total</button><p id="buy-summary" role="status"></p>
-<fieldset id="buy-methods" hidden><legend>Pay with</legend><label><input type="radio" name="payMethod" value="cashfree"> Cashfree: UPI, cards, netbanking</label><label><input type="radio" name="payMethod" value="upi"> UPI directly to roamwisepay@ybl</label><label hidden><input type="radio" name="payMethod" value="wallet" disabled> <span id="buy-wallet-label">RoamWise wallet credit</span></label></fieldset>
-<button id="buy-pay" class="button" type="submit" hidden>Place order and pay</button></form>
-<div id="buy-upi" hidden><p><strong>Pay <span id="buy-upi-amount"></span> to <span id="buy-upi-id"></span></strong><br>Use order ID <strong id="buy-upi-ref"></strong> as the payment note.</p><a id="buy-upi-open" class="button" href="#">Open UPI app</a><div id="buy-upi-qr" aria-label="UPI QR code"></div><p class="muted">Your order is confirmed only after the money is checked in our bank record. This is not instant. Do not pay twice. <a id="buy-upi-wa" target="_blank" rel="noopener noreferrer" href="#">Send us your order ID on WhatsApp</a>.</p></div>
-<p id="buy-status" role="status"></p></div></main>
-<footer><a class="brand" href="/">ROAMWISE</a><p>Kumaon at heart. The world ahead.</p><a href="/privacy.html">Privacy</a> · <a href="mailto:support@roamwise.co.in">Contact support</a><p>Available items can be bought online or ordered on WhatsApp. The remaining collection is open for concept enquiries.</p></footer></body></html>
+</div>
+
+<!-- bag + checkout -->
+<div class="sheet right" id="buy" hidden role="dialog" aria-modal="true" aria-labelledby="buy-title">
+  <div class="sheet-card">
+    <button class="x" type="button" data-close aria-label="Close">✕</button>
+    <h2 id="buy-title">Your bag</h2>
+    <ul class="lines" id="buy-lines"></ul>
+    <p class="muted" id="buy-empty" hidden>Your bag is empty. Pick something you love.</p>
+    <form id="buy-form" novalidate autocomplete="on">
+      <div id="buy-saved" class="saved" hidden><span id="buy-saved-text"></span> <button type="button" class="link" id="buy-change">Change</button></div>
+      <fieldset id="buy-fields">
+        <legend>Delivery details</legend>
+        <label>Full name<input id="buy-name" name="buyName" autocomplete="name" maxlength="80" required></label>
+        <label>Mobile (WhatsApp)<input id="buy-phone" name="buyPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required></label>
+        <label class="wide">Email (for receipt and GST invoice)<input id="buy-email" name="buyEmail" type="email" autocomplete="email" maxlength="120" required></label>
+        <label class="wide">House, street, area<input id="buy-line1" name="line1" autocomplete="address-line1" maxlength="120" required></label>
+        <label class="wide">Landmark (optional)<input id="buy-line2" name="line2" autocomplete="address-line2" maxlength="120"></label>
+        <label>PIN code<input id="buy-pin" name="pin" inputmode="numeric" autocomplete="postal-code" maxlength="6" required></label>
+        <label>Town / city<input id="buy-city" name="city" autocomplete="address-level2" maxlength="60" required></label>
+        <label class="wide">State<select id="buy-state" name="state" required></select></label>
+        <label class="tick wide"><input type="checkbox" id="buy-remember" checked> Remember these details on this device for one-tap checkout next time</label>
+      </fieldset>
+      <p class="summary" id="buy-summary" role="status"></p>
+      <div id="buy-methods" class="methods" hidden>
+        <label><input type="radio" name="payMethod" value="cashfree" checked> Card / UPI / net banking (Cashfree)</label>
+        <label><input type="radio" name="payMethod" value="upi"> Pay to our UPI ID</label>
+        <label><input type="radio" name="payMethod" value="wallet"> <span id="buy-wallet-label">RoamWise wallet credit</span></label>
+      </div>
+      <button class="btn gold big" id="buy-pay" type="submit" disabled>Enter delivery details</button>
+      <p class="tiny">By paying you agree to our <a href="/terms.html">terms</a> and <a href="/refund-policy.html">return policy</a>. Prices include GST.</p>
+    </form>
+    <div id="buy-upi" class="upi" hidden>
+      <p>Pay <b id="buy-upi-amount"></b> to <b id="buy-upi-id"></b></p><p class="muted">Note: <span id="buy-upi-ref"></span></p>
+      <div id="buy-upi-qr" class="qr"></div>
+      <a class="btn gold" id="buy-upi-open">Open UPI app</a> <a class="btn ghost" id="buy-upi-wa" target="_blank" rel="noopener">Send UTR on WhatsApp</a>
+    </div>
+    <div id="buy-closed" class="closed" hidden></div>
+    <p class="status" id="buy-status" role="status"></p>
+  </div>
+</div>
+
+<div class="dock" id="dock" hidden><span id="dock-text"></span><button class="btn gold" type="button" id="dock-go">Checkout</button></div>
+<noscript><p class="nojs">Our shop needs JavaScript for checkout. Order on WhatsApp: <a href="https://wa.me/919987379730">+91 99873 79730</a>.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{
+ "note": "Photographed blanks for curated mockups (tools/shop-engine/curated.py). file: _blank/<file>; box: print area [x, y, w, h] in photo pixels; front: the front view for the chest-pocket inset. Photos: free-tier Workers AI (lucid-origin) via shop-blank-photos.yml, reviewed 30 Nov 2026.",
+ "classic-tee": {
+  "file": "classic-tee-back.png",
+  "box": [
+   368,
+   330,
+   300,
+   350
+  ]
+ },
+ "sweatshirt": {
+  "file": "sweatshirt-back.png",
+  "box": [
+   355,
+   360,
+   310,
+   362
+  ]
+ },
+ "mug": {
+  "file": "mug.png",
+  "box": [
+   458,
+   390,
+   380,
+   420
+  ]
+ },
+ "framed-poster": {
+  "file": "poster.png",
+  "box": [
+   312,
+   336,
+   404,
+   612
+  ]
+ },
+ "cap": {
+  "file": "cap.png",
+  "box": [
+   515,
+   420,
+   250,
+   156
+  ]
+ },
+ "tote-bag": {
+  "file": "tote.png",
+  "box": [
+   346,
+   690,
+   340,
+   340
+  ]
+ },
+ "hoodie": {
+  "file": "hoodie-back.png",
+  "box": [
+   322,
+   500,
+   380,
+   443
+  ]
+ },
+ "phone-case": {
+  "file": "phone-case.png",
+  "box": [
+   378,
+   333,
+   266,
+   590
+  ],
+  "keep": [
+   [
+    374,
+    328,
+    146,
+    166
+   ]
+  ]
+ }
+}

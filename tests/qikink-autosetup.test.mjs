@@ -34,7 +34,9 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const s = await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos'], sent) });
+  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'iPhGlCs', 'USb'], sent);
+  let s = await runQikinkAutosetup(env, { fetchImpl: fake });
+  for (let i = 0; i < 3 && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
   assert.deepEqual(s.missing, []);
   assert.equal(s.state, 'done');
   const blanks = await blanksFor(env, { 'oversized-tee': [], hoodie: [], tote: [] });

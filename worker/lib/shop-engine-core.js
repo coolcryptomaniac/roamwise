@@ -21,13 +21,22 @@ export const PRODUCT_TYPES = Object.freeze({
    * They use their own print files (mug.png, poster.png) made by tools/shop-engine/extras.py. */
   'mug': Object.freeze({ label: 'Black coffee mug (11 oz)', pricePaise: 54900, maxQty: 6, printW: 9, printH: 3.5, file: 'mug.png', mockup: 'mug-mockup.jpg', placement: 'front', extra: 'mug' }),
   'framed-poster': Object.freeze({ label: 'Framed A3 poster', pricePaise: 149900, maxQty: 3, printW: 11.7, printH: 16.5, file: 'poster.png', mockup: 'poster-mockup.jpg', placement: 'front', extra: 'poster' }),
+  /* Added 30 Nov 2026 (founder: tees, hoodies, mugs, mobile covers, caps and other in-demand items). Own print
+   * files made by tools/shop-engine/curated.py; sold only once Qikink accepts the SKU (qikink-autosetup.js).
+   * tote-bag reuses the proven 'tote' blank with art made for it. */
+  'phone-case': Object.freeze({ label: 'Glass phone case', pricePaise: 49900, maxQty: 3, printW: 3.2, printH: 6.6, file: 'case.png', mockup: 'case-mockup.jpg', placement: 'front', extra: 'case' }),
+  'cap': Object.freeze({ label: 'Black cap', pricePaise: 59900, maxQty: 5, printW: 4, printH: 2.5, file: 'cap.png', mockup: 'cap-mockup.jpg', placement: 'front', extra: 'cap' }),
+  'tote-bag': Object.freeze({ label: 'Black tote bag', pricePaise: 59900, maxQty: 5, printW: 10, printH: 10, file: 'tote.png', mockup: 'tote-mockup.jpg', placement: 'front', extra: 'tote', blanksFrom: 'tote' }),
 });
-export const EXTRAS = Object.freeze(['mug', 'framed-poster']);
+export const EXTRAS = Object.freeze(['mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag']);
 
 /* One apparel design is offered on every apparel blank that has proven SKUs (same print file), so each
  * design becomes up to 4 products. Companion product id = <design id>--<short>. Totes keep their own art. */
 export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', 'classic-tee']);
-const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp' });
+const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb' });
+export const shortOf = (type) => SHORT[type] || '';
+/* A curated row lists a product only if curated.py made a photo mockup for it ('ph-<short>' in extras). */
+const hasPhoto = (row, typeKey) => String(row.extras || '').split(',').includes('ph-' + SHORT[typeKey]);
 export const designOf = (productId) => String(productId || '').split('--')[0];
 export const isCurated = (row) => /^curated:/.test(String((row && row.source) || ''));
 
@@ -57,25 +66,29 @@ export function productFromDesign(row, blanks, opts = {}) {
   const isExtra = !!(type && type.extra);
   if (isExtra && !String(row.extras || '').split(',').includes(type.extra)) return null;
   if (companion && !isExtra && !(APPAREL.includes(typeKey) && APPAREL.includes(row.product_type))) return null;
-  const typeBlanks = blanks && blanks[typeKey];
+  const typeBlanks = blanks && type && blanks[type.blanksFrom || typeKey];
   if (!type || !Array.isArray(typeBlanks) || !typeBlanks.length) return null;
   if (!httpsUrl(row.print_url) || !httpsUrl(row.mockup_url)) return null;
   /* Founder decision (29 Nov 2026): the shop lists only designs with proper art AND a real photo of the garment
    * they are sold on. curatedOnly lists founder-made art (source 'curated:...') on its own garment only: no
    * companion hoodie/sweatshirt/mug that would show a tee picture. Old orders still resolve (includeRetired). */
-  if (opts.curatedOnly && !opts.includeRetired && (!isCurated(row) || companion || isExtra)) return null;
+  /* 30 Nov 2026: a curated design may also be sold on another product when curated.py photographed it on that
+   * product (photo of the real blank, 'ph-<short>' in extras); its listing image is then mockup-<short>.jpg. */
+  const photo = (companion || isExtra) && isCurated(row) && hasPhoto(row, typeKey);
+  if (opts.curatedOnly && !opts.includeRetired && (!isCurated(row) || ((companion || isExtra) && !photo))) return null;
   const sellable = row.status === 'live' || (opts.includeRetired && row.status === 'retired');
   if (!sellable) return null;
   const placement = type.placement || (row.placement === 'front' ? 'front' : 'back');
   const swap = (u, f) => (isExtra ? String(u).replace(/[^/]+$/, f) : u);
-  const link = swap(row.print_url, type.file), mockup = swap(row.mockup_url, type.mockup);
+  const link = swap(row.print_url, type.file);
+  const mockup = photo ? String(row.mockup_url).replace(/[^/]+$/, 'mockup-' + SHORT[typeKey] + '.jpg') : swap(row.mockup_url, type.mockup);
   /* Back print + chest-pocket badge (founder decision, 30 Nov 2026): rows with 'pocket' in extras carry a second
    * file, pocket.png, a full 12x14 in front canvas with the small badge at the pocket position, printed on the
    * front. The big art is the back print. Mockups: back.jpg / front.jpg beside mockup.jpg (the listing image). */
   const pocket = !isExtra && placement === 'back' && String(row.extras || '').split(',').includes('pocket')
     ? Object.freeze({ link: String(row.print_url).replace(/[^/]+$/, 'pocket.png'), mockup: String(row.mockup_url).replace(/[^/]+$/, 'front.jpg'), widthIn: 12, heightIn: 14 })
     : null;
-  const designMockup = pocket ? String(row.mockup_url).replace(/[^/]+$/, 'back.jpg') : mockup;
+  const designMockup = pocket && !photo ? String(row.mockup_url).replace(/[^/]+$/, 'back.jpg') : mockup;
   const variants = typeBlanks
     .filter((b) => b && /^[a-z0-9-]{1,24}$/.test(b.id || '') && typeof b.sku === 'string' && b.sku.length > 0 && b.sku.length <= 50)
     .map((b) => Object.freeze({

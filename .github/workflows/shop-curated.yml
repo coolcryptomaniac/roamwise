@@ -7,7 +7,7 @@ name: Shop — curated designs
 on:
   push:
     branches: [main]
-    paths: ['shop/curated-src/**', 'tools/shop-engine/curated.py']
+    paths: ['shop/curated-src/**', 'tools/shop-engine/curated.py', '.github/workflows/shop-curated.yml']
   workflow_dispatch:
 
 permissions:
@@ -53,15 +53,25 @@ jobs:
               files = [('print.png', 'image/png'), ('mockup.jpg', 'image/jpeg')]
               if pocket:
                   files += [('pocket.png', 'image/png'), ('back.jpg', 'image/jpeg'), ('front.jpg', 'image/jpeg')]
+              # 30 Nov 2026: every other product photographed on its own blank (products.json from curated.py)
+              made = json.load(open(f'shop/curated/{i}/products.json')).get('products', []) if os.path.exists(f'shop/curated/{i}/products.json') else []
+              EXTRA = {'mug': ('mug', 'mug.png'), 'framed-poster': ('poster', 'poster.png'), 'phone-case': ('case', 'case.png'), 'cap': ('cap', 'cap.png'), 'tote-bag': ('tote', 'tote.png')}
+              SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb'}
+              for t in made:
+                  if t in EXTRA:
+                      files.append((EXTRA[t][1], 'image/png'))
+                  files.append((f'mockup-{SHORT[t]}.jpg', 'image/jpeg'))
+              tokens = (['pocket'] if pocket else []) + [EXTRA[t][0] for t in made if t in EXTRA] + ['ph-' + SHORT[t] for t in made]
               for name, ct in files:
                   subprocess.run(['wrangler', 'r2', 'object', 'put', f'roamwise-media/shop/designs/{i}/{name}', '--remote',
                                   '--file', f'shop/curated/{i}/{name}', '--content-type', ct, '--cache-control', 'public, max-age=86400'], check=True)
               pr, mk = f'{base}/shop/designs/{i}/print.png', f'{base}/shop/designs/{i}/mockup.jpg'
               # Back print + chest-pocket badge (30 Nov 2026): placement 'back', extras 'pocket' (the Worker adds pocket.png on the front).
-              place, extras = ('back', 'pocket') if pocket else ('front', '')
+              place = 'back' if pocket else 'front'
+              extras = ','.join(tokens)
               sql.append("INSERT INTO shop_designs (id, product_type, title, tagline, collection, print_url, mockup_url, placement, extras, print_w_in, print_h_in, status, source, qc_json, live_at) VALUES ("
                          + ', '.join(map(q, [i, d.get('type', 'oversized-tee'), d['title'], d['tagline'], d.get('collection', 'drops'), pr, mk, place, extras])) + ", 12, 14, 'live', 'curated:founder-art', '{\"passed\":true,\"curated\":true}', datetime('now'))"
-                         + " ON CONFLICT(id) DO UPDATE SET title = excluded.title, tagline = excluded.tagline, collection = excluded.collection, print_url = excluded.print_url, mockup_url = excluded.mockup_url, placement = excluded.placement, extras = CASE WHEN excluded.extras = '' OR instr(shop_designs.extras, excluded.extras) > 0 THEN shop_designs.extras WHEN shop_designs.extras = '' THEN excluded.extras ELSE shop_designs.extras || ',' || excluded.extras END, status = 'live', source = excluded.source, live_at = COALESCE(shop_designs.live_at, excluded.live_at);")
+                         + " ON CONFLICT(id) DO UPDATE SET title = excluded.title, tagline = excluded.tagline, collection = excluded.collection, print_url = excluded.print_url, mockup_url = excluded.mockup_url, placement = excluded.placement, extras = excluded.extras, product_type = excluded.product_type, status = 'live', source = excluded.source, live_at = COALESCE(shop_designs.live_at, excluded.live_at);")
           open('build/curated.sql', 'w').write('\n'.join(sql) + '\n')
           print('\n'.join(sql))
           PY
