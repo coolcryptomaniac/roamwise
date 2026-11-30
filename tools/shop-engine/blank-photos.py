@@ -18,13 +18,13 @@ STUDIO = ('Professional e-commerce studio product photograph, single product cen
           'light, plain light-grey seamless background, sharp focus, realistic fabric or material texture. '
           'The product is completely blank and unprinted: no logo, no text, no graphic, no label, no tag visible, no person. ')
 BLANKS = {
-    'hoodie-back': 'A plain black oversized cotton pullover hoodie seen from the BACK, hood down, laid flat and symmetrical, sleeves at the sides.',
+    'hoodie-back': 'Flat lay of a plain black cotton pullover hoodie, rear side facing the camera, hood lying flat at the top, sleeves at the sides, no pocket visible.',
     'hoodie-front': 'A plain black oversized cotton pullover hoodie seen from the FRONT, hood down, kangaroo pocket, drawstrings, laid flat and symmetrical.',
     'sweatshirt-back': 'A plain black crewneck sweatshirt seen from the BACK, laid flat and symmetrical, ribbed cuffs and hem.',
     'classic-tee-back': 'A plain black regular-fit crew-neck cotton T-shirt seen from the BACK, laid flat and symmetrical.',
     'mug': 'A plain glossy black ceramic 11 oz coffee mug, side view with the handle on the right, the large smooth blank side facing the camera.',
     'poster': 'A thin black wooden picture frame, portrait A3, hanging on a warm off-white wall, with a plain matte BLACK blank print inside, nothing drawn on it, front view, no perspective.',
-    'phone-case': 'The back of a modern smartphone in a slim glossy black phone case, standing upright, perfectly front-on, large blank flat back surface, camera bump at top left.',
+    'phone-case': 'Rear view of a slim glossy black protective phone case on a smartphone, standing upright, square camera module at the top left corner, large smooth blank flat surface below it, no screen visible.',
     'cap': 'A plain black six-panel cotton baseball cap, front view, curved brim, large blank smooth front panel.',
     'tote': 'A plain black canvas tote bag, front view, flat, long handles above, large blank front.',
 }

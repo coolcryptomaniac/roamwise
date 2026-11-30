@@ -42,7 +42,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          python tools/shop-engine/blank-photos.py --out build/blanks --model "${{ inputs.model || 'lucid-origin' }}" --max 10 ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          python tools/shop-engine/blank-photos.py --out build/blanks --model "${{ inputs.model || 'lucid-origin' }}" --max 10 ${{ github.event_name == 'push' && '--only hoodie-back,phone-case' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
           cat build/blanks/report.json
       - name: Push for review
         run: |
