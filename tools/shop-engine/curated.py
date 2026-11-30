@@ -7,7 +7,7 @@ badge on the chest pocket area (wearer's left, the right side as you look at the
 For every entry in shop/curated-src/designs.json:
   1. back art = the main artwork (largest connected shape; 'all' keeps every shape; cutX drops side stickers;
      the pocket box is blanked first so the badge is not printed twice),
-  2. pocket art = the badge inside `pocket` [x0, y0, x1, y1] (source pixels), cleaned to its main shape,
+  2. pocket art = the badge inside `pocket` [x0, y0, x1, y1] (source pixels, or `pocketFrom`'s), cleaned to its main shape,
   3. trim, 4x upscale (FSRCNN, same as the engine), fit the back art into 3600x4200 px (12x14 in @300 dpi);
      the badge goes on a full 12x14 in front canvas at the pocket position (POCKET_BOX), so it lands on the
      chest whatever the printer's front alignment is,
@@ -118,7 +118,10 @@ def listing(back, front):
 def build(d):
     src = Image.open(SRC / d['src'])
     box = d.get('pocket')
-    art = main_art(src, d.get('keep', 'largest'), d.get('cutX'), hole=box)
+    # pocketFrom: take the badge from another sheet (cloud-engine art has no badge of its own); then the
+    # box is in that sheet's pixels and nothing is blanked in this one.
+    psrc = Image.open(SRC / d['pocketFrom']) if d.get('pocketFrom') else src
+    art = main_art(src, d.get('keep', 'largest'), d.get('cutX'), hole=None if d.get('pocketFrom') else box)
     big, how = upscale_rgba(art)
     pr = fit(big, PRINT_W, PRINT_H)
     od = OUT / d['id']
@@ -126,7 +129,7 @@ def build(d):
     pr.save(od / 'print.png', optimize=True)
     res = {'id': d['id'], 'upscale': how, 'coverage': round(float((np.array(pr)[:, :, 3] > 20).mean()), 3)}
     if box:
-        badge, _ = upscale_rgba(pocket_art(src, box))
+        badge, _ = upscale_rgba(pocket_art(psrc, box))
         pk = pocket_canvas(badge)
         pk.save(od / 'pocket.png', optimize=True)
         back, front = mockup(pr, 'back'), mockup(pk, 'front')

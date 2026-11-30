@@ -107,11 +107,23 @@ export async function handleShopClick(request, env, base, deps = {}) {
 
 export const _test = { reset: () => { cache = {}; } };
 
-/* POST /shop/engine/art {nonce, prompt, seed}: lets the daily design workflow use the Worker's own Workers AI
- * binding (the deploy token has no Workers AI permission). Authorised by a one-time nonce the workflow first
- * writes to the PRIVATE records bucket (only holders of the Cloudflare deploy token can). The nonce is deleted
- * on use and must be under 15 minutes old. Returns {image: base64} or an error. Never touches orders or money. */
+/* POST /shop/engine/art {nonce, prompt, seed, model?, width?, height?, refs?}: lets the design workflows use the
+ * Worker's own Workers AI binding (the deploy token has no Workers AI permission). Authorised by a one-time nonce
+ * the workflow first writes to the PRIVATE records bucket (only holders of the Cloudflare deploy token can). The
+ * nonce is deleted on use and must be under 15 minutes old. Returns {image: base64, model} or an error. Never
+ * touches orders or money.
+ * 30 Nov 2026 (cloud art engine): `model` may pick a stronger free-tier model from ART_MODELS; `refs` (up to 2
+ * RoamWise-hosted style images under /shop/engine/refs/) are passed to FLUX.2 [dev] as style references, so new
+ * designs follow the founder's KumAIonyX poster look. Unknown values are refused, never guessed. */
 const NONCE = /^[a-f0-9]{32,64}$/;
+export const ART_MODELS = Object.freeze({
+  'flux-2-klein-9b': '@cf/black-forest-labs/flux-2-klein-9b',
+  'flux-2-dev': '@cf/black-forest-labs/flux-2-dev',
+  'lucid-origin': '@cf/leonardo/lucid-origin',
+});
+const REF = /^\/shop\/engine\/refs\/[a-z0-9-]{2,60}\.(jpg|png)$/;
+const SITE = 'https://roamwise.co.in';
+const dim = (v) => (Number.isInteger(v) && v >= 512 && v <= 1440 && v % 16 === 0 ? v : 1024);
 export async function handleShopArt(request, env) {
   const no = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json' } });
   if (!env || !env.RECORDS || !env.AI) return no(404, 'not_configured');
@@ -120,23 +132,45 @@ export async function handleShopArt(request, env) {
   const nonce = body && typeof body.nonce === 'string' ? body.nonce : '';
   const prompt = body && typeof body.prompt === 'string' ? body.prompt.slice(0, 2000) : '';
   if (!NONCE.test(nonce) || prompt.length < 20) return no(400, 'invalid_request');
+  const model = body.model === undefined ? 'flux-2-klein-9b' : body.model;
+  if (!Object.prototype.hasOwnProperty.call(ART_MODELS, model)) return no(400, 'unknown_model');
+  const refs = Array.isArray(body.refs) ? body.refs : [];
+  if (refs.length > 2 || refs.some((r) => typeof r !== 'string' || !REF.test(r))) return no(400, 'invalid_refs');
   const key = 'shop-engine/nonce/' + nonce;
   const obj = await env.RECORDS.get(key);
   if (!obj) return no(403, 'forbidden');
   await env.RECORDS.delete(key);
   if (Date.now() - new Date(obj.uploaded).getTime() > 15 * 60 * 1000) return no(403, 'expired');
   const seed = Number.isInteger(body.seed) ? body.seed : undefined;
+  const w = dim(body.width), h = dim(body.height);
+  const fail = (e) => no(502, 'ai_failed: ' + String((e && e.message) || e).slice(0, 160));
+  if (model === 'lucid-origin') {
+    try {
+      const out = await env.AI.run(ART_MODELS[model], { prompt, width: w, height: h, guidance: 4.5, num_steps: 40, ...(seed !== undefined ? { seed } : {}) });
+      return out && out.image ? Response.json({ image: out.image, model }) : no(502, 'ai_no_image');
+    } catch (e) { return fail(e); }
+  }
   try {
     const form = new FormData();
-    form.append('prompt', prompt); form.append('width', '1024'); form.append('height', '1024');
+    form.append('prompt', prompt); form.append('width', String(w)); form.append('height', String(h));
     if (seed !== undefined) form.append('seed', String(seed));
+    if (model === 'flux-2-dev') {
+      for (let i = 0; i < refs.length; i++) {
+        const r = await fetch(SITE + refs[i]);
+        if (!r.ok) return no(502, 'ref_unavailable');
+        form.append('input_image_' + i, await r.blob(), 'ref' + i);
+      }
+    }
     const r = new Response(form);
-    const out = await env.AI.run('@cf/black-forest-labs/flux-2-klein-9b', { multipart: { body: r.body, contentType: r.headers.get('content-type') } });
-    if (out && out.image) return Response.json({ image: out.image, model: 'flux-2-klein-9b' });
-  } catch (_) { /* fall back below */ }
+    const out = await env.AI.run(ART_MODELS[model], { multipart: { body: r.body, contentType: r.headers.get('content-type') } });
+    if (out && out.image) return Response.json({ image: out.image, model });
+    if (model !== 'flux-2-klein-9b') return no(502, 'ai_no_image');
+  } catch (e) {
+    if (model !== 'flux-2-klein-9b') return fail(e); /* a chosen model never falls back silently */
+  }
   try {
     const out = await env.AI.run('@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 8, ...(seed !== undefined ? { seed } : {}) });
     if (out && out.image) return Response.json({ image: out.image, model: 'flux-1-schnell' });
-  } catch (e) { return no(502, 'ai_failed: ' + String(e && e.message || e).slice(0, 120)); }
+  } catch (e) { return fail(e); }
   return no(502, 'ai_no_image');
 }
