@@ -154,7 +154,21 @@ export function buildTeamDigest(feed, today, stats) {
     `New guest stay requests waiting for a reply: ${stats.newLeads == null ? 'n/a' : stats.newLeads}`,
     stale ? `List last reviewed ${feed.checked || 'never'}: run the weekly news scout and update conditions-data.js.` : `List last reviewed ${feed.checked}.`,
   ];
-  const push = { title: `RoamWise Ops: ${active.length} travel advisories`.slice(0, 80), body: `Staff summary · ${stats.affectedBookings || 0} stays affected. ` + (stale ? 'Review dated sources in Admin.' : 'Sources reviewed.'), url: 'https://www.roamwise.co.in/admin/' };
+  /* stats.pending = discovery-drafts-core pendingSummary(): shop picks, destinations and verified offers
+     drafted from real content, waiting for one "Review & approve" tap in Admin -> Notifications. */
+  const pending = stats.pending && stats.pending.count ? stats.pending : null;
+  if (pending) lines.push(`Notifications ready to approve: ${pending.count} (${pending.text}). Admin -> Notifications -> Review & approve.`);
+  const adv = `${active.length} advisor${active.length === 1 ? 'y' : 'ies'}`;
+  const bits = [
+    `${stats.affectedBookings || 0} stays affected` + (stale ? ', sources need review' : ''),
+    pending ? `ready to send: ${pending.text}` : '',
+    stats.newLeads ? `${stats.newLeads} new stay request${stats.newLeads === 1 ? '' : 's'}` : '',
+  ].filter(Boolean);
+  const push = {
+    title: (`RoamWise today: ${adv}` + (pending ? ` · ${pending.count} to approve` : '')).slice(0, 80),
+    body: (bits.join(' · ') + '.').replace(/^./, (c) => c.toUpperCase()).slice(0, 200),
+    url: 'https://www.roamwise.co.in/admin/',
+  };
   const html = shell(`Daily travel-safety digest · ${today}`, '<ul>' + lines.map((l) => `<li>${esc(l)}</li>`).join('') + '</ul>' + (active.length ? '<p><b>Live advisories</b></p>' + advHtml(active) : ''));
   const text = `Daily travel-safety digest ${today}\n\n` + lines.map((l) => '- ' + l).join('\n') + (active.length ? `\n\nLive advisories:\n${advText(active)}` : '');
   return { push, email: { subject: `RoamWise travel-safety digest ${today}`, html, text }, lines, stale };

@@ -27,7 +27,7 @@ function depsOf(env, extras = {}) {
     update: (auth, path, values) => updateDoc(env, auth.token, auth.projectId, path, values),
     prune: (auth, uid, paths) => deleteFields(env, auth.token, auth.projectId, 'users/' + uid, paths),
     send: (auth, token, msg, data) => sendOne(auth.token, auth.projectId, token,
-      { title: msg.title, body: msg.body }, data, msg.url),
+      { title: msg.title, body: msg.body, image: msg.image || '' }, data, msg.url),
     kv: env.RW_KV,
     ...extras
   };
@@ -102,7 +102,7 @@ export async function runNotificationDispatch(env, opts = {}, extras = {}) {
     const c = await d.getDoc(auth, 'notificationQueue/' + id);
     const invalid = campaignValidation(c, nowMs, offers);
     if (invalid) { report.reviewedOut++; continue; }
-    if (['travel','offers'].includes(c.category) && !marketingAllowed) {
+    if (['travel','offers','shop'].includes(c.category) && !marketingAllowed) {
       report.quietHours = true;
       continue;
     }
@@ -118,7 +118,7 @@ export async function runNotificationDispatch(env, opts = {}, extras = {}) {
         await d.getDoc(auth, 'users/' + c.target.uid) || {}) }]
       : users;
     const campaign = {
-      title: c.title, body: c.body, category: c.category, url: c.url
+      title: c.title, body: c.body, category: c.category, url: c.url, image: c.image || ''
     };
     let pending = false, delivered = 0, suppressed = 0;
     for (const u of audience) {

@@ -152,6 +152,7 @@ import { handleCorporateLead, purgeOldCorporateLeads } from './handlers/corporat
 import { handlePartnerSelfList } from './handlers/partner-self-list.js';
 import { sendAdminDigest } from './handlers/bot-admin.js';
 import { handleAdvisoryAlerts, runAdvisoryAlerts } from './handlers/advisory-alerts.js';
+import { runDiscoveryDrafts } from './handlers/discovery-drafts.js';
 import { createShopHandlers } from './handlers/shop-order.js';
 import { runShopEngineCron, handleShopClick, handleShopArt, catalogueFor as shopCatalogueFor } from './lib/shop-engine.js';
 import { runQikinkAutosetup, qikinkStatus } from './lib/qikink-autosetup.js';
@@ -455,6 +456,8 @@ export default {
     /* Booking acknowledgements + 3-day / 1-day trip reminders. Both switches default OFF (config/tripNotifySettings). */
     try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runTripNotifications(env, { mode: 'all' }); }catch(e){ /* best-effort */ }
     /* Advisory alerts + the daily team travel-safety digest (config/tripNotifySettings switches, default OFF). */
+    /* Draft shop / destination / verified-offer notifications from real content (approval still required). */
+    try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runDiscoveryDrafts(env, {}); }catch(e){ /* best-effort */ }
     try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runAdvisoryAlerts(env, { digest: true }); }catch(e){ /* best-effort */ }
     /* Only server-verified Pro expiration, never guessed entitlement changes. */
     try{ if(env.NOTIFICATIONS_AUTOSEND === 'true' && env.FIREBASE_SERVICE_ACCOUNT_JSON) await runNotificationDispatch(env, { dry:false, account:true }); }catch(e){ /* best-effort */ }
