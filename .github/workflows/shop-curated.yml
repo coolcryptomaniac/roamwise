@@ -27,7 +27,7 @@ jobs:
       MEDIA_BASE: ${{ vars.SHOP_MEDIA_BASE || 'https://roamwise-api.founder-f53.workers.dev/media/r2' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install tools
