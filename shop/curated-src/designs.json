@@ -72,6 +72,118 @@
     370,
     255
    ]
+  },
+  {
+   "id": "auto-20261130-rave-to-rise-buransh",
+   "src": "rave-to-rise-buransh.png",
+   "title": "Rave to Rise",
+   "tagline": "KumAIonyX cyber pop: a red sun over scarlet Himalayan peaks and buransh in bloom. Big back print, KumAIonyX badge on the chest pocket.",
+   "collection": "rave",
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "cloud-art:flux-2-dev"
+  },
+  {
+   "id": "auto-20261130-rave-to-dream",
+   "src": "rave-to-dream.png",
+   "title": "Rave to Dream",
+   "tagline": "KumAIonyX cyber pop: a headphone wanderer floating over moonlit peaks in a violet nebula. Big back print, KumAIonyX badge on the chest pocket.",
+   "collection": "rave",
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "cloud-art:flux-2-dev"
+  },
+  {
+   "id": "auto-20261130-rave-to-spell",
+   "src": "rave-to-spell.png",
+   "title": "Rave to Spell",
+   "tagline": "KumAIonyX cyber pop: a glowing eye inside a sound-wave sigil. Big back print, KumAIonyX badge on the chest pocket.",
+   "collection": "rave",
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "cloud-art:flux-2-dev"
+  },
+  {
+   "id": "auto-20261130-buransh-bloom",
+   "src": "buransh-bloom.png",
+   "title": "Buransh",
+   "tagline": "Rhododendron red, Kumaon spring: buransh in bloom below the snow peaks and a stone temple. Big back print, badge on the chest pocket.",
+   "collection": "kumaon",
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "cloud-art:flux-2-dev"
+  },
+  {
+   "id": "auto-20261130-chholiya",
+   "src": "chholiya.png",
+   "title": "Chholiya",
+   "tagline": "Swords, shields, dhol and ransingha: the Kumaoni wedding dance mid-leap. Big back print, badge on the chest pocket.",
+   "collection": "kumaon",
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "cloud-art:flux-2-dev"
+  },
+  {
+   "id": "auto-20261130-ghughuti",
+   "src": "ghughuti.png",
+   "title": "Ghughuti",
+   "tagline": "The spotted dove on a slate roof at dawn, terraced fields below. Big back print, badge on the chest pocket.",
+   "collection": "kumaon",
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "cloud-art:flux-2-dev"
+  },
+  {
+   "id": "auto-20261130-kafal-season",
+   "src": "kafal-season.png",
+   "title": "Kafal",
+   "tagline": "Red berries, first summer of the hills: a kafal branch, a bulbul and the pine forest. Big back print, badge on the chest pocket.",
+   "collection": "kumaon",
+   "keep": "all",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png",
+   "source": "cloud-art:flux-2-dev"
   }
  ]
 }

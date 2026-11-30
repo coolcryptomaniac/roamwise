@@ -52,24 +52,37 @@ def bridge(prompt, seed, model, refs):
 QUOTA = re.compile(r'4006|quota|allocation|limit|neuron', re.I)
 
 
+def title_score(img, title):
+    """Brush lettering defeats plain OCR, so: threshold the bright strokes, invert, OCR, then fuzzy-match each
+    title word. Informational only (0..1): the reviewer reads the title before anything is listed."""
+    import difflib
+    from PIL import ImageOps
+    g = img.convert('L').point(lambda v: 255 if v > 150 else 0)
+    g = ImageOps.invert(g).resize((img.width // 2, img.height // 2))
+    try:
+        txt = subprocess.run(['tesseract', '-', '-', '--psm', '11'], input=design._png(g), capture_output=True, timeout=90).stdout.decode()
+    except Exception:  # noqa: BLE001
+        return None, []
+    toks = [t.upper() for t in re.findall(r'[A-Za-z]{3,}', txt)]
+    want = re.findall(r'[A-Z]{3,}', title.upper())
+    best = [max((difflib.SequenceMatcher(None, w, t).ratio() for t in toks), default=0) for w in want]
+    return round(sum(best) / max(1, len(best)), 2), toks[:12]
+
+
 def check(img, title):
-    from PIL import Image
     cut = design.key_black(img)
     a = cut.getchannel('A').resize((160, 200))
     px = list(design._pixels(a))
     coverage = sum(1 for v in px if v > 40) / len(px)
-    words = design.ocr_words(img) or []
-    want = [w for w in re.findall(r'[A-Z]{3,}', title.upper())]
-    got = {w.upper() for w in words}
-    title_ok = all(w in got for w in want)
-    # border must be black (a frame or a garment would show here)
+    score, toks = title_score(img, title)
+    # border must be black (a frame, a garment or art cut off by the canvas edge would show here)
     rgb = img.convert('L')
     border = [rgb.getpixel((x, y)) for x in range(0, img.width, 16) for y in (2, img.height - 3)] + \
              [rgb.getpixel((x, y)) for y in range(0, img.height, 16) for x in (2, img.width - 3)]
     edge_dark = sum(1 for v in border if v < 30) / len(border)
-    checks = {'title_spelled': title_ok, 'coverage': 0.18 <= coverage <= 0.85, 'black_edges': edge_dark >= 0.9}
-    return cut, {'passed': all(checks.values()), 'checks': checks, 'coverage': round(coverage, 3),
-                 'edge_dark': round(edge_dark, 3), 'ocr': sorted(got)[:12]}
+    checks = {'coverage': 0.18 <= coverage <= 0.85, 'black_edges': edge_dark >= 0.9}
+    return cut, {'passed': all(checks.values()), 'checks': checks, 'title_score': score, 'coverage': round(coverage, 3),
+                 'edge_dark': round(edge_dark, 3), 'ocr': toks}
 
 
 def main():
@@ -85,6 +98,8 @@ def main():
     if a.only:
         keys = set(a.only.split(','))
         items = [i for i in items if i['key'] in keys]
+    else:
+        items = [i for i in items if i.get('status') != 'listed']  # already picked and on sale
     out = ROOT / a.out; out.mkdir(parents=True, exist_ok=True)
     report, used, stop = [], 0, None
     for it in items:
@@ -110,7 +125,7 @@ def main():
                 cut, q = check(img, it['title'])
                 cut.save(d / f'{name}.png', optimize=True)
                 report.append({'key': it['key'], 'title': it['title'], 'model': got_model, 'seed': seed, 'file': f'{it["key"]}/{name}.png', **q})
-                print(it['key'], got_model, seed, 'QC', 'pass' if q['passed'] else 'FAIL', q['checks'], q['ocr'])
+                print(it['key'], got_model, seed, 'QC', 'pass' if q['passed'] else 'FAIL', q['checks'], 'title', q['title_score'], q['ocr'])
     (out / 'report.json').write_text(json.dumps({'images': used, 'stopped': stop, 'results': report}, indent=1))
     print(f'AI images used this run: {used} (max {a.max}).', ('Stopped: ' + stop) if stop else '')
 
