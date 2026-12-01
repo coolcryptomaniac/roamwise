@@ -7,6 +7,10 @@ signup, they move.
 Nothing here requires scraping, and nothing requires you to hold anyone's card
 details.
 
+Once you have joined a programme, switch it on in the partner engine
+(`data/partner-offers.json`, see `AFFILIATE-ENGINE.md`); the dashboard at
+`/admin/affiliates/` lists what is live and what to join next.
+
 ---
 
 ## 1. Travel affiliates — highest value, lowest effort

@@ -132,6 +132,7 @@ import { handleNotificationDispatch, runNotificationDispatch } from './handlers/
 import { handleNearPush, runNearPush } from './handlers/near-push.js';
 import { handleMatch } from './handlers/match-swipe.js';
 import { handleI18n, runI18nCron } from './handlers/i18n.js';
+import { handleAff } from './handlers/aff.js';
 import { handleCreatorRating } from './handlers/creator-rating.js';
 import { handleCreatorPublicCheck } from './handlers/creator-public-check.js';
 import { handleNomadAdvise } from './handlers/nomad-ai.js';
@@ -339,6 +340,7 @@ export default {
     if(path === 'push/send' && request.method === 'POST') return handlePushSend(request, env);
     if(path === 'push/near') return handleNearPush(request, env);
     if(path.startsWith('i18n/')) return handleI18n(request, env, path);
+    if(path.startsWith('aff/')) return handleAff(request, env, path, ctx);   // partner-offer counters and switches (anonymous totals)
     if(path === 'voice/pahari/status') return json(await pahariVoiceStatus(env));
     if(path === 'voice/pahari') return handlePahariVoice(request, env);
     if(path === 'match/me' || path === 'match/names' || path === 'match/deck' || path === 'match/swipe' || path === 'match/report') return handleMatch(request, env, path);

@@ -113,6 +113,19 @@
    }
   },
   {
+   "id": "partner-videogen",
+   "kind": "promo",
+   "title": "Turn your trip into a film with AI video",
+   "text": "The AI video tool RoamWise uses for its own Himalayan shorts. Partner link: RoamWise may earn a commission, at no extra cost to you.",
+   "cta": "Try VideoGen",
+   "href": "/go/?o=videogen&p=spotlight",
+   "image": "/assets/img/partners/videogen-film.webp",
+   "badge": "Partner",
+   "theme": "night",
+   "priority": 40,
+   "weight": 2
+  },
+  {
    "id": "be-featured",
    "kind": "promo",
    "title": "Your spot: be featured on RoamWise",

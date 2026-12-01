@@ -188,6 +188,9 @@ async function cpFinish(bubble, answerHTML, intents, raw){
   /* Only intent-relevant first-party cards, never inferred prices or paid action.
      Run after the answer and skip personal, emergency and existing offer replies. */
   try{ if(window.RWTuskCommerce) _html+=await RWTuskCommerce.cardsHTML(raw,intents); }catch(e){}
+  /* Partner (affiliate) suggestion: only when the question is about what a live partner offer does;
+     labelled "Partner", disclosed and hideable (js/ui/partner-offers.js, AFFILIATE-ENGINE.md). */
+  try{ if(window.RWPartnerOffers) _html+=RWPartnerOffers.tuskHTML(raw,intents); }catch(e){}
   /* Lightweight per-response feedback — bot replies only (cpFinish only ever
      finishes a 'bot' bubble). Anonymous daily counter, same pattern as track()
      elsewhere; no per-message record, no user identity. */
