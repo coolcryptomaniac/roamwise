@@ -1,0 +1,423 @@
+{
+ "version": 1,
+ "updated": "2026-12-02",
+ "note": "Partner (affiliate) offer catalogue for js/ui/partner-offers.js, /go/ and /admin/affiliates/. status 'live' = RoamWise has joined the programme and 'url' is the real tracking link from that programme's own dashboard. status 'apply' = not joined yet: no url, never shown to travellers, listed only on the admin pipeline board. Never invent a url, an id or a commission figure: copy them from the programme's own page and record 'source' and 'checked'. Commission figures are what the programme published on the 'checked' date; the programme's dashboard is always the source of truth. See AFFILIATE-ENGINE.md. 'keywords' match on their own; 'weak' words only count when the question also has a making verb (make, create, edit...).",
+ "disclosure": "Partner link. RoamWise may earn a commission if you buy, at no extra cost to you.",
+ "placements": {
+  "spotlight": "Homepage Spotlight banner slide",
+  "tusk": "Card under an Ailon Tusk answer",
+  "inline": "Card inside a page (memories, nomads)",
+  "email": "Link in an email",
+  "push": "Link in a push notification",
+  "social": "Link in a social post or bio",
+  "direct": "Link shared by hand"
+ },
+ "offers": [
+  {
+   "id": "videogen",
+   "status": "live",
+   "name": "VideoGen",
+   "category": "creator-tools",
+   "url": "https://videogen.io/ai-video-generator?fp_ref=roamwise",
+   "title": "Turn a trip into a film with AI video",
+   "text": "The AI video tool RoamWise uses for its own Himalayan shorts: write a scene or drop in a photo and it becomes a moving shot.",
+   "cta": "Try VideoGen",
+   "image": "/assets/img/partners/videogen-film.webp",
+   "keywords": [
+    "reel",
+    "reels",
+    "vlog",
+    "vlogs",
+    "short film",
+    "montage",
+    "trailer",
+    "ai video",
+    "video editor",
+    "video maker",
+    "trip film",
+    "travel film",
+    "b-roll",
+    "रील",
+    "व्लॉग"
+   ],
+   "weak": [
+    "video",
+    "videos",
+    "youtube",
+    "shorts",
+    "film",
+    "वीडियो"
+   ],
+   "contexts": [
+    "creator",
+    "memories",
+    "nomad",
+    "host"
+   ],
+   "commission": {
+    "rate": 30,
+    "unit": "percent",
+    "recurring": "lifetime",
+    "cookieDays": 60,
+    "note": "As shown in the VideoGen affiliate portal on 2 Dec 2026 (30% recurring, 60-day cookie, no self-referral). The portal is the source of truth."
+   },
+   "rules": [
+    "No plan prices in promotional copy: link to VideoGen's own pricing page instead.",
+    "No income or results guarantees.",
+    "No unsolicited messages: email and push only to people who opted in to offers.",
+    "Describe the product accurately.",
+    "No self-referral."
+   ],
+   "source": "https://help.videogen.io/en/articles/9316579-how-to-get-started-as-a-videogen-affiliate",
+   "checked": "2026-12-02"
+  },
+  {
+   "id": "safetywing",
+   "status": "apply",
+   "name": "SafetyWing (Nomad Insurance)",
+   "category": "insurance",
+   "keywords": [
+    "travel insurance",
+    "nomad insurance",
+    "medical cover",
+    "insurance"
+   ],
+   "contexts": [
+    "nomad",
+    "international"
+   ],
+   "commission": {
+    "rate": 10,
+    "unit": "percent",
+    "recurring": "per-sale",
+    "note": "Flat fee 'currently benchmarked at approximately 10% of total premium amount' on completed applications."
+   },
+   "applyUrl": "https://safetywing.com/ambassador",
+   "source": "https://safetywing.com/ambassador",
+   "checked": "2026-12-02"
+  },
+  {
+   "id": "airalo",
+   "status": "apply",
+   "name": "Airalo (travel eSIM)",
+   "category": "esim",
+   "keywords": [
+    "esim",
+    "sim card",
+    "roaming",
+    "data abroad",
+    "international data"
+   ],
+   "contexts": [
+    "international",
+    "nomad"
+   ],
+   "commission": {
+    "rate": 10,
+    "unit": "percent",
+    "recurring": "per-sale",
+    "note": "Standard rate 10% of the final sale value; paid through Impact; US$15 minimum payout."
+   },
+   "applyUrl": "https://partners.airalo.com/solutions/affiliates",
+   "source": "https://partners.airalo.com/solutions/affiliates",
+   "checked": "2026-12-02"
+  },
+  {
+   "id": "elevenlabs",
+   "status": "apply",
+   "name": "ElevenLabs (AI voice)",
+   "category": "creator-tools",
+   "keywords": [
+    "voiceover",
+    "voice over",
+    "narration",
+    "ai voice",
+    "dubbing"
+   ],
+   "contexts": [
+    "creator"
+   ],
+   "commission": {
+    "rate": 22,
+    "unit": "percent",
+    "recurring": "12-months",
+    "note": "'Up to 22%' of qualifying subscriptions for 12 months."
+   },
+   "applyUrl": "https://elevenlabs.io/affiliate",
+   "source": "https://elevenlabs.io/affiliate",
+   "checked": "2026-12-02"
+  },
+  {
+   "id": "descript",
+   "status": "apply",
+   "name": "Descript (video and podcast editor)",
+   "category": "creator-tools",
+   "keywords": [
+    "podcast",
+    "transcript",
+    "subtitle",
+    "captions"
+   ],
+   "contexts": [
+    "creator"
+   ],
+   "commission": {
+    "rate": 25,
+    "unit": "usd-flat",
+    "recurring": "one-time",
+    "note": "US$25 per new subscriber, paid monthly; the programme is moving to PartnerStack."
+   },
+   "applyUrl": "https://descript.com/affiliate",
+   "source": "https://descript.com/affiliate",
+   "checked": "2026-12-02"
+  },
+  {
+   "id": "zoho",
+   "status": "apply",
+   "name": "Zoho (business software)",
+   "category": "business-tools",
+   "keywords": [
+    "crm",
+    "invoicing",
+    "accounting software",
+    "business email"
+   ],
+   "contexts": [
+    "host",
+    "business"
+   ],
+   "commission": {
+    "rate": 15,
+    "unit": "percent",
+    "recurring": "12-months",
+    "cookieDays": 90,
+    "note": "15% of revenue for the first 12 months if the customer stays 60 days; US$100 minimum payout."
+   },
+   "applyUrl": "https://www.zoho.com/affiliate",
+   "source": "https://www.zoho.com/affiliate/faq.html",
+   "checked": "2026-12-02"
+  },
+  {
+   "id": "hostinger",
+   "status": "apply",
+   "name": "Hostinger (web hosting)",
+   "category": "business-tools",
+   "keywords": [
+    "website hosting",
+    "web hosting",
+    "domain name",
+    "website builder"
+   ],
+   "contexts": [
+    "host",
+    "business",
+    "creator"
+   ],
+   "commission": {
+    "rate": 40,
+    "unit": "percent",
+    "recurring": "one-time",
+    "cookieDays": 30,
+    "note": "'Up to 40%' of a new customer's first purchase; nothing on renewals; US$100 minimum by PayPal."
+   },
+   "applyUrl": "https://www.hostinger.com/my/affiliates",
+   "source": "https://www.hostinger.com/my/affiliates/faqs",
+   "checked": "2026-12-02"
+  },
+  {
+   "id": "travelpayouts",
+   "status": "apply",
+   "name": "Travelpayouts (flights, hotels, tours network)",
+   "category": "travel-network",
+   "keywords": [],
+   "contexts": [
+    "travel"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "1.1–3% flights, 4–7% hotels (REVENUE-INTEGRATIONS.md, July 2026). One signup covers many travel brands; the link wrapper already exists in affiliate-config.js (AFF_TRAVELPAYOUTS)."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "getyourguide",
+   "status": "apply",
+   "name": "GetYourGuide (tours and activities)",
+   "category": "activity",
+   "keywords": [],
+   "contexts": [
+    "travel"
+   ],
+   "commission": {
+    "rate": 8,
+    "unit": "percent",
+    "recurring": "per-sale",
+    "note": "8% of tour value (REVENUE-INTEGRATIONS.md, July 2026). Direct id slot exists: AFF_GYG."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "booking",
+   "status": "apply",
+   "name": "Booking.com Affiliate Partner",
+   "category": "stay",
+   "keywords": [],
+   "contexts": [
+    "travel"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "25–40% of Booking's commission, about 4–6% of the stay (REVENUE-INTEGRATIONS.md, July 2026). Direct id slot exists: AFF_BOOKING."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "agoda",
+   "status": "apply",
+   "name": "Agoda Partners",
+   "category": "stay",
+   "keywords": [],
+   "contexts": [
+    "travel"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "4–7% of booking (REVENUE-INTEGRATIONS.md, July 2026). Direct id slot exists: AFF_AGODA."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "easemytrip",
+   "status": "apply",
+   "name": "EaseMyTrip Affiliate",
+   "category": "flight",
+   "keywords": [],
+   "contexts": [
+    "travel",
+    "india"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "₹100–300 per flight, 3–5% hotels, paid in INR (REVENUE-INTEGRATIONS.md, July 2026)."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "klook",
+   "status": "apply",
+   "name": "Klook Affiliate",
+   "category": "activity",
+   "keywords": [],
+   "contexts": [
+    "travel",
+    "international"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "2–5% (REVENUE-INTEGRATIONS.md, July 2026). Direct id slot exists: AFF_KLOOK (verify the parameter name first)."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "12go",
+   "status": "apply",
+   "name": "12Go Asia (buses, ferries, trains)",
+   "category": "transport",
+   "keywords": [],
+   "contexts": [
+    "travel",
+    "international"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "5–8% (REVENUE-INTEGRATIONS.md, July 2026). Direct id slot exists: AFF_12GO (verify the parameter name first)."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "cuelinks",
+   "status": "apply",
+   "name": "Cuelinks (Indian merchant network)",
+   "category": "shopping-network",
+   "keywords": [],
+   "contexts": [
+    "india",
+    "shopping"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "2–8% across 1000+ Indian merchants (REVENUE-INTEGRATIONS.md, July 2026). Wrapper exists: AFF_CUELINKS (verify the link format in the dashboard first)."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "earnkaro",
+   "status": "apply",
+   "name": "EarnKaro (Indian merchant network)",
+   "category": "shopping-network",
+   "keywords": [],
+   "contexts": [
+    "india",
+    "shopping"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "2–8%, INR payouts (REVENUE-INTEGRATIONS.md, July 2026). Wrapper exists: AFF_EARNKARO (verify the link format first)."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "amazon-in",
+   "status": "apply",
+   "name": "Amazon Associates India",
+   "category": "shopping",
+   "keywords": [],
+   "contexts": [
+    "india",
+    "shopping"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "0.2–9% by category (REVENUE-INTEGRATIONS.md, July 2026). Direct id slot exists: AFF_AMAZON."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  },
+  {
+   "id": "flipkart",
+   "status": "apply",
+   "name": "Flipkart Affiliate",
+   "category": "shopping",
+   "keywords": [],
+   "contexts": [
+    "india",
+    "shopping"
+   ],
+   "commission": {
+    "unit": "varies",
+    "recurring": "per-sale",
+    "note": "2–6% (REVENUE-INTEGRATIONS.md, July 2026). Direct id slot exists: AFF_FLIPKART."
+   },
+   "source": "REVENUE-INTEGRATIONS.md",
+   "checked": "2026-07-01"
+  }
+ ]
+}

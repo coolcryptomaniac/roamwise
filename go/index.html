@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Opening a RoamWise partner · RoamWise</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 60% at 0% 0%,rgba(232,186,108,.14),transparent 55%),#0d0818;color:#f2efe6;font-family:Outfit,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:460px;margin:24px;padding:26px;border:1px solid #806da6;border-radius:20px;background:#1b1732;text-align:center}
+img{border-radius:10px}
+h1{font-size:20px;margin:14px 0 8px}
+p{font-size:14px;line-height:1.5;margin:8px 0;color:#d9cfee}
+.badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid #f5cd86;color:#f5cd86;border-radius:99px;padding:2px 9px}
+a.btn{display:inline-block;margin-top:12px;background:#e6b86f;border-radius:10px;padding:11px 18px;color:#241128;font-weight:800;text-decoration:none}
+a.back{display:inline-block;margin-top:14px;color:#c9bcdc;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" width="44" height="44" alt="RoamWise">
+  <div id="box" aria-live="polite"><h1>One moment…</h1><p>Checking this partner link.</p></div>
+  <noscript><p>This link needs JavaScript to open the partner site. <a href="/">Back to RoamWise</a></p></noscript>
+</main>
+<script src="/js/ui/partner-offers.js?v=20261202"></script>
+<script>
+/* Counted, disclosed hop to a partner site. The destination comes ONLY from
+   data/partner-offers.json (status "live"); nothing in the address bar can
+   send a visitor anywhere else, so this is not an open redirect. */
+(function () {
+  var q = new URLSearchParams(location.search), box = document.getElementById('box');
+  var id = String(q.get('o') || '').toLowerCase(), placement = String(q.get('p') || 'direct'), campaign = String(q.get('c') || '');
+  var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function miss() { box.innerHTML = '<h1>This partner link is not active</h1><p>It may have ended or been mistyped.</p><a class="btn" href="/">Back to RoamWise</a>'; }
+  RWPartnerOffers.load().then(function (cat) {
+    var offer = RWPartnerOffers.liveOffers(cat).filter(function (o) { return o.id === id; })[0];
+    if (!offer) return miss();
+    RWPartnerOffers.log('click', offer.id, placement, campaign);
+    box.innerHTML = '<span class="badge">Partner</span><h1>Taking you to ' + esc(offer.name) + '</h1><p>' + esc(cat.disclosure || '') + '</p>'
+      + '<a class="btn" id="go" rel="sponsored noopener" href="' + esc(offer.url) + '">Continue to ' + esc(offer.name) + ' →</a><br><a class="back" href="/">Stay on RoamWise</a>';
+    setTimeout(function () { location.replace(offer.url); }, 1200);
+  }).catch(miss);
+})();
+</script>
+</body>
+</html>

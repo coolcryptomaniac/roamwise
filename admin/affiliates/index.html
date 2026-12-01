@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Partner earnings · RoamWise admin</title>
+<link rel="stylesheet" href="../../onboard/onboard.css">
+<style>
+main{max-width:1120px}
+.af-demo{background:#5a1f2c;border:1px solid #ff8a96;color:#ffd9de;border-radius:14px;padding:10px 14px;margin:0 0 14px;font-weight:700}
+.af-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 14px}
+.af-kpi{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;padding:16px;background:linear-gradient(150deg,#1d2646,#10162a)}
+.af-kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(232,186,108,.22),transparent 70%)}
+.af-kpi small{display:block;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.af-kpi b{display:block;font:800 30px/1.15 Georgia,serif;color:var(--gold2);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.af-kpi span{color:var(--mut);font-size:12.5px}
+.af-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.af-grid{grid-template-columns:1fr}}
+.af-chart{width:100%;height:auto;display:block}
+.af-chart .bar{fill:url(#afGold)}
+.af-chart .bar:hover{fill:#fff3d6}
+.af-chart .line{fill:none;stroke:#8fb7ff;stroke-width:2;stroke-linejoin:round}
+.af-chart text{fill:var(--mut);font-size:10px}
+.af-legend{display:flex;gap:16px;font-size:12.5px;color:var(--mut);margin:6px 0 0}
+.af-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table.af{width:100%;border-collapse:collapse;font-size:14px}
+table.af th{text-align:left;color:var(--mut);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.af td{padding:8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+table.af td.n,table.af th.n{text-align:right;font-variant-numeric:tabular-nums}
+.af-meter{height:6px;border-radius:99px;background:#2a2440;overflow:hidden;margin-top:5px}
+.af-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c98a2b,var(--gold))}
+.af-pill{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:2px 8px;border:1px solid var(--line);color:var(--gold2)}
+.af-pill.live{background:#12351f;border-color:#7ad8a4;color:#b9f2d0}
+.af-pill.apply{background:#2a2440;color:var(--mut)}
+.af-offer{border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:#0f1428}
+.af-offer h3{margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.af-links{display:grid;gap:6px;margin-top:8px}
+.af-link{display:flex;gap:8px;align-items:center;font-size:13px}
+.af-link code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0b0f20;border:1px solid #2c3355;border-radius:8px;padding:6px 8px;color:#d9e2ff}
+.af-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.af-out div{border:1px dashed var(--line);border-radius:14px;padding:12px}
+.af-out b{display:block;font:800 22px Georgia,serif;color:var(--gold2);font-variant-numeric:tabular-nums}
+.af-out small{color:var(--mut)}
+.af-note{color:var(--mut);font-size:13px;margin:8px 0 0}
+.af-switch{display:flex;gap:10px;align-items:center;margin:6px 0;font-size:14.5px}
+.af-switch input{width:18px;height:18px;accent-color:#e8ba6c}
+ul.af-rules{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<nav class="ob-nav"><a class="ob-brand" href="../"><img src="/assets/img/roamwise-logo-176.webp" width="34" height="34" alt="">ROAMWISE · ADMIN</a><small id="who"></small></nav>
+<main>
+  <span class="ob-kicker">Partner earnings engine</span>
+  <h1>Affiliate <em>dashboard.</em></h1>
+  <p class="ob-sub">Every partner programme RoamWise has joined or could join, where each offer is shown, and how many people saw and clicked it. Sales and commission are paid and reported by each programme's own dashboard; this page counts views and clicks only.</p>
+  <section class="ob-card" id="signin" hidden><button class="ob-btn" id="g">Sign in with Google (admin)</button></section>
+  <p id="msg" class="ob-msg"></p>
+  <div id="app" hidden>
+    <p class="af-demo" id="demo" hidden>Sample numbers for a design preview. These are not real clicks.</p>
+    <div class="af-kpis" id="kpis"></div>
+    <div class="af-grid">
+      <section class="ob-card"><h2>Clicks and views, last 30 days</h2><div id="chart"></div><div class="af-legend"><span><i style="background:#e8ba6c"></i>Clicks a day</span><span><i style="background:#8fb7ff"></i>Card views a day (own scale)</span></div></section>
+      <section class="ob-card"><h2>Where the clicks come from</h2><div id="placements"></div><p class="af-note">Views are counted for cards (Tusk, in-page). The homepage banner and shared links count clicks only.</p></section>
+    </div>
+    <div class="af-grid">
+      <section class="ob-card"><h2>By programme</h2><div id="offers"></div></section>
+      <section class="ob-card"><h2>By campaign</h2><div id="campaigns"></div><p class="af-note">A campaign is the label you put on a link you share (email, push, social).</p></section>
+    </div>
+    <section class="ob-card">
+      <h2>What could this earn? <span class="af-pill">your assumptions</span></h2>
+      <p class="ob-hint">A what-if calculator, not a forecast. Only the commission rate comes from the programme; the other numbers are yours to set.</p>
+      <div class="ob-fields" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+        <label class="ob-f">Programme<select id="cOffer"></select></label>
+        <label class="ob-f">Clicks a month<input id="cClicks" type="number" min="0" step="1"></label>
+        <label class="ob-f">Clicks that become paying (%)<input id="cConv" type="number" min="0" max="100" step="0.1" value="1"></label>
+        <label class="ob-f">Average plan value a month (₹)<input id="cPlan" type="number" min="0" step="50" value="2000"></label>
+        <label class="ob-f">Commission (%)<input id="cRate" type="number" min="0" max="100" step="0.5"></label>
+        <label class="ob-f">Months a customer stays<input id="cMonths" type="number" min="1" max="60" step="1" value="6"></label>
+      </div>
+      <div class="af-out" id="calc"></div>
+    </section>
+    <section class="ob-card"><h2>Live programmes</h2><p class="ob-hint">Joined, with a real tracking link. Copy a counted link for an email, a push, a post or your bio.</p><div id="live"></div></section>
+    <section class="ob-card">
+      <h2>Make a counted link</h2>
+      <div class="ob-fields" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+        <label class="ob-f">Programme<select id="bOffer"></select></label>
+        <label class="ob-f">Where it will be used<select id="bPlace"><option value="email">Email</option><option value="push">Push notification</option><option value="social">Social post or bio</option><option value="direct">Shared by hand</option></select></label>
+        <label class="ob-f">Campaign label<input id="bCamp" placeholder="dec-newsletter" maxlength="40"></label>
+      </div>
+      <div class="af-link" style="margin-top:10px"><code id="bUrl"></code><button class="ob-btn alt small" id="bCopy" type="button">Copy</button></div>
+      <p class="af-note">Send partner offers by email or push only to people who opted in to offers, and always include the disclosure line: <em id="discl"></em></p>
+    </section>
+    <section class="ob-card">
+      <h2>Switches</h2>
+      <p class="ob-hint">Turn a placement or a programme off for everyone within 5 minutes, without a release. The homepage banner slide is managed at <a href="../promos/">Spotlight banner</a>.</p>
+      <div id="switches"></div>
+      <div class="ob-btns"><button class="ob-btn small" id="saveSw" type="button">Save switches</button></div>
+    </section>
+    <section class="ob-card"><h2>Programmes to join next</h2><p class="ob-hint">Not joined yet, so travellers never see them. Recurring commissions first. Figures are what each programme published on the date shown; confirm on signup.</p><div id="pipe"></div></section>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="../../partner/config.js"></script>
+<script type="module" src="affiliates.js"></script>
+</body>
+</html>
