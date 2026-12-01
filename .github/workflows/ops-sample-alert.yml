@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['ops-sample/**']
+    paths: ['tools/ops/sample-wallet-alert.mjs']
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,21 @@
+name: Ops — recent shop orders (read-only)
+# Lists the last 3 days of shop orders without any customer details. Runs by hand or on a push to ops-read/*.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ops-read/**']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: List recent orders
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node tools/ops/recent-shop-orders.mjs
