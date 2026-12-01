@@ -169,7 +169,7 @@ const { handleCashfreeOrder, handleCashfreeOrderStatus, handleBhaktiAccess } = c
 });
 
 // Merchandise checkout: Cashfree calls go through the same diagnostic transport; nothing else is shared.
-const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron } = createShopHandlers({
+const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
 
@@ -315,6 +315,7 @@ export default {
     if(path === 'shop/admin/art') return handleArtInbox(request, env,
       async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
     if(path === 'shop/qikink/status' && request.method === 'GET') return json(await qikinkStatus(env));
+    if(path === 'shop/qikink/retry' && request.method === 'GET') return handleShopQikinkRetry(request, env);
     if(path === 'shop/click' && request.method === 'POST') return handleShopClick(request, env, SHOP_CATALOGUE, { overLimit, hash: sha256Hex });
     if(path === 'shop/order' && request.method === 'POST') return handleShopOrder(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);

@@ -12,6 +12,7 @@
  *  - Paid orders are queued (fulfilmentState: 'queued') and sent to Qikink by lib/shop-fulfil.js, but only when
  *    config/shop.qikinkEnabled is true and the Qikink Worker secrets exist; an hourly cron retries failures.
  *  - Checkout is OFF unless config/shop.enabled === true (admin-written, public-read, flags only). */
+import { onWalletShort, onWalletCleared, retryLinkOk } from '../lib/qikink-wallet-alert.js';
 import { CORS, json } from '../lib/http.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
 import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/firestore-rest.js';
@@ -77,6 +78,7 @@ export function createShopHandlers(overrides) {
       return engineCatalogue(env, base, opts);
     },
     recordShipped: (env, order) => recordShippedOrder(env, order),
+    walletShort: (env, order, reason) => onWalletShort(env, order, reason),
     popular: (env) => popularFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
     qikinkFetch: (...a) => fetch(...a),
     fetchImpl: (...a) => fetch(...a),
@@ -88,7 +90,8 @@ export function createShopHandlers(overrides) {
     getDoc: (...a) => deps.getDoc(...a), updateDoc: (...a) => deps.updateDoc(...a), queryEqualsString: (...a) => deps.queryEqualsString(...a),
     fetchImpl: (...a) => deps.qikinkFetch(...a), now: () => deps.now(), catalogue: deps.catalogue,
     catalogueFor: (env) => deps.loadCatalogue(env, { includeRetired: true }),
-    onSubmitted: (env, order) => deps.recordShipped(env, order),
+    onSubmitted: async (env, order) => { await onWalletCleared(env, order.orderId); return deps.recordShipped(env, order); },
+    onWalletShort: (env, order, reason) => deps.walletShort(env, order, reason),
   });
 
   const shopWallet = createShopWallet({
@@ -303,7 +306,18 @@ export function createShopHandlers(overrides) {
     return fulfil.runFulfilmentCron(env, ctx);
   }
 
-  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron,
+  /* GET /shop/qikink/retry?t=<signed> — the "send now" link in the wallet alert: retries waiting orders at once. */
+  async function handleShopQikinkRetry(request, env) {
+    const t = new URL(request.url).searchParams.get('t') || '';
+    const page = (title, msg) => new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><body style="font:16px system-ui;background:#0b0a14;color:#f2eef7;padding:28px;max-width:560px;margin:auto"><h1 style="color:#e8ba6c">' + title + '</h1><p>' + msg + '</p>', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    if (!(await retryLinkOk(env, t, deps.now().getTime()))) return page('Link expired', 'This link is no longer valid. Waiting orders are still retried every hour.');
+    if (env.RW_KV) { if (await env.RW_KV.get('qkwallet:retryLock')) return page('Already sending', 'Orders were sent a moment ago. Check again in two minutes.'); await env.RW_KV.put('qkwallet:retryLock', '1', { expirationTtl: 120 }); }
+    const r = await runShopFulfilmentCron(env);
+    if (r.skipped) return page('Try again shortly', 'The shop backend is busy. Waiting orders are still retried every hour.');
+    return page(r.submitted ? 'Sent to Qikink' : 'Nothing sent yet', r.submitted ? r.submitted + ' order(s) sent to Qikink. ' + (r.queued ? r.queued + ' still waiting (wallet may still be low).' : 'All caught up.') : (r.queued ? r.queued + ' order(s) still waiting. If you just topped up, give Qikink a minute and tap the link again.' : 'No orders are waiting.'));
+  }
+
+  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry,
     handleShopDecide: shopWallet.handleShopDecide, runShopRefundCron: shopWallet.runShopRefundCron };
 }
 
@@ -314,5 +328,6 @@ export const handleShopOrder = defaults.handleShopOrder;
 export const handleShopStatus = defaults.handleShopStatus;
 export const handleShopWebhook = defaults.handleShopWebhook;
 export const runShopFulfilmentCron = defaults.runShopFulfilmentCron;
+export const handleShopQikinkRetry = defaults.handleShopQikinkRetry;
 export const handleShopDecide = defaults.handleShopDecide;
 export const runShopRefundCron = defaults.runShopRefundCron;

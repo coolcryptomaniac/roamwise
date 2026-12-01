@@ -6,6 +6,7 @@
      host_confirm_reminder  {{1}} property {{2}} check-in {{3}} minutes left {{4}} confirm link
      ops_call_host          {{1}} property {{2}} check-in {{3}} host phone {{4}} confirm-for-host link
      guest_stay_options     {{1}} property {{2}} check-in {{3}} number of options {{4}} options link
+     ops_qikink_wallet      {{1}} waiting orders {{2}} top-up estimate {{3}} send-now link
    Cost: a utility template is about ₹0.12 per delivered message in India (Meta, 2026), so about ₹0.35 per
    booking that needs the full reminder path; instant (calendar-confirmed) bookings send none. Never throws. */
 export async function sendWhatsAppTemplate(env, to, name, params = [], link = '', fetchImpl = fetch) {

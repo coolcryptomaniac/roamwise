@@ -15,6 +15,7 @@ export function createFulfilment(deps) {
   /* Shop-engine products live in D1; resolve them (including retired designs) at fulfilment time. */
   const catalogueFor = deps.catalogueFor || (async () => catalogue);
   const onSubmitted = deps.onSubmitted || (async () => {});
+  const onWalletShort = deps.onWalletShort || (async () => {}); /* founder alert: Qikink wallet too low for a paid order */
 
   /* My Products SKU (string) for static products; { sku, design } for engine products on a blank. */
   function skuResolver(cat) {
@@ -65,6 +66,7 @@ export function createFulfilment(deps) {
         try { await onSubmitted(env, { ...order, orderId: order.orderId || id }); } catch (_) { /* stats only */ }
         return { state: 'submitted' };
       }
+      if (r.retryable && /^wallet:/.test(String(r.reason || ''))) { try { await onWalletShort(env, { ...order, orderId: order.orderId || id }, r.reason); } catch (_) { /* alert is best effort */ } }
       if (r.retryable && attempts < MAX_ATTEMPTS) {
         await patch(env, ctx, id, { fulfilmentState: 'queued', fulfilmentNote: 'Will retry: ' + r.reason });
         return { state: 'queued' };
