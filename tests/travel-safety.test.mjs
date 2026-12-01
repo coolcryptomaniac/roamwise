@@ -125,7 +125,8 @@ test('alerts: messages are escaped, capped and carry sources', () => {
   assert.match(f.email.text, /unfollow=1/);
   const p = core.buildPartnerAlert('Milan Heights', [{ id: 'b1', ref: 'RW1', checkIn: '2026-11-07', guests: 2 }], active.slice(0, 1));
   assert.match(p.email.subject, /1 guest booking affected/);
-  const d = core.buildTeamDigest(FEED, '2026-11-20', { affectedBookings: 2, guests: 1, newLeads: 3 });
+  /* fixed review date: the daily scout bumps feed.checked in conditions-data.js, which made this test fail every day */
+  const d = core.buildTeamDigest({ ...FEED, checked: '2026-11-01' }, '2026-11-20', { affectedBookings: 2, guests: 1, newLeads: 3 });
   assert.ok(d.lines.some((l) => /himalayan-car-rally-2026/.test(l)), 'expiring item flagged');
   assert.equal(d.stale, true, 'list older than 7 days needs review');
   const s = core.parseAdvisorySettings({ advisoryAlerts: true, maxEmailsPerRun: 500 });
