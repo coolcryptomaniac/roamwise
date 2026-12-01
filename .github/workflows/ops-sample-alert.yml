@@ -1,0 +1,33 @@
+name: Ops — sample founder alert
+# Sends the founder a SAMPLE Qikink wallet-low alert (email + app push) to check how it looks.
+# Runs by hand, or on a push to an ops-sample/* branch. Changes nothing in the shop.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ops-sample/**']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build the alert and send the app push
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node tools/ops/sample-wallet-alert.mjs
+      - name: Email the sample
+        uses: dawidd6/action-send-mail@v24
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_APP_PASSWORD }}
+          subject: file://build/sample-alert/subject.txt
+          to: founder@roamwise.co.in
+          from: RoamWise Shop <${{ secrets.MAIL_USERNAME }}>
+          body: file://build/sample-alert/body.txt
