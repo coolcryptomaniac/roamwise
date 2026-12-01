@@ -5,7 +5,7 @@
 var RWNotificationComposer = (function(){
   var MAX_TITLE = 100, MAX_BODY = 500, MAX_URL = 500;
   var TARGET_TYPES = ['all','uid'];
-  var CATEGORIES = ['booking','account','safety','travel','offers'];
+  var CATEGORIES = ['booking','account','safety','travel','offers','shop'];
 
   /** Mirrors worker/handlers/push.js's own field limits (MAX_TITLE/MAX_BODY/
    *  MAX_URL) on the push-notifications branch, so a queued entry is already
@@ -23,11 +23,11 @@ var RWNotificationComposer = (function(){
     if(!title) return { ok:false, error:'Title is required.' };
     if(!body) return { ok:false, error:'Body is required.' };
     if(targetType === 'uid' && !targetUid) return { ok:false, error:'Add a target UID, or switch target to "All users".' };
-    if(targetType === 'all' && !['travel','offers'].includes(category))
+    if(targetType === 'all' && !['travel','offers','shop'].includes(category))
       return {ok:false,error:'Bookings, safety and account alerts require one specific user.'};
     if(!/^https:\/\/(?:www\.)?roamwise\.co\.in\//.test(url) || url.indexOf('/admin/') > 0)
       return {ok:false,error:'Choose a safe RoamWise page as the tap destination.'};
-    if(category === 'travel' && !reviewedContent)
+    if((category === 'travel' || category === 'shop') && !reviewedContent)
       return {ok:false,error:'Review the travel information before queuing it.'};
     if(category === 'offers' && !reviewedContent) return {ok:false,error:'Review the verified offer copy before queuing it.'};
     if(category === 'offers' && !verifiedOfferId)
@@ -60,7 +60,9 @@ var RWNotificationComposer = (function(){
         ? '<button class="btn small good" onclick="approveNotificationQueueItem(\''+id+'\')">Review &amp; approve</button>'
         : n.status === 'approved'
         ? '<button class="btn small" onclick="revokeNotificationQueueItem(\''+id+'\')">Revoke</button>' : '';
-      return '<div class="row"><div class="grow"><strong>'+esc(n.title)+'</strong> '+status+
+      var auto = n.source === 'auto' ? ' <span class="tag">auto · '+esc(n.kind||'pick')+'</span>' : '';
+      var pic = /^https:\/\//.test(String(n.image||'')) ? '<img src="'+esc(n.image)+'" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:10px;margin-right:12px;flex:none">' : '';
+      return '<div class="row">'+pic+'<div class="grow"><strong>'+esc(n.title)+'</strong> '+status+auto+
         '<div class="meta">'+esc(n.body)+'</div>'+
         '<div class="meta">Topic: '+esc(n.category||'legacy')+
         ' · To: '+esc(targetLabel(n.target))+
@@ -69,7 +71,7 @@ var RWNotificationComposer = (function(){
         '<div class="actions">'+actions+
         '<button class="btn danger small" onclick="deleteNotificationQueueItem(\''+id+'\')">Delete</button></div></div>';
     }).join('');
-    return '<div class="alert"><b>Delivery requires approval.</b> Drafts and old queued notifications are never sent automatically. Verified offers need a separate active entry in <code>config/notificationOffers</code>; offers and travel ideas require recipient opt-in.</div>'
+    return '<div class="alert"><b>Delivery requires approval.</b> Drafts and old queued notifications are never sent automatically. Verified offers need a separate active entry in <code>config/notificationOffers</code>; offers, shop picks and travel ideas require recipient opt-in. Auto drafts (shop, destinations, verified offers) are made daily from real content and wait here for your approval.</div>'
       + '<div class="list" style="margin-top:12px">'+(rows||'<div class="empty">No campaigns queued.</div>')+'</div>';
   }
 

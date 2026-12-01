@@ -10,6 +10,13 @@ export function trustedDestination(value) {
       !u.pathname.startsWith('/admin/') && !u.username && !u.password;
   } catch (_) { return false; }
 }
+/* Optional big picture: https JPEG/PNG (shop products may live on a print partner's CDN). */
+export function trustedImage(value) {
+  try {
+    const u = new URL(String(value));
+    return u.protocol === 'https:' && /\.(jpe?g|png)$/i.test(u.pathname) && !u.username && !u.password;
+  } catch (_) { return false; }
+}
 export function istHour(nowMs) {
   return new Date(nowMs + 330 * 60000).getUTCHours();
 }
@@ -23,7 +30,7 @@ export function campaignValidation(c, nowMs, verifiedOffers) {
   const approved = Date.parse(String(c.approvedAt));
   if (!Number.isFinite(approved) || approved > nowMs + 60000 ||
     nowMs - approved > MAX_CAMPAIGN_AGE_DAYS * DAY) return 'approval_expired';
-  if (!['booking','account','safety','travel','offers'].includes(c.category))
+  if (!['booking','account','safety','travel','offers','shop'].includes(c.category))
     return 'unknown_category';
   if (!c.title || String(c.title).length > 100 ||
       !c.body || String(c.body).length > 500) return 'invalid_content';
@@ -31,9 +38,10 @@ export function campaignValidation(c, nowMs, verifiedOffers) {
   if (!c.target || !['uid','all'].includes(c.target.type)) return 'invalid_target';
   if (c.target.type === 'uid' && !/^[A-Za-z0-9_-]{1,128}$/.test(String(c.target.uid || '')))
     return 'invalid_target_uid';
-  if (c.target.type === 'all' && !['travel','offers'].includes(c.category))
+  if (c.target.type === 'all' && !['travel','offers','shop'].includes(c.category))
     return 'broadcast_not_permitted';
-  if (c.category === 'travel' && c.reviewedContent !== true) return 'review_required';
+  if (['travel','shop'].includes(c.category) && c.reviewedContent !== true) return 'review_required';
+  if (c.image && !trustedImage(c.image)) return 'unsafe_image';
   if (c.category === 'offers') {
     const id = String(c.verifiedOfferId || '');
     const rows = Array.isArray(verifiedOffers) ? verifiedOffers : [];

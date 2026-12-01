@@ -98,16 +98,37 @@ export async function requireAdmin(request, env, projectId) {
   return { uid: claims.uid, accessToken };
 }
 
+/* Brand on every push. Android's status-bar icon must be a white silhouette (the system forbids colour
+   there), so it is the drawable traced from the official logo (Roamwiseapkaabbuild build-android.yml)
+   tinted logo gold. Web/desktop notifications can show colour, so they get the full official logo. */
+export const RW_PUSH_BRAND = Object.freeze({
+  androidIcon: 'ic_stat_roamwise',
+  color: '#D9A85F',
+  webIcon: 'https://www.roamwise.co.in/icons/icon-192.png',
+  webBadge: 'https://www.roamwise.co.in/icons/favicon-32.png',
+});
+/* An optional big picture (a shop product, a stay photo): https JPEG/PNG only. */
+export function pushImageOk(url) {
+  try { const u = new URL(String(url || '')); return u.protocol === 'https:' && /\.(jpe?g|png)$/i.test(u.pathname) && !u.username && !u.password; }
+  catch (_) { return false; }
+}
+
 export async function sendOne(accessToken, projectId, token, notification, data, url) {
   const category = data && data.rw_category;
   const channels = { booking:'rw_booking', account:'rw_account', safety:'rw_safety', partner:'rw_partner',
-    travel:'rw_travel', offers:'rw_offers', operations:'rw_operations' };
+    travel:'rw_travel', offers:'rw_offers', shop:'rw_shop', operations:'rw_operations' };
+  const image = notification && pushImageOk(notification.image) ? String(notification.image) : '';
+  const note = { title: notification && notification.title, body: notification && notification.body, ...(image ? { image } : {}) };
+  const androidNote = { icon: RW_PUSH_BRAND.androidIcon, color: RW_PUSH_BRAND.color, ...(channels[category] ? { channel_id: channels[category] } : {}) };
   const message = {
     token,
-    notification,
+    notification: note,
     ...(data ? { data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])) } : {}),
-    ...(channels[category] ? { android: { notification: { channel_id: channels[category] } } } : {}),
-    ...(url ? { webpush: { fcm_options: { link: url } } } : {}),
+    android: { notification: androidNote },
+    webpush: {
+      notification: { icon: RW_PUSH_BRAND.webIcon, badge: RW_PUSH_BRAND.webBadge, ...(image ? { image } : {}) },
+      ...(url ? { fcm_options: { link: url } } : {}),
+    },
   };
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
     method: 'POST',

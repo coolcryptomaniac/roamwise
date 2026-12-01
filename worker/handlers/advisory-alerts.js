@@ -24,6 +24,7 @@ import { sendOne, isDeadToken, requireAdmin } from './push.js';
 import { sendMail, mailerKind } from '../lib/mailer.js';
 import { pushTokensOf } from '../lib/reminder-core.js';
 import * as core from '../lib/advisory-alerts-core.js';
+import { pendingSummary } from '../lib/discovery-drafts-core.js';
 
 const FEED_URL = 'https://roamwise.co.in/data/conditions.json';
 const MARK_TTL = 120 * 86400;
@@ -153,7 +154,8 @@ export async function runAdvisoryAlerts(env, opts = {}) {
 
   if (settings.teamDigest && opts.digest && !(await marked(`digest:${today}`))) {
     const leads = await queryEqualsString(env, token, projectId, 'stayLeads', 'status', 'new', 500).catch(() => null);
-    const d = core.buildTeamDigest(feed, today, { ...report, newLeads: leads ? leads.length : null });
+    const queued = await queryEqualsString(env, token, projectId, 'notificationQueue', 'status', 'queued', 50).catch(() => []);
+    const d = core.buildTeamDigest(feed, today, { ...report, newLeads: leads ? leads.length : null, pending: pendingSummary(queued) });
     const team = String(env.ALERT_TEAM_EMAILS || '').split(',').map((x) => x.trim()).filter(core.validEmail).slice(0, 10);
     let sent = 0;
     for (const to of team) {

@@ -206,7 +206,7 @@
         <div class="card"><h2>New notification</h2><div class="fields">
           <div class="field full"><label>Title</label><input id="notifTitle" class="input" placeholder="e.g. Your trip to Jaipur starts tomorrow"></div>
           <div class="field full"><label>Body</label><textarea id="notifBody" class="input"></textarea></div>
-          <div class="field"><label>Topic</label><select id="notifCategory" class="input"><option value="booking">Bookings and reminders</option><option value="account">Account and membership</option><option value="safety">Travel safety</option><option value="travel" selected>Travel ideas (opt-in)</option><option value="offers">Offers (explicit opt-in)</option></select></div>
+          <div class="field"><label>Topic</label><select id="notifCategory" class="input"><option value="booking">Bookings and reminders</option><option value="account">Account and membership</option><option value="safety">Travel safety</option><option value="travel" selected>Travel ideas (opt-in)</option><option value="offers">Offers (explicit opt-in)</option><option value="shop">Shop picks (opt-in)</option></select></div>
           <div class="field"><label>Target</label><select id="notifTargetType" class="input"><option value="all" selected>All users</option><option value="uid">One user (UID)</option></select></div>
           <div class="field"><label>Target UID (if one user)</label><input id="notifTargetUid" class="input" placeholder="Firebase UID"></div>
           <div class="field full"><label>RoamWise destination link (required)</label><input id="notifUrl" class="input" placeholder="https://roamwise.co.in/"></div>
@@ -624,8 +624,10 @@ async function approveNotificationQueueItem(id){
     const ref=db.collection("notificationQueue").doc(id),snap=await ref.get();
     if(!snap.exists||snap.data().status!=="queued")return toast("Only drafts can be approved.",true);
     const n=snap.data();
-    if(!confirm("Approve this real notification?\\n\\n"+n.title+"\\nCategory: "+n.category+"\\nAudience: "+(n.target&&n.target.type==="all"?"Opted-in users":"One user")+"\\nLink: "+n.url))return;
-    await ref.update({status:"approved",approvedAt:FV.serverTimestamp(),approvedBy:CURRENT_ADMIN.uid});
+    const auto=n.source==="auto";
+    if(!confirm("Approve this real notification?\\n\\n"+n.title+"\\n"+n.body+"\\nCategory: "+n.category+"\\nAudience: "+(n.target&&n.target.type==="all"?"Opted-in users":"One user")+"\\nLink: "+n.url+(n.image?"\\nPicture: "+n.image:"")+(auto?"\\n\\nAuto-drafted from the live catalogue. Approving confirms you checked the text, price and link.":"")))return;
+    /* An auto draft is reviewed by this approval; a manual draft was reviewed in the composer. */
+    await ref.update({status:"approved",approvedAt:FV.serverTimestamp(),approvedBy:CURRENT_ADMIN.uid,...(auto?{reviewedContent:true,reviewedBy:CURRENT_ADMIN.uid}:{})});
     toast("Approved for server-side delivery.");
   }catch(e){toast(friendlyError(e),true)}
 }
