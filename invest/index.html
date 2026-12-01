@@ -1004,12 +1004,12 @@ function ivLive(){
   try{
     if(!window.db) throw 0;
     db.collection('meta').doc('publicStats').onSnapshot(function(d){
-      if(!d.exists){ paint({users:100,paid:0,revenue:3000,partners:45}, 'Founder-verified baseline, 1 December 2026.'); return; }
+      if(!d.exists){ paint({users:100,paid:0,revenue:3000,partners:10}, 'Founder-verified baseline, 1 December 2026.'); return; }
       var v=d.data()||{};
-      paint({ users:Math.max(v.users||0,100), paid:v.paid||0, revenue:Math.max(v.revenue||0,3000), partners:Math.max(v.partners||0,45) },
+      paint({ users:Math.max(v.users||0,100), paid:v.paid||0, revenue:Math.max(v.revenue||0,3000), partners:Math.max(v.partners||0,10) },
         'Updating live \u00b7 last change '+(v.updatedAt? new Date(v.updatedAt).toLocaleString('en-IN'):'\u2014'));
-    }, function(){ paint({users:100,paid:0,revenue:3000,partners:45}, 'Founder-verified baseline, 1 December 2026.'); });
-  }catch(e){ paint({users:100,paid:0,revenue:3000,partners:45}, 'Founder-verified baseline, 1 December 2026.'); }
+    }, function(){ paint({users:100,paid:0,revenue:3000,partners:10}, 'Founder-verified baseline, 1 December 2026.'); });
+  }catch(e){ paint({users:100,paid:0,revenue:3000,partners:10}, 'Founder-verified baseline, 1 December 2026.'); }
 }
 
 /* ---- founding 100 ---- */
