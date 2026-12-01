@@ -54,7 +54,7 @@ ${MARK}
   <main class="art-main" id="artistRoot">${R.html(d, a)}</main>
   <footer class="art-footer">RoamWise · Almora to Global · <a href="mailto:support@roamwise.co.in">Support</a> · <a href="/privacy.html">Privacy</a> · <a href="/creators/join-artist.html">Artist? Join free</a> · <a href="/creators/artist-terms.html">Artist terms</a></footer>
   <script src="/design/celebrate.js" defer></script>
-</body></html>
+<script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script></body></html>
 `;
 }
 /* Directories this script owns: any creators/<dir>/index.html carrying the marker. */

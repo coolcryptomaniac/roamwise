@@ -23,3 +23,13 @@ Kannada, Malayalam, Odia, Nepali; French, German, Spanish, Italian, Portuguese, 
   languages at the default budget). Raise `I18N_DAILY_NEURONS` to go faster while Tusk's use is low.
 - Machine translation; Kumaoni/Garhwali especially need a native check. Right-to-left languages (Urdu, Arabic) are not
   included yet. Tusk answers in the language the traveller writes in.
+
+## Whole site (1 Dec 2026, PR #979)
+- `auto-translate.js` + `site-picker.js` now load on every public page (343 pages, plus the editorial and artist page
+  generators), not only the main app. Pages without their own menu get a small 🌐 button (bottom-left) with all 23
+  languages; the choice is shared through `localStorage.rw_lang`.
+- Left out on purpose: the 23 pilgrimage/policy pages with a locked CSP (`connect-src 'none'`, own EN/HI toggle),
+  payment and sign-in pages (`pay/`, `my-payments/`, `wallet/`, `auth/`, `bhakti/checkout.html`), the self-contained
+  `lite/`, `nmims/` and `bhakti/` pages (their tests require no extra requests), and internal tools (`admin/`, `staff/`, `ops/`).
+- Hand-reviewed text wins: a page can set `window.RWLocalLang = { handles(code), apply(code) }`; `RWI18n.set()` then hands
+  those languages to it and keeps machine translation off. `partner/join/lang.js` does this for Hindi, Kumaoni and Garhwali.

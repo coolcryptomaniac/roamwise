@@ -26,4 +26,5 @@ $('print').addEventListener('click',function(){window.print()});
 $('copy').addEventListener('click',function(){var u=summit();if(navigator.clipboard?.writeText){navigator.clipboard.writeText(u).then(function(){$('note').textContent='Copied'}).catch(function(){$('note').textContent=u})}else $('note').textContent=u});
 if(document.readyState==='complete')draw();else window.addEventListener('load',draw,{once:true});
 })();
-</script></body></html>
+</script><script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>
+</body></html>

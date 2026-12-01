@@ -138,6 +138,16 @@
   }
   function set(code) {
     if (CODES.indexOf(code) < 0) code = 'en';
+    /* A page with its own reviewed text (RWLocalLang, e.g. partner/join/lang.js) handles the languages it
+       covers; machine translation stays off there so the two never fight over the same text. */
+    var local = W.RWLocalLang;
+    if (local && code !== 'en' && local.handles(code)) {
+      lsSet(LS_LANG, code);
+      if (lang !== 'en') { lang = 'en'; dict = {}; fb = {}; applyAll(); }
+      local.apply(code);
+      return Promise.resolve();
+    }
+    if (local) local.apply('en');
     lang = code; lsSet(LS_LANG, code);
     try { D.documentElement.setAttribute('lang', code === 'kfy' || code === 'gbm' ? 'hi' : code); } catch (e) { /* best effort */ }
     /* Voice and Tusk replies follow the language where the phone has a speech locale for it. */
