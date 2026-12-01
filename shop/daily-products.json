@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-11-30",
+  "updatedAt": "2026-12-02",
   "policy": "review-only; never part of checkout or Qikink paid catalogue without explicit approval",
   "products": [
     {
@@ -236,6 +236,32 @@
         "#f7e9c8"
       ],
       "theme": "Panchachuli Sunrise"
+    },
+    {
+      "id": "daily-2026-12-02",
+      "name": "Aipan Geometry · Oversized hoodie",
+      "type": "Oversized hoodie",
+      "description": "Traditional motifs, original arrangement. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-02.svg",
+      "category": "wear",
+      "visual": "hoodie",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-02",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#ae2e3d",
+        "#e3ab79",
+        "#ffebca"
+      ],
+      "theme": "Aipan Geometry"
     }
   ]
 }
