@@ -22,4 +22,5 @@ async function check(){
  }catch(e){out.innerHTML='<p class="warn">This browser cannot verify Ed25519 signatures. Try a modern browser. No claim of authenticity can be made here.</p>';}
 }
 el("check").addEventListener("click",check);el("pdf").addEventListener("change",()=>{if(el("id").value)check()});const id=new URLSearchParams(location.search).get("id");if(id){el("id").value=id;check();}
-</script></body></html>
+</script><script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>
+</body></html>

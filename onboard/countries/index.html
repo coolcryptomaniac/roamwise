@@ -47,5 +47,6 @@ document.getElementById('blocked').innerHTML = Object.keys(BLOCKED).map((c) => '
 document.getElementById('open').textContent = Object.keys(COUNTRY_NAMES).filter((c) => !BLOCKED[c] && c !== 'ZZ').map((c) => COUNTRY_NAMES[c]).sort().join(' · ');
 document.getElementById('rev').textContent = new Date(REVIEWED).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 </script>
+<script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>
 </body>
 </html>

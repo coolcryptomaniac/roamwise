@@ -1,7 +1,7 @@
 /* RoamWise partner join form: language switcher.
- * English · हिंदी · कुमाऊँनी (kfy).
- * Garhwali (gbm) text is kept in the last column but hidden from the bar
- * until a native speaker has reviewed it: add it back to LANGS to show it.
+ * English · हिंदी · कुमाऊँनी (kfy) · गढ़वळि (gbm), hand-written and proofread
+ * against dictionaries (see PR #979). Every other site language comes from
+ * features/i18n/auto-translate.js, which hands these four to this file.
  *
  * Self-contained: it translates the form's existing English text in place
  * (text nodes, placeholders and two legal tick boxes), so index.html and the
@@ -21,16 +21,17 @@
   var LANGS = [
     { id: 'en', label: 'English' },
     { id: 'hi', label: 'हिंदी' },
-    { id: 'kfy', label: 'कुमाऊँनी' }
+    { id: 'kfy', label: 'कुमाऊँनी' },
+    { id: 'gbm', label: 'गढ़वळि' }
   ];
   var ALIAS = { kum: 'kfy', kumaoni: 'kfy', garh: 'gbm', garhwali: 'gbm', hindi: 'hi', english: 'en' };
-  var STORE = 'rw_partner_lang';
+  var STORE = 'rw_lang', LEGACY = 'rw_partner_lang';   // rw_lang is shared with the site-wide auto-translate
 
   var D = {};
   function t(en, hi, kfy, gbm) { D[en] = { hi: hi, kfy: kfy, gbm: gbm }; }
 
   /* ---- Header, intro, chat ---- */
-  t('✦ Invitation to our local host collective', '✦ हमारे स्थानीय मेज़बान परिवार से जुड़ने का न्योता', '✦ हमर पहाड़ि मेजबान परिवार मा जुड़णौक न्यूत', '✦ हमारा स्थानीय मेजबान परिवार मा तुमारु न्यूतु');
+  t('✦ Invitation to our local host collective', '✦ हमारे स्थानीय मेज़बान परिवार से जुड़ने का न्योता', '✦ हमर पहाड़ि मेजबान परिवार मा जुड़णौक न्यूत', '✦ हमारा स्थानीय मेजबान परिवार मा जुड़णौ न्यूतु');
   t('Your place has a story.', 'आपकी जगह की एक कहानी है।', 'तुमरि ठौर कि लै एक कहानि छ।', 'तुमारि जगा कि भि एक कहानि च।');
   t("Let's share it.", 'आइए, इसे सबको सुनाएँ।', 'आओ, यकैं सबन कैं सुणूं।', 'आवा, यीं सब्यूं तैं सुणौला।');
   t('Tell us a little about your stay. No commission payment, complicated paperwork or technical setup to apply. We personally review every property before accepting bookings.', 'अपनी जगह के बारे में थोड़ा बताइए। आवेदन के लिए न कोई कमीशन देना है, न उलझी कागज़ी कार्रवाई, न कोई तकनीकी झंझट। बुकिंग लेने से पहले हम हर जगह को खुद देखते हैं।', 'आपणि ठौर क बार मा थ्वाड़ बताओ। अर्जी दिण हुं न क्वे कमीशन दिण छ, न उलझी कागज-पत्तर, न क्वे तकनीकी झंझट। बुकिंग लिण है पैलि हम हर ठौर कैं खुद देखनूं।', 'अपणि जगा का बारा मा थोड़ा बतावा। अर्जी देण खुणि न क्वी कमीशन देण, न उलझीं कागज-पत्तर, न क्वी तकनीकी झंझट। बुकिंग लेण से पैली हम हर जगा तैं खुद दिखदां।');
@@ -45,7 +46,7 @@
   t('and send:', 'और भेजें:', 'और भेजौ:', 'अर भेजा:');
 
   /* ---- Step 1 ---- */
-  t('1. Your beautiful place', '1. आपकी सुंदर जगह', '1. तुमरि भलि ठौर', '1. तुमारि सुंदर जगा');
+  t('1. Your beautiful place', '1. आपकी सुंदर जगह', '1. तुमरि भलि ठौर', '1. तुमारि सुघड़ जगा');
   t('We may have filled this in already. Please check that everything is correct.', 'हो सकता है हमने कुछ पहले से भर दिया हो। कृपया देख लें कि सब सही है।', 'शैद हमुल कुछ पैलियै भरि हालौ। एक बार देखि लियौ कि सब ठीक छ।', 'ह्वे सकद हमुन कुछ पैलि भरि यालि। एक दा देखि ल्या कि सब ठीक च।');
   t('What is your place called?', 'आपकी जगह का नाम क्या है?', 'तुमरि ठौर क नाम के छ?', 'तुमारि जगा कु नौं क्या च?');
   t('Town / destination', 'शहर / जगह', 'शहर / ठौर', 'शैर / जगा');
@@ -63,7 +64,7 @@
   /* ---- Step 2 ---- */
   t('2. What can guests expect?', '2. मेहमानों को क्या मिलेगा?', '2. पौणन कैं के मिलल?', '2. पौणौं तैं क्या मिललु?');
   t("An estimate is fine for now. We'll confirm your rates and rooms together before bookings go live.", 'अभी अंदाज़ा भी चलेगा। बुकिंग शुरू होने से पहले हम आपके साथ किराया और कमरे पक्के करेंगे।', 'अल्लै अंदाज लै चलल। बुकिंग शुरू हुण है पैलि हम तुमर दगड़ बैठि किराय और कमरा पक्क करुंला।', 'अबि अंदाजा भि चललु। बुकिंग शुरू होण से पैली हम तुमारा दगड़ि किराया अर कमरा पक्का करला।');
-  t('How many guest rooms?', 'मेहमानों के लिए कितने कमरे हैं?', 'पौणन लिजी कतू कमरा छन?', 'पौणौं खुणि कतगा कमरा छन?');
+  t('How many guest rooms?', 'मेहमानों के लिए कितने कमरे हैं?', 'पौणन लिजी कतू कमरा छन?', 'पौणौं खुणि कथगा कमरा छन?');
   t('Leave blank if you need to check.', 'पक्का न हो तो खाली छोड़ दें।', 'पक्क नि हौ त खालि छोड़ि दियौ।', 'पक्कू नि ह्वा त खालि छोड़ि द्या।');
   t('Starting room price / night (₹)', 'एक रात का शुरुआती किराया (₹)', 'एक रात क शुरुआती किराय (₹)', 'एक रात कु शुरुआती किराया (₹)');
   t('Optional. We never publish a guessed rate.', 'ज़रूरी नहीं। हम अंदाज़े वाला किराया कभी नहीं दिखाते।', 'जरूरी नि छ। हम अंदाजक किराय कभै नि दिखूंन।', 'जरूरी नि च। हम अंदाजा वळु किराया कबि नि दिखौंदा।');
@@ -74,7 +75,7 @@
   t('Or a public photo link', 'या किसी फ़ोटो का पब्लिक लिंक', 'या क्वे फोटो क पब्लिक लिंक', 'या क्वी फोटो कु पब्लिक लिंक');
   t('Public image link only.', 'सिर्फ़ पब्लिक फ़ोटो लिंक।', 'बस पब्लिक फोटो लिंक।', 'बस पब्लिक फोटो लिंक।');
   t('Video / YouTube URL', 'वीडियो / YouTube लिंक', 'वीडियो / YouTube लिंक', 'वीडियो / YouTube लिंक');
-  t('Optional walkthrough or reel.', 'चाहें तो जगह का वीडियो या रील।', 'चाओ त ठौर कि वीडियो या रील।', 'चा त जगा कि वीडियो या रील।');
+  t('Optional walkthrough or reel.', 'चाहें तो जगह का वीडियो या रील।', 'चाओ त ठौर कि वीडियो या रील।', 'चा त जगा कु वीडियो या रील।');
   t('Instagram URL', 'Instagram लिंक', 'Instagram लिंक', 'Instagram लिंक');
   t('WhatsApp contact link', 'WhatsApp संपर्क लिंक', 'WhatsApp संपर्क लिंक', 'WhatsApp संपर्क लिंक');
   t('Creator collaboration preference', 'क्रिएटर (यूट्यूबर/इंस्टाग्रामर) के साथ काम कैसे करें', 'क्रिएटर (यूट्यूबर/इंस्टाग्रामर) दगड़ काम कसिक करण', 'क्रिएटर (यूट्यूबर/इंस्टाग्रामर) दगड़ि काम कनक्वै कन');
@@ -83,15 +84,15 @@
   t('Paid launch campaign', 'पैसे देकर लॉन्च प्रचार', 'पैंस दिबेर लॉन्च प्रचार', 'पैसा देकि लॉन्च प्रचार');
   t('Not now', 'अभी नहीं', 'अल्लै नैं', 'अबि ना');
   t('Upfront cash for a creator, if any (₹)', 'क्रिएटर को पहले से नकद, अगर देना हो (₹)', 'क्रिएटर कैं पैलियै नकद, अगर दिण हौ (₹)', 'क्रिएटर तैं पैलि नकद, अगर देण ह्वा (₹)');
-  t('₹0 is normal for a hosted barter. Used only to top up a strong creator when the stay alone is below a fair price.', 'मुफ़्त ठहराव वाले बार्टर में ₹0 आम बात है। यह सिर्फ़ तब काम आता है जब किसी अच्छे क्रिएटर के लिए अकेला ठहराव कम पड़े।', 'मुफ्त रुकण वाल बार्टर मा ₹0 आम बात छ। यौ तबै काम ऊंछ जब क्वे भल क्रिएटर लिजी खालि रुकण कम पड़ौ।', 'मुफ्त रौण वळा बार्टर मा ₹0 आम बात च। यु तबि काम आंद जब क्वी बढ़िया क्रिएटर खुणि बस रौण कम पड़द।');
-  t('Creator style / content wanted', 'कैसा क्रिएटर / कैसा वीडियो चाहिए', 'कस क्रिएटर / कसि वीडियो चैंछ', 'कनु क्रिएटर / कनि वीडियो चयेंद');
+  t('₹0 is normal for a hosted barter. Used only to top up a strong creator when the stay alone is below a fair price.', 'मुफ़्त ठहराव वाले बार्टर में ₹0 आम बात है। यह सिर्फ़ तब काम आता है जब किसी अच्छे क्रिएटर के लिए अकेला ठहराव कम पड़े।', 'मुफ्त रुकण वाल बार्टर मा ₹0 आम बात छ। यौ तबै काम ऊंछ जब क्वे भल क्रिएटर लिजी खालि रुकण कम पड़ौ।', 'मुफ्त रौण वळा बार्टर मा ₹0 आम बात च। यु तबि काम आंद जब क्वी भलु क्रिएटर खुणि बस रौण कम पड़द।');
+  t('Creator style / content wanted', 'कैसा क्रिएटर / कैसा वीडियो चाहिए', 'कस क्रिएटर / कसि वीडियो चैंछ', 'कनु क्रिएटर / कनु वीडियो चयेंद');
   t('Mountain storyteller, food Reel, wellness photos…', 'पहाड़ की कहानी, खाने की रील, योग-ध्यान की फ़ोटो…', 'पहाड़ कि कहानि, खांण कि रील, योग-ध्यान कि फोटो…', 'पहाड़ कि कहानि, खाणा कि रील, योग-ध्यान कि फोटो…');
   t('Your creator terms', 'क्रिएटर के लिए आपकी शर्तें', 'क्रिएटर लिजी तुमरि शर्त', 'क्रिएटर खुणि तुमारि शर्त');
   t('Creators see these exactly. A creator who accepts them is confirmed without back-and-forth, so fill them in as you really mean them.', 'क्रिएटर ये शर्तें ठीक ऐसे ही देखते हैं। जो क्रिएटर इन्हें मान ले, वह बिना बातचीत के पक्का हो जाता है, इसलिए वही भरें जो आप सच में देना चाहते हैं।', 'क्रिएटर यों शर्त ठीक यसिकै देखनीं। जो क्रिएटर इनन कैं मानि ल्यौ, उ बिना बातचीत पक्क है जांछ, येक लिजी उई भरौ जो तुम सच्ची मा दिण चांछा।', 'क्रिएटर यों शर्त ठीक इनि दिखदन। जु क्रिएटर यूं तैं मानि ल्यावु, वु बिना बातचीत पक्कू ह्वे जांद, इलै वी भरा जु तुम सच्ची मा देण चांदा।');
   t('Free stay for', 'मुफ़्त ठहराव किसके लिए', 'मुफ्त रुकण कै लिजी', 'मुफ्त रौण कै खुणि');
   t('Two guests (creator + 1)', 'दो लोग (क्रिएटर + 1)', 'द्वि मैंस (क्रिएटर + 1)', 'द्वी लोग (क्रिएटर + 1)');
   t('One guest', 'एक व्यक्ति', 'एक मैंस', 'एक आदिम');
-  t('Nights per creator stay', 'एक क्रिएटर कितनी रातें रुकेगा', 'एक क्रिएटर कतू रात रुकल', 'एक क्रिएटर कतगा रात रालु');
+  t('Nights per creator stay', 'एक क्रिएटर कितनी रातें रुकेगा', 'एक क्रिएटर कतू रात रुकल', 'एक क्रिएटर कथगा रात रालु');
   t('1 night', '1 रात', '1 रात', '1 रात');
   t('2 nights', '2 रातें', '2 रात', '2 रात');
   t('3 nights', '3 रातें', '3 रात', '3 रात');
@@ -101,25 +102,25 @@
   t('Breakfast only', 'सिर्फ़ नाश्ता', 'बस कल्यौ', 'बस कलेऊ');
   t('No meals', 'खाना नहीं', 'खांण नैं', 'खाणु ना');
   t('Travel', 'आने-जाने का खर्च', 'ऊण-जाण क खर्च', 'आण-जाण कु खर्चा');
-  t("Creator's own (we prefer nearby creators)", 'क्रिएटर खुद देगा (पास के क्रिएटर बेहतर)', 'क्रिएटर आफी द्यल (नजिक क क्रिएटर भल)', 'क्रिएटर खुद द्यालु (नजीक का क्रिएटर बढ़िया)');
+  t("Creator's own (we prefer nearby creators)", 'क्रिएटर खुद देगा (पास के क्रिएटर बेहतर)', 'क्रिएटर आफी द्यल (नजिक क क्रिएटर भल)', 'क्रिएटर खुद द्यालु (नजीक का क्रिएटर भला)');
   t('Free local pickup', 'पास से मुफ़्त लाना-ले जाना', 'नजिक बटी मुफ्त लिण-छोड़ण', 'नजीक बटि मुफ्त लेण-छोड़ण');
   t('We pay travel', 'आने-जाने का खर्च हम देंगे', 'ऊण-जाण क खर्च हम द्युंला', 'आण-जाण कु खर्चा हम द्योला');
-  t('Travel paid up to (₹)', 'आने-जाने का खर्च कितने तक (₹)', 'ऊण-जाण क खर्च कतू तक (₹)', 'आण-जाण कु खर्चा कतगा तक (₹)');
-  t('Content you want', 'आपको कैसे वीडियो/फ़ोटो चाहिए', 'तुमन कैं कसि वीडियो/फोटो चैं', 'तुम तैं कनि वीडियो/फोटो चयेणी');
+  t('Travel paid up to (₹)', 'आने-जाने का खर्च कितने तक (₹)', 'ऊण-जाण क खर्च कतू तक (₹)', 'आण-जाण कु खर्चा कथगा तक (₹)');
+  t('Content you want', 'आपको कैसे वीडियो/फ़ोटो चाहिए', 'तुमन कैं कसि वीडियो/फोटो चैं', 'तुम तैं कना वीडियो/फोटो चयेणा');
   t('1 Reel + 3 Stories (most common)', '1 रील + 3 स्टोरी (सबसे आम)', '1 रील + 3 स्टोरी (सबूं है आम)', '1 रील + 3 स्टोरी (सबसे आम)');
   t('5 Stories during the stay', 'रुकने के दौरान 5 स्टोरी', 'रुकण बखत 5 स्टोरी', 'रौण बगत 5 स्टोरी');
   t('1 Reel + 5 Stories + 10 photos you can reuse', '1 रील + 5 स्टोरी + 10 फ़ोटो जो आप दोबारा इस्तेमाल कर सकें', '1 रील + 5 स्टोरी + 10 फोटो जो तुम फिर काम मा लै सकौ', '1 रील + 5 स्टोरी + 10 फोटो जु तुम फिर काम मा लै सक्दा');
   t('Bonus per guest booking the creator brings (%)', 'क्रिएटर से आई हर बुकिंग पर बोनस (%)', 'क्रिएटर ल्याई हर बुकिंग मा बोनस (%)', 'क्रिएटर का ल्यईं हर बुकिंग मा बोनस (%)');
   t('Paid by you only after that guest has stayed. 0 = no bonus.', 'मेहमान के रुक जाने के बाद ही आप देंगे। 0 = कोई बोनस नहीं।', 'पौण रुकि जाण बाद ई तुम दिला। 0 = क्वे बोनस नैं।', 'पौणा रै जाण का बाद ही तुम द्याला। 0 = क्वी बोनस ना।');
   t('Bonus cap per creator (₹)', 'एक क्रिएटर को अधिकतम बोनस (₹)', 'एक क्रिएटर कैं ज्यादा है ज्यादा बोनस (₹)', 'एक क्रिएटर तैं ज्यादा से ज्यादा बोनस (₹)');
-  t('Creator stays per month', 'हर महीने कितने क्रिएटर रुक सकते हैं', 'हर म्हैंण कतू क्रिएटर रुकि सकनीं', 'हर मैना कतगा क्रिएटर रै सकदन');
+  t('Creator stays per month', 'हर महीने कितने क्रिएटर रुक सकते हैं', 'हर म्हैंण कतू क्रिएटर रुकि सकनीं', 'हर मैना कथगा क्रिएटर रै सकदन');
   t('Offer automatically to', 'अपने-आप किसे दिखे', 'आफी कै-कै कैं दिखौ', 'अफ्वी कै तैं दिखौ');
   t('Creators within ~90 km (e.g. all of Kumaon)', '~90 किमी के अंदर के क्रिएटर (जैसे पूरा कुमाऊँ)', '~90 किमी भितेर क क्रिएटर (जस पुर कुमाऊँ)', '~90 किमी भितर का क्रिएटर (जनु पूरु कुमाऊँ)');
   t('Only creators in my town', 'सिर्फ़ मेरे शहर के क्रिएटर', 'बस म्यर शहर क क्रिएटर', 'बस मेरा शैर का क्रिएटर');
   t('Anyone in my state', 'मेरे राज्य का कोई भी', 'म्यर राज्य क क्वे लै', 'मेरा राज्य कु क्वी भि');
   t('Creators further away can still apply; their travel and terms are agreed with you first.', 'दूर के क्रिएटर भी अर्ज़ी दे सकते हैं; उनका खर्च और शर्तें पहले आपसे तय होंगी।', 'दूर क क्रिएटर लै अर्जी दि सकनीं; उनर खर्च और शर्त पैलि तुमर दगड़ तय हुनीं।', 'दूर का क्रिएटर भि अर्जी दे सकदन; ऊंकु खर्चा अर शर्त पैलि तुमारा दगड़ि तय होंदिन।');
   t('Months creators can stay', 'क्रिएटर किन महीनों में रुक सकते हैं', 'क्रिएटर कौन म्हैंण मा रुकि सकनीं', 'क्रिएटर कौं मैनों मा रै सकदन');
-  t('Sunday to Thursday nights only (keep weekends for paying guests)', 'सिर्फ़ रविवार से गुरुवार तक की रातें (शुक्र-शनि की रातें पैसे देने वाले मेहमानों के लिए)', 'बस इतवार बटी बृहस्पतिवार तक कि रात (शुक्र-छंजर कि रात पैंस दिणी पौणन लिजी)', 'बस ऐतवार बटि बिफै तक कि रात (हफ्ता का आखिरी दिन पैसा देण वळा पौणौं खुणि)');
+  t('Sunday to Thursday nights only (keep weekends for paying guests)', 'सिर्फ़ रविवार से गुरुवार तक की रातें (शुक्र-शनि की रातें पैसे देने वाले मेहमानों के लिए)', 'बस इतवार बटी बृहस्पतिवार तक कि रात (शुक्र-छंजर कि रात पैंस दिणी पौणन लिजी)', 'बस ऐतवार बटि बृहस्पतिवार तक कि रात (शुक्र-शनि कि रात पैसा देण वळा पौणौं खुणि)');
   t('I will honour these terms for any verified creator who accepts them, and reply to creator requests within 24 hours. Google or booking-site reviews are never part of a barter.', 'जो भी जाँचा हुआ क्रिएटर ये शर्तें माने, मैं उसके लिए इन्हें निभाऊँगा/निभाऊँगी, और 24 घंटे में जवाब दूँगा/दूँगी। Google या बुकिंग साइट के रिव्यू कभी बार्टर का हिस्सा नहीं होंगे।', 'जो लै जांची क्रिएटर यों शर्त मानल, मि उकैं यों निभूंलो, और 24 घंट भितेर जवाब द्यूंलो। Google या बुकिंग साइट क रिव्यू कभै बार्टर क हिस्स नि होल।', 'जु भि जांच्यूं क्रिएटर यों शर्त मानलु, मि वे खुणि यूं निभौलु, अर 24 घंटा भितर जवाब द्यौलु। Google या बुकिंग साइट का रिव्यू कबि बार्टर कु हिस्सा नि होला।');
   t('Optional', 'ज़रूरी नहीं', 'जरूरी नैं', 'जरूरी ना');
   t('Long stays for remote workers and teams (Nomad Match)', 'घर से काम करने वालों और टीमों के लिए लंबा ठहराव (Nomad Match)', 'घर बटी काम करणी और टीमन लिजी लंब रुकण (Nomad Match)', 'घौर बटि काम कन वळौं अर टीमों खुणि लंबु रौण (Nomad Match)');
@@ -133,8 +134,8 @@
   t('Outside India', 'भारत से बाहर', 'भारत है भ्यार', 'भारत से भैर');
   t('PIN code', 'पिन कोड', 'पिन कोड', 'पिन कोड');
   t('Room type', 'कमरे का प्रकार', 'कमरा कि किसम', 'कमरा कि किसम');
-  t('How many rooms of this type', 'इस तरह के कितने कमरे', 'यस कतू कमरा', 'इना कतगा कमरा');
-  t('Guests per room', 'एक कमरे में कितने मेहमान', 'एक कमरा मा कतू पौण', 'एक कमरा मा कतगा पौणा');
+  t('How many rooms of this type', 'इस तरह के कितने कमरे', 'यस कतू कमरा', 'इना कथगा कमरा');
+  t('Guests per room', 'एक कमरे में कितने मेहमान', 'एक कमरा मा कतू पौण', 'एक कमरा मा कथगा पौणा');
   t('Price per night (₹)', 'एक रात का किराया (₹)', 'एक रात क किराय (₹)', 'एक रात कु किराया (₹)');
   t('Weekend price (₹)', 'शनि-रवि का किराया (₹)', 'छंजर-इतवार क किराय (₹)', 'शनिवार-ऐतवार कु किराया (₹)');
   t('Extra person / night (₹)', 'एक रात में एक और व्यक्ति (₹)', 'एक रात मा एक और मैंस (₹)', 'एक रात मा एक हौरि आदिम (₹)');
@@ -158,7 +159,7 @@
   t('PIN code has 6 digits and does not start with 0.', 'पिन कोड 6 अंकों का होता है और 0 से शुरू नहीं होता।', 'पिन कोड 6 अंकौक हुंछ और 0 ल शुरू नि हुन।', 'पिन कोड 6 अंकों कु होंद अर 0 से शुरू नि होंद।');
   t('Add at least one room type with a nightly rate.', 'कम से कम एक कमरे का प्रकार और एक रात का किराया डालें।', 'कम है कम एक कमरा कि किसम और एक रात क किराय डालौ।', 'कम से कम एक कमरा कि किसम अर एक रात कु किराया डाळा।');
   t('Name this room type, like "Deluxe room".', 'कमरे का नाम लिखें, जैसे "डीलक्स कमरा"।', 'कमरा क नाम लेखौ, जस "डीलक्स कमरा"।', 'कमरा कु नौं लिखा, जनु "डीलक्स कमरा"।');
-  t('How many rooms of this type (1–500)?', 'इस तरह के कितने कमरे (1–500)?', 'यस कतू कमरा (1–500)?', 'इना कतगा कमरा (1–500)?');
+  t('How many rooms of this type (1–500)?', 'इस तरह के कितने कमरे (1–500)?', 'यस कतू कमरा (1–500)?', 'इना कथगा कमरा (1–500)?');
   t('Guests per room (1–50).', 'एक कमरे में मेहमान (1–50)।', 'एक कमरा मा पौण (1–50)।', 'एक कमरा मा पौणा (1–50)।');
   t('Nightly price between ₹300 and ₹5,00,000.', 'एक रात का किराया ₹300 से ₹5,00,000 के बीच।', 'एक रात क किराय ₹300 बटी ₹5,00,000 बीच।', 'एक रात कु किराया ₹300 बटि ₹5,00,000 का बीच।');
   t('Weekend price between ₹300 and ₹5,00,000, or leave it empty.', 'शनि-रवि का किराया ₹300 से ₹5,00,000 के बीच, या खाली छोड़ दें।', 'छंजर-इतवार क किराय ₹300 बटी ₹5,00,000 बीच, या खालि छोड़ि दियौ।', 'शनिवार-ऐतवार कु किराया ₹300 बटि ₹5,00,000 का बीच, या खालि छोड़ि द्या।');
@@ -178,13 +179,13 @@
   t('Best value', 'सबसे फ़ायदेमंद', 'सबूं है फैदमंद', 'सबसे फैदामंद');
   t('Before you sign', 'साइन करने से पहले', 'दस्तखत करण है पैलि', 'दस्तखत कन से पैली');
   t('Why this helps', 'इससे क्या फ़ायदा', 'येल के फैद', 'येसे क्या फैदा');
-  t('What is your place great for?', 'आपकी जगह किसके लिए सबसे अच्छी है?', 'तुमरि ठौर कै लिजी सबूं है भलि छ?', 'तुमारि जगा कै खुणि सबसे बढ़िया च?');
+  t('What is your place great for?', 'आपकी जगह किसके लिए सबसे अच्छी है?', 'तुमरि ठौर कै लिजी सबूं है भलि छ?', 'तुमारि जगा कै खुणि सबसे भलि च?');
   t('Pick every experience you really offer. Guests find you through these, so choose honestly.', 'जो-जो अनुभव आप सच में देते हैं, वे सब चुनें। मेहमान इन्हीं से आपको ढूँढते हैं, इसलिए ईमानदारी से चुनें।', 'जो-जो अनुभव तुम सच्ची मा दिंछा, उ सब छांटौ। पौण इनरै ल तुमन कैं ढूंढनीं, येक लिजी ईमानदारी ल छांटौ।', 'जु-जु अनुभव तुम सच्ची मा देंदा, वु सब छांटा। पौणा यूं से ही तुम तैं खुजदन, इलै ईमानदारी से छांटा।');
   t('Workation & corporate retreat', 'वर्केशन और कंपनी रिट्रीट', 'वर्केशन और कंपनी रिट्रीट', 'वर्केशन अर कंपनी रिट्रीट');
   t('Destination wedding', 'डेस्टिनेशन शादी', 'डेस्टिनेशन ब्या', 'डेस्टिनेशन ब्यौ');
   t('Artist, yoga & wellness retreat', 'कलाकार, योग और वेलनेस रिट्रीट', 'कलाकार, योग और वेलनेस रिट्रीट', 'कलाकार, योग अर वेलनेस रिट्रीट');
   t('Business hotel near airport', 'एयरपोर्ट के पास बिज़नेस होटल', 'एयरपोर्ट नजिक बिजनेस होटल', 'एयरपोर्ट का नजीक बिजनेस होटल');
-  t('Scenic village homestay', 'सुंदर गाँव का होमस्टे', 'भल गौं क होमस्टे', 'सुंदर गौं कु होमस्टे');
+  t('Scenic village homestay', 'सुंदर गाँव का होमस्टे', 'भल गौं क होमस्टे', 'सुघड़ गौं कु होमस्टे');
   t('Popular destination stay', 'मशहूर जगह पर ठहराव', 'मशहूर ठौर मा रुकण', 'मशहूर जगा मा रौण');
   t('Important for weddings, retreats and teams.', 'शादी, रिट्रीट और टीमों के लिए ज़रूरी।', 'ब्या, रिट्रीट और टीमन लिजी जरूरी।', 'ब्यौ, रिट्रीट अर टीमों खुणि जरूरी।');
   t('Add up to 3 packages (wedding, retreat, workation…)', '3 तक पैकेज जोड़ें (शादी, रिट्रीट, वर्केशन…)', '3 तक पैकेज जोड़ौ (ब्या, रिट्रीट, वर्केशन…)', '3 तक पैकेज जोड़ा (ब्यौ, रिट्रीट, वर्केशन…)');
@@ -216,7 +217,7 @@
   t('+ Add another site', '+ एक और साइट जोड़ें', '+ एक और साइट जोड़ौ', '+ एक हौरि साइट जोड़ा');
   t('Where do I find the calendar link?', 'कैलेंडर लिंक कहाँ मिलेगा?', 'कैलेंडर लिंक कां मिलल?', 'कैलेंडर लिंक कख मिललु?');
   t('Your words', 'आपके शब्द', 'तुमर शब्द', 'तुमारा शब्द');
-  t('Most guests you can host at once', 'एक साथ ज़्यादा से ज़्यादा कितने मेहमान', 'एकै बखत ज्यादा है ज्यादा कतू पौण', 'एक दगड़ि ज्यादा से ज्यादा कतगा पौणा');
+  t('Most guests you can host at once', 'एक साथ ज़्यादा से ज़्यादा कितने मेहमान', 'एकै बखत ज्यादा है ज्यादा कतू पौण', 'एक दगड़ि ज्यादा से ज्यादा कथगा पौणा');
 
   /* ---- Step 3 ---- */
   t('3. Say hello to RoamWise', '3. RoamWise से जान-पहचान', '3. RoamWise दगड़ पछ्यांण', '3. RoamWise दगड़ि जाण-पछ्याण');
@@ -224,7 +225,7 @@
   t('Your name', 'आपका नाम', 'तुमर नाम', 'तुमारु नौं');
   t('Name of owner or manager', 'मालिक या मैनेजर का नाम', 'मालिक या मैनेजर क नाम', 'मालिक या मैनेजर कु नौं');
   t('Your WhatsApp / phone', 'आपका WhatsApp / फ़ोन नंबर', 'तुमर WhatsApp / फोन नंबर', 'तुमारु WhatsApp / फोन नंबर');
-  t('Your role', 'आप इस जगह के क्या हैं', 'तुम यौ ठौर क को छा', 'तुम कु छा');
+  t('Your role', 'आप इस जगह के क्या हैं', 'तुम यौ ठौर क को छा', 'तुम ये जगा का क्या छा');
   t('I own the property', 'मैं मालिक हूँ', 'मि मालिक छूं', 'मि मालिक छौं');
   t('I manage the property', 'मैं जगह संभालता/संभालती हूँ', 'मि ठौर संभालूं', 'मि जगा संभाळदु');
   t("I'm authorised by the owner", 'मालिक ने मुझे अधिकार दिया है', 'मालिकल मैंकैं अधिकार दि राखौ', 'मालिकन मि तैं अधिकार दियूं च');
@@ -250,12 +251,12 @@
   t('No Aadhaar, PAN, passwords or card details are collected here. Your bank account number and UPI ID are sent only to RoamWise\'s secure payout vault (never to your public listing, and our team sees only the last four digits). Applying records your signed MOU and chosen plan, but does not make the property live or enable bookings, payouts or charges until RoamWise completes its quick pricing and quality review.', 'यहाँ आधार, PAN, पासवर्ड या कार्ड की जानकारी नहीं ली जाती। आपका बैंक खाता नंबर और UPI ID सिर्फ़ RoamWise के सुरक्षित पेमेंट सिस्टम में जाते हैं (पब्लिक लिस्टिंग पर कभी नहीं, और हमारी टीम सिर्फ़ आख़िरी 4 अंक देखती है)। अर्ज़ी भेजने से आपका साइन किया MOU और चुना हुआ प्लान दर्ज होता है, पर जब तक RoamWise किराया और क्वालिटी की जाँच पूरी न करे, तब तक जगह लाइव नहीं होती और न कोई बुकिंग, भुगतान या चार्ज शुरू होता है।', 'यां आधार, PAN, पासवर्ड या कार्ड कि जानकारी नि लिई जानि। तुमर बैंक खात नंबर और UPI ID बस RoamWise क सुरक्षित पेमेंट सिस्टम मा जानीं (पब्लिक लिस्टिंग मा कभै नैं, और हमरि टीम बस आखिरी 4 अंक देखछ)। अर्जी भेजण ल तुमर दस्तखत करी MOU और छांटी प्लान दर्ज हुंछ, पर जब तक RoamWise किराय और क्वालिटी कि जांच पुरि नि करल, तब तक ठौर लाइव नि हुनि और न क्वे बुकिंग, भुगतान या चार्ज शुरू हुंछ।', 'यख आधार, PAN, पासवर्ड या कार्ड कि जानकारी नि ले जांदि। तुमारु बैंक खाता नंबर अर UPI ID बस RoamWise का सुरक्षित पेमेंट सिस्टम मा जांदन (पब्लिक लिस्टिंग मा कबि ना, अर हमारि टीम बस आखिरी 4 अंक दिखदी)। अर्जी भेजण से तुमारु दस्तखत कर्यूं MOU अर छांट्यूं प्लान दर्ज होंद, पर जब तक RoamWise किराया अर क्वालिटी कि जांच पूरी नि करदु, तब तक जगा लाइव नि होंदि अर न क्वी बुकिंग, भुगतान या चार्ज शुरू होंद।');
 
   /* ---- Buttons, sign-in, success ---- */
-  t('← Back', '← पीछे', '← पछिल', '← पैथर');
-  t('Continue →', 'आगे बढ़ें →', 'अघिल बढ़ौ →', 'अगनै बढ़ा →');
+  t('← Back', '← पीछे', '← पछिल', '← पछाड़ि');
+  t('Continue →', 'आगे बढ़ें →', 'अघिल बढ़ौ →', 'अगाड़ि बढ़ा →');
   t('Send application →', 'अर्ज़ी भेजें →', 'अर्जी भेजौ →', 'अर्जी भेजा →');
   t('One quick way to save your application', 'अपनी अर्ज़ी सेव करने का एक आसान तरीका', 'आपणि अर्जी सेव करणौक एक आसान तरीक', 'अपणि अर्जी सेव कनौ एक सौंगु तरीका');
   t('Sign in with Google using your own account. Or use your email. Your application remains private and won\'t be published automatically.', 'अपने Google खाते से साइन इन करें, या ईमेल से। आपकी अर्ज़ी निजी रहती है और अपने-आप पब्लिश नहीं होती।', 'आपण Google खात ल साइन इन करौ, या ईमेल ल। तुमरि अर्जी निजी रैंछ और आफी पब्लिश नि हुनि।', 'अपणा Google खाता से साइन इन करा, या ईमेल से। तुमारि अर्जी निजी रैंदि अर अफ्वी पब्लिश नि होंदि।');
-  t('Continue with Google', 'Google से आगे बढ़ें', 'Google ल अघिल बढ़ौ', 'Google से अगनै बढ़ा');
+  t('Continue with Google', 'Google से आगे बढ़ें', 'Google ल अघिल बढ़ौ', 'Google से अगाड़ि बढ़ा');
   t('or use your email', 'या ईमेल से', 'या ईमेल ल', 'या ईमेल से');
   t('Email', 'ईमेल', 'ईमेल', 'ईमेल');
   t('Password (at least 6 characters)', 'पासवर्ड (कम से कम 6 अक्षर)', 'पासवर्ड (कम है कम 6 अक्षर)', 'पासवर्ड (कम से कम 6 अक्षर)');
@@ -270,7 +271,7 @@
 
   /* ---- Side panel, footer ---- */
   t('Tip', 'सुझाव', 'सुझाव', 'सुझाव');
-  t('Tap any field and we will tell you how it helps you get booked.', 'किसी भी सवाल पर टैप करें, हम बताएँगे कि उससे बुकिंग पाने में कैसे मदद मिलती है।', 'क्वे लै सवाल मा टैप करौ, हम बतुंला कि येल बुकिंग पाण मा कसिक मदद मिलछ।', 'क्वी भि खाना मा टैप करा, हम बतौला कि येसे बुकिंग पाण मा कनक्वै मदद मिलद।');
+  t('Tap any field and we will tell you how it helps you get booked.', 'किसी भी सवाल पर टैप करें, हम बताएँगे कि उससे बुकिंग पाने में कैसे मदद मिलती है।', 'क्वे लै सवाल मा टैप करौ, हम बतुंला कि येल बुकिंग पाण मा कसिक मदद मिलछ।', 'क्वी भि सवाल मा टैप करा, हम बतौला कि येसे बुकिंग पाण मा कनक्वै मदद मिलद।');
   t('Local hosts, global stories.', 'स्थानीय मेज़बान, दुनिया भर की कहानियाँ।', 'पहाड़ा मेजबान, दुनिय भरैकि कहानि।', 'पहाड़ा मेजबान, दुन्या भरै कि कहानि।');
   t('No technical setup. No fake reviews. No listing or payment goes live until we check it together.', 'न तकनीकी झंझट, न नकली रिव्यू। जब तक हम साथ बैठकर जाँच न लें, कोई लिस्टिंग या भुगतान शुरू नहीं होता।', 'न तकनीकी झंझट, न नकली रिव्यू। जब तक हम दगड़ बैठि जांच नि करुंला, क्वे लिस्टिंग या भुगतान शुरू नि हुन।', 'न तकनीकी झंझट, न झूठा रिव्यू। जब तक हम दगड़ि बैठि जांच नि करदां, क्वी लिस्टिंग या भुगतान शुरू नि होंद।');
   t('Apply with just your phone and property basics.', 'सिर्फ़ फ़ोन और जगह की बुनियादी जानकारी से आवेदन करें।', 'बस फोन और ठौर कि मोटि-मोटि जानकारी ल अर्जी दियौ।', 'बस फोन अर जगा कि मोटि-मोटि जानकारी से अर्जी द्या।');
@@ -300,7 +301,7 @@
   t('Please enter your full property name and type.', 'जगह का पूरा नाम और प्रकार डालें।', 'ठौर क पुर नाम और किसम डालौ।', 'जगा कु पूरु नौं अर किसम डाळा।');
   t('RoamWise sign-in is unavailable. Please try again later.', 'RoamWise साइन-इन अभी उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।', 'RoamWise साइन-इन अल्लै नि चलनौ। थ्वाड़ देर बाद कोशिश करौ।', 'RoamWise साइन-इन अबि नि चलणु। थोड़ा देर बाद कोशिश करा।');
   t('Saving your application securely…', 'आपकी अर्ज़ी सुरक्षित रूप से सेव हो रही है…', 'तुमरि अर्जी सुरक्षित सेव हुणै…', 'तुमारि अर्जी सुरक्षित सेव होणी च…');
-  t('Please fill in the highlighted field.', 'जिस जगह निशान लगा है, उसे भरें।', 'जां निशान लागि रौ, उकैं भरि दियौ।', 'जु खाना रंगीन दिखेणु च, वे तैं भरा।');
+  t('Please fill in the highlighted field.', 'जिस जगह निशान लगा है, उसे भरें।', 'जां निशान लागि रौ, उकैं भरि दियौ।', 'जख निशान लग्यूं च, वे तैं भरा।');
   t('Please type your full name to sign the MOU.', 'MOU पर दस्तख़त के लिए अपना पूरा नाम लिखें।', 'MOU मा दस्तखत लिजी आपण पुर नाम लेखौ।', 'MOU मा दस्तखत खुणि अपणु पूरु नौं लिखा।');
   t('Please complete the quick security check above the button.', 'बटन के ऊपर वाली छोटी सुरक्षा जाँच पूरी करें।', 'बटन है मलि वालि नानि सुरक्षा जांच पुरि करौ।', 'बटन से मथि वळि छोटि सुरक्षा जांच पूरी करा।');
   // "Please complete <label>." is built at runtime; see translate().
@@ -400,20 +401,27 @@
   var OBS_OPTS = { childList: true, subtree: true, characterData: true };
   function paused(fn) { if (obs) obs.disconnect(); try { fn(); } finally { if (obs) obs.observe(document.body, OBS_OPTS); } }
 
+  function handles(code) { return LANGS.some(function (l) { return l.id === code; }); }
   function apply(lang) {
+    if (!handles(lang)) lang = 'en';   // another site language: auto-translate.js takes over, this file stays English
     cur = lang;
     document.documentElement.lang = lang;
     paused(function () { doHtml(); walk(document.body); });
-    if (bar) bar.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    if (bar) bar.querySelectorAll('button[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
   }
 
   function pick() {
     try {
       var q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
       q = ALIAS[q] || q;
-      if (LANGS.some(function (l) { return l.id === q; })) { localStorage.setItem(STORE, q); return q; }
-      var s = localStorage.getItem(STORE);
-      if (s && LANGS.some(function (l) { return l.id === s; })) return s;
+      if (q && /^[a-z]{2,3}$/.test(q)) {
+        localStorage.setItem(STORE, q);
+        // Drop ?lang= once used, so a later choice in the bar survives a reload.
+        try { var u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e2) {}
+        return handles(q) ? q : 'en';
+      }
+      var s = localStorage.getItem(STORE) || localStorage.getItem(LEGACY);
+      if (s) return handles(s) ? s : 'en';
     } catch (e) {}
     return /^hi\b/i.test(navigator.language || '') ? 'hi' : 'en';
   }
@@ -428,15 +436,21 @@
       '.rwl-note{margin:-4px 0 10px}';
     document.head.appendChild(css);
     bar = document.createElement('div');
-    bar.className = 'rwl';
+    bar.className = 'rwl notranslate';
+    bar.setAttribute('translate', 'no');
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Language / भाषा');
     bar.innerHTML = '<span aria-hidden="true">भाषा / Language:</span>' + LANGS.map(function (l) {
       return '<button type="button" data-lang="' + l.id + '" lang="' + l.id + '" aria-pressed="false">' + l.label + '</button>';
-    }).join('');
+    }).join('') + '<button type="button" data-rw-more-langs aria-label="More languages">🌐 और भाषाएँ · More</button>';
     bar.addEventListener('click', function (e) {
+      if (e.target.closest('[data-rw-more-langs]')) {
+        if (window.RWSitePicker) window.RWSitePicker.open();
+        return;
+      }
       var b = e.target.closest('button[data-lang]');
       if (!b) return;
+      if (window.RWI18n && typeof window.RWI18n.set === 'function') { window.RWI18n.set(b.dataset.lang); return; }
       try { localStorage.setItem(STORE, b.dataset.lang); } catch (err) {}
       apply(b.dataset.lang);
     });
@@ -458,6 +472,9 @@
     apply(pick());
   }
 
+  /* Site-wide auto-translate.js (loaded after this file) hands these languages to us. */
+  window.RW_NO_SITE_PICKER = true;   // this page has its own language bar
+  window.RWLocalLang = { handles: handles, apply: function (l) { apply(ALIAS[l] || l); } };
   window.RWPartnerLang = { set: function (l) { apply(ALIAS[l] || l); }, current: function () { return cur; }, dict: D };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

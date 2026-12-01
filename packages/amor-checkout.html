@@ -79,4 +79,5 @@ $('splitGo').addEventListener('click',async()=>{const m=$('splitMsg');if(!$('sta
  catch(err){m.textContent=err.message;$('splitGo').disabled=false}});
 setMode();
 if(mode!=='balance')fetch(API+'/stays/rates').then(r=>r.json()).then(d=>{RATES=d;if(mode==='package'){PKG=(d.packages||[]).find(k=>k.id===pkgId);if(!PKG){$('total').textContent='This package is not available. See all packages on the home page.';$('pay').disabled=true;return}pkgFields()}else amorFields();preview()}).catch(()=>{$('total').textContent='Could not load prices. Please refresh.'});
-</script></body></html>
+</script><script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>
+</body></html>

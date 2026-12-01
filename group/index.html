@@ -44,4 +44,5 @@ $('join').addEventListener('submit',async e=>{e.preventDefault();$('go').disable
   await Cashfree({mode:d.environment==='production'?'production':'sandbox'}).checkout({paymentSessionId:d.paymentSessionId,redirectTarget:'_self'})}
  catch(err){$('msg').textContent=err.message;$('go').disabled=false}});
 load();
-</script></body></html>
+</script><script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>
+</body></html>
