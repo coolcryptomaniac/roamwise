@@ -59,6 +59,10 @@ export function createQikinkClient({ env, fetchImpl = (...a) => fetch(...a), now
     if (res.ok && data.order_id != null) return { ok: true, qikinkOrderId: String(data.order_id) };
     if (res.status === 429 || res.status >= 500) return { retryable: true, reason: 'http_' + res.status };
     if (res.status === 401 || res.status === 403) return { retryable: true, reason: 'auth_' + res.status };
+    /* Empty prepaid wallet (30 Nov 2026): Qikink refuses the order without creating it, so it is safe to retry.
+     * The hourly cron resends it (up to MAX_ATTEMPTS) and it goes out by itself once the wallet is topped up. */
+    const msg = safeText(data.error || data.message || '');
+    if (/wallet|balance|insufficient|recharge|low fund|add fund/i.test(msg)) return { retryable: true, reason: 'wallet: ' + msg };
     return { permanent: true, reason: safeText(data.error || data.message || 'http_' + res.status) };
   }
 
