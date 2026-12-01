@@ -327,7 +327,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
       sheet costs <b>₹15,000 per future kept open</b> — against ₹1,10,200 for Stripe Atlas today.<br><br>
       <b>Then we attacked our own answer.</b> Flipping later genuinely costs about ₹8 lakh in lawyer, CA and
       share-swap work. So carrying a Delaware entity from day one pays off only if the probability of a
-      US venture round exceeds <b>41%</b>. RoamWise is only one month into operations, with 26 registered users and ₹500 in revenue, so any long-range probability is highly uncertain.<br><br>
+      US venture round exceeds <b>41%</b>. RoamWise is only about three months into operations, with 100+ registered users and ₹3,000+ in revenue, so any long-range probability is highly uncertain.<br><br>
       <span style="color:var(--gold)">The known operating baseline is deliberately small: two intern salaries create ₹14,000 of monthly payroll burn. Larger commitments unlock only against defined hiring, distribution and revenue milestones.</span><br><br>
       <span style="color:var(--mist)">If you think our 5% is wrong, that is exactly the conversation we want to have. Vote above and tell us why.</span>
     </p>
@@ -349,10 +349,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 <!-- ============ TRACTION ============ -->
 <section><div class="wrap reveal">
   <div class="eyebrow">Where we honestly are</div>
-  <h2 class="serif">26 registered users. ₹500 earned. <span style="color:var(--gold)">One month in operation.</span></h2>
-  <p class="lead">These are early numbers, stated without spin. RoamWise has generated its first revenue, operates with two interns, and currently carries <b>₹14,000/month in intern salary burn</b>. We are not claiming product-market fit yet; this round is designed to prove retention, repeatable acquisition and marketplace demand.</p>
+  <h2 class="serif">100+ registered users. ₹3,000+ earned. <span style="color:var(--gold)">Three months in operation.</span></h2>
+  <p class="lead">These are early numbers, stated without spin. Since the 1 September baseline (26 users, ₹500), users are up 4× and revenue 6×, and the supply side has grown alongside: <b>10+ partner properties, 30+ creators and 5+ artists</b> onboarded — all without paid acquisition. RoamWise operates with two interns, and currently carries <b>₹14,000/month in intern salary burn</b>. We are not claiming product-market fit yet; this round is designed to prove retention, repeatable acquisition and marketplace demand.</p>
   <div class="grid2">
-    <div class="card"><b>What's already built</b><p class="note" style="margin-top:7px">Live Android + web app. Terrain-aware honest travel times. Group trip chat with paise-exact cost splitting and UPI settle-up. Verified local pricing. An internal ops system running a 3-person team.</p></div>
+    <div class="card"><b>What's already built</b><p class="note" style="margin-top:7px">Live web app + Android app on Google Play. Ailon Tusk, an AI copilot that acts on the app (itineraries, terrain-true road times, group cost-splitting, partner stays). Group trip chat with paise-exact UPI settle-up. A self-serve partner marketplace, the RoamWise Shop, and an internal ops system. Accepted into NVIDIA Inception, the Sarvam Startup Program and the Google for Startups Cloud Program.</p></div>
     <div class="card"><b>Who built it</b><p class="note" style="margin-top:7px">One founder. Product, code, design, content, ops. No funding, no co-founder, no agency. That ratio of output to capital is the single clearest signal on this page.</p></div>
   </div>
 </div></section>
@@ -368,7 +368,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
     <div class="card"><b>Absolute hard cap</b><p class="note" style="margin-top:7px">$5M · ≈ ₹47.5 Cr. No subscriptions above this amount are accepted into this financing, even before the round is formally announced closed.</p></div>
     <div class="card"><b>Terms</b><p class="note" style="margin-top:7px">SAFE, convertible or priced equity depending on entity and investor jurisdiction. Valuation, dilution and investor rights are negotiated in compliant documents — not promised by this webpage.</p></div>
   </div>
-  <div class="warn"><b>Why the range is wide.</b><br>The company is one month into operation. Capital is therefore staged against measurable proof: active users, retention, paid conversion, revenue, booking/partner activity and acquisition efficiency. A larger close must buy faster validated scaling, not simply a larger budget.</div>
+  <div class="warn"><b>Why the range is wide.</b><br>The company is about three months into operation. Capital is therefore staged against measurable proof: active users, retention, paid conversion, revenue, booking/partner activity and acquisition efficiency. A larger close must buy faster validated scaling, not simply a larger budget.</div>
 </div></section>
 
 <!-- ============ FUNDING PROJECTION + OWNERSHIP PATHS ============ -->
@@ -740,12 +740,7 @@ function heroStats(){
     var n=el('s4'); if(n) n.textContent='\u20b90';
   }
   try{
-    if(!window.db) return paint(26,0,500);
-    db.collection('meta').doc('publicStats').onSnapshot(function(d){
-      var v=d.exists?(d.data()||{}):{};
-      paint(v.users!=null?v.users:26, v.paid!=null?v.paid:0, v.revenue||500);
-    }, function(){ paint(26,0,500); });
-  }catch(e){ paint(26,0,500); }
+    if(!window.db) return paint(100,0,3000); db.collection('meta').doc('publicStats').onSnapshot(function(d){ var v=d.exists?(d.data()||{}):{}; /* founder-verified 1 Dec 2026 floor: includes signups and manual/offline payments the live counter has not yet synced */ paint(Math.max(v.users||0,100), v.paid!=null?v.paid:0, Math.max(v.revenue||0,3000)); }, function(){ paint(100,0,3000); }); }catch(e){ paint(100,0,3000); }
 }
 setTimeout(heroStats, 350);
 
@@ -1009,12 +1004,12 @@ function ivLive(){
   try{
     if(!window.db) throw 0;
     db.collection('meta').doc('publicStats').onSnapshot(function(d){
-      if(!d.exists){ paint({users:26,paid:0,revenue:500,partners:25}, 'Baseline verified 1 September 2026.'); return; }
+      if(!d.exists){ paint({users:100,paid:0,revenue:3000,partners:10}, 'Founder-verified baseline, 1 December 2026.'); return; }
       var v=d.data()||{};
-      paint({ users:v.users||0, paid:v.paid||0, revenue:v.revenue||0, partners:v.partners||25 },
+      paint({ users:Math.max(v.users||0,100), paid:v.paid||0, revenue:Math.max(v.revenue||0,3000), partners:Math.max(v.partners||0,10) },
         'Updating live \u00b7 last change '+(v.updatedAt? new Date(v.updatedAt).toLocaleString('en-IN'):'\u2014'));
-    }, function(){ paint({users:26,paid:0,revenue:500,partners:25}, 'Baseline verified 1 September 2026.'); });
-  }catch(e){ paint({users:26,paid:0,revenue:500,partners:25}, 'Baseline verified 1 September 2026.'); }
+    }, function(){ paint({users:100,paid:0,revenue:3000,partners:10}, 'Founder-verified baseline, 1 December 2026.'); });
+  }catch(e){ paint({users:100,paid:0,revenue:3000,partners:10}, 'Founder-verified baseline, 1 December 2026.'); }
 }
 
 /* ---- founding 100 ---- */

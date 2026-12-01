@@ -28,8 +28,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 </section>
 
 <div class="metric-grid">
-  <div class="metric"><b id="mUsers">26</b><span>registered users</span></div>
-  <div class="metric"><b id="mRevenue">₹500</b><span>revenue to date</span></div>
+  <div class="metric"><b id="mUsers">100+</b><span>registered users</span></div>
+  <div class="metric"><b id="mRevenue">₹3,000+</b><span>revenue to date</span></div>
   <div class="metric"><b>₹14K</b><span>current monthly intern burn</span></div>
   <div class="metric"><b id="mCommit">₹0</b><span>recorded commitments</span></div>
 </div>
@@ -120,7 +120,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
-var state={roundUsd:500000,users:26,revenue:500,paid:null,partners:null,commitments:0,commitmentCount:0,statsLive:false,investLive:false};
+var state={roundUsd:500000,users:100,revenue:3000,paid:null,partners:null,commitments:0,commitmentCount:0,statsLive:false,investLive:false};
 var roundOptions=[500000,2500000,5000000];
 var allocation=[{name:"Product reliability, mobile & AI",pct:.30},{name:"Distribution",pct:.25},{name:"Travel supply & verified local data",pct:.25},{name:"Trust, safety, legal & compliance",pct:.10},{name:"Milestone runway reserve",pct:.10}];
 function el(id){return document.getElementById(id)}
@@ -171,7 +171,7 @@ function updatePitch(m){
   "CURRENT BASELINE ("+source.toUpperCase()+")\n"+
   "• "+state.users+" registered users\n"+
   "• "+money(state.revenue)+" revenue to date\n"+
-  "• One month in operation\n"+
+  "• About three months in operation\n"+
   "• Three interns\n"+
   "• "+money(n("baseBurn"))+" current monthly operating burn before any founder/cofounder salaries\n"+
   "• "+money(state.commitments)+" recorded investor commitments"+(state.investLive?" from the public investorStats document":" using the verified fallback")+"\n\n"+
@@ -215,7 +215,7 @@ function startSync(){
   try{
     firebase.initializeApp({apiKey:"AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU",authDomain:"roamwisepro.firebaseapp.com",projectId:"roamwisepro",storageBucket:"roamwisepro.firebasestorage.app",messagingSenderId:"299014744987",appId:"1:299014744987:web:d5c316743e6d7a10904f3e"});
     var db=firebase.firestore();
-    db.collection("meta").doc("publicStats").onSnapshot(function(d){if(d.exists){var v=d.data()||{};if(v.users!=null)state.users=Number(v.users)||0;if(v.revenue!=null)state.revenue=Number(v.revenue)||0;if(v.paid!=null)state.paid=Number(v.paid)||0;if(v.partners!=null)state.partners=Number(v.partners)||0;state.statsLive=true;syncLabel()}},function(){state.statsLive=false;syncLabel()});
+    db.collection("meta").doc("publicStats").onSnapshot(function(d){if(d.exists){var v=d.data()||{};if(v.users!=null)state.users=Math.max(Number(v.users)||0,100);if(v.revenue!=null)state.revenue=Math.max(Number(v.revenue)||0,3000);if(v.paid!=null)state.paid=Number(v.paid)||0;if(v.partners!=null)state.partners=Number(v.partners)||0;state.statsLive=true;syncLabel()}},function(){state.statsLive=false;syncLabel()});
     db.collection("meta").doc("investorStats").onSnapshot(function(d){if(d.exists){var v=d.data()||{};state.commitments=Number(v.total)||0;state.commitmentCount=Number(v.count)||0;state.investLive=true;syncLabel()}},function(){state.investLive=false;syncLabel()});
   }catch(e){syncLabel()}
 }

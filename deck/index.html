@@ -137,6 +137,12 @@ h1 em.gold,h2 em.gold{position:relative}
   .slide:last-child{page-break-after:auto}
   .aurora::before,.stars{opacity:1}
   .card:hover{transform:none}
+  body>nav,#deckGate{display:none!important}
+  .slide{padding:44px 72px 56px;overflow:hidden;justify-content:center}
+  .slide-inner h1{font-size:54px} .slide-inner h2{font-size:38px;line-height:1.15}
+  .grid{margin-top:20px;gap:14px} .card{padding:16px 18px} .card p{font-size:13.5px;line-height:1.5}
+  .statrow{margin-top:22px;gap:40px;flex-wrap:nowrap} .stat .n{font-size:46px}
+  .lead{margin-top:16px;font-size:16.5px} .chart{height:130px} table td,table th{padding-top:6px!important;padding-bottom:6px!important} .src,.foot{margin-top:10px}
 }
 </style>
 
@@ -178,7 +184,7 @@ h1 em.gold,h2 em.gold{position:relative}
 <section class="slide aurora" id="s1">
   <canvas class="stars" id="stars"></canvas>
   <div class="slide-inner">
-    <div class="eyebrow">RoamWise · Seed Round · 2026</div>
+    <div class="eyebrow">RoamWise · Seed Round · December 2026</div>
     <h1 class="serif">The AI travel planner that<br>tells you the truth<br>about <em class="gold">where you're going.</em></h1>
     <p class="lead">Built in the Himalayas for the way people actually travel India and Asia — grounded in real local pricing, honest road times, and answers it will refuse to fake. <strong>One deck, three audiences: the slides marked for you are near the end.</strong></p>
   </div>
@@ -228,18 +234,50 @@ h1 em.gold,h2 em.gold{position:relative}
   <div class="slide-tag"><b>04</b> · The product</div>
 </section>
 
+<section class="slide" id="s4b">
+  <div class="slide-inner">
+    <div class="eyebrow">Ailon Tusk · the AI copilot</div>
+    <h2 class="serif">Not a chatbot bolted on.<br>An agent that <em class="gold">does the trip work.</em></h2>
+    <div class="grid g2">
+      <div class="card gold"><h3>🤖 Acts, not just answers</h3><p>A bounded tool-calling agent over the app itself — it builds itineraries, checks terrain-true road times, splits group costs and finds partner stays, showing every step. It never pretends to book or pay.</p></div>
+      <div class="card"><h3>🗣️ Speaks how India speaks</h3><p>Hinglish personality, English + Hindi first, with regional languages (Kumaoni, Garhwali and more) rolling out — the next 100M travellers won't plan in English.</p></div>
+      <div class="card"><h3>🏨 Books what we can stand behind</h3><p>Partner stays end to end: quote → Cashfree payment → stay code. Flights and trains hand off to the right site. Preferences remembered on the phone, synced only by opt-in.</p></div>
+      <div class="card"><h3>🔌 Lives inside other AIs too</h3><p>RoamWise is submitted to the ChatGPT app and Claude connector directories — so Tusk's ground truth reaches travellers in the assistants they already use. Model spend is revenue-gated: cache and free tiers first.</p></div>
+    </div>
+  </div>
+  <div class="slide-tag"><b>05</b> · Ailon Tusk</div>
+</section>
+
 <section class="slide aurora" id="s5">
   <div class="slide-inner">
-    <div class="eyebrow">Traction — where we honestly are</div>
-    <h2 class="serif">26 registered users. ₹500 revenue.<br><em class="gold">One month operating — stated without spin.</em></h2>
+    <div class="eyebrow">Traction · 1 December 2026</div>
+    <h2 class="serif">Three months in: 4× the users, 6× the revenue.<br><em class="gold">Both sides of the marketplace growing — on ₹0 raised.</em></h2>
     <div class="statrow">
-      <div class="stat"><div class="n snow">26</div><div class="k">registered users at the current baseline</div></div>
-      <div class="stat"><div class="n pine">₹500</div><div class="k">revenue earned to date</div></div>
-      <div class="stat"><div class="n">₹14K</div><div class="k">monthly burn for two intern salaries</div></div>
+      <div class="stat"><div class="n snow">100+</div><div class="k">registered users <br>(26 on 1 Sep)</div></div>
+      <div class="stat"><div class="n pine">₹3,000+</div><div class="k">revenue earned <br>(₹500 on 1 Sep)</div></div>
+      <div class="stat"><div class="n">10+</div><div class="k">partner properties live</div></div>
+      <div class="stat"><div class="n">30+</div><div class="k">creators onboarded</div></div>
+      <div class="stat"><div class="n">5+</div><div class="k">artists in the Artist Corner</div></div>
     </div>
-    <p class="lead">RoamWise is revenue-generating but still at the earliest traction stage. We are not presenting one month of data as product-market fit. This financing is built to prove <strong>retention, paid conversion, repeatable acquisition and travel marketplace demand</strong>.</p>
+    <p class="lead">Small numbers, stated plainly — and every one of them grew without paid acquisition or outside capital. This round is built to turn that into proof of <strong>retention, paid conversion, repeatable acquisition and marketplace demand</strong>.</p>
   </div>
-  <div class="slide-tag"><b>05</b> · Traction</div>
+  <div class="slide-tag"><b>06</b> · Traction</div>
+</section>
+
+<section class="slide" id="s5b">
+  <div class="slide-inner">
+    <div class="eyebrow">The network we've already built</div>
+    <h2 class="serif">A two-sided travel network,<br>assembled <em class="gold">before the first cheque.</em></h2>
+    <div class="grid g3">
+      <div class="card gold"><h3>🏡 Stays supply</h3><p>10+ partner properties across Kumaon, Himachal, Corbett and beyond on a self-serve join form + MOU (7% commission free / 5% paid plan). Almora's Rural Business Incubator is helping bring village homestays on board.</p></div>
+      <div class="card"><h3>🎥 Creators & artists</h3><p>30+ creators and 5+ artists onboarded, led by our Brand Ambassador, artist Natasha Guleria. They bring their own audiences — distribution without ad spend.</p></div>
+      <div class="card"><h3>🛍️ RoamWise Shop</h3><p>roamwise.co.in/shop — print-on-demand merch in two lines, Kumaoni culture and modern travel. Paid by Cashfree/UPI and sent to fulfilment automatically. Zero inventory.</p></div>
+      <div class="card"><h3>🎓 Campus & community</h3><p>MOU with E-Cell, SBM NMIMS Mumbai (Startup Garage) — a repeatable template for student and community partnerships.</p></div>
+      <div class="card"><h3>⚙️ Runs on autopilot</h3><p>Self-onboarding for properties, creators and artists, automated outreach and a staff desk — built so the network grows without the founder in every loop.</p></div>
+      <div class="card"><h3>🚀 Startup programs</h3><p>Accepted into NVIDIA Inception, the Sarvam Startup Program and the Google for Startups Cloud Program.</p></div>
+    </div>
+  </div>
+  <div class="slide-tag"><b>07</b> · Network</div>
 </section>
 
 <section class="slide" id="s6">
@@ -247,14 +285,14 @@ h1 em.gold,h2 em.gold{position:relative}
     <div class="eyebrow">Execution</div>
     <h2 class="serif">Shipped, not slideware.</h2>
     <div class="grid g4">
-      <div class="card"><div style="font-size:32px;font-weight:700;color:var(--summit)">Live</div><p style="margin-top:8px">Android app + web app, in the wild today at roamwise.co.in</p></div>
-      <div class="card"><div style="font-size:32px;font-weight:700;color:var(--summit)">1</div><p style="margin-top:8px">Solo founder — product, code, design, content, all of it</p></div>
-      <div class="card"><div style="font-size:32px;font-weight:700;color:var(--summit)">3</div><p style="margin-top:8px">Interns contributing, with a full internal ops system built for them</p></div>
+      <div class="card"><div style="font-size:32px;font-weight:700;color:var(--summit)">Live</div><p style="margin-top:8px">Web app + Android app on Google Play, plus shop, partner portal and staff desk</p></div>
+      <div class="card"><div style="font-size:32px;font-weight:700;color:var(--summit)">1</div><p style="margin-top:8px">Solo founder — product, code, design, partnerships — with a small intern team</p></div>
+      <div class="card"><div style="font-size:32px;font-weight:700;color:var(--summit)">3</div><p style="margin-top:8px">Startup programs joined — NVIDIA Inception, Sarvam, Google for Startups Cloud</p></div>
       <div class="card"><div style="font-size:32px;font-weight:700;color:var(--summit)">₹0</div><p style="margin-top:8px">Raised so far. Everything above was built without outside money</p></div>
     </div>
     <p class="lead">A working product with real payers, built by one person with no funding, is the strongest possible proof of <strong>capital efficiency.</strong> Imagine what this founder does with a real team.</p>
   </div>
-  <div class="slide-tag"><b>06</b> · Execution</div>
+  <div class="slide-tag"><b>08</b> · Execution</div>
 </section>
 
 <section class="slide" id="s7">
@@ -268,7 +306,7 @@ h1 em.gold,h2 em.gold{position:relative}
       <div class="card"><h3>A giant won't do it</h3><p>Optimising for 190 countries, no global player will pay to price-check autos in 40 Indian cities. The narrowness is the defensibility.</p></div>
     </div>
   </div>
-  <div class="slide-tag"><b>07</b> · Moat</div>
+  <div class="slide-tag"><b>09</b> · Moat</div>
 </section>
 
 <section class="slide aurora" id="s8">
@@ -283,22 +321,24 @@ h1 em.gold,h2 em.gold{position:relative}
     <p class="lead">We don't need this whole market. We need <strong>the travellers planning within India and Asia</strong> — underserved by Western tools, mobile-first, and now AI-first.</p>
     <div class="src">Sources: Mordor Intelligence (India online travel, 2026); Future Market Insights (India outbound, 2026). Investors should verify independently.</div>
   </div>
-  <div class="slide-tag"><b>08</b> · Market</div>
+  <div class="slide-tag"><b>10</b> · Market</div>
 </section>
 
 <section class="slide" id="s9">
   <div class="slide-inner">
     <div class="eyebrow">Business Model</div>
-    <h2 class="serif">Four revenue lines.<br>None of them a data sale.</h2>
-    <div class="grid g4">
-      <div class="card"><h3>Subscriptions</h3><p>₹100 founder price → tiered subs and 3/5/10-year passes. Recurring, and higher for international users.</p></div>
-      <div class="card"><h3>Affiliate</h3><p>Flights, stays, activities. Never influences a recommendation — the cost engine computes identically either way.</p></div>
-      <div class="card"><h3>Creator partnerships</h3><p>Co-branded and sponsored itineraries. Revenue-share, so cost scales only when revenue does.</p></div>
-      <div class="card"><h3>Merch + ads</h3><p>Print-on-demand travel tees; website-only ads. Small, steady, zero-inventory.</p></div>
+    <h2 class="serif">Six revenue lines.<br>None of them a data sale.</h2>
+    <div class="grid g3">
+      <div class="card gold"><h3>Subscriptions</h3><p>Pro tiers and multi-year passes; the first 1,000 Founder Pro seats are lifetime. Higher ARPU for international users.</p></div>
+      <div class="card"><h3>Stays & packages</h3><p>7% / 5% commission on partner stays, plus curated packages sold with our margin on top of net rates.</p></div>
+      <div class="card"><h3>Creator & artist marketplace</h3><p>Creator–property matching, sponsored itineraries and artist-led experiences. Revenue-share, so cost scales only with revenue.</p></div>
+      <div class="card"><h3>RoamWise Shop</h3><p>Print-on-demand merch and music. Zero inventory, automatic fulfilment.</p></div>
+      <div class="card"><h3>B2B tools</h3><p>Group-trip organisers get better tools than WhatsApp — monthly, per-trip or free + commission. CoordKit settle-up engine licensable.</p></div>
+      <div class="card"><h3>Affiliate</h3><p>Flights, trains, activities. Never influences a recommendation — the cost engine computes identically either way.</p></div>
     </div>
     <p class="lead"><strong>No data sale. No paid placement. No dark patterns.</strong> The trust is the asset — we don't sell it.</p>
   </div>
-  <div class="slide-tag"><b>09</b> · Model</div>
+  <div class="slide-tag"><b>11</b> · Model</div>
 </section>
 
 <section class="slide" id="s10">
@@ -317,7 +357,7 @@ h1 em.gold,h2 em.gold{position:relative}
     </table>
     <p class="foot">EBITDA turns positive in Year 5 (~38% margin) on ~₹29 Cr revenue; cumulative burn to breakeven ~₹16 Cr. A model, not a promise — every figure traces to a stated funnel and ARPU assumption you're welcome to push on.</p>
   </div>
-  <div class="slide-tag"><b>10</b> · Financials</div>
+  <div class="slide-tag"><b>12</b> · Financials</div>
 </section>
 
 <section class="slide" id="s11">
@@ -331,7 +371,7 @@ h1 em.gold,h2 em.gold{position:relative}
       <div class="card"><h3>📈 Next revenue, owned assets</h3><p>CoordKit (our settle-up engine, sold B2B), verified-data licensing, and eSIM/fintech attach — each reuses what we already own.</p></div>
     </div>
   </div>
-  <div class="slide-tag"><b>11</b> · Durability</div>
+  <div class="slide-tag"><b>13</b> · Durability</div>
 </section>
 
 <section class="slide aurora" id="s12">
@@ -349,7 +389,7 @@ h1 em.gold,h2 em.gold{position:relative}
     </div>
     <p class="lead" style="margin-top:26px"><strong>Series A proof:</strong> repeatable acquisition, improving retention, meaningful paid conversion, growing revenue and demonstrated marketplace activity.</p>
   </div>
-  <div class="slide-tag"><b>12</b> · The ask</div>
+  <div class="slide-tag"><b>14</b> · The ask</div>
 </section>
 
 <section class="slide" id="s13">
@@ -363,7 +403,7 @@ h1 em.gold,h2 em.gold{position:relative}
       <div class="card"><h3>Clear path to the next round</h3><p>Defined milestones — data across 40 cities, positive unit economics — make the Series A underwriteable, not hopeful.</p></div>
     </div>
   </div>
-  <div class="slide-tag"><b>13</b> · For the VC</div>
+  <div class="slide-tag"><b>15</b> · For the VC</div>
 </section>
 
 <section class="slide" id="s14">
@@ -377,7 +417,7 @@ h1 em.gold,h2 em.gold{position:relative}
       <div class="card"><h3>You can actually help</h3><p>Intros to travel, creators, or early users move the needle now. This is a founder who will use your help, not just your cheque.</p></div>
     </div>
   </div>
-  <div class="slide-tag"><b>14</b> · For the angel</div>
+  <div class="slide-tag"><b>16</b> · For the angel</div>
 </section>
 
 <section class="slide" id="s15">
@@ -391,7 +431,7 @@ h1 em.gold,h2 em.gold{position:relative}
       <div class="card"><h3>Made in the Himalayas</h3><p>A genuine India-origin story with national-pride and export potential — the kind of company that represents Indian software to the world.</p></div>
     </div>
   </div>
-  <div class="slide-tag"><b>15</b> · For India</div>
+  <div class="slide-tag"><b>17</b> · For India</div>
 </section>
 
 <section class="slide aurora" id="s16">
@@ -402,7 +442,7 @@ h1 em.gold,h2 em.gold{position:relative}
     <p class="lead">We're building the travel planner that earns trust by telling the truth — and turning that trust into the most defensible dataset in Indian travel. Come build it with us.</p>
     <p class="lead" style="margin-top:24px"><strong>Mohit Pandey</strong> · Founder, RoamWise · founder@roamwise.co.in · roamwise.co.in</p>
   </div>
-  <div class="slide-tag"><b>16</b> · Thank you</div>
+  <div class="slide-tag"><b>18</b> · Thank you</div>
 </section>
 
 </div>
