@@ -66,7 +66,7 @@ export function createFulfilment(deps) {
         try { await onSubmitted(env, { ...order, orderId: order.orderId || id }); } catch (_) { /* stats only */ }
         return { state: 'submitted' };
       }
-      if (r.retryable && /^wallet:/.test(String(r.reason || ''))) { try { await onWalletShort(env, { ...order, orderId: order.orderId || id }, r.reason); } catch (_) { /* alert is best effort */ } }
+      if (r.retryable && /^wallet:/.test(String(r.reason || ''))) { try { await onWalletShort(env, { ...order, orderId: order.orderId || id }, r.reason, ctx); } catch (_) { /* alert is best effort */ } }
       if (r.retryable && attempts < MAX_ATTEMPTS) {
         await patch(env, ctx, id, { fulfilmentState: 'queued', fulfilmentNote: 'Will retry: ' + r.reason });
         return { state: 'queued' };

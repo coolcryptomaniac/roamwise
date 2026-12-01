@@ -78,7 +78,7 @@ export function createShopHandlers(overrides) {
       return engineCatalogue(env, base, opts);
     },
     recordShipped: (env, order) => recordShippedOrder(env, order),
-    walletShort: (env, order, reason) => onWalletShort(env, order, reason),
+    walletShort: (env, order, reason, ctx) => onWalletShort(env, order, reason, { ctx }),
     popular: (env) => popularFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
     qikinkFetch: (...a) => fetch(...a),
     fetchImpl: (...a) => fetch(...a),
@@ -91,7 +91,7 @@ export function createShopHandlers(overrides) {
     fetchImpl: (...a) => deps.qikinkFetch(...a), now: () => deps.now(), catalogue: deps.catalogue,
     catalogueFor: (env) => deps.loadCatalogue(env, { includeRetired: true }),
     onSubmitted: async (env, order) => { await onWalletCleared(env, order.orderId); return deps.recordShipped(env, order); },
-    onWalletShort: (env, order, reason) => deps.walletShort(env, order, reason),
+    onWalletShort: (env, order, reason, ctx) => deps.walletShort(env, order, reason, ctx),
   });
 
   const shopWallet = createShopWallet({

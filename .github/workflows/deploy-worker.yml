@@ -80,23 +80,6 @@ jobs:
           if [ -n "$QK_SANDBOX" ]; then printf '%s' "$QK_SANDBOX" | npx --yes wrangler@4 secret put QIKINK_SANDBOX_CLIENT_SECRET >/dev/null && echo "QIKINK_SANDBOX_CLIENT_SECRET set"; fi
           if [ -n "$QK_LIVE" ]; then printf '%s' "$QK_LIVE" | npx --yes wrangler@4 secret put QIKINK_CLIENT_SECRET >/dev/null && echo "QIKINK_CLIENT_SECRET (live) set"; fi
           exit 0
-      - name: Founder alert channels (optional, never printed)
-        # Qikink wallet-low alerts (worker/lib/qikink-wallet-alert.js). Email always goes to founder@roamwise.co.in.
-        # FOUNDER_WHATSAPP: your number with country code (e.g. 919987379730). CALLMEBOT_APIKEY: free WhatsApp alerts to
-        # yourself (https://www.callmebot.com/blog/free-api-whatsapp-messages/). FOUNDER_TELEGRAM_CHAT_ID: your chat id
-        # with the RoamWise Telegram bot. Unset secrets are skipped, so existing Worker secrets stay as they are.
-        working-directory: worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          F_WA: ${{ secrets.FOUNDER_WHATSAPP }}
-          F_CMB: ${{ secrets.CALLMEBOT_APIKEY }}
-          F_TG: ${{ secrets.FOUNDER_TELEGRAM_CHAT_ID }}
-        run: |
-          if [ -n "$F_WA" ]; then printf '%s' "$F_WA" | npx --yes wrangler@4 secret put FOUNDER_WHATSAPP >/dev/null && echo "FOUNDER_WHATSAPP set"; fi
-          if [ -n "$F_CMB" ]; then printf '%s' "$F_CMB" | npx --yes wrangler@4 secret put CALLMEBOT_APIKEY >/dev/null && echo "CALLMEBOT_APIKEY set"; fi
-          if [ -n "$F_TG" ]; then printf '%s' "$F_TG" | npx --yes wrangler@4 secret put FOUNDER_TELEGRAM_CHAT_ID >/dev/null && echo "FOUNDER_TELEGRAM_CHAT_ID set"; fi
-          exit 0
       - name: TomTom traffic key (optional, never printed)
         # TOMTOM_KEY: free TomTom developer key (Freemium, 2,500 non-tile requests a day, blocked rather than
         # billed above that). GET /live serves traffic only to paid plans, metered in D1 and capped at 2,000 a

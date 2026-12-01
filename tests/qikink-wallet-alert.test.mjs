@@ -4,21 +4,21 @@ import { onWalletShort, onWalletCleared, topUpEstimate, retryLinkOk, REMIND_MS }
 import { createFulfilment } from '../worker/lib/shop-fulfil.js';
 
 const kv = () => { const m = new Map(); return { get: async (k) => (m.has(k) ? m.get(k) : null), put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); }, m }; };
-const baseEnv = () => ({ RW_KV: kv(), WALLET_LINK_SECRET: 'sek', FOUNDER_WHATSAPP: '9987379730', CALLMEBOT_APIKEY: 'cmb', TELEGRAM_BOT_TOKEN: 'tg', FOUNDER_TELEGRAM_CHAT_ID: '12345' });
+const baseEnv = () => ({ RW_KV: kv(), WALLET_LINK_SECRET: 'sek' });
 
-test('wallet short: email + WhatsApp + Telegram with waiting orders, estimate and a signed send-now link; no customer details', async () => {
+test('wallet short: email + app push with waiting orders, estimate and a signed send-now link; no customer details', async () => {
   const env = baseEnv(), mails = [], hits = [];
   let t = 1_000_000_000_000;
-  const deps = { now: () => t, sendMail: async (e, m) => { mails.push(m); return { ok: true }; }, fetch: async (u, o) => { hits.push({ u, o }); return { ok: true }; } };
+  const deps = { now: () => t, ctx: { accessToken: 'a', projectId: 'p' }, sendMail: async (e, m) => { mails.push(m); return { ok: true }; }, push: async (e, ctx, m) => { hits.push({ ctx, m }); return 1; } };
   const order = { orderId: 'RWS-ABCDEFGHJK', subtotalPaise: 199900, totalPaise: 199900, lines: [{ qty: 1 }], customer: { name: 'Asha Rawat', phone: '9876543210' }, ship: { line1: '12 Mall Road' } };
   const r = await onWalletShort(env, order, 'wallet: Insufficient wallet balance', deps);
-  assert.deepEqual(r.channels, ['email', 'whatsapp', 'telegram']);
+  assert.deepEqual(r.channels, ['email', 'push']);
   assert.equal(mails[0].to, 'founder@roamwise.co.in');
   assert.match(mails[0].subject, /Qikink wallet low: 1 paid order waiting/);
   assert.match(mails[0].text, /RWS-ABCDEFGHJK/); assert.match(mails[0].text, /₹1,999/);
   assert.doesNotMatch(JSON.stringify([mails, hits]), /Asha|9876543210|Mall Road/, 'no customer details in alerts');
-  const wa = hits.find((h) => h.u.startsWith('https://api.callmebot.com/'));
-  assert.match(wa.u, /phone=%2B919987379730/);
+  assert.equal(hits[0].ctx.projectId, 'p');
+  assert.match(hits[0].m.title, /Qikink wallet low/); assert.match(hits[0].m.url, /\/shop\/qikink\/retry\?t=/);
   const link = /https:\/\/roamwise-api\.founder-f53\.workers\.dev\/shop\/qikink\/retry\?t=([0-9a-z.]+)/.exec(mails[0].text);
   assert.ok(await retryLinkOk(env, link[1], t), 'signed link verifies');
   assert.equal(await retryLinkOk(env, link[1] + 'x', t), false);
@@ -32,9 +32,9 @@ test('wallet short: email + WhatsApp + Telegram with waiting orders, estimate an
   assert.equal(topUpEstimate([{ subtotalPaise: 89900 }]), 500);
 });
 
-test('without WhatsApp/Telegram secrets the email still goes; fulfilment calls the alert only for wallet refusals', async () => {
+test('without a backend context the email still goes; fulfilment calls the alert only for wallet refusals', async () => {
   const env = { RW_KV: kv() }, mails = [];
-  const r = await onWalletShort(env, { orderId: 'RWS-A', totalPaise: 100 }, 'wallet: low', { sendMail: async (e, m) => { mails.push(m); return { ok: true }; }, fetch: async () => { throw new Error('no network'); } });
+  const r = await onWalletShort(env, { orderId: 'RWS-A', totalPaise: 100 }, 'wallet: low', { sendMail: async (e, m) => { mails.push(m); return { ok: true }; } });
   assert.deepEqual(r.channels, ['email']);
   const seen = [];
   const order = { orderId: 'RWS-ABCDEFGHJK', status: 'paid', fulfilmentState: 'queued', environment: 'sandbox', lines: [{ id: 'p', variant: 'v', qty: 1, pricePaise: 89900 }], ship: { line1: '12 Mall Road', city: 'Almora', state: 'Uttarakhand', pin: '263601' }, customer: { name: 'Asha Rawat', phone: '9876543210', email: 'a@example.com' }, totalPaise: 89900 };
