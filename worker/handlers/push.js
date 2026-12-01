@@ -106,6 +106,9 @@ export const RW_PUSH_BRAND = Object.freeze({
   color: '#D9A85F',
   webIcon: 'https://www.roamwise.co.in/icons/icon-192.png',
   webBadge: 'https://www.roamwise.co.in/icons/favicon-32.png',
+  /* Full-colour logo shown as the notification picture on Android when a push has no picture of its own,
+     so the collapsed notification carries the real logo as a thumbnail (works on the installed app). */
+  androidLogo: 'https://www.roamwise.co.in/icons/icon-512.png',
 });
 /* An optional big picture (a shop product, a stay photo): https JPEG/PNG only. */
 export function pushImageOk(url) {
@@ -119,7 +122,8 @@ export async function sendOne(accessToken, projectId, token, notification, data,
     travel:'rw_travel', offers:'rw_offers', shop:'rw_shop', operations:'rw_operations' };
   const image = notification && pushImageOk(notification.image) ? String(notification.image) : '';
   const note = { title: notification && notification.title, body: notification && notification.body, ...(image ? { image } : {}) };
-  const androidNote = { icon: RW_PUSH_BRAND.androidIcon, color: RW_PUSH_BRAND.color, ...(channels[category] ? { channel_id: channels[category] } : {}) };
+  const androidNote = { icon: RW_PUSH_BRAND.androidIcon, color: RW_PUSH_BRAND.color, image: image || RW_PUSH_BRAND.androidLogo,
+    ...(channels[category] ? { channel_id: channels[category] } : {}) };
   const message = {
     token,
     notification: note,
