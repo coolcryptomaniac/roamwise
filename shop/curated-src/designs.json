@@ -344,6 +344,960 @@
    "tagline": "A dancer in silver and maroon under a blood moon, temple bells and diyas in the rain. Wall art, mug and phone case only (no deity imagery on clothing).",
    "collection": "kumaon",
    "source": "founder-art:kumaionyx-painting"
+  },
+  {
+   "id": "auto-20261202-ghughu-moonlit-descent",
+   "src": "ghughu-moonlit-descent.jpg",
+   "kind": "painting",
+   "crop": [
+    151,
+    0,
+    1077,
+    1080
+   ],
+   "cx": 0.32,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Ghughu · Moonlit Descent",
+   "tagline": "The owl-masked vigilante drops over the rain-slick roofs of old Almora under a full moon. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-ghughu-full-moon",
+   "src": "ghughu-full-moon.jpg",
+   "kind": "painting",
+   "crop": [
+    17,
+    0,
+    943,
+    1080
+   ],
+   "cx": 0.25,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Ghughu · Beneath the Full Moon",
+   "tagline": "Copper owl mask, lanterns and a sleeping hill town. The hero's first stand. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-ghughu-old-almora",
+   "src": "ghughu-old-almora.jpg",
+   "kind": "painting",
+   "crop": [
+    113,
+    0,
+    1039,
+    1080
+   ],
+   "cx": 0.3,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Ghughu · Above Old Almora",
+   "tagline": "Crouched on the rooftops, cloak in the wind, the palace on the hill. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-ghughu-rainy-rooftop",
+   "src": "ghughu-rainy-rooftop.jpg",
+   "kind": "painting",
+   "crop": [
+    689,
+    0,
+    1615,
+    1080
+   ],
+   "cx": 0.6,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Ghughu · Chains in the Rain",
+   "tagline": "Mist, chains and a moonlit city behind the copper mask. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-ghughu-wraps-the-crown",
+   "src": "ghughu-wraps-the-crown.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Ghughu · The Stolen Crown",
+   "tagline": "The vigilante kneels in the rain with the iron crown. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-moonlit-rooftop-rescue",
+   "src": "moonlit-rooftop-rescue.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Moonlit Rooftop Rescue",
+   "tagline": "Ghughu and Chhaya by lantern light on the wet roofs. Still from the film.",
+   "collection": "film",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261202-whispers-almora-rooftops",
+   "src": "whispers-almora-rooftops.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Whispers on Almora Rooftops",
+   "tagline": "Ghughu and Tara, a secret passed in the rain. Still from the film.",
+   "collection": "film",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261202-copper-owl-mask",
+   "src": "copper-owl-mask.jpg",
+   "kind": "painting",
+   "crop": [
+    170,
+    0,
+    1096,
+    1080
+   ],
+   "cx": 0.33,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "The Copper Owl",
+   "tagline": "An eye behind the scale-patterned owl mask, rain on copper. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-owl-mask-spring",
+   "src": "owl-mask-spring.jpg",
+   "kind": "painting",
+   "crop": [
+    343,
+    0,
+    1269,
+    1080
+   ],
+   "cx": 0.42,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Owl Mask at the Spring",
+   "tagline": "The mask left at a frozen Himalayan spring at dawn. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-crown-in-the-fire",
+   "src": "crown-in-the-fire.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Crown in the Fire",
+   "tagline": "The nine-spiked iron crown burning in the forge. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-crown-of-nine-spikes",
+   "src": "crown-of-nine-spikes.jpg",
+   "kind": "painting",
+   "crop": [
+    343,
+    0,
+    1269,
+    1080
+   ],
+   "cx": 0.42,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Crown of Nine Spikes",
+   "tagline": "A woman in red carries the chained crown through the fire cave. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-rusting-iron-crown",
+   "src": "rusting-iron-crown.jpg",
+   "kind": "painting",
+   "crop": [
+    458,
+    0,
+    1384,
+    1080
+   ],
+   "cx": 0.48,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "The Rusting Crown",
+   "tagline": "Power, left to rust in the dark. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-vikramdev-iron-crown",
+   "src": "vikramdev-iron-crown.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Vikramdev · The Iron Crown",
+   "tagline": "The regent in fur and iron, alone in the durbar hall. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-the-ember-crown",
+   "src": "the-ember-crown.jpg",
+   "kind": "painting",
+   "crop": [
+    305,
+    0,
+    1231,
+    1080
+   ],
+   "cx": 0.4,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "The Ember Crown",
+   "tagline": "A crown tried on beside the fire spring. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-tara-emberlight",
+   "src": "tara-emberlight.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Tara · Emberlight",
+   "tagline": "Tara crowned by firelight, embers in the air. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-tara-red-thread",
+   "src": "tara-red-thread.jpg",
+   "kind": "painting",
+   "crop": [
+    535,
+    0,
+    1461,
+    1080
+   ],
+   "cx": 0.52,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Tara · The Red Thread",
+   "tagline": "Tara and the spiked red thread of the takli. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-golden-thread",
+   "src": "golden-thread.jpg",
+   "kind": "painting",
+   "crop": [
+    209,
+    0,
+    1135,
+    1080
+   ],
+   "cx": 0.35,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "The Golden Thread",
+   "tagline": "A spindle unwinding a thread of light in the cave. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-chhaya-full-moon",
+   "src": "chhaya-full-moon.jpg",
+   "kind": "painting",
+   "crop": [
+    343,
+    0,
+    1269,
+    1080
+   ],
+   "cx": 0.42,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Chhaya · Under the Full Moon",
+   "tagline": "The pale spirit in silver chains on a rain-soaked terrace. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-empty-durbar-hall",
+   "src": "empty-durbar-hall.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "The Empty Durbar Hall",
+   "tagline": "Candles, red drapes and an empty throne. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-palace-kumaoni-town",
+   "src": "palace-kumaoni-town.jpg",
+   "kind": "painting",
+   "crop": [
+    593,
+    0,
+    1519,
+    1080
+   ],
+   "cx": 0.55,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Palace Above the Kumaoni Town",
+   "tagline": "The fortress, red banners and snow peaks over a stone-and-timber town. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-moonlit-kumaoni-rooftops",
+   "src": "moonlit-kumaoni-rooftops.jpg",
+   "kind": "painting",
+   "crop": [
+    727,
+    0,
+    1653,
+    1080
+   ],
+   "cx": 0.62,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Moonlit Kumaoni Rooftops",
+   "tagline": "Slate roofs, lanterns and the palace under the moon. Still from the film.",
+   "collection": "film",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261202-kite-over-almora",
+   "src": "kite-over-almora.jpg",
+   "kind": "painting",
+   "crop": [
+    113,
+    0,
+    1039,
+    1080
+   ],
+   "cx": 0.3,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Night Over Almora",
+   "tagline": "Fog over the stone village and the red-lit castle. Still from the film.",
+   "collection": "film",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261202-forgotten-stepwell",
+   "src": "forgotten-stepwell.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "The Forgotten Stepwell",
+   "tagline": "Wet stone steps falling into blue light. Still from the film.",
+   "collection": "film",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261202-emberlit-himalayan-cave",
+   "src": "emberlit-himalayan-cave.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "The Fire Spring",
+   "tagline": "A molten pool in an ice cave, snow peaks through the mouth. Big back print, KumAIonyX badge on the chest pocket from the film, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-spinner-and-doves",
+   "src": "spinner-and-doves.jpg",
+   "kind": "painting",
+   "crop": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "The Spinner and the Doves",
+   "tagline": "Aipan-style folk art: a woman spins as doves rise to the mountain sun. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-aipan-crown",
+   "src": "aipan-crown.jpg",
+   "kind": "painting",
+   "crop": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Aipan Crown",
+   "tagline": "White Aipan line art on red: the crown and the sleeping village. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-buransh-at-sunrise",
+   "src": "buransh-at-sunrise.jpg",
+   "kind": "painting",
+   "crop": [
+    305,
+    0,
+    1231,
+    1080
+   ],
+   "cx": 0.4,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Buransh at Sunrise",
+   "tagline": "Red rhododendrons over misty valleys and the Himalaya at first light. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-monal-at-sunrise",
+   "src": "monal-at-sunrise.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Plumage at Sunrise",
+   "tagline": "A crested bird spreading its wings on frosted rock, peaks glowing behind. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-nyoli-blue-dusk",
+   "src": "nyoli-blue-dusk.jpg",
+   "kind": "painting",
+   "crop": [
+    151,
+    0,
+    1077,
+    1080
+   ],
+   "cx": 0.32,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Nyoli at Blue Dusk",
+   "tagline": "The bird of Kumaoni nyoli songs, singing over a misty valley. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261202-leopard-moonlit-forest",
+   "src": "leopard-moonlit-forest.jpg",
+   "kind": "painting",
+   "crop": [
+    593,
+    0,
+    1519,
+    1080
+   ],
+   "cx": 0.55,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Leopard in the Moonlit Forest",
+   "tagline": "A Himalayan leopard on mossy rock in blue moonlight.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills"
   }
  ]
 }
