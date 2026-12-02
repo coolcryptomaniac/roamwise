@@ -4,6 +4,20 @@
  "interval": 6,
  "items": [
   {
+   "id": "remembering-warren-buffett",
+   "kind": "info",
+   "title": "Remembering Warren Buffett (1930–2026)",
+   "text": "He taught the world that patience, honesty and long-term thinking compound. Thank you for the lessons. With respect, from all of us at RoamWise.",
+   "cta": "Read our note",
+   "href": "/remembrance/warren-buffett.html",
+   "badge": "In remembrance",
+   "theme": "night",
+   "priority": 100,
+   "weight": 10,
+   "start": "2026-12-02",
+   "end": "2026-12-16"
+  },
+  {
    "id": "kumaionyx-tees",
    "kind": "shop",
    "title": "New drop: KumAIonyX & Kumaon tees",
