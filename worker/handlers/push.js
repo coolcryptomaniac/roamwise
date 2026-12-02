@@ -104,11 +104,15 @@ export async function requireAdmin(request, env, projectId) {
 export const RW_PUSH_BRAND = Object.freeze({
   androidIcon: 'ic_stat_roamwise',
   color: '#D9A85F',
-  webIcon: 'https://www.roamwise.co.in/icons/icon-192.png',
-  webBadge: 'https://www.roamwise.co.in/icons/favicon-32.png',
-  /* Full-colour logo shown as the notification picture on Android when a push has no picture of its own,
-     so the collapsed notification carries the real logo as a thumbnail (works on the installed app). */
-  androidLogo: 'https://www.roamwise.co.in/icons/icon-512.png',
+  /* Image URLs use the bare domain: www. answers with a 301 redirect, and Android gives a push picture
+     only ~5 s to download before showing the notification without it. */
+  webIcon: 'https://roamwise.co.in/icons/icon-192.png',
+  webBadge: 'https://roamwise.co.in/icons/favicon-32.png',
+  /* Full-colour logo banner (2:1, ~50 KB JPEG, logo centred) shown as the notification picture on Android
+     when a push has no picture of its own: the collapsed notification shows the real blue-and-gold logo as
+     a thumbnail, the expanded one shows the banner. The status-bar/header icon cannot be colour (Android
+     draws it as a one-colour silhouette), so that stays the gold ic_stat_roamwise. */
+  androidLogo: 'https://roamwise.co.in/icons/notification-banner.jpg',
 });
 /* An optional big picture (a shop product, a stay photo): https JPEG/PNG only. */
 export function pushImageOk(url) {
