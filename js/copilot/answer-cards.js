@@ -37,7 +37,7 @@ async function wvStructured(place, question){
 }
 function tkBullets(text, n){
   /* readable bullets out of guide prose: whole sentences, medium length */
-  var sents = String(text).split(/(?<=[.!?])\s+/).map(function(x){ return x.trim(); });
+  var sents = String(text).replace(/([.!?])\s+/g, '$1\u0000').split('\u0000') /* no regex lookbehind: it is a SyntaxError on iOS < 16.4 */.map(function(x){ return x.trim(); });
   return sents.filter(function(x){ return x.length>=30 && x.length<=150 && !/==/.test(x); }).slice(0, n||4);
 }
 function tkThemeGrad(name){
