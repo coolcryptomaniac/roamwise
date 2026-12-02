@@ -12,7 +12,7 @@
   const MAX_LINES = 5;
   const money = (p) => '₹' + Math.round(p / 100).toLocaleString('en-IN');
   const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & sweatshirts'], ['mugs', '☕', 'Mugs'], ['cases', '📱', 'Phone cases'], ['caps', '🧢', 'Caps'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['more', '🎁', 'Accessories']];
-  const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: 'RoamWise', trend: 'Trending', drops: 'New drops' };
+  const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: 'RoamWise', trend: 'Trending', drops: 'New drops', film: '🎬 Film' };
   const catOf = (t) => (/tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
   const state = { products: [], open: false, cat: 'all', col: 'all', q: '', sort: 'pop', popular: [] };
 
@@ -230,6 +230,8 @@
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);
+    const col = new URLSearchParams(location.search).get('col');
+    if (col && COLS[col] && state.products.some((p) => p.collection === col)) state.col = col; // ?col=film from the home banner
     hero(); chips(); popularShelf(); render(); badge();
     const want = new URLSearchParams(location.search).get('buy');
     if (want && ID.test(want) && find(want)) openProduct(want);

@@ -18,6 +18,21 @@
    "end": "2026-12-16"
   },
   {
+   "id": "film-merch-drop",
+   "kind": "shop",
+   "title": "New: merch from our film",
+   "text": "Ghughu, Tara, the iron crown and old Almora by moonlight, plus Kumaon folk art. Tees, hoodies, mugs, posters, phone cases, caps and totes, printed to order.",
+   "cta": "Shop the film drop",
+   "href": "/shop/?col=film",
+   "image": "/shop/img/film-drop.webp",
+   "badge": "Just launched",
+   "theme": "night",
+   "priority": 96,
+   "weight": 6,
+   "start": "2026-12-02",
+   "end": "2027-02-28"
+  },
+  {
    "id": "kumaionyx-tees",
    "kind": "shop",
    "title": "New drop: KumAIonyX & Kumaon tees",
