@@ -34,7 +34,7 @@
     return null;
   }
   function chunks(text, max) {
-    var m = max || 180, parts = String(text || '').replace(/\s+/g, ' ').split(/(?<=[।॥.!?;:,])\s*/), out = [], cur = '';
+    var m = max || 180, parts = String(text || '').replace(/\s+/g, ' ').replace(/([।॥.!?;:,])(\s*)/g, function (m, p, w, o, t) { return w === '' && o + m.length === t.length ? p : p + '\u0000'; }).split('\u0000') /* no regex lookbehind: SyntaxError on iOS < 16.4 */, out = [], cur = '';
     parts.forEach(function (p) {
       while (p.length > m) { var cut = p.lastIndexOf(' ', m); if (cut < 40) cut = m; out.push((cur + ' ' + p.slice(0, cut)).trim()); cur = ''; p = p.slice(cut).trim(); }
       if ((cur + ' ' + p).trim().length > m) { if (cur) out.push(cur.trim()); cur = p; } else cur = (cur + ' ' + p).trim();

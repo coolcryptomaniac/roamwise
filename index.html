@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script id="rw-first-visit-init">try{if(localStorage.getItem("rw_opening")!=="1"&&!/[?&](q|dest|view|tab)=/.test(location.search))document.documentElement.classList.add("rw-first-visit");setTimeout(function(){document.documentElement.classList.remove("rw-first-visit")},9000);}catch(e){}</script><style id="rw-first-visit-cover">html.rw-first-visit body::before{content:"";position:fixed;inset:0;z-index:99997;background:radial-gradient(closest-side at 22% 28%,rgba(124,107,255,.2),transparent 70%),radial-gradient(closest-side at 78% 68%,rgba(232,186,108,.16),transparent 70%),#07090F}html.rw-first-visit body{overflow:hidden}</style><script id="rw-design-edition-init">try{var rwSavedDesign=localStorage.getItem("rw_design_edition");document.documentElement.setAttribute("data-rw-design",["himalayan-saanjh","kasar-cloud","buransh-bazaar"].indexOf(rwSavedDesign)>=0?rwSavedDesign:"himalayan-saanjh");}catch(e){document.documentElement.setAttribute("data-rw-design","himalayan-saanjh");}</script>
+<script id="rw-first-visit-init">try{if(localStorage.getItem("rw_opening")!=="1"&&!/[?&](q|dest|view|tab)=/.test(location.search))document.documentElement.classList.add("rw-first-visit");setTimeout(function(){document.documentElement.classList.remove("rw-first-visit")},9000);}catch(e){}</script><style id="rw-first-visit-cover">html.rw-first-visit body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99997;background:radial-gradient(closest-side at 22% 28%,rgba(124,107,255,.2),transparent 70%),radial-gradient(closest-side at 78% 68%,rgba(232,186,108,.16),transparent 70%),#07090F}html.rw-first-visit body{overflow:hidden}</style><script id="rw-design-edition-init">try{var rwSavedDesign=localStorage.getItem("rw_design_edition");document.documentElement.setAttribute("data-rw-design",["himalayan-saanjh","kasar-cloud","buransh-bazaar"].indexOf(rwSavedDesign)>=0?rwSavedDesign:"himalayan-saanjh");}catch(e){document.documentElement.setAttribute("data-rw-design","himalayan-saanjh");}</script>
 <script id="rw-watchdog">
 /* Boot watchdog. Never blocks: all work is on timers/events. If the app has not
    started (js/boot/boot-ok.js sets __RW_BOOTED) it first offers a Reload, and if
    the page finished loading but the app still did not start it repairs itself once
    per 10 minutes by dropping the service worker and caches (never user data). */
 (function(){
-  var w=window,d=document,healed=false;
+  var w=window,d=document,healed=false,errs=0;
+  /* Count uncaught script errors (not failed images): if the app has not started and a script
+     crashed, show help after 3 s instead of a dark loading screen for 20 s. */
+  try{w.addEventListener('error',function(e){if(e&&e.target&&e.target!==w&&e.target.nodeType===1)return;errs++;},true);}catch(e){}
   function get(k){try{return w.localStorage.getItem(k);}catch(e){return null;}}
   function put(k,v){try{w.localStorage.setItem(k,v);}catch(e){}}
   function booted(){return w.__RW_BOOTED===true;}
@@ -25,8 +28,8 @@
     if(booted()||d.getElementById('rwStall'))return;
     var b=d.createElement('div');b.id='rwStall';b.setAttribute('role','status');
     b.style.cssText='position:fixed;left:12px;right:12px;bottom:16px;z-index:2147483647;background:#141018;color:#fff;border:1px solid #e8ba6c;border-radius:14px;padding:12px 14px;font:14px/1.4 system-ui,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
-    var t=d.createElement('span');t.style.flex='1 1 180px';t.textContent='Still starting. Your connection may be slow.';b.appendChild(t);
-    [['Reload',function(){w.location.reload();}],['Repair',heal]].forEach(function(x){
+    var t=d.createElement('span');t.style.flex='1 1 180px';t.textContent=errs?'Part of the app did not start on this browser.':'Still starting. Your connection may be slow.';b.appendChild(t);
+    [['Reload',function(){w.location.reload();}],['Repair',heal],['Light version',function(){w.location.href='/lite/';}]].forEach(function(x){
       var u=d.createElement('button');u.type='button';u.textContent=x[0];u.onclick=x[1];
       u.style.cssText='background:#e8ba6c;color:#111;border:0;border-radius:10px;padding:8px 14px;font:600 14px system-ui,sans-serif';b.appendChild(u);});
     (d.body||d.documentElement).appendChild(b);
@@ -44,10 +47,11 @@
     if(Date.now()-(+get('rw_heal_at')||0)>600000)heal();else banner();
   },4000);});
   setTimeout(function(){if(!booted())banner();},15000);
+  d.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(!booted()&&errs){banner();lift();}},3000);});
 })();
 </script>
 <style id="rw-veil-css">
-#rwVeil{position:fixed;inset:0;z-index:2147482000;background:#05060d;color:#f3e6c4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:600 22px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.2px;transition:opacity .25s ease}
+#rwVeil{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:2147482000;background:#05060d;color:#f3e6c4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:600 22px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.2px;transition:opacity .25s ease}
 #rwVeil img{width:72px;height:72px;border-radius:20px;object-fit:cover;box-shadow:0 0 0 2px rgba(232,186,108,.7),0 0 34px rgba(232,186,108,.35)}
 #rwVeil b{color:#e8ba6c}
 #rwVeil i{display:block;width:140px;height:3px;border-radius:3px;background:rgba(232,186,108,.18);overflow:hidden}
@@ -62,8 +66,27 @@
 /* Browsers that cannot run the app (Internet Explorer, very old Android/Opera Mini) get a plain message
    and the light page instead of a blank screen. ES5 only on purpose. */
 (function(){var ok;try{ok=window.Promise&&window.fetch&&Object.assign&&Array.prototype.includes&&window.Map&&window.Set&&('classList' in document.documentElement);}catch(e){ok=false;}
+/* syntax the app's scripts use: optional chaining, ??, async functions, Unicode property escapes */
+if(ok){try{new Function('var o={a:{b:1}};return o?'+'.a?'+'.b??0;')();new Function('return /\\p{L}/u.test("a")')();new Function('return async function(){}')();}catch(e){ok=false;}}
 if(ok)return;window.__RW_OLD=true;
+try{if(!/\/lite\//.test(location.pathname)){location.replace('/lite/');return;}}catch(e){}
 document.write('<div style="font:16px/1.5 system-ui,Arial,sans-serif;background:#07090f;color:#ede8df;padding:28px;max-width:520px;margin:0 auto"><h1 style="font-size:22px">Please update your browser</h1><p>RoamWise needs a newer browser than this one. Open it in the latest Chrome, Edge, Firefox, Safari or Samsung Internet.</p><p><a style="color:#e8ba6c;font-weight:700" href="/lite/">Open the light version instead</a></p></div>');
+})();
+</script>
+<script id="rw-compat">
+/* Small, ES5-only fills for browser APIs that older iPhones, iPads and Macs lack.
+   Each one only fills a gap; a browser that has the real thing keeps it. */
+(function(){
+  var w=window,A=Array.prototype;
+  function def(o,k,v){if(o&&!(k in o)){try{Object.defineProperty(o,k,{value:v,writable:true,configurable:true});}catch(e){o[k]=v;}}}
+  function at(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return i<0||i>=this.length?undefined:this[i];}
+  def(A,'at',at);def(String.prototype,'at',at);
+  def(A,'findLast',function(f,t){for(var i=this.length-1;i>=0;i--)if(f.call(t,this[i],i,this))return this[i];});
+  def(A,'findLastIndex',function(f,t){for(var i=this.length-1;i>=0;i--)if(f.call(t,this[i],i,this))return i;return -1;});
+  def(Object,'hasOwn',function(o,k){return Object.prototype.hasOwnProperty.call(o,k);});
+  if(!w.requestIdleCallback){w.requestIdleCallback=function(f){var s=Date.now();return setTimeout(function(){f({didTimeout:false,timeRemaining:function(){return Math.max(0,50-(Date.now()-s));}});},1);};w.cancelIdleCallback=function(id){clearTimeout(id);};}
+  if(w.AbortController&&w.AbortSignal&&!AbortSignal.timeout)AbortSignal.timeout=function(ms){var c=new AbortController();setTimeout(function(){try{c.abort(new DOMException('signal timed out','TimeoutError'));}catch(e){c.abort();}},ms);return c.signal;};
+  if(!w.structuredClone)w.structuredClone=function(v){return v===undefined?v:JSON.parse(JSON.stringify(v));};
 })();
 </script>
 <script id="rw-net">

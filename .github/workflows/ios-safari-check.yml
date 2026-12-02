@@ -1,0 +1,47 @@
+name: iPhone / iPad / Mac Safari check
+
+# Every browser on iPhone and iPad (Safari, Chrome, Edge, Firefox, Instagram/WhatsApp in-app)
+# runs Apple's WebKit, so one WebKit-only bug breaks all of them while Android keeps working.
+# Dec 2026: a creator reported RoamWise would not load on her iPhone in Safari or Chrome.
+#
+# This job loads the main pages in WebKit as an iPhone (current iOS and iOS 15 API set),
+# an iPad and Mac Safari, and fails on any page error, blank page or home page that does
+# not start. Syntax older iPhones cannot parse is blocked earlier by
+# tests/ios-safari-compat.test.js inside `npm test` (repo-health-check.yml).
+#
+# On PRs and pushes it tests the checked-out code; once a day it tests the live site.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 1 * * *'   # 06:53 IST daily, against https://roamwise.co.in
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: '22'}
+      - name: Install Playwright WebKit (not added to package.json)
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps webkit
+      - name: Static iPhone syntax guard
+        run: node --test tests/ios-safari-compat.test.js
+      - name: WebKit smoke test (this commit)
+        if: github.event_name != 'schedule'
+        run: |
+          python3 -m http.server 8765 >/tmp/server.log 2>&1 &
+          sleep 2
+          node tools/ios-smoke/ios-smoke.mjs http://localhost:8765
+      - name: WebKit smoke test (live site)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node tools/ios-smoke/ios-smoke.mjs https://roamwise.co.in
