@@ -40,7 +40,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           mkdir -p build/fonts
-          wrangler r2 object get roamwise-media/shop/curated-manifest.json --remote --file build/curated-manifest.json >/dev/null 2>&1 || echo '{}' > build/curated-manifest.json
+          wrangler r2 object get roamwise-media/shop/curated-manifest.json --remote --file build/curated-manifest.json >/dev/null 2>&1 || cp shop/curated-src/published-seed.json build/curated-manifest.json
           python tools/shop-engine/curated.py --manifest build/curated-manifest.json --built build/curated-built.json
       - name: Upload to R2 and list in D1
         run: |
