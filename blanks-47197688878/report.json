@@ -1,0 +1,65 @@
+{
+ "images": 12,
+ "stopped": null,
+ "results": [
+  {
+   "key": "pose-tee-over-shoulder-m",
+   "model": "lucid-origin",
+   "file": "pose-tee-over-shoulder-m.png"
+  },
+  {
+   "key": "pose-tee-over-shoulder-f",
+   "model": "lucid-origin",
+   "file": "pose-tee-over-shoulder-f.png"
+  },
+  {
+   "key": "pose-hoodie-ridge-m",
+   "model": "lucid-origin",
+   "file": "pose-hoodie-ridge-m.png"
+  },
+  {
+   "key": "pose-hoodie-cafe-f",
+   "model": "lucid-origin",
+   "file": "pose-hoodie-cafe-f.png"
+  },
+  {
+   "key": "pose-couple-back",
+   "model": "lucid-origin",
+   "file": "pose-couple-back.png"
+  },
+  {
+   "key": "pose-couple-hoodies",
+   "model": "lucid-origin",
+   "file": "pose-couple-hoodies.png"
+  },
+  {
+   "key": "pose-squad-back",
+   "model": "lucid-origin",
+   "file": "pose-squad-back.png"
+  },
+  {
+   "key": "pose-crop-street-f",
+   "error": "502 {\"error\":\"ai_failed: 3030: Input prompt contains NSFW content.\"}"
+  },
+  {
+   "key": "pose-crop-mirror-f",
+   "model": "lucid-origin",
+   "file": "pose-crop-mirror-f.png"
+  },
+  {
+   "key": "pose-tote-f",
+   "model": "lucid-origin",
+   "file": "pose-tote-f.png"
+  },
+  {
+   "key": "pose-cap-m",
+   "model": "lucid-origin",
+   "file": "pose-cap-m.png"
+  },
+  {
+   "key": "pose-banner-duo",
+   "model": "lucid-origin",
+   "file": "pose-banner-duo.png"
+  }
+ ]
+}
