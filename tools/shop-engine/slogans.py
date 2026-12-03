@@ -733,11 +733,53 @@ def d_sukoon_coordinates():
     return img, y
 
 
+AI = OUT / 'ai'  # cinematic art made in Suno (Visuals) or ChatGPT: shop/curated-src/slogans/ai/<short>.jpg, no text in it
+
+
+def ai_hero(short, lines, art_h=2500):
+    """Brand-grade version: the AI artwork on top, feathered into transparency so it melts into a black garment,
+    with our own crisp type over its lower fade (AI image models garble Devanagari; real fonts never do)."""
+    img = canvas()
+    art = Image.open(AI / f'{short}.jpg').convert('RGB')
+    s = art_h / art.height
+    art = art.resize((round(art.width * s), art_h), Image.LANCZOS)
+    w, h = art.size
+    m = Image.new('L', (w, h), 0)  # rounded inset blurred hard: soft on every side, longest at the bottom
+    ImageDraw.Draw(m).rounded_rectangle((170, 150, w - 170, h - 420), radius=420, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(150))
+    lum = art.convert('L').point(lambda v: 255 if v > 18 else int(v * 255 / 18))  # near-black prints as no ink
+    art.putalpha(ImageChops.multiply(m, lum))
+    img.alpha_composite(art.convert('RGBA'), ((W - w) // 2, 0))
+    fonts = [fit_font(fnt, t, 2800, size, lang='hi') for t, fnt, size, col, sh in lines]
+    d = ImageDraw.Draw(img)
+    block = sum(d.textbbox((0, 0), t, font=f, anchor='lt', language='hi')[3] + 40 for (t, *_), f in zip(lines, fonts))
+    y = min(h - 560, H - block - 40)
+    for (t, fnt, size, col, sh), f in zip(lines, fonts):
+        y = text(img, t, f, y, col, shadow=(0, 18, sh) if sh else None, lang='hi') + 40
+    return img, y
+
+
+def d_ai_hair():
+    return ai_hero('my-hair-is-sweet', [('My hair', 'pacifico', 440, CREAM, (60, 30, 10)), ('is sweet.', 'pacifico', 440, MARIGOLD, (110, 50, 20)), ('बाल मिठाई · अल्मोड़ा', 'mukta', 190, GOLD, None)])
+
+
+def d_ai_heaven():
+    return ai_hero('kumaon-is-heaven', [('KUMAON', 'bebas', 820, CREAM, (40, 44, 70)), ('is heaven', 'pacifico', 380, MARIGOLD, GERU)])
+
+
+def d_ai_guldaar():
+    return ai_hero('guldaar-mode', [('GULDAAR MODE: ON', 'bebas', 600, MARIGOLD, (70, 35, 10)), ('quiet. fearless. pahadi.', 'kalam', 200, CREAM, None)])
+
+
+def d_ai_maal():
+    return ai_hero('maal-baal-pataal', [('माल · बाल · पताल', 'rozha', 640, CREAM, GERU), ('MAAL  ·  BAAL  ·  PATAAL', 'bebas', 300, MARIGOLD, None)])
+
+
 DESIGNS = {
     # id: (render, title, tagline, kids-friendly)
-    'auto-20261203-slogan-maal-baal-pataal': (d_maal_baal_pataal, 'Maal · Baal · Pataal', 'Almora in three words. Every pahadi gets it; everyone else asks.', False),
-    'auto-20261203-slogan-my-hair-is-sweet': (d_my_hair_is_sweet, 'My Hair Is Sweet', 'Baal = hair. Baal mithai = Almora’s sweetest export. Do the maths.', True),
-    'auto-20261203-slogan-kumaon-is-heaven': (d_kumaon_is_heaven, 'Kumaon Is Heaven', 'Snow peaks, a marigold sun and the only review Kumaon needs.', True),
+    'auto-20261203-slogan-maal-baal-pataal': (d_ai_maal, 'Maal · Baal · Pataal', 'Almora in three words. Every pahadi gets it; everyone else asks.', False),
+    'auto-20261203-slogan-my-hair-is-sweet': (d_ai_hair, 'My Hair Is Sweet', 'Baal = hair. Baal mithai = Almora’s sweetest export. Do the maths.', True),
+    'auto-20261203-slogan-kumaon-is-heaven': (d_ai_heaven, 'Kumaon Is Heaven', 'Snow peaks, a marigold sun and the only review Kumaon needs.', True),
     'auto-20261203-slogan-bedu-pako': (d_bedu_pako, 'Bedu Pako Baramasa', 'The hills’ most-sung folk line, with the wild figs it sings about.', True),
     'auto-20261203-slogan-kafal-pako': (d_kafal_pako, 'Kaafal Pako', 'The kaafal bird’s cry from the old Kumaoni tale, with a bunch of ripe red kaafal.', True),
     'auto-20261203-slogan-ghughuti-basuti': (d_ghughuti_basuti, 'Ghughuti Basuti', 'The lullaby every Kumaoni grew up on, on a hand-drawn aipan medallion.', True),
@@ -748,7 +790,7 @@ DESIGNS = {
     'auto-20261203-slogan-bhatt-ki-daal': (d_bhatt_ki_daal, 'Bhatt Ki Daal > Diet Plan', 'Black-soybean chudkani beats every diet chart on the internet.', True),
     'auto-20261203-slogan-chai-chill-chotiyan': (d_chai_chill_chotiyan, 'Chai. Chill. Chotiyan.', 'A cutting chai whose steam turns into Himalayan peaks.', True),
     'auto-20261203-slogan-buransh-season': (d_buransh_season, 'Buransh Season', 'When the rhododendrons bloom and the hills turn red.', True),
-    'auto-20261203-slogan-guldaar-mode': (d_guldaar_mode, 'Guldaar Mode: On', 'Quiet. Fearless. Pahadi. Leopard rosettes, Kumaon attitude.', True),
+    'auto-20261203-slogan-guldaar-mode': (d_ai_guldaar, 'Guldaar Mode: On', 'Quiet. Fearless. Pahadi. Leopard rosettes, Kumaon attitude.', True),
     'auto-20261203-slogan-monal-mode': (d_monal_mode, 'Monal Mode: On', 'Uttarakhand’s state bird in rainbow type: too colourful for the plains.', True),
     'auto-20261203-slogan-jhoda-squad': (d_jhoda_squad, 'Jhoda Squad', 'Arms linked, feet in sync: the Kumaoni ring dance, for your crew.', True),
     'auto-20261203-slogan-aipan-wallpaper': (d_aipan_wallpaper, 'Aipan > Wallpaper', 'A hand-drawn-style aipan frame in rice white on geru red.', True),
@@ -765,8 +807,43 @@ DESIGNS = {
 }
 
 
+# Brand-grade upgrade path: drop a cinematic, text-free artwork at shop/curated-src/slogans/ai/<short>.jpg
+# (Suno Visuals or ChatGPT; prompts in slogans/ai/PROMPTS.md) and the design switches to ai_hero() with these lines.
+P = ('pacifico', 'abril', 'bebas', 'rozha', 'yatra', 'mukta', 'kalam', 'bungee')
+AI_LINES = {
+    'my-hair-is-sweet': [('My hair', 'pacifico', 440, CREAM, (60, 30, 10)), ('is sweet.', 'pacifico', 440, MARIGOLD, (110, 50, 20)), ('बाल मिठाई · अल्मोड़ा', 'mukta', 190, GOLD, None)],
+    'kumaon-is-heaven': [('KUMAON', 'bebas', 820, CREAM, (40, 44, 70)), ('is heaven', 'pacifico', 380, MARIGOLD, GERU)],
+    'guldaar-mode': [('GULDAAR MODE: ON', 'bebas', 600, MARIGOLD, (70, 35, 10)), ('quiet. fearless. pahadi.', 'kalam', 200, CREAM, None)],
+    'maal-baal-pataal': [('माल · बाल · पताल', 'rozha', 640, CREAM, GERU), ('MAAL  ·  BAAL  ·  PATAAL', 'bebas', 300, MARIGOLD, None)],
+    'bedu-pako': [('बेड़ु पाको बारामासा', 'yatra', 520, CREAM, (120, 50, 110)), ('THE FOLK SONG OF THE HILLS', 'bebas', 200, GOLD, None)],
+    'kafal-pako': [('काफल पाको,', 'yatra', 480, CREAM, None), ('मैंल नि चाखो', 'yatra', 480, (230, 70, 90), None)],
+    'ghughuti-basuti': [('घुघुती बासूती', 'rozha', 560, CREAM, GERU), ('ama’s lullaby, still playing in my head', 'kalam', 150, GOLD, None)],
+    'pahadi-chhu': [('मैं पहाड़ी छूँ', 'rozha', 640, CREAM, (60, 64, 90)), ('PAHADI BY BIRTH.  PAHADI BY HEART.', 'bebas', 220, MARIGOLD, None)],
+    'altitude-attitude': [('ALTITUDE > ATTITUDE', 'bungee', 300, CREAM, (60, 64, 90)), ('ALMORA · 1,642 M ABOVE YOUR PROBLEMS', 'bebas', 190, GOLD, None)],
+    'out-of-office': [('Out of office.', 'abril', 400, CREAM, None), ('Currently in Kumaon.', 'pacifico', 330, MARIGOLD, None)],
+    'pahadi-wifi': [('PAHADI WI-FI', 'bungee', 420, CREAM, None), ('1 bar network. Full bar sukoon.', 'kalam', 200, MARIGOLD, None)],
+    'bhatt-ki-daal': [('Bhatt ki daal', 'abril', 420, CREAM, None), ('>  your diet plan', 'pacifico', 330, MARIGOLD, None)],
+    'chai-chill-chotiyan': [('Chai. Chill. Chotiyan.', 'abril', 360, CREAM, GERU)],
+    'buransh-season': [('BURANSH SEASON', 'bebas', 700, (240, 70, 90), (110, 20, 30)), ('when the hills turn red · बुरांश', 'kalam', 160, GOLD, None)],
+    'monal-mode': [('MONAL MODE: ON', 'bungee', 360, CREAM, None), ('too colourful for the plains', 'kalam', 180, GOLD, None)],
+    'jhoda-squad': [('JHODA SQUAD', 'bebas', 760, CREAM, GERU), ('arms linked. feet in sync.', 'kalam', 170, GOLD, None)],
+    'aipan-wallpaper': [('AIPAN > wallpaper', 'abril', 420, CREAM, GERU), ('ऐपण · hand-drawn since forever', 'kalam', 160, GOLD, None)],
+    'golu-devta': [('जय गोलू देवता', 'rozha', 600, CREAM, GERU), ('न्याय के देवता · चितई · अल्मोड़ा', 'mukta', 200, GOLD, None)],
+    'nanda-devi': [('जय माँ नंदा', 'rozha', 620, CREAM, GERU), ('NANDA DEVI · 7,816 M', 'bebas', 220, GOLD, None)],
+    'kale-kauva': [('काले कौवा काले', 'yatra', 480, CREAM, None), ('घुघुती माला खा ले', 'yatra', 440, MARIGOLD, None)],
+    'filmy-pahadi': [('Filmy hoon.', 'abril', 440, CREAM, None), ('Par pahadi hoon.', 'pacifico', 400, MARIGOLD, GERU)],
+    'hero-ki-entry': [('HERO KI ENTRY', 'bungee', 380, CREAM, GERU), ('2,000 metre se.', 'pacifico', 300, MARIGOLD, None)],
+    'interval': [('INTERVAL', 'bungee', 420, GOLD, None), ('Second half: Kumaon mein.', 'pacifico', 280, CREAM, None)],
+    'plot-twist': [('PLOT TWIST:', 'bebas', 600, MARIGOLD, None), ('main pahadi hoon.', 'pacifico', 380, CREAM, GERU)],
+    'singori-lover': [('SINGORI', 'bebas', 800, CREAM, (40, 110, 60)), ('lover', 'pacifico', 420, MARIGOLD, None)],
+    'pichhaura-pride': [('PICHHAURA', 'abril', 520, (250, 190, 30), (196, 30, 46)), ('pride', 'pacifico', 420, CREAM, None)],
+    'sukoon-coordinates': [('29.59° N  79.66° E', 'bebas', 520, CREAM, None), ('coordinates of sukoon', 'pacifico', 280, MARIGOLD, None)],
+}
+
+
 def render(i):
-    img, _ = DESIGNS[i][0]()
+    short = i.split('slogan-', 1)[1]
+    img, _ = ai_hero(short, AI_LINES[short]) if (AI / f'{short}.jpg').exists() and short in AI_LINES else DESIGNS[i][0]()
     b = img.getbbox()
     return img.crop(b) if b else img
 
