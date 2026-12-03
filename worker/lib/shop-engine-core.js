@@ -51,38 +51,38 @@ export function maxDiscountFor(type, pricePaise) {
 }
 
 const TYPE_DEFS = Object.freeze({
-  'oversized-tee': Object.freeze({ label: 'Oversized graphic tee', pricePaise: 89900, maxQty: 5, printW: 12, printH: 14 }),
-  'hoodie': Object.freeze({ label: 'Oversized hoodie', pricePaise: 199900, maxQty: 5, printW: 12, printH: 14 }),
-  'tote': Object.freeze({ label: 'Everyday tote bag', pricePaise: 59900, maxQty: 5, printW: 10, printH: 10 }),
+  'oversized-tee': Object.freeze({ label: 'Oversized graphic tee', pricePaise: 89900, maxQty: 50, printW: 12, printH: 14 }),
+  'hoodie': Object.freeze({ label: 'Oversized hoodie', pricePaise: 199900, maxQty: 50, printW: 12, printH: 14 }),
+  'tote': Object.freeze({ label: 'Everyday tote bag', pricePaise: 59900, maxQty: 50, printW: 10, printH: 10 }),
   /* Added 29 Nov 2026 (Qikink's most-ordered apparel after oversized tees): same 12x14 print file. */
-  'sweatshirt': Object.freeze({ label: 'Crewneck sweatshirt', pricePaise: 149900, maxQty: 5, printW: 12, printH: 14 }),
-  'classic-tee': Object.freeze({ label: 'Classic round-neck tee', pricePaise: 69900, maxQty: 5, printW: 12, printH: 14 }),
+  'sweatshirt': Object.freeze({ label: 'Crewneck sweatshirt', pricePaise: 149900, maxQty: 50, printW: 12, printH: 14 }),
+  'classic-tee': Object.freeze({ label: 'Classic round-neck tee', pricePaise: 69900, maxQty: 50, printW: 12, printH: 14 }),
   /* Added 29 Nov 2026 from Qikink's catalogue: the same art as a black 11 oz mug and a black-framed A3 poster.
    * They use their own print files (mug.png, poster.png) made by tools/shop-engine/extras.py. */
-  'mug': Object.freeze({ label: 'Black coffee mug (11 oz)', pricePaise: 54900, maxQty: 6, printW: 9, printH: 3.5, file: 'mug.png', mockup: 'mug-mockup.jpg', placement: 'front', extra: 'mug' }),
-  'framed-poster': Object.freeze({ label: 'Framed A3 poster', pricePaise: 149900, maxQty: 3, printW: 11.7, printH: 16.5, file: 'poster.png', mockup: 'poster-mockup.jpg', placement: 'front', extra: 'poster' }),
+  'mug': Object.freeze({ label: 'Black coffee mug (11 oz)', pricePaise: 54900, maxQty: 50, printW: 9, printH: 3.5, file: 'mug.png', mockup: 'mug-mockup.jpg', placement: 'front', extra: 'mug' }),
+  'framed-poster': Object.freeze({ label: 'Framed A3 poster', pricePaise: 149900, maxQty: 20, printW: 11.7, printH: 16.5, file: 'poster.png', mockup: 'poster-mockup.jpg', placement: 'front', extra: 'poster' }),
   /* Added 30 Nov 2026 (founder: tees, hoodies, mugs, mobile covers, caps and other in-demand items). Own print
    * files made by tools/shop-engine/curated.py; sold only once Qikink accepts the SKU (qikink-autosetup.js).
    * tote-bag reuses the proven 'tote' blank with art made for it. */
-  'phone-case': Object.freeze({ label: 'Glass phone case', pricePaise: 49900, maxQty: 3, printW: 3.2, printH: 6.6, file: 'case.png', mockup: 'case-mockup.jpg', placement: 'front', extra: 'case' }),
-  'cap': Object.freeze({ label: 'Black cap', pricePaise: 59900, maxQty: 5, printW: 4, printH: 2.5, file: 'cap.png', mockup: 'cap-mockup.jpg', placement: 'front', extra: 'cap' }),
-  'tote-bag': Object.freeze({ label: 'Black tote bag', pricePaise: 59900, maxQty: 5, printW: 10, printH: 10, file: 'tote.png', mockup: 'tote-mockup.jpg', placement: 'front', extra: 'tote', blanksFrom: 'tote' }),
+  'phone-case': Object.freeze({ label: 'Glass phone case', pricePaise: 49900, maxQty: 50, printW: 3.2, printH: 6.6, file: 'case.png', mockup: 'case-mockup.jpg', placement: 'front', extra: 'case' }),
+  'cap': Object.freeze({ label: 'Black cap', pricePaise: 59900, maxQty: 50, printW: 4, printH: 2.5, file: 'cap.png', mockup: 'cap-mockup.jpg', placement: 'front', extra: 'cap' }),
+  'tote-bag': Object.freeze({ label: 'Black tote bag', pricePaise: 59900, maxQty: 50, printW: 10, printH: 10, file: 'tote.png', mockup: 'tote-mockup.jpg', placement: 'front', extra: 'tote', blanksFrom: 'tote' }),
   /* Batch A, 3 Dec 2026 (founder: carry every Qikink category, women's items, scarves, bandanas), codes from
    * Qikink's SKU sheet (Google Drive "RoamWise Shop – Qikink catalogue (keep)"). Women's tops are apparel
    * companions: the design's big art printed on the FRONT (no pocket badge), scaled to the smaller garment. */
-  'womens-tee': Object.freeze({ label: "Women's classic tee", pricePaise: 64900, maxQty: 5, printW: 10, printH: 11.7, placement: 'front' }),
-  'crop-top': Object.freeze({ label: "Women's crop top", pricePaise: 64900, maxQty: 5, printW: 9, printH: 10.5, placement: 'front' }),
-  'crop-tank': Object.freeze({ label: "Women's crop tank", pricePaise: 59900, maxQty: 5, printW: 9, printH: 10.5, placement: 'front' }),
-  'baby-tee': Object.freeze({ label: "Women's baby tee", pricePaise: 64900, maxQty: 5, printW: 9, printH: 10.5, placement: 'front' }),
-  'cropped-hoodie': Object.freeze({ label: "Women's cropped hoodie", pricePaise: 129900, maxQty: 5, printW: 9, printH: 10.5, placement: 'front' }),
+  'womens-tee': Object.freeze({ label: "Women's classic tee", pricePaise: 64900, maxQty: 50, printW: 10, printH: 11.7, placement: 'front' }),
+  'crop-top': Object.freeze({ label: "Women's crop top", pricePaise: 64900, maxQty: 50, printW: 9, printH: 10.5, placement: 'front' }),
+  'crop-tank': Object.freeze({ label: "Women's crop tank", pricePaise: 59900, maxQty: 50, printW: 9, printH: 10.5, placement: 'front' }),
+  'baby-tee': Object.freeze({ label: "Women's baby tee", pricePaise: 64900, maxQty: 50, printW: 9, printH: 10.5, placement: 'front' }),
+  'cropped-hoodie': Object.freeze({ label: "Women's cropped hoodie", pricePaise: 129900, maxQty: 50, printW: 9, printH: 10.5, placement: 'front' }),
   /* All-over printed (sublimation, white base) accessories and hats: own print files from curated.py. */
-  'scarf': Object.freeze({ label: 'All-over printed scarf (55 cm)', pricePaise: 44900, maxQty: 5, printW: 21.65, printH: 21.65, file: 'scarf.png', mockup: 'scarf-mockup.jpg', placement: 'front', extra: 'scarf' }),
-  'stole': Object.freeze({ label: 'All-over printed stole', pricePaise: 79900, maxQty: 5, printW: 20, printH: 70, file: 'stole.png', mockup: 'stole-mockup.jpg', placement: 'front', extra: 'stole' }),
-  'bandana': Object.freeze({ label: 'Printed bandana', pricePaise: 34900, maxQty: 5, printW: 20, printH: 20, file: 'bandana.png', mockup: 'bandana-mockup.jpg', placement: 'front', extra: 'bandana' }),
-  'headband': Object.freeze({ label: 'Printed headband', pricePaise: 19900, maxQty: 5, printW: 20, printH: 4, file: 'headband.png', mockup: 'headband-mockup.jpg', placement: 'front', extra: 'headband' }),
-  'scrunchie': Object.freeze({ label: 'Printed scrunchie', pricePaise: 19900, maxQty: 6, printW: 20, printH: 4, file: 'scrunchie.png', mockup: 'scrunchie-mockup.jpg', placement: 'front', extra: 'scrunchie' }),
-  'bucket-hat': Object.freeze({ label: 'Black bucket hat', pricePaise: 74900, maxQty: 5, printW: 4, printH: 2.5, file: 'hat.png', mockup: 'hat-mockup.jpg', placement: 'front', extra: 'hat' }),
-  'beanie': Object.freeze({ label: 'White beanie', pricePaise: 49900, maxQty: 5, printW: 3, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
+  'scarf': Object.freeze({ label: 'All-over printed scarf (55 cm)', pricePaise: 44900, maxQty: 50, printW: 21.65, printH: 21.65, file: 'scarf.png', mockup: 'scarf-mockup.jpg', placement: 'front', extra: 'scarf' }),
+  'stole': Object.freeze({ label: 'All-over printed stole', pricePaise: 79900, maxQty: 50, printW: 20, printH: 70, file: 'stole.png', mockup: 'stole-mockup.jpg', placement: 'front', extra: 'stole' }),
+  'bandana': Object.freeze({ label: 'Printed bandana', pricePaise: 34900, maxQty: 50, printW: 20, printH: 20, file: 'bandana.png', mockup: 'bandana-mockup.jpg', placement: 'front', extra: 'bandana' }),
+  'headband': Object.freeze({ label: 'Printed headband', pricePaise: 19900, maxQty: 50, printW: 20, printH: 4, file: 'headband.png', mockup: 'headband-mockup.jpg', placement: 'front', extra: 'headband' }),
+  'scrunchie': Object.freeze({ label: 'Printed scrunchie', pricePaise: 19900, maxQty: 50, printW: 20, printH: 4, file: 'scrunchie.png', mockup: 'scrunchie-mockup.jpg', placement: 'front', extra: 'scrunchie' }),
+  'bucket-hat': Object.freeze({ label: 'Black bucket hat', pricePaise: 74900, maxQty: 50, printW: 4, printH: 2.5, file: 'hat.png', mockup: 'hat-mockup.jpg', placement: 'front', extra: 'hat' }),
+  'beanie': Object.freeze({ label: 'White beanie', pricePaise: 49900, maxQty: 50, printW: 3, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
 });
 /* Standard prices from the cost model above (premium / best-seller prices: productFromDesign). */
 export const PRODUCT_TYPES = Object.freeze(Object.fromEntries(Object.entries(TYPE_DEFS).map(([k, v]) => [k, Object.freeze({ ...v, pricePaise: priceFor(k) || v.pricePaise })])));
@@ -173,6 +173,7 @@ export function productFromDesign(row, blanks, opts = {}) {
     image: mockup,
     pricePaise: priceFor(typeKey, tier) || type.pricePaise,
     tier,
+    maxDiscount: maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
     maxQty: type.maxQty,
     fulfilment: 'qikink',
     auto: true,

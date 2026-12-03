@@ -11,7 +11,7 @@ const item = { id: 'almora-after-dark-hoodie', variant: 'black-s', qty: 1 };
 test('pricing is server-side, in paise, and refuses unknown or invalid input', () => {
   assert.equal(priceCart([item], '263601', cat()).totalPaise, 239900 + 9900);
   assert.equal(priceCart([{ ...item, qty: 2 }], '263601', cat()).subtotalPaise, 479800);
-  for (const bad of [[], null, [{ ...item, id: 'x' }], [{ ...item, variant: 'x' }], [{ ...item, qty: 0 }], [{ ...item, qty: 6 }], [{ ...item, qty: 1.5 }], [item, item]]) {
+  for (const bad of [[], null, [{ ...item, id: 'x' }], [{ ...item, variant: 'x' }], [{ ...item, qty: 0 }], [{ ...item, qty: 51 }], [{ ...item, qty: 1.5 }], [item, item]]) {
     assert.ok(priceCart(bad, '263601', cat()).error, JSON.stringify(bad));
   }
   assert.equal(priceCart([item], '963601', cat()).error, 'invalid_pin');
@@ -233,4 +233,24 @@ test('catalogue route reports whether checkout is open, and never leaks supplier
   assert.equal((await (await closed.h.handleShopCatalogue(req(null, {}, 'GET'), closed.env)).json()).checkoutOpen, false);
   const missing = harness({ cfg: null });
   assert.equal((await (await missing.h.handleShopCatalogue(req(null, {}, 'GET'), missing.env)).json()).checkoutOpen, false);
+});
+
+test('discount code: the quote shows it, the order and Cashfree amount use it, a bad code blocks the order only', async () => {
+  const { h, docs, calls, env } = priced();
+  const q = await (await h.handleShopQuote(req({ items: [item], pin: '263601', code: 'roamwise10' }), env)).json();
+  assert.equal(q.discountPaise, 23900); assert.equal(q.discount.kind, 'banner'); assert.equal(q.totalPaise, 249800 - 23900);
+  const bad = await (await h.handleShopQuote(req({ items: [item], pin: '263601', code: 'FAKE50' }), env)).json();
+  assert.equal(bad.ok, true); assert.equal(bad.discountPaise, 0); assert.match(bad.codeError, /not valid/);
+  assert.equal((await h.handleShopOrder(req({ ...goodOrder('cashfree'), code: 'FAKE50' }), env)).status, 422);
+  const o = await (await h.handleShopOrder(req({ ...goodOrder('cashfree'), code: 'ROAMWISE10', expectedAmountPaise: 225900 }), env)).json();
+  assert.equal(o.totalPaise, 225900); assert.equal(o.discountPaise, 23900);
+  assert.equal(calls.filter((c) => c.method === 'POST').pop().body.order_amount, 2259);
+  const saved = docs.get('shopOrders/' + o.orderId);
+  assert.equal(saved.discount.code, 'ROAMWISE10'); assert.equal(saved.totalPaise, 225900);
+});
+
+test('bulk price: 10 hoodies get 10% off automatically', async () => {
+  const { h, env } = priced();
+  const q = await (await h.handleShopQuote(req({ items: [{ ...item, qty: 10 }], pin: '263601' }), env)).json();
+  assert.equal(q.discount.kind, 'bulk'); assert.equal(q.discountPaise, 239900); assert.equal(q.totalPaise, 2399000 - 239900 + 9900);
 });

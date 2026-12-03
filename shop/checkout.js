@@ -31,6 +31,23 @@
   let walletT = new URLSearchParams(location.search).get('wallet') || '';
   try { if (walletT) localStorage.setItem('rwWalletT', walletT); else walletT = localStorage.getItem('rwWalletT') || ''; } catch (_) { /* private mode */ }
   let walletPaise = 0;
+  /* Offers: a discount code (checked on the server) and member price (a signed-in RoamWise account). */
+  let idToken = '';
+  const codeVal = () => String(($('buy-code') || {}).value || '').trim().toUpperCase();
+  const offer = () => ({ ...(codeVal() ? { code: codeVal() } : {}), ...(idToken ? { idToken } : {}) });
+  const FB = { apiKey: 'AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU', authDomain: 'roamwisepro.firebaseapp.com', projectId: 'roamwisepro', appId: '1:299014744987:web:d5c316743e6d7a10904f3e' };
+  async function memberSignIn() {
+    const b = $('buy-member'); b.disabled = true; b.textContent = 'Opening sign-in…';
+    try {
+      if (!window.firebase) { await loadScript('/vendor/firebase/10.14.1/firebase-app-compat.js'); await loadScript('/vendor/firebase/10.14.1/firebase-auth-compat.js'); }
+      if (!window.firebase.apps.length) window.firebase.initializeApp(FB);
+      const auth = window.firebase.auth();
+      const user = auth.currentUser || (await auth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider())).user;
+      idToken = await user.getIdToken();
+      b.textContent = '✓ Signed in as ' + (user.email || 'member') + ' · checking member price…';
+      schedule(0);
+    } catch (_) { b.disabled = false; b.textContent = 'Sign-in did not finish. Try again for member price'; }
+  }
 
   const money = (p) => '₹' + (p / 100).toLocaleString('en-IN', { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
   const say = (id, t) => { $(id).textContent = t; };
@@ -110,6 +127,10 @@
     box.append(p, a);
   }
 
+  if ($('buy-code')) $('buy-code').addEventListener('input', () => schedule(600));
+  if ($('buy-member')) $('buy-member').addEventListener('click', memberSignIn);
+  { const c = new URLSearchParams(location.search).get('code'); if (c && $('buy-code')) $('buy-code').value = c.slice(0, 24).toUpperCase(); } // ?code= from the banner
+
   /* ---------- live quote ---------- */
   const cart = () => S.bag.get().map((l) => ({ id: l.id, variant: l.variant, qty: l.qty }));
   function resetQuote(msg) {
@@ -122,12 +143,13 @@
     if (!check('buy-pin', true)) { resetQuote(); say('buy-summary', ''); return; }
     const seq = ++qSeq;
     say('buy-summary', 'Checking delivery to ' + val('buy-pin') + '…');
-    const r = await post('/shop/quote', { items: cart(), pin: val('buy-pin') }).catch(() => null);
+    const r = await post('/shop/quote', { items: cart(), pin: val('buy-pin'), ...offer() }).catch(() => null);
     if (seq !== qSeq) return;
     if (!r) { resetQuote('Try again'); say('buy-summary', 'Could not reach checkout. Check your connection or order on WhatsApp.'); return; }
     if (!r.ok) { resetQuote('Check your bag'); say('buy-summary', r.data.message || 'Could not price this order.'); return; }
     quote = r.data;
-    say('buy-summary', 'Items ' + money(quote.subtotalPaise) + ' + delivery ' + (quote.shippingPaise ? money(quote.shippingPaise) : 'free') + ' = ' + money(quote.totalPaise));
+    say('buy-summary', 'Items ' + money(quote.subtotalPaise) + (quote.discountPaise ? ' − ' + money(quote.discountPaise) + ' (' + ((quote.discount || {}).label || 'discount') + ')' : '') + ' + delivery ' + (quote.shippingPaise ? money(quote.shippingPaise) : 'free') + ' = ' + money(quote.totalPaise));
+    say('buy-offer-note', quote.codeError ? quote.codeError : quote.discountPaise ? '✓ You save ' + money(quote.discountPaise) + '. Some items have a smaller discount so we can keep making them.' : idToken ? 'No member price on this account yet. Codes and bulk price (10+ items) still apply.' : 'Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.');
     let first = true;
     form.querySelectorAll('input[name="payMethod"]').forEach((radio) => {
       const open = radio.value === 'wallet' ? walletPaise >= quote.totalPaise && quote.totalPaise % 100 === 0 : !!(quote.methods || {})[radio.value];
@@ -170,7 +192,7 @@
       items: cart(),
       customer: { name: val('buy-name'), phone: val('buy-phone'), email: val('buy-email') },
       ship: { line1: val('buy-line1'), line2: val('buy-line2'), city: val('buy-city'), state: val('buy-state'), pin: val('buy-pin') },
-      method, ...(method === 'wallet' ? { wallet: walletT } : {}),
+      method, ...(method === 'wallet' ? { wallet: walletT } : {}), ...offer(), expectedAmountPaise: quote.totalPaise,
     }).catch(() => null);
     $('buy-pay').disabled = false;
     if (!r || !r.ok) { say('buy-status', (r && r.data.message) || 'Could not create the order. No payment was taken.'); return; }

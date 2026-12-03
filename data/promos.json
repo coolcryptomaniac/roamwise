@@ -33,6 +33,21 @@
    "end": "2027-02-28"
   },
   {
+   "id": "shop-roamwise10",
+   "kind": "shop",
+   "title": "10% off your first RoamWise merch",
+   "text": "Use code ROAMWISE10 at checkout. Tees, hoodies, women's crop tops, scarves, caps, mugs and posters, printed to order in India.",
+   "cta": "Shop with ROAMWISE10",
+   "href": "/shop/?code=ROAMWISE10",
+   "image": "/shop/img/kumaionyx-drop.webp",
+   "badge": "Code ROAMWISE10",
+   "theme": "night",
+   "priority": 94,
+   "weight": 5,
+   "start": "2026-12-03",
+   "end": "2027-03-31"
+  },
+  {
    "id": "kumaionyx-tees",
    "kind": "shop",
    "title": "New drop: KumAIonyX & Kumaon tees",
