@@ -31,7 +31,9 @@
     const bookList = (books.books || []).flatMap((b) => live.filter((p) => p.id === 'book-' + b.id || p.id.startsWith('book-' + b.id + '-')).map((p) => ({
       id: p.id, kind: 'book', title: p.name.split(' · ')[0], sub: p.type, desc: p.description, art: p.image, pricePaise: p.pricePaise,
       variant: (p.variants[0] || {}).id, links: b.links || {},
-    })));
+    })).concat(live.some((p) => p.id === 'book-' + b.id || p.id.startsWith('book-' + b.id + '-')) ? [] : [{ // store links only
+      id: 'link-' + b.id, kind: 'book', title: b.title, sub: 'Book · on Amazon and Flipkart', desc: b.tagline || b.blurb || '', art: '/shop/img/book-cover-generic.webp', links: b.links || {},
+    }]));
     items = [...FILMS, ...songs, ...bookList];
     hero(songs, bookList); render();
   }
@@ -65,7 +67,7 @@
   function card(it) {
     const c = el('button', 'tile ' + it.kind); c.type = 'button'; c.setAttribute('aria-label', it.title);
     const im = el('img'); im.src = it.art; im.alt = ''; im.loading = 'lazy'; im.width = 240; im.height = it.kind === 'book' ? 360 : 240;
-    const cap = el('span', 'tile-cap'); cap.append(el('b', '', it.title), el('small', '', it.kind === 'book' ? money(it.pricePaise) + ' · ' + it.sub.replace('Book · ', '') : it.kind === 'film' ? 'Film' : (it.moods[0] || 'Single')));
+    const cap = el('span', 'tile-cap'); cap.append(el('b', '', it.title), el('small', '', it.kind === 'book' ? (it.pricePaise ? money(it.pricePaise) + ' · ' : '') + it.sub.replace('Book · ', '') : it.kind === 'film' ? 'Film' : (it.moods[0] || 'Single')));
     if (it.kind === 'music') c.append(el('span', 'play', '▶'));
     c.append(im, cap); c.addEventListener('click', () => open(it));
     return c;
@@ -107,12 +109,11 @@
     const act = $('mv-actions'); act.replaceChildren();
     const link = (text, href, cls) => { const a = el('a', 'btn ' + (cls || 'ghost'), text); a.href = href; if (/^https:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } act.append(a); };
     if (it.kind === 'book') {
-      const b = el('button', 'btn gold', 'Buy direct · ' + money(it.pricePaise)); b.type = 'button';
-      b.addEventListener('click', () => addToBag(it)); act.append(b);
+      if (it.pricePaise) { const b = el('button', 'btn gold', 'Buy direct · ' + money(it.pricePaise)); b.type = 'button'; b.addEventListener('click', () => addToBag(it)); act.append(b); }
       const L = it.links || {};
       if (HTTPS.test(L.amazon || '')) link(L.amazonSub ? 'Amazon · ' + L.amazonSub : 'Amazon', L.amazon);
       if (HTTPS.test(L.flipkart || '')) link('Flipkart', L.flipkart);
-      $('mv-note').textContent = 'Buy direct: pay RoamWise by UPI, card or wallet; the book is printed on demand and shipped to you in India (usually 7–10 days).';
+      $('mv-note').textContent = !it.pricePaise ? 'Available on Amazon and Flipkart.' : 'Buy direct: pay RoamWise by UPI, card or wallet; the book is printed on demand and shipped to you in India (usually 7–10 days).';
     } else if (it.kind === 'music') {
       if (it.spotify) link('Open in Spotify', it.spotify);
       if (it.yt) link('Watch on YouTube', it.yt);
