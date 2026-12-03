@@ -14,7 +14,10 @@
     var selected=fresh?history.rows.filter(function(b){return (d.bookingIds||[]).indexOf(b.id)>=0;}):[];
     var confirmed=selected.filter(function(b){return b.status==='confirmed';});
     var pending=d.items.filter(function(x){return x.status==='inquiry';}).concat(selected.filter(function(b){return b.status==='requested';}));
-    var stayCovered=!!(d.start&&d.end&&confirmed.some(function(b){return b.checkIn<=d.start&&b.checkOut>=d.end;}));
+    // Merge date intervals: multiple attached stays can cover one multi-stop trip.
+    var coveredUntil=d.start;
+    if(validDates(d.start,d.end))confirmed.filter(function(b){return validDates(b.checkIn,b.checkOut)&&b.checkOut>b.checkIn;}).sort(function(a,b){return a.checkIn.localeCompare(b.checkIn);}).forEach(function(b){if(b.checkIn<=coveredUntil&&b.checkOut>coveredUntil)coveredUntil=b.checkOut;});
+    var stayCovered=validDates(d.start,d.end)&&d.end>d.start&&coveredUntil>=d.end;
     return {origin:d.origin,destination:d.destination,freeFrom:d.start,freeUntil:d.end,budgetINR:d.budget,electricPreferred:d.electric,
       bookingEvidence:fresh?'server-read snapshot':'not loaded or stale; open trip desk to refresh',confirmed:confirmed,pending:pending,
       shortlist:d.items.filter(function(x){return x.status==='shortlist';}),travellerMarkedArranged:d.arranged||[],
@@ -25,5 +28,17 @@
   function fmt(d){try{return new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}catch(e){return d;}}
   /* What the traveller sees in the chat: one plain sentence, no data or field names. The fuller instruction for the AI lives in plan.js (aiPrompt). */
   function prompt(){var s=summary(),b=Number(s.budgetINR);return 'Plan my trip from '+s.origin+' to '+(s.destination||'a place that suits me')+', '+fmt(s.freeFrom)+' to '+fmt(s.freeUntil)+(b>0?', with a budget of \u20b9'+b.toLocaleString('en-IN'):'')+'.'+(s.electricPreferred?' I would like electric buses and taxis where available.':'')+' Do not book anything for me.';}
-  root.RWTripDesk={attachBooking:function(id){var d=load();save({bookingIds:Array.from(new Set((d.bookingIds||[]).concat(id)))});},detachBooking:function(id){save({bookingIds:(load().bookingIds||[]).filter(function(x){return x!==id;})});},owner:owner,load:load,save:save,add:add,summary:summary,validDates:validDates,prompt:prompt,clear:function(){save(empty());},remove:function(id){save({items:load().items.filter(function(x){return x.id!==id;})});}};
+  function summaryText(){
+    var s=summary();
+    function names(rows){return rows.length?rows.map(function(x){return x.title||x.property||'Stay request';}).join('; '):'None';}
+    return ['My RoamWise trip', (s.origin||'Origin undecided')+' → '+(s.destination||'Destination undecided'),
+      (s.freeFrom||'Dates undecided')+(s.freeUntil?' to '+s.freeUntil:''),
+      'Budget: '+(Number(s.budgetINR)>0?'INR '+Number(s.budgetINR).toLocaleString('en-IN'):'Not set'),
+      'Confirmed stays: '+(s.confirmed.length?s.confirmed.map(function(b){return b.property+' · '+b.checkIn+' to '+b.checkOut;}).join('; '):'None verified in this snapshot'),
+      'Pending inquiries: '+names(s.pending),'Shortlist: '+names(s.shortlist),
+      'Marked arranged by me (unverified): '+(s.travellerMarkedArranged.join(', ')||'None'),
+      'Still to arrange: '+(s.missing.join(', ')||'Review all arrangements'),
+      'Snapshot: '+new Date().toISOString(),s.note].join('\n');
+  }
+  root.RWTripDesk={summaryText:summaryText,attachBooking:function(id){var d=load();save({bookingIds:Array.from(new Set((d.bookingIds||[]).concat(id)))});},detachBooking:function(id){save({bookingIds:(load().bookingIds||[]).filter(function(x){return x!==id;})});},owner:owner,load:load,save:save,add:add,summary:summary,validDates:validDates,prompt:prompt,clear:function(){save(empty());},remove:function(id){save({items:load().items.filter(function(x){return x.id!==id;})});}};
 })(typeof window!=='undefined'?window:globalThis);
