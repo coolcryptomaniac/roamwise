@@ -48,6 +48,8 @@ export function createShopWallet(deps) {
     const origins = Array.isArray(order.paidFromLots) && order.paidFromLots.length
       ? order.paidFromLots.map((l) => ({ orderId: l.orderId, amount: l.amount, method: l.method || 'cashfree', source: l.source, expiresAt: l.expiresAt, paidLot: l.paidLot, paidAt: l.paidAt }))
       : [{ orderId: order.cashfreeOrderId || id, amount: Math.round(order.totalPaise / 100), method: order.method === 'upi' ? 'upi' : 'cashfree' }];
+    /* Coins used on the order come back as Coins (same expiry), never as money. */
+    for (const c of Array.isArray(order.coinsUsed) ? order.coinsUsed : []) if (c && c.amount > 0) origins.push({ orderId: null, amount: c.amount, method: 'bonus', source: 'bonus', expiresAt: c.expiresAt, paidLot: c.paidLot || null });
     const nowMs = deps.now().getTime();
     const r = await creditWallet(env, { email, phone: order.customer.phone, refId: id, origins, note: 'Refund: shop order ' + id }, nowMs);
     const shipped = order.fulfilmentState === 'submitted';

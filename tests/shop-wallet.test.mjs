@@ -93,3 +93,32 @@ test('credit from a direct UPI order is handed to the founder to send back by UP
   await runWalletReleases(env, NOW.getTime() + 25 * 3600 * 1000, { sendMail: async (_e, m) => { mails.push(m); }, cfRefund: async () => { cf++; return { ok: true }; } });
   assert.equal(cf, 0); assert.match(mails[0].subject, /Send UPI refund: Rs 298/);
 });
+
+test('Coins on a shop order: capped (10% and the profit floor), spent only once paid, given back as Coins on refund', async () => {
+  const { h, env, docs, mails } = harness();
+  const { saveWallet } = await import('../worker/handlers/wallet.js');
+  const key = await W.walletKey('asha@example.com');
+  await saveWallet(env, key, W.creditCoins(W.emptyWallet('asha@example.com'), { refId: 'signup', coins: 500 }, NOW.getTime()).wallet);
+  const token = await W.walletLinkToken('sec', key, NOW.getTime());
+  /* headband Rs 349 (+ Rs 99 delivery): 10% cap of 349 = 34 coins; profit floor (39%) leaves room */
+  const q = await (await h.handleShopQuote(req('shop/quote', { items: body().items, pin: '263601', useCoins: true, wallet: token, method: 'cashfree' }), env)).json();
+  assert.equal(q.coinsPaise, 3400); assert.equal(q.totalPaise, 44800 - 3400); assert.equal(q.coinWalletKey, undefined, 'wallet key never sent to the browser');
+  const before = W.coinBalance(await env.RW_KV.get('wallet:' + key, 'json'), NOW.getTime());
+  const o = await (await h.handleShopOrder(req('shop/order', body({ method: 'cashfree', useCoins: true, wallet: token })), env)).json();
+  assert.equal(o.totalPaise, 41400);
+  assert.equal(W.coinBalance(await env.RW_KV.get('wallet:' + key, 'json'), NOW.getTime()), before, 'nothing spent before payment');
+  await h.handleShopStatus(req('shop/order/' + o.orderId + '/status', null, { authorization: 'Bearer ' + o.token }), env, o.orderId);
+  assert.equal(docs.get('shopOrders/' + o.orderId).status, 'paid');
+  assert.equal(W.coinBalance(await env.RW_KV.get('wallet:' + key, 'json'), NOW.getTime()), before - 34, 'spent once paid');
+  await h.handleShopStatus(req('shop/order/' + o.orderId + '/status', null, { authorization: 'Bearer ' + o.token }), env, o.orderId);
+  assert.equal(W.coinBalance(await env.RW_KV.get('wallet:' + key, 'json'), NOW.getTime()), before - 34, 'never spent twice');
+  const founder = mails.find((m) => m.to === 'founder@roamwise.co.in' && /Shop order paid/.test(m.subject));
+  const link = founder.text.split('\n').find((l) => l.includes('/shop/decide?')).split(': ').pop();
+  await h.handleShopDecide(new Request(link), env);
+  const w = await env.RW_KV.get('wallet:' + key, 'json');
+  assert.equal(W.publicWallet(w, NOW.getTime()).refundsOnTheWay, 414, 'only the money paid goes back as money');
+  assert.equal(W.coinBalance(w, NOW.getTime()), before, 'Coins come back as Coins');
+  /* direct UPI: no Coins */
+  const u = await (await h.handleShopQuote(req('shop/quote', { items: body().items, pin: '263601', useCoins: true, wallet: token, method: 'upi' }), env)).json();
+  assert.equal(u.coinsPaise, undefined);
+});

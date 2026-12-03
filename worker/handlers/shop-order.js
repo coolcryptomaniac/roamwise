@@ -21,7 +21,8 @@ import { createShopWallet } from './shop-wallet.js';
 import { lookupCode, memberDiscount, bestDiscount, countCodeUse } from '../lib/shop-discount.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { ROLE_IDS } from '../../onboard/roles.mjs';
-import { walletKeyFromRequest, spendWallet } from './wallet.js';
+import { walletKeyFromRequest, spendWallet, loadWallet, saveWallet } from './wallet.js';
+import { coinsUsable, spendCoins } from '../lib/wallet-core.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
 import { liveProducts, mergeCatalogue } from '../lib/shop-d1-catalogue.js';
@@ -100,7 +101,24 @@ export function createShopHandlers(overrides) {
       getApp: (id) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'onboarding/' + id),
       roles: ROLE_IDS,
     }) : null;
-    return bestDiscount(priced, cat, body.items, [code, member]);
+    const best = bestDiscount(priced, cat, body.items, [code, member]);
+    return body.useCoins ? withCoins(env, body, best, cat) : best;
+  }
+
+  /* RoamWise Coins (free reward credit) as a discount on Cashfree orders: at most 10% of the order (wallet-core
+   * COIN_CAP_PCT) AND never past what each product's profit floor still allows after the other discount. Spent only
+   * when the payment is confirmed (verifyAndMarkPaid); returned as Coins on refund. Not for direct UPI (no hook). */
+  async function withCoins(env, body, priced, cat) {
+    if (body.method && body.method !== 'cashfree') return priced;
+    let key = null;
+    try { key = await walletKeyFromRequest(new Request('https://x/', { headers: body.idToken ? { authorization: 'Bearer ' + String(body.idToken).slice(0, 4096) } : {} }), env, String(body.wallet || ''), deps.now().getTime(), { verifyIdToken: deps.verifyIdToken }); } catch (_) { key = null; }
+    if (!key) return { ...priced, coinsNote: 'Open your wallet link or sign in to use Coins.' };
+    const w = await loadWallet(env, key);
+    const lines = priced.lines;
+    const room = lines.reduce((s, l) => { const p = cat.products.find((x) => x.id === l.id); return s + Math.max(0, Math.floor(l.linePaise * (Number(p && p.maxDiscount) || 0) / 100) * 100 - (l.discountPaise || 0)); }, 0);
+    const coins = Math.min(w ? coinsUsable(w, Math.floor((priced.totalPaise - priced.shippingPaise) / 100), deps.now().getTime()) : 0, Math.floor(room / 100));
+    if (!(coins > 0)) return { ...priced, coinsNote: w ? 'No Coins to use on this order.' : 'No Coins in this wallet yet.' };
+    return { ...priced, coinsPaise: coins * 100, coinWalletKey: key, totalPaise: priced.totalPaise - coins * 100 };
   }
 
   const fulfil = createFulfilment({
@@ -147,6 +165,15 @@ export function createShopHandlers(overrides) {
     await deps.updateDoc(env, ctx.accessToken, ctx.projectId, `shopOrders/${id}`, {
       status: 'paid', paidAt: at, updatedAt: at, paymentProvider: 'cashfree', cashfreeStatus: 'PAID', fulfilmentState: 'queued',
     });
+    if (order.coinsPaise && order.coinWalletKey && !order.coinsUsed) { // spend the Coins now that the money is in
+      try {
+        const w = await loadWallet(env, order.coinWalletKey);
+        const r = w ? spendCoins(w, order.coinsPaise / 100, id, deps.now().getTime()) : { total: 0, used: [] };
+        if (r.total) await saveWallet(env, order.coinWalletKey, r.wallet);
+        await deps.updateDoc(env, ctx.accessToken, ctx.projectId, `shopOrders/${id}`, { coinsUsed: r.used, ...(r.total * 100 < order.coinsPaise ? { coinsShortPaise: order.coinsPaise - r.total * 100 } : {}) });
+        order = { ...order, coinsUsed: r.used };
+      } catch (_) { /* the discount stays within the profit floor either way */ }
+    }
     await shopWallet.notifyPaid(env, id, { ...order, status: 'paid', paidAt: at });
     /* Never throws; when Qikink is off or fails the order simply stays queued for the hourly retry. */
     await fulfil.fulfilOrder(env, ctx, id, { ...order, status: 'paid', fulfilmentState: 'queued' });
@@ -183,7 +210,7 @@ export function createShopHandlers(overrides) {
     if (base.error) return json({ error: base.error, message: base.message }, 422);
     const priced = await discounted(env, ctx, body, base, cat);
     if (priced.error) return json({ ok: true, currency: 'INR', ...base, discountPaise: 0, codeError: priced.message, methods: { cashfree: state.methods.cashfree, upi: state.methods.upi } });
-    const { code: _c, ...out } = priced;
+    const { code: _c, coinWalletKey: _k, ...out } = priced;
     return json({ ok: true, currency: 'INR', ...out, methods: { cashfree: state.methods.cashfree, upi: state.methods.upi } });
   }
 
@@ -217,6 +244,7 @@ export function createShopHandlers(overrides) {
       orderId: id, status: method === 'upi' ? 'awaiting_upi_payment' : 'awaiting_payment', method, currency: 'INR',
       lines: priced.lines, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, totalPaise: priced.totalPaise,
       ...(priced.discountPaise ? { discountPaise: priced.discountPaise, discount: { ...priced.discount, ...(priced.code ? { code: priced.code } : {}) } } : {}),
+      ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise, coinWalletKey: priced.coinWalletKey } : {}),
       customer: customer.value, ship: ship.value, tokenHash: await sha256Hex(token),
       environment: isLive(env) ? 'live' : 'sandbox', fulfilmentState: 'not_started', createdAt: at, updatedAt: at,
     };
@@ -226,7 +254,7 @@ export function createShopHandlers(overrides) {
     if (!created) return json({ error: 'order_not_saved', message: 'Please try again. No payment was taken.' }, 503);
 
     if (priced.code && priced.discountPaise) await countCodeUse(env, priced.code);
-    const summary = { orderId: id, token, method, status: order.status, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, ...(priced.discountPaise ? { discountPaise: priced.discountPaise } : {}), totalPaise: priced.totalPaise };
+    const summary = { orderId: id, token, method, status: order.status, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, ...(priced.discountPaise ? { discountPaise: priced.discountPaise } : {}), ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise } : {}), totalPaise: priced.totalPaise };
     if (method === 'upi') return json({ ...summary, upi: upiIntent(id, priced.totalPaise) });
     if (method === 'wallet') {
       /* The order exists first, so credit is only spent on a saved order. Wallet credit is whole rupees. */
