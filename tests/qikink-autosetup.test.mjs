@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runQikinkAutosetup, blanksFor, qikinkStatus, testOrder, _test } from '../worker/lib/qikink-autosetup.js';
-import { productFromDesign } from '../worker/lib/shop-engine-core.js';
+import { productFromDesign, PRODUCT_TYPES } from '../worker/lib/shop-engine-core.js';
 import { buildQikinkOrder } from '../worker/lib/qikink-core.js';
 
 const r2 = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? { text: async () => m.get(k) } : null; }, async put(k, v) { m.set(k, v); } }; };
@@ -129,5 +129,5 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   /* the engine lists a crop top for a tee design, printed on the front, no pocket badge */
   const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'oversized-tee', status: 'live', extras: 'pocket', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks, { type: 'crop-top' });
   assert.equal(p.id, 'auto-20261128-kafal-pako--cr'); assert.equal(p.variants[0].design.placement, 'front'); assert.equal(p.variants[0].design.pocket, undefined);
-  assert.equal(p.variants[0].design.widthIn, 9); assert.equal(p.pricePaise, 64900);
+  assert.equal(p.variants[0].design.widthIn, 9); assert.equal(p.pricePaise, PRODUCT_TYPES['crop-top'].pricePaise);
 });

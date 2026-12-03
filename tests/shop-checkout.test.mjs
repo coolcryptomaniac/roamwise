@@ -9,8 +9,8 @@ const cat = (overrides = {}) => ({ ...SHOP_CATALOGUE, shipping: { rules: [], def
 const item = { id: 'almora-after-dark-hoodie', variant: 'black-s', qty: 1 };
 
 test('pricing is server-side, in paise, and refuses unknown or invalid input', () => {
-  assert.equal(priceCart([item], '263601', cat()).totalPaise, 199900 + 9900);
-  assert.equal(priceCart([{ ...item, qty: 2 }], '263601', cat()).subtotalPaise, 399800);
+  assert.equal(priceCart([item], '263601', cat()).totalPaise, 239900 + 9900);
+  assert.equal(priceCart([{ ...item, qty: 2 }], '263601', cat()).subtotalPaise, 479800);
   for (const bad of [[], null, [{ ...item, id: 'x' }], [{ ...item, variant: 'x' }], [{ ...item, qty: 0 }], [{ ...item, qty: 6 }], [{ ...item, qty: 1.5 }], [item, item]]) {
     assert.ok(priceCart(bad, '263601', cat()).error, JSON.stringify(bad));
   }
@@ -43,10 +43,10 @@ test('validators, order ids and UPI intent', () => {
   assert.equal(normalisePhone('12345'), null);
   const id = newOrderId(new Uint8Array(10).map((_, i) => i * 7));
   assert.match(id, ORDER_ID_RE);
-  const u = upiIntent('RWS-ABCDEFGHJK', 209800);
-  assert.equal(u.amount, '2098.00');
+  const u = upiIntent('RWS-ABCDEFGHJK', 249800);
+  assert.equal(u.amount, '2498.00');
   const q = new URL(u.uri.replace('upi://', 'https://x/')).searchParams;
-  assert.deepEqual([q.get('pa'), q.get('am'), q.get('cu'), q.get('tr')], ['roamwisepay@ybl', '2098.00', 'INR', 'RWS-ABCDEFGHJK']);
+  assert.deepEqual([q.get('pa'), q.get('am'), q.get('cu'), q.get('tr')], ['roamwisepay@ybl', '2498.00', 'INR', 'RWS-ABCDEFGHJK']);
 });
 
 test('public catalogue exposes no supplier SKU', () => {
@@ -109,16 +109,16 @@ const sign = (env, bodyObj, ts = String(NOW)) => {
 test('quote returns server totals and which methods are open', async () => {
   const { h, env } = priced();
   const body = await (await h.handleShopQuote(req({ items: [{ ...item, qty: 2 }], pin: '263601' }), env)).json();
-  assert.deepEqual([body.ok, body.subtotalPaise, body.shippingPaise, body.totalPaise, body.methods], [true, 399800, 9900, 409700, { cashfree: true, upi: true }]);
+  assert.deepEqual([body.ok, body.subtotalPaise, body.shippingPaise, body.totalPaise, body.methods], [true, 479800, 9900, 489700, { cashfree: true, upi: true }]);
 });
 
 test('UPI order: stored server-priced, awaiting payment, never paid by itself', async () => {
   const { h, docs, env } = priced();
   const body = await (await h.handleShopOrder(req({ ...goodOrder('upi'), price: 1, total: 1 }), env)).json();
   assert.match(body.orderId, ORDER_ID_RE);
-  assert.equal(body.totalPaise, 209800);
+  assert.equal(body.totalPaise, 249800);
   assert.equal(body.upi.pa, 'roamwisepay@ybl');
-  assert.equal(body.upi.amount, '2098.00');
+  assert.equal(body.upi.amount, '2498.00');
   const saved = docs.get('shopOrders/' + body.orderId);
   assert.equal(saved.status, 'awaiting_upi_payment');
   assert.notEqual(saved.tokenHash, body.token); // only the hash is stored
@@ -132,7 +132,7 @@ test('Cashfree order: session returned, amount and notify url sent, status verif
   assert.equal(o.payment_session_id, 'sess_1');
   assert.equal(o.environment, 'sandbox');
   const created = calls.find((c) => c.method === 'POST').body;
-  assert.equal(created.order_amount, 2098);
+  assert.equal(created.order_amount, 2498);
   assert.equal(created.customer_details.customer_phone, '9876543210');
   assert.match(created.order_meta.notify_url, /\/shop\/cashfree\/webhook$/);
   assert.equal(docs.get('shopOrders/' + o.orderId).status, 'awaiting_payment');

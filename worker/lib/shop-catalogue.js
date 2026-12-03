@@ -25,7 +25,7 @@ export const SHOP_CATALOGUE = Object.freeze({
       type: 'Unisex oversized hoodie',
       description: 'A geru-red Himalayan ridgeline across the back, a small mountain crest on the chest and an Aipan-inspired stripe on the right sleeve. 400 GSM, 90% cotton and 10% polyester.',
       image: 'https://roamwise.co.in/shop/img/hoodie.jpg',
-      pricePaise: 199900,
+      pricePaise: 239900,
       maxQty: 5,
       fulfilment: 'qikink',
       variants: Object.freeze([
@@ -38,7 +38,7 @@ export const SHOP_CATALOGUE = Object.freeze({
       type: 'All-over printed headband',
       description: 'A stretch headband with a cream mandala and floral border on geru red. All-over printed on demand, standard size.',
       image: 'https://roamwise.co.in/shop/img/headband.jpg',
-      pricePaise: 19900,
+      pricePaise: 34900,
       maxQty: 10,
       fulfilment: 'qikink',
       variants: Object.freeze([
@@ -51,7 +51,7 @@ export const SHOP_CATALOGUE = Object.freeze({
       type: 'Unisex all-over printed large tote',
       description: 'A large tote with a cream mandala, floral corners and a mountain-ridge border on geru red. All-over printed on demand, standard size.',
       image: 'https://roamwise.co.in/shop/img/tote.jpg',
-      pricePaise: 79900,
+      pricePaise: 84900,
       maxQty: 5,
       fulfilment: 'qikink',
       variants: Object.freeze([

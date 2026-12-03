@@ -1,7 +1,7 @@
 /* Shop engine storage glue (D1 `shop_designs`, `shop_sales_lines`, `shop_clicks`).
  * Everything is a no-op unless env.DB exists AND env.SHOP_ENGINE_ENABLED === 'true', so the existing shop
  * behaves exactly as before until the founder switches the engine on. Rules live in shop-engine-core.js. */
-import { LIMITS, istDay, lifecycle, mergeCatalogue, popularity, salesStats } from './shop-engine-core.js';
+import { LIMITS, istDay, lifecycle, mergeCatalogue, popularity, salesStats, hotProducts } from './shop-engine-core.js';
 import { SHOP_ENGINE_BLANKS } from './shop-engine-blanks.js';
 import { blanksFor } from './qikink-autosetup.js';
 
@@ -26,12 +26,25 @@ async function designs(env, nowMs, all) {
   return rows;
 }
 
+/* Best-seller ('hot' price tier) ids, written by the daily cron to R2; cached 10 min. Missing -> none. */
+const HOT_KEY = 'shop-engine/hot.json';
+async function hotSet(env, nowMs) {
+  const hit = cache.hot;
+  if (hit && nowMs - hit.at < 10 * 60 * 1000) return hit.set;
+  let ids = [];
+  try { const o = env.RECORDS && await env.RECORDS.get(HOT_KEY); const d = o ? JSON.parse(await o.text()) : null; ids = Array.isArray(d && d.ids) ? d.ids.filter((x) => /^[a-z0-9-]{1,80}$/.test(x)) : []; } catch (_) { ids = []; }
+  const set = new Set(ids);
+  cache.hot = { at: nowMs, set };
+  return set;
+}
+
 /* The catalogue checkout uses. includeRetired keeps old designs resolvable for fulfilment of paid orders. */
 export async function catalogueFor(env, base, opts = {}) {
   if (!enabled(env)) return base;
   try {
     const rows = await designs(env, (opts.now || Date.now)(), !!opts.includeRetired);
-    return mergeCatalogue(base, rows, opts.blanks || await blanksFor(env, SHOP_ENGINE_BLANKS), { includeRetired: !!opts.includeRetired, curatedOnly: curatedOnly(env) });
+    const hot = await hotSet(env, (opts.now || Date.now)());
+    return mergeCatalogue(base, rows, opts.blanks || await blanksFor(env, SHOP_ENGINE_BLANKS), { includeRetired: !!opts.includeRetired, curatedOnly: curatedOnly(env), hot });
   } catch (_) {
     return base; // D1 trouble never breaks the static shop
   }
@@ -64,8 +77,15 @@ export async function runShopEngineCron(env, base, nowMs = Date.now(), blanks = 
     ...decision.retire.map((r) => env.DB.prepare("UPDATE shop_designs SET status = 'retired', retired_at = ?, retire_reason = ? WHERE id = ? AND status = 'live'").bind(at, r.reason, r.id)),
   ];
   if (stmts.length) await env.DB.batch(stmts);
+  /* Once a day: this week's best sellers get the 'hot' price tier (see PRICING in shop-engine-core.js). */
+  let hot = [];
+  try {
+    const clicks = ((await env.DB.prepare('SELECT product_id, day, clicks FROM shop_clicks WHERE day >= ?').bind(istDay(nowMs - 14 * 86400000)).all()) || {}).results || [];
+    hot = hotProducts(clicks, salesStats(lines, nowMs), nowMs);
+    if (env.RECORDS) await env.RECORDS.put(HOT_KEY, JSON.stringify({ day: istDay(nowMs), ids: hot }), { httpMetadata: { contentType: 'application/json' } });
+  } catch (_) { /* pricing falls back to standard/premium */ }
   cache = {};
-  return { promoted: decision.promote.length, retired: decision.retire.length };
+  return { promoted: decision.promote.length, retired: decision.retire.length, hot: hot.length };
 }
 
 /* "Popular now" on the shop page: product ids ranked by on-site clicks and purchases (cached 5 min). */
