@@ -34,7 +34,10 @@
   /* Offers: a discount code (checked on the server) and member price (a signed-in RoamWise account). */
   let idToken = '';
   const codeVal = () => String(($('buy-code') || {}).value || '').trim().toUpperCase();
-  const offer = () => ({ ...(codeVal() ? { code: codeVal() } : {}), ...(idToken ? { idToken } : {}) });
+  const payMethod = () => (form.querySelector('input[name="payMethod"]:checked') || {}).value || 'cashfree';
+  const coinsOn = () => !!($('buy-coins') && $('buy-coins').checked && !$('buy-coins-l').hidden);
+  const offer = () => ({ ...(codeVal() ? { code: codeVal() } : {}), ...(idToken ? { idToken } : {}),
+    ...(coinsOn() ? { useCoins: true, ...(walletT ? { wallet: walletT } : {}), method: payMethod() } : {}) });
   const FB = { apiKey: 'AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU', authDomain: 'roamwisepro.firebaseapp.com', projectId: 'roamwisepro', appId: '1:299014744987:web:d5c316743e6d7a10904f3e' };
   async function memberSignIn() {
     const b = $('buy-member'); b.disabled = true; b.textContent = 'Opening sign-in…';
@@ -44,6 +47,7 @@
       const auth = window.firebase.auth();
       const user = auth.currentUser || (await auth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider())).user;
       idToken = await user.getIdToken();
+      if ($('buy-coins-l')) $('buy-coins-l').hidden = false;
       b.textContent = '✓ Signed in as ' + (user.email || 'member') + ' · checking member price…';
       schedule(0);
     } catch (_) { b.disabled = false; b.textContent = 'Sign-in did not finish. Try again for member price'; }
@@ -128,6 +132,8 @@
   }
 
   if ($('buy-code')) $('buy-code').addEventListener('input', () => schedule(600));
+  if ($('buy-coins')) { $('buy-coins').addEventListener('change', () => schedule(0)); if (walletT) $('buy-coins-l').hidden = false; }
+  form.addEventListener('change', (e) => { if (e.target && e.target.name === 'payMethod' && coinsOn()) schedule(0); });
   if ($('buy-member')) $('buy-member').addEventListener('click', memberSignIn);
   { const c = new URLSearchParams(location.search).get('code'); if (c && $('buy-code')) $('buy-code').value = c.slice(0, 24).toUpperCase(); } // ?code= from the banner
 
@@ -148,12 +154,13 @@
     if (!r) { resetQuote('Try again'); say('buy-summary', 'Could not reach checkout. Check your connection or order on WhatsApp.'); return; }
     if (!r.ok) { resetQuote('Check your bag'); say('buy-summary', r.data.message || 'Could not price this order.'); return; }
     quote = r.data;
-    say('buy-summary', 'Items ' + money(quote.subtotalPaise) + (quote.discountPaise ? ' − ' + money(quote.discountPaise) + ' (' + ((quote.discount || {}).label || 'discount') + ')' : '') + ' + delivery ' + (quote.shippingPaise ? money(quote.shippingPaise) : 'free') + ' = ' + money(quote.totalPaise));
+    say('buy-summary', 'Items ' + money(quote.subtotalPaise) + (quote.discountPaise ? ' − ' + money(quote.discountPaise) + ' (' + ((quote.discount || {}).label || 'discount') + ')' : '') + (quote.coinsPaise ? ' − ' + money(quote.coinsPaise) + ' Coins' : '') + ' + delivery ' + (quote.shippingPaise ? money(quote.shippingPaise) : 'free') + ' = ' + money(quote.totalPaise));
+    if ($('buy-coins-bal')) say('buy-coins-bal', quote.coinsPaise ? '(−' + money(quote.coinsPaise) + ' on this card / UPI order)' : (quote.coinsNote || ''));
     say('buy-offer-note', quote.codeError ? quote.codeError : quote.discountPaise ? '✓ You save ' + money(quote.discountPaise) + '. Some items have a smaller discount so we can keep making them.' : idToken ? 'No member price on this account yet. Codes and bulk price (10+ items) still apply.' : 'Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.');
     let first = true;
     form.querySelectorAll('input[name="payMethod"]').forEach((radio) => {
       const open = radio.value === 'wallet' ? walletPaise >= quote.totalPaise && quote.totalPaise % 100 === 0 : !!(quote.methods || {})[radio.value];
-      radio.closest('label').hidden = !open; radio.disabled = !open; if (open && first) radio.checked = true;
+      radio.closest('label').hidden = !open; radio.disabled = !open; if (open && first && !form.querySelector('input[name="payMethod"]:checked:not(:disabled)')) radio.checked = true;
       if (open) first = false;
     });
     if (first) { resetQuote('Order on WhatsApp'); say('buy-summary', 'Online payment is not available right now. Please order on WhatsApp.'); showClosed(S.bag.get()); return; }
