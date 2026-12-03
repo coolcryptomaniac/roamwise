@@ -120,7 +120,8 @@ export async function runQikinkAutosetup(env, deps = {}) {
   if (!env || !env.RECORDS || !env.DB) return { skipped: 'no_storage' };
   const status = (await readJson(env, STATUS_KEY)) || { orders: [], sandboxOk: 0 };
   const proven = (await readJson(env, BLANKS_KEY)) || {};
-  const todo = Object.keys(CANDIDATES).filter((t) => !(proven[t] && proven[t].length));
+  const lastTry = (t) => Math.max(0, ...(status.orders || []).filter((o) => o.type === t).map((o) => Date.parse(o.at) || 0));
+  const todo = Object.keys(CANDIDATES).filter((t) => !(proven[t] && proven[t].length)).sort((a, b) => lastTry(a) - lastTry(b));
   if (!todo.length && status.sandboxOk >= 3) return { done: true };
   /* Hourly runs only retry setup problems (credentials); SKU searching runs at most once a day. */
   if (deps.hourly && status.v === VERSION && status.at && ['partial', 'done'].includes(status.state) && Date.now() - Date.parse(status.at) < 20 * 3600 * 1000) return { skipped: 'daily' };
@@ -135,7 +136,7 @@ export async function runQikinkAutosetup(env, deps = {}) {
     token = r.ok && d.Accesstoken;
   } catch (_) { token = null; }
   if (!token) { status.state = 'needs_sandbox_secret'; await writeJson(env, STATUS_KEY, status); return status; }
-  let sent = 0;
+  let sent = 0, cur = '';
   async function place(sku, design, pt, placement) {
     if (sent >= MAX_ORDERS_PER_RUN) return { stop: true };
     sent++;
@@ -146,13 +147,14 @@ export async function runQikinkAutosetup(env, deps = {}) {
       const d = await r.json().catch(() => ({}));
       ok = r.ok && d.order_id != null; id = ok ? String(d.order_id) : null; err = ok ? '' : text(d.error || d.message || 'http_' + r.status);
     } catch (e) { err = text(e && e.message || 'network'); }
-    status.orders.push({ at: new Date().toISOString(), v: VERSION, sku, printTypeId: pt, ok, error: err, sandboxOrderId: id });
+    status.orders.push({ at: new Date().toISOString(), v: VERSION, type: cur, sku, printTypeId: pt, ok, error: err, sandboxOrderId: id });
     status.orders = status.orders.slice(-80);
     if (ok) status.sandboxOk = (status.sandboxOk || 0) + 1;
     return { ok, err };
   }
   const extra = (await readJson(env, EXTRA_KEY)) || {};
   for (const type of todo) {
+    cur = type;
     const first = CANDIDATES[type][0];
     /* sweatshirt / classic tee borrow an apparel design; mug and poster need a design with those files */
     let design = (await sampleDesign(env, type, first.extra)) || (!first.extra && ['sweatshirt', 'classic-tee', 'oversized-tee', ...Object.keys(APPAREL_DIMS)].includes(type)
@@ -162,18 +164,23 @@ export async function runQikinkAutosetup(env, deps = {}) {
     let found = null;
     const tried = new Set((status.orders || []).filter((o) => !o.ok && o.v === VERSION && /invalid.*sku|sku.*invalid/i.test(o.error) && !/print.?type/i.test(o.error)).map((o) => o.sku));
     const ptFailed = status.ptFailed || (status.ptFailed = {});
+    /* 'Invalid value for print_type_id' = Qikink has no such print type at all: never try it again for anything. */
+    const badPt = new Set(status.badPt || []);
+    let budget = 6; // sandbox orders this type may use this run, so one stubborn product never starves the others
     const cands = [...(Array.isArray(extra[type]) ? extra[type].filter((c) => c && /^[A-Za-z0-9]{2,20}$/.test(c.code)) : []), ...CANDIDATES[type]];
     outer: for (const c of cands) {
       const sizes = c.sizes || SIZES, place_ = c.placement || 'bk';
       if (tried.has(skuOf(c, sizes[0]))) continue; // Qikink already said this SKU does not exist
       const sku0 = skuOf(c, sizes[0]), failed = new Set(ptFailed[sku0] || []);
       for (const pt of (c.printTypes || APPAREL_PT)) {
-        if (failed.has(pt)) continue; // Qikink already rejected this print type for this SKU
+        if (failed.has(pt) || badPt.has(pt)) continue; // Qikink already rejected this print type
+        if (budget-- <= 0) break outer;
         const r = await place(sku0, design, pt, place_);
         if (r.stop) break outer;
         if (r.ok) { found = { c, pt, sizes }; break outer; }
         if (!/print.?type/i.test(r.err)) break; // only retry print types when Qikink complains about them
         ptFailed[sku0] = [...failed.add(pt)].slice(-40);
+        if (/invalid value for print.?type/i.test(r.err)) { badPt.add(pt); status.badPt = [...badPt]; }
       }
     }
     if (!found) continue;
