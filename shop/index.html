@@ -17,12 +17,14 @@
 <script src="shop.js" defer></script>
 <script src="checkout.js" defer></script>
 <script src="requests.js" defer></script>
+<script src="shop-plus.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#grid">Skip to products</a>
 <header class="top" data-rw-brand>
   <a class="logo" href="/"><img src="/assets/img/roamwise-logo-176.webp" alt="" width="34" height="34"><span>ROAMWISE <em>SHOP</em></span></a>
   <label class="search" for="q"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search Ghughu, Kumaon, crop tops, scarves…" maxlength="60" autocomplete="off" aria-label="Search the shop"></label>
+  <a class="media-link" href="/media-shop/" title="Music, films and books">🎬 Media</a>
   <button class="bag-btn" id="bag-open" type="button" aria-label="Open your bag">🛍<b id="bag-count" hidden>0</b></button>
 </header>
 
@@ -57,7 +59,7 @@
     <div class="shelf-head">
       <h2 id="all-h">Shop the drop</h2>
       <span class="muted" id="count" role="status">Loading the shop…</span>
-      <label class="sort">Sort <select id="sort"><option value="pop">Popular</option><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label>
+      <label class="sort">Sort <select id="sort"><option value="pop">Popular</option><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="best">Bestsellers first</option><option value="premium">Premium first</option><option value="az">Name A–Z</option></select></label>
     </div>
     <p class="filters-bar"><button type="button" class="linkish" id="clear" hidden>✕ Clear filters</button></p>
     <div class="grid" id="grid" aria-live="polite"></div>
