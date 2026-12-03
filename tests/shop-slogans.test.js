@@ -41,3 +41,15 @@ test('shop shows the collection chip and rail', () => {
   assert.match(fs.readFileSync(path.join(root, 'shop/shop.js'), 'utf8'), /slogans: '😂 Pahadi slogans'/);
   assert.match(fs.readFileSync(path.join(root, 'shop/shop-plus.js'), 'utf8'), /rail-slogans/);
 });
+
+test('cinematic AI artwork: Suno art for the first four, a prompt for every other design', () => {
+  const dir = path.join(root, 'shop/curated-src/slogans/ai');
+  for (const f of ['my-hair-is-sweet', 'kumaon-is-heaven', 'guldaar-mode', 'maal-baal-pataal']) assert.ok(fs.existsSync(path.join(dir, f + '.jpg')), f);
+  const prompts = fs.readFileSync(path.join(dir, 'PROMPTS.md'), 'utf8');
+  const py = fs.readFileSync(path.join(root, 'tools/shop-engine/slogans.py'), 'utf8');
+  for (const d of slogans) {
+    const short = d.id.split('slogan-')[1];
+    assert.ok(prompts.includes('`' + short + '`'), short + ' has a prompt');
+    assert.ok(py.includes("'" + short + "': ["), short + ' has AI_LINES');
+  }
+});
