@@ -21,7 +21,7 @@
 <a class="skip" href="#grid">Skip to products</a>
 <header class="top" data-rw-brand>
   <a class="logo" href="/"><img src="/assets/img/roamwise-logo-176.webp" alt="" width="34" height="34"><span>ROAMWISE <em>SHOP</em></span></a>
-  <label class="search" for="q"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search tees, hoodies, mugs…" maxlength="60" autocomplete="off" aria-label="Search the shop"></label>
+  <label class="search" for="q"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search Ghughu, Kumaon, hoodies, mugs…" maxlength="60" autocomplete="off" aria-label="Search the shop"></label>
   <button class="bag-btn" id="bag-open" type="button" aria-label="Open your bag">🛍<b id="bag-count" hidden>0</b></button>
 </header>
 
@@ -52,8 +52,10 @@
       <span class="muted" id="count" role="status">Loading the shop…</span>
       <label class="sort">Sort <select id="sort"><option value="pop">Popular</option><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label>
     </div>
+    <p class="filters-bar"><button type="button" class="linkish" id="clear" hidden>✕ Clear filters</button></p>
     <div class="grid" id="grid" aria-live="polite"></div>
-    <p class="empty" id="empty" hidden>Nothing matches that yet. Try “hoodie”, “mug” or “Rave”.</p>
+    <p class="more-wrap"><button type="button" class="more" id="more" hidden>Show more</button></p>
+    <p class="empty" id="empty" hidden>Nothing matches that yet. Try “hoodie”, “mug”, “Ghughu” or “Kumaon”. <button type="button" class="linkish" id="clear2">Clear filters</button></p>
   </section>
 
   <section class="story">

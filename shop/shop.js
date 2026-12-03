@@ -14,13 +14,24 @@
   const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & sweatshirts'], ['mugs', '☕', 'Mugs'], ['cases', '📱', 'Phone cases'], ['caps', '🧢', 'Caps'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['more', '🎁', 'Accessories']];
   const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: 'RoamWise', trend: 'Trending', drops: 'New drops', film: '🎬 Film' };
   const catOf = (t) => (/tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
-  const state = { products: [], open: false, cat: 'all', col: 'all', q: '', sort: 'pop', popular: [] };
+  const state = { products: [], open: false, cat: 'all', col: 'all', q: '', sort: 'pop', popular: [], shown: 0 };
+  const PAGE = 48; // cards drawn at a time; "Show more" adds the next page (1,000+ items stay fast on phones)
+  /* Filters live in the address bar (?cat=&col=&q=&sort=), so a filtered view can be shared and Back works. */
+  function syncUrl() {
+    try {
+      const u = new URL(location.href);
+      for (const [k, v, d] of [['cat', state.cat, 'all'], ['col', state.col, 'all'], ['q', state.q.trim(), ''], ['sort', state.sort, 'pop']]) {
+        if (v && v !== d) u.searchParams.set(k, v); else u.searchParams.delete(k);
+      }
+      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+    } catch (_) { /* old browsers: filters still work, just not in the URL */ }
+  }
 
   function norm(p, i, rank) {
     const type = String(p.type || '');
     const full = String(p.name || '');
     return {
-      id: p.id, full, title: full.split(' · ')[0] || full, type, cat: catOf(type + ' ' + full), collection: String(p.collection || ''),
+      id: p.id, full, title: full.split(' · ')[0] || full, type, cat: catOf(type) === 'more' ? catOf(type + ' ' + full) : catOf(type), collection: String(p.collection || ''),
       pricePaise: Number(p.pricePaise) || 0, image: String(p.image || ''), description: String(p.description || ''),
       variants: Array.isArray(p.variants) ? p.variants.filter((v) => v && ID.test(v.id || '')).map((v) => ({ id: v.id, label: String(v.label || v.id) })) : [],
       maxQty: Math.max(1, Math.min(10, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto,
@@ -92,28 +103,45 @@
     else list = list.sort((a, b) => pop(a) - pop(b) || a.order - b.order);
     return list;
   }
-  function render() {
+  function render(more) {
     const grid = $('grid'), list = visible();
-    grid.replaceChildren(...list.map(card));
+    state.shown = more ? Math.min(list.length, state.shown + PAGE) : Math.min(list.length, PAGE);
+    if (more) grid.append(...list.slice(grid.children.length, state.shown).map(card));
+    else grid.replaceChildren(...list.slice(0, state.shown).map(card));
     $('empty').hidden = list.length > 0;
-    $('count').textContent = list.length + ' design' + (list.length === 1 ? '' : 's') + (state.open ? ' · printed for you after you order' : ' · order on WhatsApp');
+    const filtered = state.cat !== 'all' || state.col !== 'all' || state.q.trim();
+    $('count').textContent = list.length.toLocaleString('en-IN') + ' item' + (list.length === 1 ? '' : 's') + (state.open ? ' · printed for you after you order' : ' · order on WhatsApp');
+    const m = $('more');
+    if (m) { m.hidden = state.shown >= list.length; m.textContent = 'Show more (' + (list.length - state.shown).toLocaleString('en-IN') + ' left)'; }
+    const c = $('clear'); if (c) c.hidden = !filtered;
+    if (!more) syncUrl();
+  }
+  function clearFilters() {
+    state.cat = 'all'; state.col = 'all'; state.q = ''; $('q').value = '';
+    chips(); render();
   }
   function chips() {
+    const inCol = state.products.filter((p) => state.col === 'all' || p.collection === state.col);
+    const catN = (k) => (k === 'all' ? inCol.length : inCol.filter((p) => p.cat === k).length);
     const used = new Set(state.products.map((p) => p.cat));
     const cats = $('cats'); cats.replaceChildren();
     CATS.filter(([k]) => k === 'all' || used.has(k)).forEach(([k, icon, label]) => {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.cat = k; b.setAttribute('aria-pressed', String(state.cat === k));
-      const i = document.createElement('i'); i.textContent = icon; b.append(i, document.createTextNode(label));
-      b.addEventListener('click', () => { state.cat = k; cats.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
+      const i = document.createElement('i'); i.textContent = icon;
+      const n = document.createElement('small'); n.className = 'n'; n.textContent = String(catN(k));
+      b.append(i, document.createTextNode(label + ' '), n);
+      b.addEventListener('click', () => { state.cat = k; chips(); render(); });
       cats.append(b);
     });
     const cols = $('cols'); cols.replaceChildren();
     const have = [...new Set(state.products.map((p) => p.collection))].filter((c) => COLS[c]);
     if (have.length < 2) { cols.hidden = true; return; }
     ['all', ...have].forEach((k) => {
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.col = k; b.textContent = k === 'all' ? 'All collections' : COLS[k];
+      const inCat = state.products.filter((p) => (state.cat === 'all' || p.cat === state.cat) && (k === 'all' || p.collection === k)).length;
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.col = k; b.textContent = (k === 'all' ? 'All collections' : COLS[k]) + ' ';
+      const n = document.createElement('small'); n.className = 'n'; n.textContent = String(inCat); b.append(n);
       b.setAttribute('aria-pressed', String(state.col === k));
-      b.addEventListener('click', () => { state.col = k; cols.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
+      b.addEventListener('click', () => { state.col = k; chips(); render(); });
       cols.append(b);
     });
   }
@@ -223,15 +251,22 @@
 
   /* ---------- controls ---------- */
   let qt = null;
-  $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { state.q = $('q').value; render(); }, 150); });
+  $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { state.q = $('q').value; render(); }, 200); });
   $('sort').addEventListener('change', () => { state.sort = $('sort').value; render(); });
+  if ($('more')) $('more').addEventListener('click', () => render(true));
+  if ($('clear')) $('clear').addEventListener('click', clearFilters);
+  if ($('clear2')) $('clear2').addEventListener('click', clearFilters);
 
   window.RWShop = { ready, find, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag };
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);
-    const col = new URLSearchParams(location.search).get('col');
+    const qs = new URLSearchParams(location.search);
+    const col = qs.get('col'), cat = qs.get('cat'), q = qs.get('q'), sort = qs.get('sort');
     if (col && COLS[col] && state.products.some((p) => p.collection === col)) state.col = col; // ?col=film from the home banner
+    if (cat && CATS.some(([k]) => k === cat) && state.products.some((p) => p.cat === cat)) state.cat = cat;
+    if (q) { state.q = q.slice(0, 60); $('q').value = state.q; }
+    if (sort && ['pop', 'new', 'low', 'high'].includes(sort)) { state.sort = sort; $('sort').value = sort; }
     hero(); chips(); popularShelf(); render(); badge();
     const want = new URLSearchParams(location.search).get('buy');
     if (want && ID.test(want) && find(want)) openProduct(want);
