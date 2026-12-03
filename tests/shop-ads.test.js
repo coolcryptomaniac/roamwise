@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 const FILES = ['shop/ads/ad-slogans.webp', 'shop/ads/ad-hair-sweet.webp', 'shop/ads/ad-rave-hoodie.webp', 'shop/ads/ad-kumaon-heaven.webp',
-  'shop/ads/banner-shop.webp', 'shop/ads/reel-shop.mp4', 'shop/ads/reel-shop-cover.jpg',
+  'shop/ads/banner-shop.webp', 'shop/ads/banner-couple.webp', 'shop/ads/banner-squad.webp', 'shop/ads/ad-couple.webp', 'shop/ads/ad-squad.webp', 'shop/ads/ad-mirror.webp', 'shop/ads/ad-shoulder.webp', 'shop/ads/reel-shop.mp4', 'shop/ads/reel-shop-cover.jpg',
   'media-shop/ads/ad-books.webp', 'media-shop/ads/ad-music.webp', 'media-shop/ads/reel-media.mp4', 'media-shop/ads/reel-media-cover.jpg'];
 
 test('ad files exist and are web-sized', () => {
@@ -47,4 +47,23 @@ test('all-over-print blanks: traced outlines and openings are well-formed', () =
     }
   }
   assert.ok(b.cushion.poly && b.scarf.poly && b.headband.convex);
+});
+
+test('fashion poses: every lifestyle photo exists, its boxes sit inside it, and the Worker knows its key', () => {
+  const L = JSON.parse(read('shop/curated-src/lifestyle.json'));
+  const core = read('worker/lib/shop-engine-core.js');
+  for (const [k, v] of Object.entries(L)) {
+    if (k === 'note') continue;
+    assert.match(k, /^[a-z]{2}$/, k);
+    assert.ok(fs.existsSync(path.join(root, 'shop/curated-src/_blank/lifestyle', v.file)), v.file);
+    for (const b of v.boxes || [v.box]) assert.strictEqual(b.length, 4, k);
+    assert.ok(new RegExp('\\b' + k + ": \\[").test(core), k + ' in LIFESTYLE map');
+  }
+  assert.ok(L.cb.boxes.length === 2 && L.sq.boxes.length === 3, 'couple and squad wear matching sets');
+});
+
+test('shop banner rotates between three campaigns', () => {
+  const html = read('shop/index.html');
+  for (const b of ['banner-shop', 'banner-couple', 'banner-squad']) assert.ok(html.includes('/shop/ads/' + b + '.webp'), b);
+  assert.match(read('shop/shop-plus.js'), /function banners\(\)/);
 });

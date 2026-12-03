@@ -60,13 +60,30 @@
   const PROMOS = [
     { ad: '/shop/ads/ad-slogans.webp', href: '/shop/?col=slogans', alt: 'New drop: Pahadi slogans, 27 designs. 10% off with code ROAMWISE10' },
     { ad: '/shop/ads/ad-rave-hoodie.webp', href: '/shop/?col=rave', alt: 'Rave to Passion KumAIonyX hoodie' },
+    { ad: '/shop/ads/ad-couple.webp', href: '/shop/?col=slogans', alt: 'Couple goals: matching sets for two' },
+    { ad: '/shop/ads/ad-squad.webp', href: '#bulk', alt: 'Squad goals: order 10+ and save up to 20%' },
     { t: '10% off your first order', s: 'Use code ROAMWISE10 at checkout', href: '/shop/?code=ROAMWISE10', img: '/shop/img/kumaionyx-drop.webp' },
     { t: 'RoamWise Media', s: 'Music, our film and books', href: '/media-shop/', img: '/shop/img/film-drop.webp' },
     { t: 'Your design, our print', s: 'Upload your art; price and mockup in a day', href: '#custom', img: '/shop/img/blank-tee.webp' },
     { ad: '/shop/ads/ad-hair-sweet.webp', href: '/shop/?col=slogans', alt: 'My hair is sweet: baal mithai oversized tee' },
     { t: 'Bulk orders · 10+ items', s: '10% to 20% off automatically', href: '#bulk', img: '/shop/img/hoodie.jpg' },
     { ad: '/shop/ads/ad-kumaon-heaven.webp', href: '/shop/?cat=women', alt: "Kumaon is heaven: women's crop tops from ₹649" },
+    { ad: '/shop/ads/ad-mirror.webp', href: '/shop/?cat=women', alt: "Mirror, mirror: women's crop tops" },
+    { ad: '/shop/ads/ad-shoulder.webp', href: '/shop/?cat=tees', alt: 'Turn heads going away: back-print oversized tees' },
   ];
+  /* ---------- campaign banners: fade every 5 s (paused on hover / reduced motion), dots to pick ---------- */
+  (function banners() {
+    const box = document.getElementById('ad-banners'); if (!box) return;
+    const slides = [...box.querySelectorAll('a')], dots = box.querySelector('.ad-dots'); if (slides.length < 2) return;
+    let i = 0, hold = false;
+    const show = (n) => { i = (n + slides.length) % slides.length; slides.forEach((a, k) => a.classList.toggle('on', k === i)); [...dots.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === i))); };
+    slides.forEach((_, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-label', 'Campaign ' + (k + 1)); b.addEventListener('click', () => show(k)); dots.append(b); });
+    show(0);
+    box.addEventListener('mouseenter', () => { hold = true; }); box.addEventListener('mouseleave', () => { hold = false; });
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) setInterval(() => { if (!hold && !document.hidden) show(i + 1); }, 5000);
+  })();
+
   /* ---------- video ad: plays (muted) only while on screen; tap for sound ---------- */
   (function reel() {
     const v = document.getElementById('ad-reel'), b = document.getElementById('ad-sound'); if (!v) return;

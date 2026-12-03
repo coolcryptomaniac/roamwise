@@ -335,8 +335,10 @@ def lifestyle(od, pr, made):
         if k == 'note' or L['needs'] not in made or not (SRC / '_blank/lifestyle' / L['file']).exists():
             continue
         photo = Image.open(SRC / '_blank/lifestyle' / L['file']).convert('RGB')
-        if L['art'] == 'print':
-            view = place(photo, pr, L['box'], cover_fit=False)
+        if L['art'] == 'print':  # 'boxes': couples and squads wear the same design (matching sets)
+            view = photo
+            for box in L.get('boxes') or [L['box']]:
+                view = place(view, pr, box, cover_fit=False)
         else:
             f = od / FILES['mug' if L['art'] == 'mug' else 'cap']
             if not f.exists():
