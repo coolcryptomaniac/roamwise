@@ -34,6 +34,16 @@
     <button type="button" data-tab="film" aria-pressed="false">🎬 Films</button>
     <button type="button" data-tab="book" aria-pressed="false">📚 Books</button>
   </nav>
+  <section class="ads" aria-label="Watch and shop">
+    <figure class="ad-reel">
+      <video id="ad-reel" src="/media-shop/ads/reel-media.mp4" poster="/media-shop/ads/reel-media-cover.jpg" muted loop playsinline preload="none" aria-label="RoamWise media shop ad"></video>
+      <button type="button" class="ad-sound" id="ad-sound" aria-pressed="false">🔇 Tap for sound</button>
+      <figcaption>Music: RoamWise opening theme · Mohit Pandey</figcaption>
+    </figure>
+    <a class="ad-img" href="#rows" data-go="book"><img src="/media-shop/ads/ad-books.webp" alt="Books by Mohit Pandey: order direct" width="1080" height="1350" loading="lazy"></a>
+    <a class="ad-img" href="#rows" data-go="music"><img src="/media-shop/ads/ad-music.webp" alt="Pahadi soul, new beats: music by Mohit Pandey" width="1080" height="1350" loading="lazy"></a>
+    <a class="ad-img" href="/shop/"><img src="/shop/ads/ad-slogans.webp" alt="New in the merch shop: Pahadi slogans" width="1080" height="1350" loading="lazy"></a>
+  </section>
   <div id="rows"></div>
   <p class="empty" id="m-empty" hidden>Nothing matches that yet.</p>
   <section class="cta-strip">

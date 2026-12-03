@@ -1,5 +1,5 @@
 {
- "note": "Photographed blanks for curated mockups (tools/shop-engine/curated.py). file: _blank/<file>; box: print area [x, y, w, h] in photo pixels; front: the front view for the chest-pocket inset. Photos: free-tier Workers AI (lucid-origin) via shop-blank-photos.yml, reviewed 30 Nov 2026. Batch A (3 Dec 2026): women's tops (front print), white all-over-print accessories (the print follows the fabric outline), bucket hat and beanie patches; photos from run 47089443482. Batch B (3 Dec 2026): run 47127782957.",
+ "note": "Photographed blanks for curated mockups (tools/shop-engine/curated.py). file: _blank/<file>; box: print area [x, y, w, h] in photo pixels; front: the front view for the chest-pocket inset. Photos: free-tier Workers AI (lucid-origin) via shop-blank-photos.yml, reviewed 30 Nov 2026. Batch A (3 Dec 2026): women's tops (front print), white all-over-print accessories (the print follows the fabric outline), bucket hat and beanie patches; photos from run 47089443482. Batch B (3 Dec 2026): run 47127782957. convex: the item is its convex outline (flat items). holes: [x, y, r] openings that never take the print. poly: hand-traced outline used instead of GrabCut.",
  "classic-tee": {
   "file": "classic-tee-back.png",
   "box": [
@@ -128,10 +128,143 @@
  "scarf": {
   "file": "scarf.png",
   "box": [
-   208,
-   212,
-   624,
-   584
+   200,
+   200,
+   640,
+   620
+  ],
+  "holes": [
+   [
+    522,
+    412,
+    88
+   ]
+  ],
+  "poly": [
+   [
+    [
+     540,
+     212
+    ],
+    [
+     680,
+     242
+    ],
+    [
+     715,
+     350
+    ],
+    [
+     725,
+     480
+    ],
+    [
+     695,
+     600
+    ],
+    [
+     620,
+     710
+    ],
+    [
+     535,
+     810
+    ],
+    [
+     450,
+     795
+    ],
+    [
+     400,
+     750
+    ],
+    [
+     350,
+     710
+    ],
+    [
+     290,
+     765
+    ],
+    [
+     250,
+     798
+    ],
+    [
+     228,
+     770
+    ],
+    [
+     212,
+     670
+    ],
+    [
+     218,
+     570
+    ],
+    [
+     238,
+     450
+    ],
+    [
+     278,
+     350
+    ],
+    [
+     345,
+     270
+    ],
+    [
+     450,
+     222
+    ]
+   ],
+   [
+    [
+     705,
+     245
+    ],
+    [
+     762,
+     340
+    ],
+    [
+     802,
+     470
+    ],
+    [
+     822,
+     610
+    ],
+    [
+     820,
+     772
+    ],
+    [
+     790,
+     798
+    ],
+    [
+     750,
+     750
+    ],
+    [
+     725,
+     670
+    ],
+    [
+     705,
+     570
+    ],
+    [
+     695,
+     480
+    ],
+    [
+     680,
+     350
+    ]
+   ]
   ]
  },
  "stole": {
@@ -141,6 +274,13 @@
    55,
    420,
    1135
+  ],
+  "holes": [
+   [
+    474,
+    154,
+    28
+   ]
   ]
  },
  "bandana": {
@@ -150,7 +290,8 @@
    210,
    600,
    595
-  ]
+  ],
+  "convex": true
  },
  "headband": {
   "file": "headband.png",
@@ -159,7 +300,8 @@
    360,
    880,
    305
-  ]
+  ],
+  "convex": true
  },
  "scrunchie": {
   "file": "scrunchie.png",
@@ -168,6 +310,13 @@
    230,
    522,
    545
+  ],
+  "holes": [
+   [
+    500,
+    486,
+    80
+   ]
   ]
  },
  "bucket-hat": {
@@ -258,7 +407,8 @@
    290,
    836,
    510
-  ]
+  ],
+  "convex": true
  },
  "cushion": {
   "file": "cushion.png",
@@ -267,6 +417,25 @@
    245,
    640,
    590
+  ],
+  "convex": true,
+  "poly": [
+   [
+    198,
+    250
+   ],
+   [
+    824,
+    238
+   ],
+   [
+    836,
+    836
+   ],
+   [
+    184,
+    836
+   ]
   ]
  },
  "canvas": {
