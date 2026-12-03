@@ -1,5 +1,5 @@
 {
- "note": "Photographed blanks for curated mockups (tools/shop-engine/curated.py). file: _blank/<file>; box: print area [x, y, w, h] in photo pixels; front: the front view for the chest-pocket inset. Photos: free-tier Workers AI (lucid-origin) via shop-blank-photos.yml, reviewed 30 Nov 2026.",
+ "note": "Photographed blanks for curated mockups (tools/shop-engine/curated.py). file: _blank/<file>; box: print area [x, y, w, h] in photo pixels; front: the front view for the chest-pocket inset. Photos: free-tier Workers AI (lucid-origin) via shop-blank-photos.yml, reviewed 30 Nov 2026. Batch A (3 Dec 2026): women's tops (front print), white all-over-print accessories (the print follows the fabric outline), bucket hat and beanie patches; photos from run 47089443482.",
  "classic-tee": {
   "file": "classic-tee-back.png",
   "box": [
@@ -78,6 +78,114 @@
     146,
     166
    ]
+  ]
+ },
+ "womens-tee": {
+  "file": "womens-tee.png",
+  "box": [
+   370,
+   380,
+   300,
+   350
+  ]
+ },
+ "baby-tee": {
+  "file": "baby-tee.png",
+  "box": [
+   385,
+   400,
+   270,
+   315
+  ]
+ },
+ "crop-top": {
+  "file": "crop-top.png",
+  "box": [
+   408,
+   470,
+   220,
+   257
+  ]
+ },
+ "crop-tank": {
+  "file": "crop-tank.png",
+  "box": [
+   418,
+   560,
+   205,
+   240
+  ]
+ },
+ "cropped-hoodie": {
+  "file": "cropped-hoodie.png",
+  "box": [
+   409,
+   545,
+   220,
+   257
+  ]
+ },
+ "scarf": {
+  "file": "scarf.png",
+  "box": [
+   208,
+   212,
+   624,
+   584
+  ]
+ },
+ "stole": {
+  "file": "stole.png",
+  "box": [
+   300,
+   55,
+   420,
+   1135
+  ]
+ },
+ "bandana": {
+  "file": "bandana.png",
+  "box": [
+   205,
+   210,
+   600,
+   595
+  ]
+ },
+ "headband": {
+  "file": "headband.png",
+  "box": [
+   215,
+   360,
+   880,
+   305
+  ]
+ },
+ "scrunchie": {
+  "file": "scrunchie.png",
+  "box": [
+   245,
+   230,
+   522,
+   545
+  ]
+ },
+ "bucket-hat": {
+  "file": "bucket-hat.png",
+  "box": [
+   590,
+   420,
+   180,
+   112
+  ]
+ },
+ "beanie": {
+  "file": "beanie.png",
+  "box": [
+   410,
+   615,
+   200,
+   133
   ]
  }
 }

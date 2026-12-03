@@ -11,9 +11,9 @@
   const IMG = /^(https:\/\/(roamwise\.co\.in|www\.roamwise\.co\.in)\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp)|https:\/\/[a-z0-9.-]+\/media\/r2\/shop\/designs\/[a-z0-9-]{2,80}\/[a-z0-9-]+\.(jpg|png)|\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp))$/;
   const MAX_LINES = 5;
   const money = (p) => '₹' + Math.round(p / 100).toLocaleString('en-IN');
-  const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & sweatshirts'], ['mugs', '☕', 'Mugs'], ['cases', '📱', 'Phone cases'], ['caps', '🧢', 'Caps'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['more', '🎁', 'Accessories']];
+  const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & sweatshirts'], ['women', '👗', 'Women'], ['scarves', '🧣', 'Scarves & bandanas'], ['caps', '🧢', 'Caps & hats'], ['mugs', '☕', 'Mugs'], ['cases', '📱', 'Phone cases'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['more', '🎁', 'Accessories']];
   const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: '🧭 Travel India', trend: 'Trending', drops: 'New drops', film: '🎬 Film' };
-  const catOf = (t) => (/tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
+  const catOf = (t) => (/women|crop top|crop tank|baby tee/i.test(t) ? 'women' : /scarf|stole|bandana/i.test(t) ? 'scarves' : /bucket hat|beanie/i.test(t) ? 'caps' : /tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
   const state = { products: [], open: false, cat: 'all', col: 'all', price: 'all', q: '', sort: 'pop', popular: [], shown: 0 };
   /* Price bands in rupees [key, label, min, max]; a band only shows when something in the current view falls in it. */
   const PRICES = [['u600', 'Under ₹600', 0, 599], ['600', '₹600–999', 600, 999], ['1000', '₹1,000–1,499', 1000, 1499], ['1500', '₹1,500+', 1500, 1e9]];

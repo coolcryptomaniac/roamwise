@@ -34,9 +34,9 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap'], sent);
+  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap'], sent);
   let s = await runQikinkAutosetup(env, { fetchImpl: fake });
-  for (let i = 0; i < 3 && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
+  for (let i = 0; i < 8 && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
   assert.deepEqual(s.missing, []);
   const pcb = (await blanksFor(env, {}))['phone-case'];
   assert.equal(pcb[0].sku, 'UiPhGlCs-Wh-iPhone 15'); assert.equal(pcb[0].label, 'Glass case · iPhone 15');
@@ -104,4 +104,30 @@ test('design codes are short, stable and distinct; real orders always carry a pr
   const a = qikinkDesignCode('auto-20261128-kafal-pako'), b = qikinkDesignCode('auto-20261128-bedu-pako');
   assert.ok(a.length <= 20 && b.length <= 20); assert.notEqual(a, b); assert.equal(a, qikinkDesignCode('auto-20261128-kafal-pako'));
   assert.equal(qikinkDesignCode('short-id'), 'short-id');
+});
+
+test('batch A: women\'s tops print on the front at their own size; a rejected print type is never retried', async () => {
+  _test.reset();
+  const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
+  /* the scarf takes only print type 9; every other print type is rejected */
+  const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap'], sent);
+  const fake = async (url, init) => {
+    if (!url.endsWith('/api/token')) { const li = JSON.parse(init.body).line_items[0];
+      if (li.sku.startsWith('UScarf') && li.print_type_id !== '9') { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ error: 'Invalid Print Type ID for This SKU' }), { status: 400 }); } }
+    return base(url, init);
+  };
+  for (let i = 0; i < 10; i++) await runQikinkAutosetup(env, { fetchImpl: fake });
+  assert.deepEqual((await qikinkStatus(env)).missing, []);
+  const blanks = await blanksFor(env, {});
+  assert.deepEqual(blanks.scarf, [{ id: 'black-55x55cm', label: 'Scarf · 55 cm', sku: 'UScarf-Wh-55x55cm', printTypeId: '9' }]);
+  const scarfTries = sent.filter((b) => b.line_items[0].sku === 'UScarf-Wh-55x55cm').map((b) => b.line_items[0].print_type_id);
+  assert.equal(new Set(scarfTries).size, scarfTries.length, 'no print type tried twice for the same SKU');
+  const crop = sent.find((b) => b.line_items[0].sku === 'FCpTp-Bk-XS').line_items[0].designs[0];
+  assert.equal(crop.placement_sku, 'fr'); assert.equal(crop.width_inches, '9'); assert.equal(crop.height_inches, '10.5');
+  assert.equal(blanks['crop-top'].length, 6);
+  assert.equal(blanks.beanie[0].sku, 'UUBneCap-Wh-Onesize');
+  /* the engine lists a crop top for a tee design, printed on the front, no pocket badge */
+  const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'oversized-tee', status: 'live', extras: 'pocket', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks, { type: 'crop-top' });
+  assert.equal(p.id, 'auto-20261128-kafal-pako--cr'); assert.equal(p.variants[0].design.placement, 'front'); assert.equal(p.variants[0].design.pocket, undefined);
+  assert.equal(p.variants[0].design.widthIn, 9); assert.equal(p.pricePaise, 64900);
 });
