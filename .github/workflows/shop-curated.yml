@@ -20,7 +20,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 350
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -68,9 +68,18 @@ jobs:
               for name in pj.get('files', []):
                   files.append((name, 'image/png' if name.endswith('.png') else 'image/jpeg'))
               tokens = (['pocket'] if pocket else []) + (['premium'] if d.get('tier') == 'premium' else []) + pj.get('tokens', [])
-              for name, ct in files:
-                  subprocess.run(['wrangler', 'r2', 'object', 'put', f'roamwise-media/shop/designs/{i}/{name}', '--remote',
-                                  '--file', f'shop/curated/{i}/{name}', '--content-type', ct, '--cache-control', 'public, max-age=86400'], check=True)
+              # 8 uploads at a time (one wrangler call per file was the slowest part of a full rebuild)
+              from concurrent.futures import ThreadPoolExecutor
+              def put(nc, i=i):
+                  name, ct = nc
+                  for attempt in range(3):
+                      r = subprocess.run(['wrangler', 'r2', 'object', 'put', f'roamwise-media/shop/designs/{i}/{name}', '--remote',
+                                          '--file', f'shop/curated/{i}/{name}', '--content-type', ct, '--cache-control', 'public, max-age=86400'])
+                      if r.returncode == 0:
+                          return
+                  raise SystemExit(f'upload failed: {i}/{name}')
+              with ThreadPoolExecutor(8) as ex:
+                  list(ex.map(put, files))
               # ?v=<art fingerprint>: browsers and the CDN cache images for a day, so a redrawn design gets new links (and a new Qikink design code)
               ver = json.load(open('build/curated-built.json'))['manifest'].get(i, '')[:10]
               vq = f'?v={ver}' if ver else ''
