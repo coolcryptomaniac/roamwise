@@ -109,17 +109,17 @@ test('design codes are short, stable and distinct; real orders always carry a pr
 test('batch A: women\'s tops print on the front at their own size; a rejected print type is never retried', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  /* the scarf takes only print type 9; every other print type is rejected */
+  /* the scarf takes only print type 23 (sublimation); others are rejected */
   const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
   const fake = async (url, init) => {
     if (!url.endsWith('/api/token')) { const li = JSON.parse(init.body).line_items[0];
-      if (li.sku.startsWith('UScarf') && li.print_type_id !== '9') { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ error: 'Invalid Print Type ID for This SKU' }), { status: 400 }); } }
+      if (li.sku.startsWith('UScarf') && li.print_type_id !== '23') { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ error: 'Invalid Print Type ID for This SKU' }), { status: 400 }); } }
     return base(url, init);
   };
   for (let i = 0; i < 24; i++) await runQikinkAutosetup(env, { fetchImpl: fake });
   assert.deepEqual((await qikinkStatus(env)).missing, []);
   const blanks = await blanksFor(env, {});
-  assert.deepEqual(blanks.scarf, [{ id: 'black-55x55cm', label: 'Scarf · 55 cm', sku: 'UScarf-Wh-55x55cm', printTypeId: '9' }]);
+  assert.deepEqual(blanks.scarf, [{ id: 'black-55x55cm', label: 'Scarf · 55 cm', sku: 'UScarf-Wh-55x55cm', printTypeId: '23' }]);
   const scarfTries = sent.filter((b) => b.line_items[0].sku === 'UScarf-Wh-55x55cm').map((b) => b.line_items[0].print_type_id);
   assert.equal(new Set(scarfTries).size, scarfTries.length, 'no print type tried twice for the same SKU');
   const crop = sent.find((b) => b.line_items[0].sku === 'FCpTp-Bk-XS').line_items[0].designs[0];
@@ -130,4 +130,15 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'oversized-tee', status: 'live', extras: 'pocket', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks, { type: 'crop-top' });
   assert.equal(p.id, 'auto-20261128-kafal-pako--cr'); assert.equal(p.variants[0].design.placement, 'front'); assert.equal(p.variants[0].design.pocket, undefined);
   assert.equal(p.variants[0].design.widthIn, 9); assert.equal(p.pricePaise, PRODUCT_TYPES['crop-top'].pricePaise);
+});
+
+test('headband orders carry both panels Qikink requires (Front + Back)', async () => {
+  const blanks = { headband: [{ id: 'black-na', label: 'Headband', sku: 'UAOPHdBnd-Wh-NA', printTypeId: '2' }] };
+  const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'oversized-tee', status: 'live', extras: 'headband', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks, { type: 'headband' });
+  const v = p.variants[0];
+  const built = buildQikinkOrder({ orderId: 'RWS-AB12CD34', customer: { name: 'A B', email: 'a@b.co', phone: '9876543210' },
+    ship: { line1: 'x', city: 'Almora', pin: '263601', state: 'Uttarakhand' }, lines: [{ id: p.id, variant: v.id, qty: 1, unitPaise: 34900 }] }, () => ({ sku: v.qikinkSku, design: v.design }));
+  assert.deepEqual(built.body.line_items[0].designs.map((d) => d.placement_sku), ['fr', 'bk']);
+  assert.ok(built.body.line_items[0].designs.every((d) => /headband\.png$/.test(d.design_link) && d.design_code.length <= 20));
+  assert.equal(new Set(built.body.line_items[0].designs.map((d) => d.design_code)).size, 2);
 });
