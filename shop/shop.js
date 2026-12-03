@@ -108,6 +108,9 @@
     if (state.sort === 'low') list = list.sort((a, b) => a.pricePaise - b.pricePaise);
     else if (state.sort === 'high') list = list.sort((a, b) => b.pricePaise - a.pricePaise);
     else if (state.sort === 'new') list = list.sort((a, b) => (b.auto - a.auto) || a.order - b.order);
+    else if (state.sort === 'best') list = list.sort((a, b) => ((b.tier === 'hot') - (a.tier === 'hot')) || pop(a) - pop(b) || a.order - b.order);
+    else if (state.sort === 'premium') list = list.sort((a, b) => ((b.tier !== 'standard') - (a.tier !== 'standard')) || a.order - b.order);
+    else if (state.sort === 'az') list = list.sort((a, b) => a.title.localeCompare(b.title) || a.pricePaise - b.pricePaise);
     else list = list.sort((a, b) => pop(a) - pop(b) || a.order - b.order);
     return list;
   }
@@ -307,7 +310,7 @@
   if ($('clear')) $('clear').addEventListener('click', clearFilters);
   if ($('clear2')) $('clear2').addEventListener('click', clearFilters);
 
-  window.RWShop = { ready, find, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag, openSheet };
+  window.RWShop = { ready, find, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);
@@ -317,9 +320,10 @@
     if (cat && CATS.some(([k]) => k === cat) && state.products.some((p) => p.cat === cat)) state.cat = cat;
     if (price && PRICES.some(([k]) => k === price)) state.price = price;
     if (q) { state.q = q.slice(0, 60); $('q').value = state.q; }
-    if (sort && ['pop', 'new', 'low', 'high'].includes(sort)) { state.sort = sort; $('sort').value = sort; }
+    if (sort && ['pop', 'new', 'low', 'high', 'best', 'premium', 'az'].includes(sort)) { state.sort = sort; $('sort').value = sort; }
     hero(); chips(); popularShelf(); render(); badge();
     if (location.hash === '#bag') openBag(); // from the media shop's 'Buy direct'
+    const pid = qs.get('p'); if (pid && ID.test(pid) && find(pid)) openProduct(pid); // shared product link
     const want = new URLSearchParams(location.search).get('buy');
     if (want && ID.test(want) && find(want)) openProduct(want);
     window.dispatchEvent(new Event('rw-shop-ready'));

@@ -130,3 +130,20 @@ test('price bands filter and stay in the URL; titles keep "·"; a product links 
   assert.equal(two.d.querySelectorAll('#grid .card').length, 2);
   two.dom.window.close();
 });
+
+test('shop extras: carousels, wishlist kept on the device, compare up to 3, shared product links open the sheet', async () => {
+  const { dom, d, w } = setup({ url: 'https://www.roamwise.co.in/shop/?p=auto-20261130-rave-to-hell--hd' });
+  vm.runInContext(fs.readFileSync(path.join(root, 'shop', 'shop-plus.js'), 'utf8'), dom.getInternalVMContext());
+  await tick(); await tick();
+  assert.equal(d.getElementById('pv').hidden, false, '?p= opens the product');
+  const heart = d.querySelector('.card[data-product-id="auto-20261130-agni-wolf--mg"] .wish');
+  heart.click();
+  assert.deepEqual(JSON.parse(w.localStorage.getItem('rwShopWish')), ['auto-20261130-agni-wolf--mg']);
+  const boxes = [...d.querySelectorAll('.card .cmp input')];
+  boxes.slice(0, 4).forEach((b) => { b.checked = true; b.dispatchEvent(new w.Event('change')); });
+  assert.equal(boxes.filter((b) => b.checked).length, 3, 'at most 3');
+  d.querySelector('#cmp-bar .btn').click();
+  assert.equal(d.querySelectorAll('#cmp-sheet .cmp-table tr').length, 8);
+  assert.ok(d.querySelector('.media-link[href="/media-shop/"]'), 'link to the media shop');
+  dom.window.close();
+});

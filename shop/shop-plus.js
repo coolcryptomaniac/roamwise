@@ -1,0 +1,188 @@
+/* RoamWise shop extras (3 Dec 2026, Flipkart/Amazon-style): collection carousels, recently viewed, wishlist,
+ * compare (up to 3), zoom viewer (pinch / drag / wheel), offers + delivery estimate + share in the product sheet,
+ * in-feed promo cards. Works on top of shop.js through window.RWShop; everything is kept on this device only.
+ * Text is set with textContent; images only from the catalogue (already checked by shop.js). */
+(function () {
+  'use strict';
+  const S = window.RWShop;
+  if (!S || !S.ready) return;
+  const $ = (id) => document.getElementById(id);
+  const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  const store = {
+    get(k) { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.filter((x) => /^[a-z0-9-]{1,80}$/.test(x)) : []; } catch (_) { return []; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v.slice(0, 40))); } catch (_) { /* private mode */ } },
+  };
+  const WISH = 'rwShopWish', SEEN = 'rwShopSeen';
+  let compare = [];
+
+  /* ---------- carousels (horizontal rails) ---------- */
+  function mini(p) {
+    const b = el('button', 'mini'); b.type = 'button'; b.setAttribute('aria-label', p.full + ', ' + S.money(p.pricePaise));
+    const im = el('img'); im.src = p.image; im.alt = ''; im.loading = 'lazy'; im.width = 180; im.height = 225;
+    const cap = el('span', 'mini-cap'); cap.append(el('b', '', p.title), el('small', '', p.type + ' · ' + S.money(p.pricePaise)));
+    b.append(im, cap); b.addEventListener('click', () => S.openProduct(p.id)); return b;
+  }
+  function rail(id, title, sub, list) {
+    if (list.length < 2) return null;
+    const s = el('section', 'shelf plus-rail'); s.id = id;
+    const head = el('div', 'shelf-head'); head.append(el('h2', '', title)); if (sub) head.append(el('span', 'muted', sub));
+    const r = el('div', 'rail'); list.slice(0, 16).forEach((p) => r.append(mini(p)));
+    const prev = el('button', 'rail-nav prev', '‹'), next = el('button', 'rail-nav next', '›'); prev.type = next.type = 'button';
+    prev.setAttribute('aria-label', 'Scroll left'); next.setAttribute('aria-label', 'Scroll right');
+    prev.addEventListener('click', () => r.scrollBy({ left: -r.clientWidth * 0.9, behavior: 'smooth' }));
+    next.addEventListener('click', () => r.scrollBy({ left: r.clientWidth * 0.9, behavior: 'smooth' }));
+    s.append(head, prev, r, next); return s;
+  }
+  function oneOfEachDesign(list) { const seen = new Set(); return list.filter((p) => !seen.has(p.title) && seen.add(p.title)); }
+  function rails() {
+    const all = S.products();
+    const anchor = $('popular-shelf'); if (!anchor) return;
+    document.querySelectorAll('.plus-rail').forEach((x) => x.remove());
+    const by = (fn) => oneOfEachDesign(all.filter(fn));
+    const seen = store.get(SEEN).map((id) => S.find(id)).filter(Boolean);
+    const wish = store.get(WISH).map((id) => S.find(id)).filter(Boolean);
+    const blocks = [
+      rail('rail-seen', '👀 Recently viewed', '', seen),
+      rail('rail-wish', '♡ Your wishlist', 'Saved on this device', wish),
+      rail('rail-film', '🎬 From our film', 'Premium film drop', by((p) => p.collection === 'film' && /oversized|hoodie/i.test(p.type))),
+      rail('rail-new', '✨ New in', 'Women\'s, kids, scarves, home & more', by((p) => /women|kids|scarf|stole|bandana|cushion|canvas|bottle|notebook|polo|varsity/i.test(p.type))),
+      rail('rail-rave', '⚡ Rave Series', '', by((p) => p.collection === 'rave')),
+      rail('rail-kumaon', '🏔 Kumaon', '', by((p) => p.collection === 'kumaon')),
+      rail('rail-travel', '🧭 Travel India', '', by((p) => p.collection === 'travel')),
+      rail('rail-gift', '🎁 Gifts under ₹699', 'Mugs, notebooks, bandanas and more', oneOfEachDesign(all.filter((p) => p.pricePaise <= 69900 && !/^book/.test(p.type)))),
+      rail('rail-books', '📚 Books by Mohit Pandey', 'Printed and shipped to you', all.filter((p) => /^book/i.test(p.type))),
+    ].filter(Boolean);
+    anchor.after(...blocks);
+  }
+
+  /* ---------- wishlist + compare on cards, promo cards in the grid ---------- */
+  const PROMOS = [
+    { t: '10% off your first order', s: 'Use code ROAMWISE10 at checkout', href: '/shop/?code=ROAMWISE10', img: '/shop/img/kumaionyx-drop.webp' },
+    { t: 'RoamWise Media', s: 'Music, our film and books', href: '/media-shop/', img: '/shop/img/film-drop.webp' },
+    { t: 'Your design, our print', s: 'Upload your art; price and mockup in a day', href: '#custom', img: '/shop/img/blank-tee.webp' },
+    { t: 'Bulk orders · 10+ items', s: '10% to 20% off automatically', href: '#bulk', img: '/shop/img/hoodie.jpg' },
+  ];
+  function decorate() {
+    const grid = $('grid'); if (!grid) return;
+    const wish = new Set(store.get(WISH));
+    grid.querySelectorAll('.card[data-product-id]:not([data-plus])').forEach((c) => {
+      c.dataset.plus = '1'; const id = c.dataset.productId;
+      const h = el('button', 'wish', wish.has(id) ? '♥' : '♡'); h.type = 'button'; h.setAttribute('aria-pressed', String(wish.has(id))); h.setAttribute('aria-label', 'Save to wishlist');
+      h.addEventListener('click', (e) => { e.stopPropagation(); toggleWish(id, h); });
+      const cmp = el('label', 'cmp'); const box = el('input'); box.type = 'checkbox'; box.checked = compare.includes(id); box.setAttribute('aria-label', 'Compare');
+      box.addEventListener('change', () => toggleCompare(id, box)); cmp.append(box, document.createTextNode(' Compare'));
+      const ph = c.querySelector('.ph'); if (ph) ph.append(h);
+      const info = c.querySelector('.info'); if (info) info.append(cmp);
+    });
+    /* one promo card after every 12 products */
+    grid.querySelectorAll('.promo-card').forEach((x) => x.remove());
+    const cards = [...grid.querySelectorAll('.card[data-product-id]')];
+    for (let i = 11, n = 0; i < cards.length; i += 12, n++) {
+      const pr = PROMOS[n % PROMOS.length];
+      const a = el('a', 'card promo-card'); a.href = pr.href;
+      const im = el('img'); im.src = pr.img; im.alt = ''; im.loading = 'lazy';
+      const t = el('div', 'promo-text'); t.append(el('p', 'eyebrow', 'RoamWise'), el('b', '', pr.t), el('small', '', pr.s), el('span', 'btn gold small-btn', 'Explore'));
+      a.append(im, t); cards[i].after(a);
+    }
+  }
+  function toggleWish(id, btn) {
+    const w = store.get(WISH); const on = !w.includes(id);
+    store.set(WISH, on ? [id, ...w] : w.filter((x) => x !== id));
+    if (btn) { btn.textContent = on ? '♥' : '♡'; btn.setAttribute('aria-pressed', String(on)); }
+    rails();
+  }
+  function toggleCompare(id, box) {
+    if (box.checked) { if (compare.length >= 3) { box.checked = false; flash('Compare up to 3 items'); return; } compare.push(id); }
+    else compare = compare.filter((x) => x !== id);
+    bar();
+  }
+  function bar() {
+    let b = $('cmp-bar');
+    if (!b) { b = el('div', 'cmp-bar'); b.id = 'cmp-bar'; document.body.append(b); }
+    b.replaceChildren(); b.hidden = !compare.length;
+    if (!compare.length) return;
+    b.append(el('span', '', compare.length + ' selected'));
+    const go = el('button', 'btn gold', 'Compare'); go.type = 'button'; go.disabled = compare.length < 2; go.addEventListener('click', showCompare);
+    const clr = el('button', 'linkish', 'Clear'); clr.type = 'button'; clr.addEventListener('click', () => { compare = []; document.querySelectorAll('.cmp input').forEach((x) => { x.checked = false; }); bar(); });
+    b.append(go, clr);
+  }
+  function showCompare() {
+    const items = compare.map((id) => S.find(id)).filter(Boolean);
+    const sheet = sheetBox('cmp-sheet', 'Compare');
+    const tbl = el('table', 'cmp-table'); const rows = [
+      ['', (p) => { const im = el('img'); im.src = p.image; im.alt = ''; return im; }],
+      ['Design', (p) => p.title], ['Product', (p) => p.type], ['Price', (p) => S.money(p.pricePaise)],
+      ['Sizes / options', (p) => p.variants.map((v) => v.label.split('·').pop().trim()).join(', ')],
+      ['Label', (p) => (p.tier === 'hot' ? 'Bestseller' : p.tier === 'premium' ? 'Premium' : '—')],
+      ['Delivery', () => 'Printed in 3–5 days · 5–8 days to you'],
+      ['', (p) => { const b = el('button', 'btn gold', 'View'); b.type = 'button'; b.addEventListener('click', () => { close(sheet); S.openProduct(p.id); }); return b; }],
+    ];
+    rows.forEach(([label, f]) => { const tr = el('tr'); tr.append(el('th', '', label)); items.forEach((p) => { const td = el('td'); const v = f(p); if (typeof v === 'string') td.textContent = v; else td.append(v); tr.append(td); }); tbl.append(tr); });
+    sheet.body.append(tbl); open(sheet);
+  }
+
+  /* ---------- generic sheet ---------- */
+  function sheetBox(id, title) {
+    let s = $(id); if (s) s.remove();
+    s = el('div', 'sheet'); s.id = id; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', title);
+    const card = el('div', 'sheet-card'); const x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => close(s));
+    const body = el('div', 'plus-body'); body.append(el('h2', '', title)); card.append(x, body); s.append(card); document.body.append(s);
+    s.addEventListener('click', (e) => { if (e.target === s) close(s); });
+    s.body = body; return s;
+  }
+  function open(s) { s.hidden = false; document.body.style.overflow = 'hidden'; }
+  function close(s) { s.hidden = true; if (![...document.querySelectorAll('.sheet')].some((x) => !x.hidden)) document.body.style.overflow = ''; }
+  function flash(msg) { let t = $('plus-toast'); if (!t) { t = el('div', 'plus-toast'); t.id = 'plus-toast'; t.setAttribute('role', 'status'); document.body.append(t); } t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); }
+
+  /* ---------- zoom viewer: tap the product photo; pinch, drag, double-tap or wheel to zoom ---------- */
+  function zoom(src) {
+    const s = sheetBox('zoom', 'Zoom'); s.classList.add('zoom-sheet');
+    const stage = el('div', 'zoom-stage'); const im = el('img'); im.src = src; im.alt = 'Zoomed product photo'; stage.append(im); s.body.append(stage);
+    let z = 1, x = 0, y = 0, pts = new Map(), d0 = 0, z0 = 1, last = null;
+    const apply = () => { im.style.transform = `translate(${x}px,${y}px) scale(${z})`; };
+    const clamp = () => { z = Math.min(5, Math.max(1, z)); if (z === 1) { x = 0; y = 0; } apply(); };
+    stage.addEventListener('wheel', (e) => { e.preventDefault(); z *= e.deltaY < 0 ? 1.15 : 0.87; clamp(); }, { passive: false });
+    stage.addEventListener('dblclick', () => { z = z > 1 ? 1 : 2.5; clamp(); });
+    stage.addEventListener('pointerdown', (e) => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); last = e; if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); z0 = z; } });
+    stage.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (d0) { z = z0 * d / d0; clamp(); } }
+      else if (z > 1 && last) { x += e.clientX - last.clientX; y += e.clientY - last.clientY; apply(); }
+      last = e;
+    });
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) d0 = 0; last = null; };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    open(s);
+  }
+
+  /* ---------- product sheet extras: offers, delivery, share, wishlist, recently viewed ---------- */
+  function enhanceSheet(p) {
+    const seen = store.get(SEEN).filter((x) => x !== p.id); store.set(SEEN, [p.id, ...seen]);
+    let box = $('pv-plus');
+    if (!box) { box = el('div', 'pv-plus'); box.id = 'pv-plus'; const anchor = $('pv-desc'); if (anchor) anchor.after(box); }
+    box.replaceChildren();
+    const offers = el('ul', 'offers');
+    [['🏷', 'Code ROAMWISE10: 10% off'], ['📦', 'Bulk: 10+ items 10%, 25+ 15%, 50+ 20% (automatic)'], ['⭐', 'Pro members & RoamWise partners: 10% when signed in'], ['🪙', 'Pay part with RoamWise Coins']]
+      .forEach(([i, t]) => { const li = el('li'); li.append(el('span', '', i), document.createTextNode(' ' + t)); offers.append(li); });
+    const del = el('p', 'muted small', '🚚 Printed for you in 3–5 days, delivered across India in about 5–8 days. Free delivery from ₹1,000.');
+    const acts = el('div', 'pv-mini');
+    const w = store.get(WISH).includes(p.id);
+    const wb = el('button', 'linkish', w ? '♥ Saved' : '♡ Save'); wb.type = 'button'; wb.addEventListener('click', () => { toggleWish(p.id); wb.textContent = store.get(WISH).includes(p.id) ? '♥ Saved' : '♡ Save'; });
+    const sh = el('button', 'linkish', '↗ Share'); sh.type = 'button';
+    sh.addEventListener('click', async () => {
+      const url = location.origin + '/shop/?p=' + encodeURIComponent(p.id);
+      try { if (navigator.share) await navigator.share({ title: p.full, url }); else { await navigator.clipboard.writeText(url); flash('Link copied'); } } catch (_) { /* dismissed */ }
+    });
+    const zb = el('button', 'linkish', '🔍 Zoom'); zb.type = 'button'; zb.addEventListener('click', () => zoom($('pv-img').src));
+    acts.append(wb, sh, zb);
+    box.append(offers, del, acts);
+  }
+
+  S.ready.then(() => {
+    rails(); decorate();
+    const grid = $('grid'); if (grid) new MutationObserver(() => decorate()).observe(grid, { childList: true });
+    const img = $('pv-img'); if (img) { img.style.cursor = 'zoom-in'; img.addEventListener('click', () => zoom(img.src)); }
+    const pv = $('pv');
+    if (pv) new MutationObserver(() => { if (!pv.hidden) { const id = (window.RWShop.current || (() => null))(); const p = id && S.find(id); if (p) enhanceSheet(p); } }).observe(pv, { attributes: true, attributeFilter: ['hidden'] });
+  });
+})();
