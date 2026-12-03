@@ -206,32 +206,58 @@ def aop(painting, art, t, w, h, cx):
     return on(NIGHT, art, w, h, margin=0.12)
 
 
-def fabric_mask(photo, box):
-    """0..1 mask of the item inside box (GrabCut seeded with the box; folds and shadows stay part of the item)."""
+def fabric_mask(photo, box, holes=(), convex=False, poly=None):
+    """0..1 mask of the item inside box. GrabCut, seeded with: outside the box = backdrop; inside = probably the
+    item; pixels clearly brighter than any backdrop pixel = surely the item (GrabCut alone dropped the brightest,
+    flattest patches: the cushion's corner, the scarf's tips); `holes` [x, y, r] = surely backdrop (a scarf loop)."""
     x, y, w, h = box
+    if poly:  # hand-traced outline (blanks.json 'poly'), for photos GrabCut cannot separate from the backdrop
+        fg = np.zeros((photo.height, photo.width), np.uint8)
+        polys = poly if isinstance(poly[0][0], (list, tuple)) else [poly]  # one outline, or several (a scarf's loose tip)
+        cv2.fillPoly(fg, [np.array(q, np.int32) for q in polys], 255)
+        for hx, hy, hr in holes:
+            cv2.circle(fg, (int(hx), int(hy)), int(hr), 0, -1)
+        return cv2.GaussianBlur(fg[y:y + h, x:x + w], (5, 5), 0).astype(np.float32) / 255
     img = cv2.cvtColor(np.array(photo.convert('RGB')), cv2.COLOR_RGB2BGR)
-    mask = np.zeros(img.shape[:2], np.uint8)
+    lum = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    border = np.concatenate([lum[:10].ravel(), lum[-10:].ravel(), lum[:, :10].ravel(), lum[:, -10:].ravel()])
     pad = 6
-    rect = (max(0, x - pad), max(0, y - pad), min(img.shape[1] - 1, w + 2 * pad), min(img.shape[0] - 1, h + 2 * pad))
+    mask = np.full(img.shape[:2], cv2.GC_BGD, np.uint8)
+    y0, y1, x0, x1 = max(0, y - pad), min(img.shape[0], y + h + pad), max(0, x - pad), min(img.shape[1], x + w + pad)
+    mask[y0:y1, x0:x1] = cv2.GC_PR_FGD
+    sure = np.zeros_like(mask, bool)
+    sure[y0:y1, x0:x1] = lum[y0:y1, x0:x1] > np.percentile(border, 99) + 6
+    sure = cv2.erode(sure.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    mask[sure] = cv2.GC_FGD
+    for hx, hy, hr in holes:
+        cv2.circle(mask, (int(hx), int(hy)), int(hr), int(cv2.GC_BGD), -1)
     bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
-    cv2.grabCut(img, mask, rect, bgd, fgd, 6, cv2.GC_INIT_WITH_RECT)
+    cv2.grabCut(img, mask, None, bgd, fgd, 6, cv2.GC_INIT_WITH_MASK)
     fg = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)[y:y + h, x:x + w]
     fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     n, lab, stats, _ = cv2.connectedComponentsWithStats(fg)
     if n > 1:  # keep the item, drop specks
         keep = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
         fg = np.where(lab == keep, 255, 0).astype(np.uint8)
+    cs, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if cs:  # flat items (cushion, bandana, headband): the item is its convex outline; others: fill enclosed gaps
+        if convex:
+            cv2.fillPoly(fg, [cv2.convexHull(max(cs, key=cv2.contourArea))], 255)
+        else:
+            cv2.drawContours(fg, cs, -1, 255, -1)
+    for hx, hy, hr in holes:  # real openings stay empty
+        cv2.circle(fg, (int(hx) - x, int(hy) - y), int(hr), 0, -1)
     return cv2.GaussianBlur(fg, (5, 5), 0).astype(np.float32) / 255
 
 
-def place_on_fabric(photo, art, box):
+def place_on_fabric(photo, art, box, holes=(), convex=False, poly=None):
     """Art over a white all-over-print blank: only the fabric (brighter than the grey studio backdrop) takes the
     print, keeping the item's own outline, folds and shading."""
     x, y, w, h = box
     a = cover(art.convert('RGB'), w, h)
     crop = photo.crop((x, y, x + w, y + h)).convert('L')
     lum = np.array(crop).astype(np.float32)
-    m = fabric_mask(photo, box)
+    m = fabric_mask(photo, box, holes, convex, poly)
     # folds and shadows of the white fabric darken the print as they would in real life
     ref = float(np.percentile(lum[m > 0.5], 95)) if (m > 0.5).any() else 255.0
     shade = np.clip(np.array(crop.filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / max(1.0, ref), 0.45, 1.05)
@@ -289,7 +315,7 @@ def products(d, od, pr, pk, painting, badge):
                 bg = {'framed-poster': NIGHT, 'canvas': NIGHT, 'notebook': NIGHT, 'white-mug': (255, 255, 255, 255), 'steel-bottle': (0, 0, 0, 0)}.get(t, (0, 0, 0, 255))
                 f = on(bg, pr, w, h, margin=0.06 if t not in ('phone-case', 'steel-bottle') else 0.03)
             (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', 'canvas', 'white-mug', 'notebook', *AOP) else f).save(od / FILES[t], optimize=True)
-            view = place_on_fabric(photo, f, b['box']) if t in AOP else place(photo, f, b['box'], cover_fit=t not in HATS)
+            view = place_on_fabric(photo, f, b['box'], b.get('holes', ()), b.get('convex', False), b.get('poly')) if t in AOP else place(photo, f, b['box'], cover_fit=t not in HATS)
             for kx, ky, kw, kh in b.get('keep', []):  # parts of the blank that sit above the print (camera module)
                 view.paste(photo.crop((kx, ky, kx + kw, ky + kh)), (kx, ky))
         view.convert('RGB').save(od / f'mockup-{SHORT[t]}.jpg', quality=88, optimize=True, progressive=True)

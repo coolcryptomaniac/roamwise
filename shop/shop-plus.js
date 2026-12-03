@@ -58,11 +58,25 @@
 
   /* ---------- wishlist + compare on cards, promo cards in the grid ---------- */
   const PROMOS = [
+    { ad: '/shop/ads/ad-slogans.webp', href: '/shop/?col=slogans', alt: 'New drop: Pahadi slogans, 27 designs. 10% off with code ROAMWISE10' },
+    { ad: '/shop/ads/ad-rave-hoodie.webp', href: '/shop/?col=rave', alt: 'Rave to Passion KumAIonyX hoodie' },
     { t: '10% off your first order', s: 'Use code ROAMWISE10 at checkout', href: '/shop/?code=ROAMWISE10', img: '/shop/img/kumaionyx-drop.webp' },
     { t: 'RoamWise Media', s: 'Music, our film and books', href: '/media-shop/', img: '/shop/img/film-drop.webp' },
     { t: 'Your design, our print', s: 'Upload your art; price and mockup in a day', href: '#custom', img: '/shop/img/blank-tee.webp' },
+    { ad: '/shop/ads/ad-hair-sweet.webp', href: '/shop/?col=slogans', alt: 'My hair is sweet: baal mithai oversized tee' },
     { t: 'Bulk orders · 10+ items', s: '10% to 20% off automatically', href: '#bulk', img: '/shop/img/hoodie.jpg' },
+    { ad: '/shop/ads/ad-kumaon-heaven.webp', href: '/shop/?cat=women', alt: "Kumaon is heaven: women's crop tops from ₹649" },
   ];
+  /* ---------- video ad: plays (muted) only while on screen; tap for sound ---------- */
+  (function reel() {
+    const v = document.getElementById('ad-reel'), b = document.getElementById('ad-sound'); if (!v) return;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if ('IntersectionObserver' in window && !reduce) {
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.4 }).observe(v);
+    }
+    if (b) b.addEventListener('click', () => { v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); b.setAttribute('aria-pressed', String(!v.muted)); b.textContent = v.muted ? '🔇 Tap for sound' : '🔊 Sound on'; });
+  })();
+
   function decorate() {
     const grid = $('grid'); if (!grid) return;
     if (grid.dataset.decorating) return; grid.dataset.decorating = '1';
@@ -84,8 +98,9 @@
     const cards = [...grid.querySelectorAll('.card[data-product-id]')];
     for (let i = 11, n = 0; i < cards.length; i += 12, n++) {
       const pr = PROMOS[n % PROMOS.length];
-      const a = el('a', 'card promo-card'); a.href = pr.href;
-      const im = el('img'); im.src = pr.img; im.alt = ''; im.loading = 'lazy';
+      const a = el('a', 'card promo-card' + (pr.ad ? ' ad-card' : '')); a.href = pr.href;
+      const im = el('img'); im.src = pr.ad || pr.img; im.alt = pr.alt || ''; im.loading = 'lazy';
+      if (pr.ad) { a.append(im); cards[i].after(a); continue; }
       const t = el('div', 'promo-text'); t.append(el('p', 'eyebrow', 'RoamWise'), el('b', '', pr.t), el('small', '', pr.s), el('span', 'btn gold small-btn', 'Explore'));
       a.append(im, t); cards[i].after(a);
     }

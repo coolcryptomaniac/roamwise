@@ -12,6 +12,8 @@
   const MOODS = [['pahadi', '🏔 Pahadi originals'], ['love', '💞 Love songs'], ['cosmic', '🌌 Cosmic & AI'], ['uplift', '☀️ Uplifting'], ['party', '⚡ Rave & party'], ['devotion', '🙏 Devotion']];
   const FILMS = [
     { id: 'film-ghughu', kind: 'film', title: 'Ghughu · our short film', desc: 'An owl-masked guardian, Tara, Chhaya and Vikramdev in moonlit old Almora. The short film and the full director\'s cut are coming to stream; the film\'s merch is out now.', art: '/shop/img/film-drop.webp', href: '/shop/?col=film', cta: 'Shop the film merch' },
+    { id: 'media-reel', kind: 'film', title: 'Media shop ad · music, books & films', desc: 'A 21-second tour of the media shop, scored with the RoamWise opening theme by Mohit Pandey. Models are AI-generated.', art: '/media-shop/ads/reel-media-cover.jpg', video: '/media-shop/ads/reel-media.mp4', href: '/media-shop/', cta: 'Explore the media shop' },
+    { id: 'shop-reel', kind: 'film', title: 'Merch ad · worn in the hills', desc: 'Our designs on AI-generated models, set to Rave to Hell by Mohit Pandey.', art: '/shop/ads/reel-shop-cover.jpg', video: '/shop/ads/reel-shop.mp4', href: '/shop/', cta: 'Shop the merch' },
     { id: 'film-reel', kind: 'film', title: 'Film drop · behind the merch', desc: 'Watch the 19-second film-drop reel, then wear the frames.', art: '/shop/media/film-drop-reel-cover.jpg', video: '/shop/media/film-drop-reel.mp4', href: '/shop/?col=film', cta: 'Shop the film drop' },
   ];
   let items = [], tab = 'all', q = '';
@@ -139,8 +141,21 @@
     try { const n = JSON.parse(localStorage.getItem('rwShopBag') || '[]').reduce((s, l) => s + (l.qty || 0), 0); const b = $('bag-count'); b.textContent = String(n); b.hidden = !n; } catch (_) { /* ignore */ }
   }
 
-  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
-    tab = b.dataset.tab; document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
+  /* ads strip: image ads open their tab; the reel plays muted only while on screen, tap for sound */
+  document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => {
+    const b = document.querySelector('.tabs [data-tab="' + a.dataset.go + '"]'); if (!b) return;
+    e.preventDefault(); b.click(); $('rows').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  (function reel() {
+    const v = $('ad-reel'), b = $('ad-sound'); if (!v) return;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if ('IntersectionObserver' in window && !reduce) {
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.4 }).observe(v);
+    }
+    if (b) b.addEventListener('click', () => { v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); b.setAttribute('aria-pressed', String(!v.muted)); b.textContent = v.muted ? '🔇 Tap for sound' : '🔊 Sound on'; });
+  })();
+  document.querySelectorAll('.tabs [data-tab]').forEach((b) => b.addEventListener('click', () => {
+    tab = b.dataset.tab; document.querySelectorAll('.tabs [data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
   }));
   let t; $('mq').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { q = $('mq').value; render(); }, 150); });
   bagCount(); load();

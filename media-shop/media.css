@@ -48,3 +48,14 @@
 .foot{padding:24px max(16px,calc(50% - 600px));color:var(--t3);font-size:13px}
 @media (max-width:640px){.media-card{grid-template-columns:1fr}.mv-art{max-width:200px}}
 @media (prefers-reduced-motion:reduce){.slide,.slide-bg,.tile,.tile .play{transition:none;animation:none}}
+
+/* ads strip: video reel + image ads (4 Dec 2026) */
+.ads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.ads .ad-reel{position:relative;margin:0;border-radius:14px;overflow:hidden;border:1px solid rgba(232,186,108,.35);background:#080B18}
+.ads video{display:block;width:100%;height:100%;aspect-ratio:9/16;object-fit:cover}
+.ads figcaption{position:absolute;left:0;right:0;bottom:0;padding:6px 8px;font-size:10px;color:#c9c9d6;background:linear-gradient(transparent,rgba(8,11,24,.85))}
+.ad-sound{position:absolute;top:8px;right:8px;border:0;border-radius:999px;padding:6px 10px;font:600 12px system-ui;background:rgba(8,11,24,.7);color:#fff;cursor:pointer}
+.ad-img{display:block;border-radius:14px;overflow:hidden;border:1px solid rgba(232,186,108,.35);transition:transform .2s}
+.ad-img:hover{transform:translateY(-3px)}
+.ad-img img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:760px){.ads{grid-template-columns:repeat(2,minmax(0,1fr))}}
