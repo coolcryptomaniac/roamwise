@@ -18,6 +18,9 @@ import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/servic
 import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/firestore-rest.js';
 import { createFulfilment } from '../lib/shop-fulfil.js';
 import { createShopWallet } from './shop-wallet.js';
+import { lookupCode, memberDiscount, bestDiscount, countCodeUse } from '../lib/shop-discount.js';
+import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
+import { ROLE_IDS } from '../../onboard/roles.mjs';
 import { walletKeyFromRequest, spendWallet } from './wallet.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
@@ -84,7 +87,21 @@ export function createShopHandlers(overrides) {
     fetchImpl: (...a) => fetch(...a),
     now: () => new Date(),
     randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
+    verifyIdToken: (t, env) => verifyFirebaseIdToken(t, 'roamwisepro'),
   }, overrides || {});
+
+  /* Code / member / bulk price, best one wins, capped per product (lib/shop-discount.js). */
+  async function discounted(env, ctx, body, priced, cat) {
+    const code = body.code ? await lookupCode(env, body.code, { randomBytes: deps.randomBytes, sendMail: deps.sendMail }) : null;
+    if (code && code.error) return { error: code.error, message: code.message };
+    const member = body.idToken ? await memberDiscount(body.idToken, {
+      verifyIdToken: (t) => deps.verifyIdToken(t, env),
+      getUser: (uid) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'users/' + uid),
+      getApp: (id) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'onboarding/' + id),
+      roles: ROLE_IDS,
+    }) : null;
+    return bestDiscount(priced, cat, body.items, [code, member]);
+  }
 
   const fulfil = createFulfilment({
     getDoc: (...a) => deps.getDoc(...a), updateDoc: (...a) => deps.updateDoc(...a), queryEqualsString: (...a) => deps.queryEqualsString(...a),
@@ -161,9 +178,13 @@ export function createShopHandlers(overrides) {
     if (ctx.error) return ctx.error;
     const state = await loadMethods(env, ctx);
     if (state.error) return state.error;
-    const priced = priceCart(body.items, body.pin, await deps.loadCatalogue(env));
-    if (priced.error) return json({ error: priced.error, message: priced.message }, 422);
-    return json({ ok: true, currency: 'INR', ...priced, methods: { cashfree: state.methods.cashfree, upi: state.methods.upi } });
+    const cat = await deps.loadCatalogue(env);
+    const base = priceCart(body.items, body.pin, cat);
+    if (base.error) return json({ error: base.error, message: base.message }, 422);
+    const priced = await discounted(env, ctx, body, base, cat);
+    if (priced.error) return json({ ok: true, currency: 'INR', ...base, discountPaise: 0, codeError: priced.message, methods: { cashfree: state.methods.cashfree, upi: state.methods.upi } });
+    const { code: _c, ...out } = priced;
+    return json({ ok: true, currency: 'INR', ...out, methods: { cashfree: state.methods.cashfree, upi: state.methods.upi } });
   }
 
   /* POST /shop/order {items, customer, ship, method}: writes the order, then starts payment. */
@@ -182,7 +203,10 @@ export function createShopHandlers(overrides) {
     if (customer.error) return json({ error: customer.error, message: customer.message }, 422);
     const ship = validateShipTo(body.ship);
     if (ship.error) return json({ error: ship.error, message: ship.message }, 422);
-    const priced = priceCart(body.items, ship.value.pin, await deps.loadCatalogue(env));
+    const cat = await deps.loadCatalogue(env);
+    const base = priceCart(body.items, ship.value.pin, cat);
+    if (base.error) return json({ error: base.error, message: base.message }, 422);
+    const priced = await discounted(env, ctx, body, base, cat);
     if (priced.error) return json({ error: priced.error, message: priced.message }, 422);
 
     if(Object.prototype.hasOwnProperty.call(body,'expectedAmountPaise')&&(!Number.isSafeInteger(body.expectedAmountPaise)||body.expectedAmountPaise!==priced.totalPaise))return json({error:'quote_changed',message:'Price changed. Review a fresh quote before paying.'},409);
@@ -192,6 +216,7 @@ export function createShopHandlers(overrides) {
     const order = {
       orderId: id, status: method === 'upi' ? 'awaiting_upi_payment' : 'awaiting_payment', method, currency: 'INR',
       lines: priced.lines, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, totalPaise: priced.totalPaise,
+      ...(priced.discountPaise ? { discountPaise: priced.discountPaise, discount: { ...priced.discount, ...(priced.code ? { code: priced.code } : {}) } } : {}),
       customer: customer.value, ship: ship.value, tokenHash: await sha256Hex(token),
       environment: isLive(env) ? 'live' : 'sandbox', fulfilmentState: 'not_started', createdAt: at, updatedAt: at,
     };
@@ -200,7 +225,8 @@ export function createShopHandlers(overrides) {
     catch (_) { return json({ error: 'order_not_saved', message: 'Could not save your order. No payment was taken.' }, 503); }
     if (!created) return json({ error: 'order_not_saved', message: 'Please try again. No payment was taken.' }, 503);
 
-    const summary = { orderId: id, token, method, status: order.status, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, totalPaise: priced.totalPaise };
+    if (priced.code && priced.discountPaise) await countCodeUse(env, priced.code);
+    const summary = { orderId: id, token, method, status: order.status, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, ...(priced.discountPaise ? { discountPaise: priced.discountPaise } : {}), totalPaise: priced.totalPaise };
     if (method === 'upi') return json({ ...summary, upi: upiIntent(id, priced.totalPaise) });
     if (method === 'wallet') {
       /* The order exists first, so credit is only spent on a saved order. Wallet credit is whole rupees. */

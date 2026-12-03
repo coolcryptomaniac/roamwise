@@ -182,3 +182,7 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .req-preview{position:relative;width:min(260px,70%);margin:0 auto;aspect-ratio:508/680}
 .req-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .req-preview #req-prev{inset:auto;left:25.4%;top:17.6%;width:49.2%;height:42.9%;object-fit:contain;object-position:top center}
+.offer{display:grid;gap:6px;margin:10px 0 4px;padding:10px 12px;border:1px dashed rgba(232,186,108,.45);border-radius:12px}
+.offer .code input{text-transform:uppercase;letter-spacing:.06em}
+.offer .link{justify-self:start}
+.small{font-size:12.5px}

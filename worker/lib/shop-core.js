@@ -5,8 +5,8 @@ import { canonicalState } from './india-states.js';
 
 export const UPI_ID = 'roamwisepay@ybl';
 export const UPI_PAYEE = 'RoamWise';
-export const MAX_LINES = 5;
-export const MAX_ORDER_PAISE = 5000000; // Rs 50,000 sanity cap per order
+export const MAX_LINES = 20; // bulk orders: many sizes of one design
+export const MAX_ORDER_PAISE = 50000000; // Rs 5 lakh sanity cap per order (bulk orders)
 
 export const rupees = (paise) => (paise / 100).toFixed(2);
 

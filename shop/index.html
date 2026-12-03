@@ -160,6 +160,11 @@
         <label class="wide">State<select id="buy-state" name="state" required></select></label>
         <label class="tick wide"><input type="checkbox" id="buy-remember" checked> Remember these details on this device for one-tap checkout next time</label>
       </fieldset>
+      <div class="offer">
+        <label class="code">Discount code<input id="buy-code" name="code" autocomplete="off" autocapitalize="characters" maxlength="24" placeholder="e.g. ROAMWISE10"></label>
+        <button type="button" class="link" id="buy-member">RoamWise Pro member, artist or creator? Sign in for 10% off</button>
+        <p class="muted small" id="buy-offer-note">Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.</p>
+      </div>
       <p class="summary" id="buy-summary" role="status"></p>
       <div id="buy-methods" class="methods" hidden>
         <label><input type="radio" name="payMethod" value="cashfree" checked> Card / UPI / net banking (Cashfree)</label>
