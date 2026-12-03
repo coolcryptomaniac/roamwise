@@ -1298,6 +1298,823 @@
    "tagline": "A Himalayan leopard on mossy rock in blue moonlight.",
    "collection": "kumaon",
    "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261203-smoke-blade-rain",
+   "src": "smoke-blade-rain.jpg",
+   "kind": "painting",
+   "crop": [
+    113,
+    0,
+    1039,
+    1080
+   ],
+   "cx": 0.3,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Tara · Smoke Blade",
+   "tagline": "Tara calls the smoke blade in the moonlit rain. Still from the film. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-tara-fire-spring",
+   "src": "tara-fire-spring.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Tara at the Forge",
+   "tagline": "Tara lifts the iron crown over the forge in the ice cave. Still from the film. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-vikramdev-portrait",
+   "src": "vikramdev-portrait.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Vikramdev · The Portrait",
+   "tagline": "The regent, the candlelit hall and a portrait he cannot let go. Still from the film. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "film",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-aipan-threshold",
+   "src": "aipan-threshold.jpg",
+   "kind": "painting",
+   "crop": [
+    209,
+    0,
+    1135,
+    1080
+   ],
+   "cx": 0.35,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Aipan at the Threshold",
+   "tagline": "A brass diya on red Aipan steps at sunset. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-baithki-holi",
+   "src": "baithki-holi.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Baithki Holi",
+   "tagline": "Harmonium, tabla and song at dusk: Kumaon's sitting Holi. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-butterfly-rhododendron",
+   "src": "butterfly-rhododendron.jpg",
+   "kind": "painting",
+   "crop": [
+    305,
+    0,
+    1231,
+    1080
+   ],
+   "cx": 0.4,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Butterfly on Buransh",
+   "tagline": "A yellow butterfly over red rhododendron in spring sun. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-diwali-courtyard",
+   "src": "diwali-courtyard.jpg",
+   "kind": "painting",
+   "crop": [
+    305,
+    0,
+    1231,
+    1080
+   ],
+   "cx": 0.4,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Diwali in a Kumaoni Courtyard",
+   "tagline": "Diyas, rangoli and marigolds in a stone courtyard. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-ghughuti-dawn",
+   "src": "ghughuti-dawn.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Ghughuti at Dawn",
+   "tagline": "The spotted dove on a slate roof, peaks turning pink. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-holi-courtyard",
+   "src": "holi-courtyard.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Holi in the Hills",
+   "tagline": "Colour, dhol and dancing among the stone houses. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-kumaoni-drums-firelight",
+   "src": "kumaoni-drums-firelight.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Dhol by Firelight",
+   "tagline": "Drummers and sparks on a cold Kumaon night. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-kumaoni-wedding-dance",
+   "src": "kumaoni-wedding-dance.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Kumaoni Wedding Dance",
+   "tagline": "Chholiya colours, ransingha and a courtyard full of guests. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-rhododendron-ridge-trail",
+   "src": "rhododendron-ridge-trail.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Buransh Ridge Trail",
+   "tagline": "Trekkers, prayer flags and red buransh under the snow peaks. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-himalayan-ridge-dawn",
+   "src": "himalayan-ridge-dawn.jpg",
+   "kind": "painting",
+   "crop": [
+    305,
+    0,
+    1231,
+    1080
+   ],
+   "cx": 0.4,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Dawn on the Himalayan Ridge",
+   "tagline": "A stone shrine, prayer flags and peaks glowing pink above the clouds. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-phool-dei",
+   "src": "phool-dei.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Phool Dei",
+   "tagline": "Children bring spring flowers to the doorstep, a Kumaoni welcome to the new season.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261203-harela-blessing",
+   "src": "harela-blessing.jpg",
+   "kind": "painting",
+   "crop": [
+    209,
+    0,
+    1135,
+    1080
+   ],
+   "cx": 0.35,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Harela Blessing",
+   "tagline": "Green harela shoots and a mother's blessing on the terrace.",
+   "collection": "kumaon",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261203-kedarnath-first-light",
+   "src": "kedarnath-first-light.jpg",
+   "kind": "painting",
+   "crop": [
+    401,
+    0,
+    1327,
+    1080
+   ],
+   "cx": 0.45,
+   "type": "framed-poster",
+   "products": [
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "tote-bag"
+   ],
+   "title": "Kedarnath at First Light",
+   "tagline": "The temple in deep snow under the Himalaya at first light.",
+   "collection": "travel",
+   "source": "film:videogen-stills"
+  },
+  {
+   "id": "auto-20261203-dal-lake-morning",
+   "src": "dal-lake-morning.jpg",
+   "kind": "painting",
+   "crop": [
+    209,
+    0,
+    1135,
+    1080
+   ],
+   "cx": 0.35,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Shikara on Dal Lake",
+   "tagline": "A shikara on still water, autumn chinars and snow peaks. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-darjeeling-steam-train",
+   "src": "darjeeling-steam-train.jpg",
+   "kind": "painting",
+   "crop": [
+    919,
+    0,
+    1845,
+    1080
+   ],
+   "cx": 0.72,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Darjeeling Toy Train",
+   "tagline": "The blue steam engine climbing through tea gardens. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-hampi-golden-hour",
+   "src": "hampi-golden-hour.jpg",
+   "kind": "painting",
+   "crop": [
+    593,
+    0,
+    1519,
+    1080
+   ],
+   "cx": 0.55,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Hampi at Golden Hour",
+   "tagline": "The stone chariot and temple towers at sunset. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-meghalaya-root-bridge",
+   "src": "meghalaya-root-bridge.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Living Root Bridge",
+   "tagline": "A walker with an umbrella crossing Meghalaya's root bridge. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-milky-way-camp",
+   "src": "milky-way-camp.jpg",
+   "kind": "painting",
+   "crop": [
+    209,
+    0,
+    1135,
+    1080
+   ],
+   "cx": 0.35,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Milky Way Camp",
+   "tagline": "A glowing tent under the Milky Way and the snow range. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-naini-lake-sunrise",
+   "src": "naini-lake-sunrise.jpg",
+   "kind": "painting",
+   "crop": [
+    305,
+    0,
+    1231,
+    1080
+   ],
+   "cx": 0.4,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Naini Lake Sunrise",
+   "tagline": "Boats on Naini Lake as the sun clears the hills. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-pangong-motorcycle",
+   "src": "pangong-motorcycle.jpg",
+   "kind": "painting",
+   "crop": [
+    785,
+    0,
+    1711,
+    1080
+   ],
+   "cx": 0.65,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Ride to Pangong",
+   "tagline": "A motorcycle, prayer flags and the impossible blue of Pangong. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-tiger-forest-track",
+   "src": "tiger-forest-track.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Tiger on the Track",
+   "tagline": "A tiger walking out of a golden forest. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
+  },
+  {
+   "id": "auto-20261203-valley-of-flowers",
+   "src": "valley-of-flowers.jpg",
+   "kind": "painting",
+   "crop": [
+    497,
+    0,
+    1423,
+    1080
+   ],
+   "cx": 0.5,
+   "type": "oversized-tee",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag"
+   ],
+   "title": "Valley of Flowers",
+   "tagline": "Monsoon meadows, a river and cloud-wrapped peaks. Big back print, KumAIonyX badge on the chest pocket, printed to order.",
+   "collection": "travel",
+   "source": "film:videogen-stills",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "pocketFrom": "jaagar.png"
   }
  ]
 }
