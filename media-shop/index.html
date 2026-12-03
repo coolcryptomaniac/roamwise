@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoamWise Media · Music, films and books by Mohit Pandey</title>
+<meta name="description" content="Stream and buy RoamWise originals: Kumaoni and Himalayan AI music, our short film and its merch, and books like Yuga: The Silicon Age. Buy books directly; we print and ship them to you in India.">
+<link rel="canonical" href="https://roamwise.co.in/media-shop/">
+<link rel="icon" href="/assets/img/roamwise-logo-176.webp">
+<meta property="og:title" content="RoamWise Media · Music, films and books">
+<meta property="og:description" content="Himalayan AI music, our film, and books. Stream, watch, read, and wear.">
+<meta property="og:image" content="https://roamwise.co.in/shop/img/film-drop.webp">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css">
+<link rel="stylesheet" href="/shop/shop.css">
+<link rel="stylesheet" href="media.css">
+<script src="media.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-rw-brand>
+  <a class="logo" href="/"><img src="/assets/img/roamwise-logo-176.webp" alt="" width="34" height="34"><span>ROAMWISE <em>MEDIA</em></span></a>
+  <label class="search" for="mq"><span aria-hidden="true">⌕</span><input id="mq" type="search" placeholder="Search songs, books, films…" maxlength="60" autocomplete="off" aria-label="Search music, books and films"></label>
+  <a class="bag-btn" href="/shop/#bag" aria-label="Open your bag">🛍<b id="bag-count" hidden>0</b></a>
+</header>
+<main id="main" class="media">
+  <section class="hero" id="hero" aria-roledescription="carousel" aria-label="Featured">
+    <div class="slides" id="slides"></div>
+    <div class="dots" id="dots" role="tablist" aria-label="Featured slides"></div>
+  </section>
+  <nav class="tabs" aria-label="Browse">
+    <button type="button" data-tab="all" aria-pressed="true">All</button>
+    <button type="button" data-tab="music" aria-pressed="false">🎧 Music</button>
+    <button type="button" data-tab="film" aria-pressed="false">🎬 Films</button>
+    <button type="button" data-tab="book" aria-pressed="false">📚 Books</button>
+  </nav>
+  <div id="rows"></div>
+  <p class="empty" id="m-empty" hidden>Nothing matches that yet.</p>
+  <section class="cta-strip">
+    <p><b>Wear the story.</b> Film, music and Kumaon art on tees, hoodies, crop tops, mugs and more.</p>
+    <a class="btn gold" href="/shop/">Visit the merch shop</a>
+  </section>
+</main>
+<div class="sheet" id="mv" hidden role="dialog" aria-modal="true" aria-labelledby="mv-title">
+  <div class="sheet-card media-card">
+    <button class="x" type="button" data-close aria-label="Close">✕</button>
+    <div class="mv-art" id="mv-art"></div>
+    <div class="mv-body">
+      <p class="eyebrow" id="mv-kind"></p>
+      <h2 id="mv-title"></h2>
+      <p class="muted" id="mv-desc"></p>
+      <div id="mv-player"></div>
+      <p class="price" id="mv-price"></p>
+      <div class="mv-actions" id="mv-actions"></div>
+      <p class="tiny" id="mv-note"></p>
+    </div>
+  </div>
+</div>
+<footer class="foot"><p>© RoamWise · Almora, Uttarakhand · <a href="/music/">Music library</a> · <a href="/books/">Books</a> · <a href="/shop/">Merch</a></p></footer>
+</body>
+</html>

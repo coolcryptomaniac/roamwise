@@ -26,6 +26,7 @@ import { coinsUsable, spendCoins } from '../lib/wallet-core.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
 import { liveProducts, mergeCatalogue } from '../lib/shop-d1-catalogue.js';
+import { MEDIA_PRODUCTS } from '../lib/media-catalogue.js';
 import { catalogueFor as engineCatalogue, recordShippedOrder, popularFor } from '../lib/shop-engine.js';
 import {
   ORDER_ID_RE, hex, newOrderId, priceCart, sha256Hex, timingSafeEqualHex, upiIntent,
@@ -78,7 +79,8 @@ export function createShopHandlers(overrides) {
     /* Code catalogue + founder-managed D1 products (shop/manage) + shop-engine designs. Prices are server-side only. */
     loadCatalogue: async (env, opts) => {
       let base = deps.catalogue;
-      if (base === SHOP_CATALOGUE && env && env.DB) { try { base = mergeCatalogue(base, await liveProducts(env)); } catch (_) { base = deps.catalogue; } }
+      if (base === SHOP_CATALOGUE) base = mergeCatalogue(base, MEDIA_PRODUCTS); // books (media shop), fulfilled by hand via the publisher
+      if (base === SHOP_CATALOGUE && env && env.DB) { try { base = mergeCatalogue(base, await liveProducts(env)); } catch (_) { /* keep books */ } }
       return engineCatalogue(env, base, opts);
     },
     recordShipped: (env, order) => recordShippedOrder(env, order),

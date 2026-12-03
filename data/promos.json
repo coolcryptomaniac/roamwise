@@ -48,6 +48,21 @@
    "end": "2027-03-31"
   },
   {
+   "id": "media-shop",
+   "kind": "shop",
+   "title": "New: RoamWise Media",
+   "text": "Stream our Himalayan AI music, watch the film drop, and buy Yuga: The Silicon Age and more, printed and shipped to you.",
+   "cta": "Open the media shop",
+   "href": "/media-shop/",
+   "image": "/shop/img/film-drop.webp",
+   "badge": "Music · Films · Books",
+   "theme": "night",
+   "priority": 93,
+   "weight": 5,
+   "start": "2026-12-03",
+   "end": "2027-03-31"
+  },
+  {
    "id": "kumaionyx-tees",
    "kind": "shop",
    "title": "New drop: KumAIonyX & Kumaon tees",
