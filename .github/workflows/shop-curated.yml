@@ -34,8 +34,14 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -q 'pillow==12.0.0' 'opencv-contrib-python-headless==4.10.0.84' numpy
           npm i -g wrangler@4 >/dev/null
-      - name: Build print files and mockups
-        run: mkdir -p build/fonts && python tools/shop-engine/curated.py
+      - name: Build print files and mockups (only designs that changed since the last publish)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p build/fonts
+          wrangler r2 object get roamwise-media/shop/curated-manifest.json --remote --file build/curated-manifest.json >/dev/null 2>&1 || echo '{}' > build/curated-manifest.json
+          python tools/shop-engine/curated.py --manifest build/curated-manifest.json --built build/curated-built.json
       - name: Upload to R2 and list in D1
         run: |
           python - <<'PY'
@@ -44,8 +50,11 @@ jobs:
           base = os.environ['MEDIA_BASE'].rstrip('/')
           q = lambda v: "'" + str(v).replace("'", "''") + "'"
           sql = []
+          built = set(json.load(open('build/curated-built.json'))['built'])
           for d in cfg['designs']:
               i = d['id']
+              if d.get('status') != 'hidden' and i not in built:
+                  continue  # unchanged since the last publish: files and listing are already live
               if d.get('status') == 'hidden':
                   sql.append(f"UPDATE shop_designs SET status = 'retired', retired_at = datetime('now'), retire_reason = 'hidden by founder' WHERE id = {q(i)};")
                   continue
@@ -75,4 +84,7 @@ jobs:
           open('build/curated.sql', 'w').write('\n'.join(sql) + '\n')
           print('\n'.join(sql))
           PY
-          wrangler d1 execute roamwise-db --remote --file build/curated.sql -y
+          if [ -s build/curated.sql ] && grep -q '[A-Z]' build/curated.sql; then wrangler d1 execute roamwise-db --remote --file build/curated.sql -y; else echo "Nothing changed; no listing updates."; fi
+          # Remember what is published, so the next run only builds new or changed designs.
+          python -c "import json;json.dump(json.load(open('build/curated-built.json'))['manifest'],open('build/curated-manifest.json','w'))"
+          wrangler r2 object put roamwise-media/shop/curated-manifest.json --remote --file build/curated-manifest.json --content-type application/json

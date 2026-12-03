@@ -22,6 +22,7 @@ so the Worker lists the design on that product too. "kind": "painting" entries a
 transparent background): a "crop" [x0, y0, x1, y1] becomes the back print with soft, feathered edges.
 usage: python3 tools/shop-engine/curated.py [--only ID]"""
 import argparse, json, pathlib, sys
+from pathlib import Path
 import numpy as np, cv2
 from PIL import Image, ImageFilter
 
@@ -242,12 +243,55 @@ def build(d):
     return res
 
 
+def fingerprint(d, tooling):
+    """Changes when the design entry, its art, its badge sheet or the tooling (this script, blanks) changes."""
+    import hashlib
+    h = hashlib.sha256(tooling.encode())
+    h.update(json.dumps(d, sort_keys=True).encode())
+    for f in (d.get('src'), d.get('pocketFrom')):
+        if f and (SRC / f).exists():
+            h.update(hashlib.sha256((SRC / f).read_bytes()).digest())
+    return h.hexdigest()[:20]
+
+
+def tooling_hash():
+    import hashlib
+    h = hashlib.sha256(Path(__file__).read_bytes())
+    for f in sorted((SRC / '_blank').glob('*')) + [SRC / 'blanks.json']:
+        if f.is_file():
+            h.update(f.name.encode()); h.update(hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only')
+    ap.add_argument('--manifest', help='JSON {id: fingerprint} of what is already published; only changed designs are built')
+    ap.add_argument('--built', default='build/curated-built.json', help='writes the ids built this run + the new manifest')
     a = ap.parse_args()
     cfg = json.loads((SRC / 'designs.json').read_text())
-    res = [build(d) for d in cfg['designs'] if not a.only or d['id'] == a.only]
+    old = {}
+    if a.manifest and Path(a.manifest).exists():
+        try:
+            old = json.loads(Path(a.manifest).read_text())
+        except Exception:  # noqa: BLE001 — a broken manifest just means "build everything"
+            old = {}
+    tool = tooling_hash()
+    todo, new = [], dict(old)
+    for d in cfg['designs']:
+        if a.only and d['id'] != a.only:
+            continue
+        if d.get('status') == 'hidden':
+            new.pop(d['id'], None)
+            continue
+        fp = fingerprint(d, tool)
+        if old.get(d['id']) == fp and not a.only:
+            continue
+        todo.append(d); new[d['id']] = fp
+    print(f'{len(todo)} of {len(cfg["designs"])} designs changed; building those', flush=True)
+    res = [build(d) for d in todo]
+    Path(a.built).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.built).write_text(json.dumps({'built': [d['id'] for d in todo], 'manifest': new}))
     print(json.dumps(res))
 
 
