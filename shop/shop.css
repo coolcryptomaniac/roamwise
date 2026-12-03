@@ -172,3 +172,13 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .also .eyebrow{flex:1 0 100%;margin:0 0 2px}
 #prices:not([hidden]){display:flex}
 .card .badge.premium{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#140f05}
+.make{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0 6px}
+.make-card{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:left;padding:16px;border-radius:16px;border:1px solid rgba(232,186,108,.35);background:linear-gradient(135deg,rgba(232,186,108,.12),rgba(124,92,255,.10));color:var(--t1);cursor:pointer;transition:transform .2s,border-color .2s}
+.make-card:hover{transform:translateY(-2px);border-color:var(--gold)}
+.make-card .make-ico{grid-row:span 2;font-size:28px}
+.make-card b{font:700 16px Outfit,system-ui}
+.make-card small{color:var(--t2);font-size:13px;line-height:1.4}
+.req-art{display:grid;gap:10px;margin-bottom:10px}
+.req-preview{position:relative;width:min(260px,70%);margin:0 auto;aspect-ratio:508/680}
+.req-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.req-preview #req-prev{inset:auto;left:25.4%;top:17.6%;width:49.2%;height:42.9%;object-fit:contain;object-position:top center}

@@ -215,7 +215,7 @@
   /* ---------- product sheet ---------- */
   let cur = null, size = '', qty = 1;
   function openSheet(el) { el.hidden = false; document.body.style.overflow = 'hidden'; const f = el.querySelector('button,input'); if (f) f.focus({ preventScroll: true }); }
-  function closeSheet(el) { el.hidden = true; if ($('pv').hidden && $('buy').hidden) document.body.style.overflow = ''; }
+  function closeSheet(el) { el.hidden = true; if ($('pv').hidden && $('buy').hidden && (!$('req') || $('req').hidden)) document.body.style.overflow = ''; }
   document.addEventListener('click', (e) => { const x = e.target.closest('[data-close]'); if (x) closeSheet(x.closest('.sheet')); else if (e.target.classList && e.target.classList.contains('sheet')) closeSheet(e.target); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.sheet:not([hidden])').forEach(closeSheet); });
   function openProduct(id) {
@@ -294,7 +294,7 @@
   if ($('clear')) $('clear').addEventListener('click', clearFilters);
   if ($('clear2')) $('clear2').addEventListener('click', clearFilters);
 
-  window.RWShop = { ready, find, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag };
+  window.RWShop = { ready, find, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag, openSheet };
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);
