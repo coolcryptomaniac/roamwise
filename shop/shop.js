@@ -251,7 +251,7 @@
 
   /* ---------- controls ---------- */
   let qt = null;
-  $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { state.q = $('q').value; render(); }, 200); });
+  $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { state.q = $('q').value; render(); }, 150); });
   $('sort').addEventListener('change', () => { state.sort = $('sort').value; render(); });
   if ($('more')) $('more').addEventListener('click', () => render(true));
   if ($('clear')) $('clear').addEventListener('click', clearFilters);
