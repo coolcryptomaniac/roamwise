@@ -16,10 +16,11 @@ const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 /* Exact Qikink catalogue codes, from Qikink's own SKU sheet (sku_descriptions.xlsx, shared by the founder on
  * 29 Nov 2026). SKU = <code>-Bk-<size>. Print types are tried in order until the sandbox accepts one. */
 const APPAREL_PT = ['1', '17'];
-/* 3 Dec 2026: print types to try when Qikink rejects the ones above. 2 = sublimation (all-over print, glass
- * cases); the rest are tried in turn. A (SKU, print type) pair Qikink rejected is remembered (status.ptFailed),
- * so each daily run tries new ones instead of repeating the same failures. */
-const MORE_PT = ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '18', '19', '20', '21', '22', '23', '24', '25'];
+/* Qikink's own print_type_id list (Open API docs, Postman, Sep 2026): 1 DTG (also plain products), 2 All Over
+ * Printed, 3 Embroidery, 5 Accessories, 6 Puff, 7 Glow-in-dark, 12-15 vinyl, 17 DTF, 23 Sublimation; anything
+ * else is rejected. We only try the ones that print our art as designed (no vinyl/puff/glow/embroidery look).
+ * A (SKU, print type) pair Qikink rejected is remembered (status.ptFailed). */
+const MORE_PT = ['2', '5', '23', '17', '1'];
 const PT = (...first) => [...new Set([...first, ...APPAREL_PT, ...MORE_PT])];
 const W6 = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 export const CANDIDATES = Object.freeze({
@@ -44,7 +45,7 @@ export const CANDIDATES = Object.freeze({
   'scarf': [{ code: 'UScarf', label: 'Scarf · 55 cm', colour: 'Wh', sizes: ['55x55cm'], printTypes: PT('2'), placement: 'fr', extra: 'scarf' }],   // AOP Scarf
   'stole': [{ code: 'UStole', label: 'Stole · 20 x 70 in', colour: 'Wh', sizes: ['20x70in'], printTypes: PT('2'), placement: 'fr', extra: 'stole' }], // AOP Stole
   'bandana': [{ code: 'UFcBndna', label: 'Bandana', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'bandana' }],       // Face Bandana
-  'headband': [{ code: 'UAOPHdBnd', label: 'Headband', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'headband' }],   // Headband
+  'headband': [{ code: 'UAOPHdBnd', label: 'Headband', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', also: ['bk'], extra: 'headband' }], // Front + Back   // Headband
   'scrunchie': [{ code: 'UAOPScrn', label: 'Scrunchie', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'scrunchie' }], // AOP Womens Scrunchies
   'bucket-hat': [{ code: 'UBktht', label: 'Black bucket hat', sizes: ['NA'], printTypes: PT('1', '17'), placement: 'fr', extra: 'hat' }],        // Classic Bucket Hat | BH35
   'beanie': [{ code: 'UUBneCap', label: 'White beanie', colour: 'Wh', sizes: ['Onesize'], printTypes: PT('1', '17'), placement: 'fr', extra: 'beanie' }], // Beanie Cap | UB08
@@ -62,7 +63,7 @@ const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 /* Extra codes copied from Qikink's catalogue can be added without a deploy: R2 shop-engine/qikink-candidates.json
  * = { "<type>": [{ "code": "UH26", "label": "Black", "sizes": ["S","M"] }] }. They are tried first. */
 const EXTRA_KEY = 'shop-engine/qikink-candidates.json';
-const VERSION = 4; // bump when the probe changes, so a fixed probe re-runs without waiting a day
+const VERSION = 5; // bump when the probe changes, so a fixed probe re-runs without waiting a day
 const MAX_ORDERS_PER_RUN = 25;
 
 let cache = null;
@@ -90,7 +91,7 @@ export async function blanksFor(env, staticBlanks, nowMs = Date.now()) {
   return out;
 }
 
-export function testOrder(sku, design, printTypeId, n, placement = 'bk') {
+export function testOrder(sku, design, printTypeId, n, placement = 'bk', also = []) {
   const stamp = Date.now().toString(36).slice(-6);
   return {
     order_number: ('rwt' + stamp + n).replace(/[^a-z0-9_]/gi, '').slice(0, 15),
@@ -99,7 +100,8 @@ export function testOrder(sku, design, printTypeId, n, placement = 'bk') {
       search_from_my_products: 0, quantity: '1', price: '899', sku,
       ...(printTypeId ? { print_type_id: printTypeId } : {}),
       designs: [{ design_code: qikinkDesignCode(design.id), width_inches: String(design.w), height_inches: String(design.h),
-        placement_sku: placement, design_link: design.print, mockup_link: design.mockup }],
+        placement_sku: placement, design_link: design.print, mockup_link: design.mockup }].concat(also.map((pl) => ({
+        design_code: qikinkDesignCode(design.id + '-' + pl), width_inches: String(design.w), height_inches: String(design.h), placement_sku: pl, design_link: design.print, mockup_link: design.mockup }))),
     }],
     shipping_address: { first_name: 'RoamWise', last_name: 'Sandbox', address1: 'Mall Road', phone: '9876543210',
       email: 'founder@roamwise.co.in', city: 'Almora', zip: '263601', province: 'Uttarakhand', country_code: 'IN' },
@@ -137,10 +139,11 @@ export async function runQikinkAutosetup(env, deps = {}) {
   } catch (_) { token = null; }
   if (!token) { status.state = 'needs_sandbox_secret'; await writeJson(env, STATUS_KEY, status); return status; }
   let sent = 0, cur = '';
+  let curAlso = [];
   async function place(sku, design, pt, placement) {
     if (sent >= MAX_ORDERS_PER_RUN) return { stop: true };
     sent++;
-    const body = testOrder(sku, design, pt, sent, placement || 'bk');
+    const body = testOrder(sku, design, pt, sent, placement || 'bk', curAlso);
     let ok = false, err = '', id = null;
     try {
       const r = await f(SANDBOX + '/api/order/create', { method: 'POST', headers: { 'content-type': 'application/json', ClientId: String(env.QIKINK_CLIENT_ID), Accesstoken: token }, body: JSON.stringify(body) });
@@ -171,6 +174,7 @@ export async function runQikinkAutosetup(env, deps = {}) {
     outer: for (const c of cands) {
       const sizes = c.sizes || SIZES, place_ = c.placement || 'bk';
       if (tried.has(skuOf(c, sizes[0]))) continue; // Qikink already said this SKU does not exist
+      curAlso = Array.isArray(c.also) ? c.also : [];
       const sku0 = skuOf(c, sizes[0]), failed = new Set(ptFailed[sku0] || []);
       for (const pt of (c.printTypes || APPAREL_PT)) {
         if (failed.has(pt) || badPt.has(pt)) continue; // Qikink already rejected this print type

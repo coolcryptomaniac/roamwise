@@ -50,6 +50,20 @@ export function createFulfilment(deps) {
     try { await (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: `Route order ${id} to the publisher · ${lines.map((l) => l.qty + ' × ' + String(l.name).split(' · ')[0]).join(', ')}`, text }); } catch (_) { /* order stays marked; resend by hand */ }
   }
 
+  /* A paid order Qikink could not take: tell the founder at once (one email per order), with the reason and what
+   * happens next. shop-wallet.js refunds the buyer automatically if it is still stuck after 24 hours. */
+  async function attention(env, ctx, id, order, note) {
+    if (order && order.attentionAlerted) return;
+    const c = (order && order.customer) || {};
+    const text = [`Paid order ${id} could not be sent to Qikink.`, '', 'Reason: ' + note, '',
+      'Items: ' + ((order && order.lines) || []).map((l) => `${l.qty} × ${l.name} (${l.variantLabel})`).join('; '),
+      `Buyer: ${c.name || ''} · ${c.phone || ''} · ${c.email || ''}`, '',
+      'What to do: check the Qikink dashboard (wallet balance, the SKU, the design file). Fix it and the hourly retry or your retry link sends it;',
+      'if it is still stuck after 24 hours the buyer is refunded automatically and told.'].join('\n');
+    try { await (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: `Action needed: order ${id} not sent to Qikink`, text }); } catch (_) { /* refund cron still protects the buyer */ }
+    try { await patch(env, ctx, id, { attentionAlerted: true }); } catch (_) { /* best effort */ }
+  }
+
   /* Returns { state }: submitted | queued | needs_attention | skipped. Never throws. */
   async function fulfilOrder(env, ctx, id, order) {
     try {
@@ -72,12 +86,16 @@ export function createFulfilment(deps) {
       if (!cfg || cfg.qikinkEnabled !== true || String(cfg.qikinkEnvironment || 'sandbox').toLowerCase() !== envName) return { state: 'skipped', reason: 'disabled' };
       if (envName === 'live' && order.environment !== 'live') {
         await patch(env, ctx, id, { fulfilmentState: 'needs_attention', fulfilmentNote: 'Paid in sandbox; not sent to live Qikink.' });
+
+        await attention(env, ctx, id, order, 'Paid in sandbox; not sent to live Qikink.');
         return { state: 'needs_attention' };
       }
       const built = buildQikinkOrder(order, skuResolver(cat));
       if (built.error === 'missing_sku') return { state: 'skipped', reason: 'missing_sku' };
       if (built.error) {
         await patch(env, ctx, id, { fulfilmentState: 'needs_attention', fulfilmentNote: 'Cannot build Qikink order: ' + built.error });
+
+        await attention(env, ctx, id, order, 'Cannot build Qikink order: ' + built.error);
         return { state: 'needs_attention' };
       }
       const attempts = (Number(order.fulfilmentAttempts) || 0) + 1;
@@ -95,6 +113,8 @@ export function createFulfilment(deps) {
         return { state: 'queued' };
       }
       await patch(env, ctx, id, { fulfilmentState: 'needs_attention', fulfilmentNote: (r.retryable ? 'Gave up retrying: ' : 'Qikink rejected: ') + r.reason });
+
+      await attention(env, ctx, id, order, (r.retryable ? 'Gave up retrying: ' : 'Qikink rejected: ') + r.reason);
       return { state: 'needs_attention' };
     } catch (_) {
       return { state: 'skipped', reason: 'error' };

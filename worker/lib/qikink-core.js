@@ -84,7 +84,12 @@ export function buildQikinkOrder(order, skuFor) {
         design_code: qikinkDesignCode(design.code + '-pocket'),
         width_inches: Number(pk.widthIn) || 12, height_inches: Number(pk.heightIn) || 14,
         placement_sku: 'fr', design_link: pk.link, mockup_link: pk.mockup,
-      }] : []),
+      }] : []).concat((Array.isArray(design.also) ? design.also : []).filter((pl) => /^[a-z]{2,5}$/i.test(pl)).map((pl) => ({
+        /* products Qikink prints on more than one panel (e.g. headband: Fr + Bk): same art on each required panel */
+        design_code: qikinkDesignCode(design.code + '-' + pl.toLowerCase()),
+        width_inches: Number(design.widthIn) || 12, height_inches: Number(design.heightIn) || 14,
+        placement_sku: pl, design_link: design.link, mockup_link: design.mockup,
+      }))),
     });
   }
   const nm = splitName(order.customer.name);
