@@ -80,6 +80,7 @@ jobs:
                   raise SystemExit(f'upload failed: {i}/{name}')
               with ThreadPoolExecutor(8) as ex:
                   list(ex.map(put, files))
+              os.set_blocking(1, True); os.set_blocking(2, True)
               # ?v=<art fingerprint>: browsers and the CDN cache images for a day, so a redrawn design gets new links (and a new Qikink design code)
               ver = json.load(open('build/curated-built.json'))['manifest'].get(i, '')[:10]
               vq = f'?v={ver}' if ver else ''
@@ -91,7 +92,10 @@ jobs:
                          + ', '.join(map(q, [i, d.get('type', 'oversized-tee'), d['title'], d['tagline'], d.get('collection', 'drops'), pr, mk, place, extras])) + ", 12, 14, 'live', 'curated:founder-art', '{\"passed\":true,\"curated\":true}', datetime('now'))"
                          + " ON CONFLICT(id) DO UPDATE SET title = excluded.title, tagline = excluded.tagline, collection = excluded.collection, print_url = excluded.print_url, mockup_url = excluded.mockup_url, placement = excluded.placement, extras = excluded.extras, product_type = excluded.product_type, status = 'live', source = excluded.source, live_at = COALESCE(shop_designs.live_at, excluded.live_at);")
           open('build/curated.sql', 'w').write('\n'.join(sql) + '\n')
-          print('\n'.join(sql))
+          # the parallel wrangler uploads can leave stdout non-blocking; make it blocking before the big print
+          import sys
+          os.set_blocking(sys.stdout.fileno(), True)
+          print(f'{len(sql)} D1 statements', flush=True)
           PY
           if [ -s build/curated.sql ] && grep -q '[A-Z]' build/curated.sql; then wrangler d1 execute roamwise-db --remote --file build/curated.sql -y; else echo "Nothing changed; no listing updates."; fi
           # Remember what is published, so the next run only builds new or changed designs.
