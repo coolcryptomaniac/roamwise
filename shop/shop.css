@@ -186,3 +186,7 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .offer .code input{text-transform:uppercase;letter-spacing:.06em}
 .offer .link{justify-self:start}
 .small{font-size:12.5px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:8px 2px;scrollbar-width:none}
+.thumbs button{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:none;cursor:pointer}
+.thumbs button[aria-pressed=true]{border-color:var(--gold)}
+.thumbs img{display:block;width:64px;height:80px;object-fit:cover}

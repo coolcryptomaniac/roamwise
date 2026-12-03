@@ -94,6 +94,9 @@ export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', '
 const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb',
   'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st', 'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn' });
 export const shortOf = (type) => SHORT[type] || '';
+/* Lifestyle photos (curated.py + shop/curated-src/lifestyle.json): key -> product types it shows. */
+const LIFESTYLE = Object.freeze({ tm: ['oversized-tee', 'classic-tee'], tf: ['oversized-tee', 'womens-tee'], hd: ['hoodie', 'sweatshirt'],
+  cr: ['crop-top', 'baby-tee', 'crop-tank'], mg: ['mug'], cp: ['cap', 'bucket-hat'] });
 /* A curated row lists a product only if curated.py made a photo mockup for it ('ph-<short>' in extras). */
 const hasPhoto = (row, typeKey) => String(row.extras || '').split(',').includes('ph-' + SHORT[typeKey]);
 export const designOf = (productId) => String(productId || '').split('--')[0];
@@ -173,6 +176,8 @@ export function productFromDesign(row, blanks, opts = {}) {
     image: mockup,
     pricePaise: priceFor(typeKey, tier) || type.pricePaise,
     tier,
+    gallery: Object.freeze(String(row.extras || '').split(',').filter((t) => /^ls-[a-z]{2}$/.test(t) && (LIFESTYLE[t.slice(3)] || []).includes(typeKey))
+      .map((t) => String(row.mockup_url).replace(/[^/]+$/, 'lifestyle-' + t.slice(3) + '.jpg'))),
     maxDiscount: maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
     maxQty: type.maxQty,
     fulfilment: 'qikink',

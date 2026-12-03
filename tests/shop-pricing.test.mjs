@@ -43,3 +43,9 @@ test('best sellers need real demand: 3 sales or 40 clicks in 14 days', () => {
     { d: { recentUnits: 3 }, e: { recentUnits: 2 } }, NOW);
   assert.deepEqual(ids, ['d', 'a']);
 });
+
+test('lifestyle photos: only the ones that show this product type', () => {
+  const p = productFromDesign(row('ls-tm,ls-mg,ls-hd'), blanks);
+  assert.deepEqual(p.gallery, ['https://x/d/lifestyle-tm.jpg']);
+  assert.deepEqual(productFromDesign(row(''), blanks).gallery, []);
+});

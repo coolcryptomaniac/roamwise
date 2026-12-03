@@ -37,7 +37,7 @@
       id: p.id, full, title: full.includes(' · ') ? full.slice(0, full.lastIndexOf(' · ')) : full, type, cat: catOf(type) === 'more' ? catOf(type + ' ' + full) : catOf(type), collection: String(p.collection || ''),
       pricePaise: Number(p.pricePaise) || 0, image: String(p.image || ''), description: String(p.description || ''),
       variants: Array.isArray(p.variants) ? p.variants.filter((v) => v && ID.test(v.id || '')).map((v) => ({ id: v.id, label: String(v.label || v.id) })) : [],
-      maxQty: Math.max(1, Math.min(50, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto, tier: ['premium', 'hot'].includes(p.tier) ? p.tier : 'standard',
+      maxQty: Math.max(1, Math.min(50, Number(p.maxQty) || 1)), gallery: (Array.isArray(p.gallery) ? p.gallery : []).filter((u) => IMG.test(u)).slice(0, 6), order: i, pop: rank.indexOf(p.id), auto: !!p.auto, tier: ['premium', 'hot'].includes(p.tier) ? p.tier : 'standard',
     };
   }
   function fromStatic() {
@@ -81,6 +81,9 @@
     const ph = document.createElement('button'); ph.type = 'button'; ph.className = 'ph'; ph.setAttribute('aria-label', 'View ' + p.full);
     const img = document.createElement('img'); img.src = p.image; img.alt = p.full; img.loading = 'lazy'; img.width = 400; img.height = 500;
     ph.append(img);
+    if (p.gallery[0]) { // worn photo on hover (desktop)
+      ph.addEventListener('mouseenter', () => { img.src = p.gallery[0]; }); ph.addEventListener('mouseleave', () => { img.src = p.image; });
+    }
     if (p.pop >= 0 && p.pop < 4) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = p.pop === 0 ? 'Most loved' : 'Trending'; ph.append(b); }
     else if (p.tier === 'hot') { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Bestseller'; ph.append(b); }
     else if (p.tier === 'premium') { const b = document.createElement('span'); b.className = 'badge premium'; b.textContent = '✦ Premium'; ph.append(b); }
@@ -223,6 +226,16 @@
     cur = p; qty = 1; size = p.variants.length === 1 ? p.variants[0].id : '';
     count(p.id);
     $('pv-img').src = p.image; $('pv-img').alt = p.full;
+    const thumbs = $('pv-thumbs');
+    if (thumbs) {
+      thumbs.replaceChildren(); thumbs.hidden = !p.gallery.length;
+      [p.image, ...p.gallery].forEach((src, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', i ? 'Worn photo ' + i : 'Product photo'); b.setAttribute('aria-pressed', String(!i));
+        const im = document.createElement('img'); im.src = src; im.alt = ''; im.loading = 'lazy'; im.width = 64; im.height = 80; b.append(im);
+        b.addEventListener('click', () => { $('pv-img').src = src; thumbs.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+        thumbs.append(b);
+      });
+    }
     $('pv-type').textContent = p.type + (COLS[p.collection] ? ' · ' + COLS[p.collection] : '');
     $('pv-name').textContent = p.title; $('pv-price').textContent = money(p.pricePaise); $('pv-desc').textContent = p.description;
     const sz = $('pv-sizes'); sz.replaceChildren();

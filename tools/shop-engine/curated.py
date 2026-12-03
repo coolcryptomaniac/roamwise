@@ -285,6 +285,30 @@ def products(d, od, pr, pk, painting, badge):
     return made
 
 
+LIFESTYLE = SRC / 'lifestyle.json'
+
+
+def lifestyle(od, pr, made):
+    """The design on fictional models (lifestyle-<key>.jpg) for each lifestyle photo whose product it is sold on."""
+    if not LIFESTYLE.exists():
+        return []
+    out = []
+    for k, L in json.loads(LIFESTYLE.read_text()).items():
+        if k == 'note' or L['needs'] not in made or not (SRC / '_blank/lifestyle' / L['file']).exists():
+            continue
+        photo = Image.open(SRC / '_blank/lifestyle' / L['file']).convert('RGB')
+        if L['art'] == 'print':
+            view = place(photo, pr, L['box'], cover_fit=False)
+        else:
+            f = od / FILES['mug' if L['art'] == 'mug' else 'cap']
+            if not f.exists():
+                continue
+            view = place(photo, Image.open(f).convert('RGBA'), L['box'], cover_fit=L['art'] == 'mug')
+        view.save(od / f'lifestyle-{k}.jpg', quality=86, optimize=True, progressive=True)
+        out.append(k)
+    return out
+
+
 def build(d):
     src = Image.open(SRC / d['src'])
     painting = src.convert('RGB') if d.get('kind') == 'painting' else None
@@ -315,10 +339,14 @@ def build(d):
     else:
         mockup(pr).save(od / 'mockup.jpg', quality=88, optimize=True, progressive=True)
     made = products(d, od, pr, pk, painting, badge)
+    looks = lifestyle(od, pr, made)
     (od / 'products.json').write_text(json.dumps({'products': made, 'short': [SHORT[t] for t in made],
                                                   'files': [FILES[t] for t in made if t in FILES] + [f'mockup-{SHORT[t]}.jpg' for t in made],
-                                                  'tokens': [TOKEN[t] for t in made if t in TOKEN] + ['ph-' + SHORT[t] for t in made]}))
+                                                  'tokens': [TOKEN[t] for t in made if t in TOKEN] + ['ph-' + SHORT[t] for t in made] + ['ls-' + k for k in looks]}))
+    for k in looks:
+        pj = json.loads((od / 'products.json').read_text()); pj['files'].append(f'lifestyle-{k}.jpg'); (od / 'products.json').write_text(json.dumps(pj))
     res['products'] = made
+    res['lifestyle'] = looks
     print(d['id'], 'art', art.size, how, 'print coverage', round(res['coverage'] * 100, 1), '%', 'pocket' if box else '')
     return res
 
@@ -337,7 +365,7 @@ def fingerprint(d, tooling):
 def tooling_hash():
     import hashlib
     h = hashlib.sha256(Path(__file__).read_bytes())
-    for f in sorted((SRC / '_blank').glob('*')) + [SRC / 'blanks.json']:
+    for f in sorted((SRC / '_blank').rglob('*')) + [SRC / 'blanks.json', SRC / 'lifestyle.json']:
         if f.is_file():
             h.update(f.name.encode()); h.update(hashlib.sha256(f.read_bytes()).digest())
     return h.hexdigest()

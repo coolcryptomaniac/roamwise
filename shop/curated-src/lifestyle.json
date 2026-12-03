@@ -1,0 +1,9 @@
+{
+ "note": "Lifestyle photos (fictional adult models, Workers AI lucid-origin, run 47103789289, 3 Dec 2026) wearing plain merch. curated.py places each design in box [x, y, w, h] and writes lifestyle-<key>.jpg; the Worker shows them in the product gallery (key -> product types). 'needs' = the design must be sold on that product.",
+ "tm": {"file": "model-tee-back-m.jpg", "box": [322, 420, 360, 420], "art": "print", "needs": "hoodie", "types": ["oversized-tee", "classic-tee"]},
+ "tf": {"file": "model-tee-back-f.jpg", "box": [312, 470, 360, 420], "art": "print", "needs": "hoodie", "types": ["oversized-tee", "womens-tee"]},
+ "hd": {"file": "model-hoodie-back.jpg", "box": [342, 470, 360, 420], "art": "print", "needs": "hoodie", "types": ["hoodie", "sweatshirt"]},
+ "cr": {"file": "model-crop-top.jpg", "box": [369, 620, 274, 320], "art": "print", "needs": "crop-top", "types": ["crop-top", "baby-tee", "crop-tank"]},
+ "mg": {"file": "model-mug.jpg", "box": [395, 600, 250, 300], "art": "mug", "needs": "mug", "types": ["mug"]},
+ "cp": {"file": "model-cap.jpg", "box": [400, 205, 200, 125], "art": "cap", "needs": "cap", "types": ["cap", "bucket-hat"]}
+}
