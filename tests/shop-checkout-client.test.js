@@ -65,7 +65,8 @@ test('returning buyer: saved details give a one-tap "Pay ₹X securely"; UPI ord
   const order = calls.find((c) => c.path === '/shop/order');
   assert.deepEqual(order.body.items, [{id: HOODIE.id, variant: 'black-m', qty: 1}]);
   assert.equal(order.body.method, 'upi');
-  assert.equal(JSON.stringify(order.body).includes('Paise'), false, 'browser never sends a price');
+  { const { expectedAmountPaise, ...rest } = order.body; // only the quoted total, as a "price changed?" check the server enforces
+    assert.equal(JSON.stringify(rest).includes('Paise'), false, 'browser never sends a price'); assert.equal(expectedAmountPaise, 199900); }
   assert.equal(order.body.ship.pin, '263601');
   assert.equal(d.getElementById('buy-upi').hidden, false);
   assert.equal(d.getElementById('buy-upi-amount').textContent, '₹1999.00');

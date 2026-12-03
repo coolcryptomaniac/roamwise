@@ -9,7 +9,7 @@
   const $ = (id) => document.getElementById(id);
   const ID = /^[a-z0-9-]{1,80}$/;
   const IMG = /^(https:\/\/(roamwise\.co\.in|www\.roamwise\.co\.in)\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp)|https:\/\/[a-z0-9.-]+\/media\/r2\/shop\/designs\/[a-z0-9-]{2,80}\/[a-z0-9-]+\.(jpg|png)|\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp))$/;
-  const MAX_LINES = 5;
+  const MAX_LINES = 20; // bulk orders (server allows 20 lines)
   const money = (p) => '₹' + Math.round(p / 100).toLocaleString('en-IN');
   const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & sweatshirts'], ['women', '👗', 'Women'], ['scarves', '🧣', 'Scarves & bandanas'], ['caps', '🧢', 'Caps & hats'], ['mugs', '☕', 'Mugs'], ['cases', '📱', 'Phone cases'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['more', '🎁', 'Accessories']];
   const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: '🧭 Travel India', trend: 'Trending', drops: 'New drops', film: '🎬 Film' };
@@ -37,7 +37,7 @@
       id: p.id, full, title: full.includes(' · ') ? full.slice(0, full.lastIndexOf(' · ')) : full, type, cat: catOf(type) === 'more' ? catOf(type + ' ' + full) : catOf(type), collection: String(p.collection || ''),
       pricePaise: Number(p.pricePaise) || 0, image: String(p.image || ''), description: String(p.description || ''),
       variants: Array.isArray(p.variants) ? p.variants.filter((v) => v && ID.test(v.id || '')).map((v) => ({ id: v.id, label: String(v.label || v.id) })) : [],
-      maxQty: Math.max(1, Math.min(10, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto, tier: ['premium', 'hot'].includes(p.tier) ? p.tier : 'standard',
+      maxQty: Math.max(1, Math.min(50, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto, tier: ['premium', 'hot'].includes(p.tier) ? p.tier : 'standard',
     };
   }
   function fromStatic() {

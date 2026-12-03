@@ -172,3 +172,7 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .also .eyebrow{flex:1 0 100%;margin:0 0 2px}
 #prices:not([hidden]){display:flex}
 .card .badge.premium{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#140f05}
+.offer{display:grid;gap:6px;margin:10px 0 4px;padding:10px 12px;border:1px dashed rgba(232,186,108,.45);border-radius:12px}
+.offer .code input{text-transform:uppercase;letter-spacing:.06em}
+.offer .link{justify-self:start}
+.small{font-size:12.5px}
