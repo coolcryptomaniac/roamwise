@@ -118,7 +118,8 @@ const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt
 export const shortOf = (type) => SHORT[type] || '';
 /* Lifestyle photos (curated.py + shop/curated-src/lifestyle.json): key -> product types it shows. */
 const LIFESTYLE = Object.freeze({ tm: ['oversized-tee', 'classic-tee'], tf: ['oversized-tee', 'womens-tee'], hd: ['hoodie', 'sweatshirt'],
-  cr: ['crop-top', 'baby-tee', 'crop-tank'], mg: ['mug'], cp: ['cap', 'bucket-hat'] });
+  cr: ['crop-top', 'baby-tee', 'crop-tank'], mg: ['mug'], cp: ['cap', 'bucket-hat'],
+  /* 4 Dec 2026 fashion poses */ ms: ['oversized-tee', 'classic-tee'], fs: ['oversized-tee', 'womens-tee'], hr: ['hoodie', 'sweatshirt'], hc: ['hoodie', 'sweatshirt'], cb: ['oversized-tee', 'classic-tee', 'womens-tee'], dh: ['hoodie', 'sweatshirt'], sq: ['oversized-tee', 'classic-tee'], cs: ['crop-top', 'baby-tee'], cm: ['crop-top', 'baby-tee', 'crop-tank'], tb: ['tote-bag'], sc: ['cap', 'bucket-hat'], bd: ['oversized-tee', 'womens-tee'] });
 /* A curated row lists a product only if curated.py made a photo mockup for it ('ph-<short>' in extras). */
 const hasPhoto = (row, typeKey) => String(row.extras || '').split(',').includes('ph-' + SHORT[typeKey]);
 /* Same folder, another file; keeps a ?v= cache-busting version (curated publish) so new art shows at once. */

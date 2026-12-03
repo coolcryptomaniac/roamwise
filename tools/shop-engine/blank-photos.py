@@ -55,6 +55,28 @@ BLANKS = {
     'dog-tee': 'A plain black small dog T-shirt laid flat, seen from directly above, back panel facing the camera, symmetrical.',
     'pet-bandana': 'A plain pure white triangular pet bandana laid flat, seen from directly above, point facing down.',
 }
+# 4 Dec 2026: fashion-editorial model photos (fictional adults, no real person) for the product gallery, banners
+# and ads. Every garment is plain black and unprinted, and its printed side (the BACK of tees and hoodies, the
+# FRONT of crop tops and totes) faces the camera flat and straight, so curated.py can place each design on it.
+MODEL = ('High-end fashion editorial photograph for an Indian streetwear brand, cinematic colour grade, natural '
+         'light, 35mm look, realistic skin and fabric texture, fictional adult models, tasteful and fully clothed. '
+         'Every garment is completely plain and unprinted: no logo, no text, no graphic, no label. ')
+POSES = {
+    'pose-tee-over-shoulder-m': 'A young Indian man seen from BEHIND on an old stone street in a Himalayan hill town, looking back over his shoulder at the camera with a confident half-smile, wearing a plain black oversized cotton T-shirt; the whole flat back of the T-shirt is straight-on, centred and clearly visible. Waist-up framing.',
+    'pose-tee-over-shoulder-f': 'A young Indian woman seen from BEHIND at a mountain viewpoint at golden hour, glancing back over her shoulder with a soft smile, hair in a loose bun, wearing a plain black oversized cotton T-shirt; the whole flat back of the T-shirt is straight-on, centred and clearly visible. Waist-up framing.',
+    'pose-hoodie-ridge-m': 'A young Indian man seen from BEHIND standing on a misty Himalayan ridge at sunrise, hands in pockets, wearing a plain black oversized pullover hoodie with the hood down; the whole flat back of the hoodie is straight-on, centred and clearly visible. Waist-up framing, epic mountains behind.',
+    'pose-hoodie-cafe-f': 'A young Indian woman seen from BEHIND at a wooden mountain cafe counter, wearing a plain black oversized pullover hoodie with the hood down, warm fairy lights; the whole flat back of the hoodie is straight-on, centred and clearly visible. Waist-up framing.',
+    'pose-couple-back': 'A young Indian couple seen from BEHIND standing side by side with arms around each other, looking at snow-capped Himalayan peaks at sunset, both wearing plain black oversized cotton T-shirts; both flat T-shirt backs are straight-on and clearly visible, equal size, side by side. Waist-up framing.',
+    'pose-couple-hoodies': 'A young Indian couple seen from BEHIND sitting close together on a stone wall overlooking a misty valley, both wearing plain black oversized pullover hoodies with hoods down; both flat hoodie backs are straight-on and clearly visible, side by side. Waist-up framing.',
+    'pose-squad-back': 'Three young Indian friends (two men and one woman) seen from BEHIND, arms over each other\'s shoulders, facing a Himalayan valley at golden hour, all wearing plain black oversized cotton T-shirts; all three flat T-shirt backs are straight-on and clearly visible, side by side, equal size. Waist-up framing.',
+    'pose-crop-street-f': 'A young Indian woman facing the camera with a confident fashion pose, one hand in her hair, wearing a plain black short-sleeve crop top and wide-leg jeans on a colourful hill-town street; the flat front of the crop top is straight-on, centred and clearly visible. Three-quarter framing.',
+    'pose-crop-mirror-f': 'A young Indian woman taking a mirror selfie with her phone covering part of her face, in a stylish wooden room with pine trees outside the window, wearing a plain black short-sleeve crop top; the flat front of the crop top is straight-on and clearly visible. Waist-up framing.',
+    'pose-tote-f': 'A young Indian woman walking toward the camera on a market street, smiling, carrying a plain black canvas tote bag on her shoulder, the large flat front of the tote facing the camera, straight-on and clearly visible. Three-quarter framing.',
+    'pose-cap-m': 'A young Indian man facing the camera with a cool, relaxed expression, leaning on a vintage scooter on a mountain road, wearing a plain black baseball cap, the large blank front panel of the cap clearly visible. Head-and-shoulders framing.',
+    'pose-banner-duo': 'Wide fashion campaign shot: a young Indian man and woman seen from BEHIND walking side by side toward a dramatic Himalayan sunset, both wearing plain black oversized cotton T-shirts; both flat T-shirt backs are straight-on and clearly visible, on the right half of the frame, empty sky on the left half.',
+}
+BLANKS.update({k: MODEL + v for k, v in POSES.items()})
+SIZES_POSES = {'pose-couple-back': (1280, 1024), 'pose-couple-hoodies': (1280, 1024), 'pose-squad-back': (1280, 1024), 'pose-banner-duo': (1280, 768)}
 SIZES = {'white-mug': (1280, 1024), 'cushion': (1024, 1024), 'pet-bandana': (1024, 1024), 'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}
 
 
@@ -64,6 +86,7 @@ def main():
     ap.add_argument('--only')
     ap.add_argument('--model', default='lucid-origin')
     ap.add_argument('--max', type=int, default=10)
+    ap.add_argument('--seed', type=int, default=0, help='another take of the same prompts')
     a = ap.parse_args()
     from PIL import Image
     keys = a.only.split(',') if a.only else list(BLANKS)
@@ -72,8 +95,8 @@ def main():
     for k in keys:
         if k not in BLANKS or used >= a.max or stop:
             continue
-        cloud.W, cloud.H = SIZES.get(k, (1024, 1280))
-        raw, model, err = cloud.bridge(STUDIO + BLANKS[k], 4100 + len(k), a.model, [])
+        cloud.W, cloud.H = SIZES_POSES.get(k) or SIZES.get(k, (1024, 1280))
+        raw, model, err = cloud.bridge(BLANKS[k] if k.startswith('pose-') else STUDIO + BLANKS[k], 4100 + len(k) + 97 * a.seed, a.model, [])
         used += 1
         if err:
             report.append({'key': k, 'error': err})

@@ -1,9 +1,336 @@
 {
- "note": "Lifestyle photos (fictional adult models, Workers AI lucid-origin, run 47103789289, 3 Dec 2026) wearing plain merch. curated.py places each design in box [x, y, w, h] and writes lifestyle-<key>.jpg; the Worker shows them in the product gallery (key -> product types). 'needs' = the design must be sold on that product.",
- "tm": {"file": "model-tee-back-m.jpg", "box": [322, 420, 360, 420], "art": "print", "needs": "hoodie", "types": ["oversized-tee", "classic-tee"]},
- "tf": {"file": "model-tee-back-f.jpg", "box": [312, 470, 360, 420], "art": "print", "needs": "hoodie", "types": ["oversized-tee", "womens-tee"]},
- "hd": {"file": "model-hoodie-back.jpg", "box": [342, 470, 360, 420], "art": "print", "needs": "hoodie", "types": ["hoodie", "sweatshirt"]},
- "cr": {"file": "model-crop-top.jpg", "box": [369, 620, 274, 320], "art": "print", "needs": "crop-top", "types": ["crop-top", "baby-tee", "crop-tank"]},
- "mg": {"file": "model-mug.jpg", "box": [395, 600, 250, 300], "art": "mug", "needs": "mug", "types": ["mug"]},
- "cp": {"file": "model-cap.jpg", "box": [400, 205, 200, 125], "art": "cap", "needs": "cap", "types": ["cap", "bucket-hat"]}
+ "note": "Lifestyle photos (fictional adult models, Workers AI lucid-origin, run 47103789289, 3 Dec 2026) wearing plain merch. curated.py places each design in box [x, y, w, h] and writes lifestyle-<key>.jpg; the Worker shows them in the product gallery (key -> product types). 'needs' = the design must be sold on that product. 4 Dec 2026: fashion-editorial poses (runs 47197688878/47197704233): over-the-shoulder looks, couples and a squad in matching sets ('boxes': one design on every person).",
+ "tm": {
+  "file": "model-tee-back-m.jpg",
+  "box": [
+   322,
+   420,
+   360,
+   420
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "oversized-tee",
+   "classic-tee"
+  ]
+ },
+ "tf": {
+  "file": "model-tee-back-f.jpg",
+  "box": [
+   312,
+   470,
+   360,
+   420
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "oversized-tee",
+   "womens-tee"
+  ]
+ },
+ "hd": {
+  "file": "model-hoodie-back.jpg",
+  "box": [
+   342,
+   470,
+   360,
+   420
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "hoodie",
+   "sweatshirt"
+  ]
+ },
+ "cr": {
+  "file": "model-crop-top.jpg",
+  "box": [
+   369,
+   620,
+   274,
+   320
+  ],
+  "art": "print",
+  "needs": "crop-top",
+  "types": [
+   "crop-top",
+   "baby-tee",
+   "crop-tank"
+  ]
+ },
+ "mg": {
+  "file": "model-mug.jpg",
+  "box": [
+   395,
+   600,
+   250,
+   300
+  ],
+  "art": "mug",
+  "needs": "mug",
+  "types": [
+   "mug"
+  ]
+ },
+ "cp": {
+  "file": "model-cap.jpg",
+  "box": [
+   400,
+   205,
+   200,
+   125
+  ],
+  "art": "cap",
+  "needs": "cap",
+  "types": [
+   "cap",
+   "bucket-hat"
+  ]
+ },
+ "ms": {
+  "file": "model-tee-shoulder-m.jpg",
+  "box": [
+   350,
+   400,
+   330,
+   390
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "oversized-tee",
+   "classic-tee"
+  ]
+ },
+ "fs": {
+  "file": "model-tee-shoulder-f.jpg",
+  "box": [
+   355,
+   480,
+   380,
+   440
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "oversized-tee",
+   "womens-tee"
+  ]
+ },
+ "hr": {
+  "file": "model-hoodie-ridge.jpg",
+  "box": [
+   360,
+   585,
+   300,
+   330
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "hoodie",
+   "sweatshirt"
+  ]
+ },
+ "hc": {
+  "file": "model-hoodie-cafe.jpg",
+  "box": [
+   330,
+   470,
+   360,
+   420
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "hoodie",
+   "sweatshirt"
+  ]
+ },
+ "cb": {
+  "file": "model-couple-back.jpg",
+  "box": [
+   400,
+   440,
+   220,
+   250
+  ],
+  "boxes": [
+   [
+    400,
+    440,
+    220,
+    250
+   ],
+   [
+    735,
+    600,
+    200,
+    240
+   ]
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "oversized-tee",
+   "classic-tee",
+   "womens-tee"
+  ]
+ },
+ "dh": {
+  "file": "model-duo-hoodies.jpg",
+  "box": [
+   350,
+   480,
+   250,
+   290
+  ],
+  "boxes": [
+   [
+    350,
+    480,
+    250,
+    290
+   ],
+   [
+    690,
+    490,
+    260,
+    290
+   ]
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "hoodie",
+   "sweatshirt"
+  ]
+ },
+ "sq": {
+  "file": "model-squad-back.jpg",
+  "box": [
+   175,
+   620,
+   215,
+   250
+  ],
+  "boxes": [
+   [
+    175,
+    620,
+    215,
+    250
+   ],
+   [
+    500,
+    650,
+    220,
+    250
+   ],
+   [
+    880,
+    640,
+    220,
+    250
+   ]
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "oversized-tee",
+   "classic-tee"
+  ]
+ },
+ "cs": {
+  "file": "model-crop-street.jpg",
+  "box": [
+   395,
+   470,
+   250,
+   290
+  ],
+  "art": "print",
+  "needs": "crop-top",
+  "types": [
+   "crop-top",
+   "baby-tee"
+  ]
+ },
+ "cm": {
+  "file": "model-crop-mirror.jpg",
+  "box": [
+   320,
+   710,
+   290,
+   300
+  ],
+  "art": "print",
+  "needs": "crop-top",
+  "types": [
+   "crop-top",
+   "baby-tee",
+   "crop-tank"
+  ]
+ },
+ "tb": {
+  "file": "model-tote.jpg",
+  "box": [
+   430,
+   760,
+   260,
+   250
+  ],
+  "art": "print",
+  "needs": "tote-bag",
+  "types": [
+   "tote-bag"
+  ]
+ },
+ "sc": {
+  "file": "model-cap-scooter.jpg",
+  "box": [
+   430,
+   135,
+   160,
+   100
+  ],
+  "art": "cap",
+  "needs": "cap",
+  "types": [
+   "cap",
+   "bucket-hat"
+  ]
+ },
+ "bd": {
+  "file": "model-banner-duo.jpg",
+  "box": [
+   380,
+   260,
+   200,
+   250
+  ],
+  "boxes": [
+   [
+    380,
+    260,
+    200,
+    250
+   ],
+   [
+    670,
+    330,
+    200,
+    240
+   ]
+  ],
+  "art": "print",
+  "needs": "hoodie",
+  "types": [
+   "oversized-tee",
+   "womens-tee"
+  ]
+ }
 }

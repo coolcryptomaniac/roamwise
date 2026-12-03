@@ -238,3 +238,9 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .ad-banner img{display:block;width:100%;height:100%;object-fit:cover}
 .promo-card.ad-card img{opacity:1;aspect-ratio:4/5}
 @media (max-width:640px){.ads{grid-template-columns:1fr 1fr}.ad-banner img{object-position:80% 50%}}
+.ad-banner{position:relative}
+.ad-banner a{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}
+.ad-banner a.on{position:relative;opacity:1;pointer-events:auto}
+.ad-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:6px;justify-content:center}
+.ad-dots button{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.45);cursor:pointer}
+.ad-dots button[aria-selected="true"]{background:#E8BA6C;width:20px;border-radius:4px}

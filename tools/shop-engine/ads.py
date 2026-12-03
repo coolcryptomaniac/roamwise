@@ -70,12 +70,19 @@ ADS = [  # file, photo, kicker, headline (lines), sub
     ('ad-kumaon-heaven', lp(SLOGAN + 'kumaon-is-heaven', 'cr'), "WOMEN'S CROP TOPS", ['Kumaon', 'is heaven'], 'Crop tops from ₹649 · baby tees · tanks'),
 ]
 
+FASHION = [  # 4 Dec 2026: fashion-editorial poses (couples, squads, mirror selfies, over-the-shoulder)
+    ('ad-couple', lp(SLOGAN + 'kumaon-is-heaven', 'cb'), 'COUPLE GOALS', ['Matching', 'sets for two'], 'Same design, his & hers · oversized tees ₹1,099'),
+    ('ad-squad', lp('auto-20261130-agni-wolf', 'sq'), 'SQUAD GOALS', ['Same vibe,', 'whole squad.'], 'Order 10+ and save up to 20% automatically'),
+    ('ad-mirror', lp(SLOGAN + 'my-hair-is-sweet', 'cm'), "WOMEN'S CROP TOPS", ['Mirror,', 'mirror…'], 'Crop tops from ₹649 · baby tees · tanks'),
+    ('ad-shoulder', lp('auto-20261130-rave-to-passion', 'fs'), 'LOOK BACK', ['Turn heads', 'going away.'], 'Back-print oversized tees · art from the hills'),
+]
 
-def image_ad(photo, kicker, lines, sub, w=1080, h=1350, code=True):
+
+def image_ad(photo, kicker, lines, sub, w=1080, h=1350, code=True, cy=0.2):
     """Photo on top (the model and the print stay clean), a night-blue text panel below."""
     ph = 850
     img = Image.new('RGB', (w, h), NIGHT)
-    img.paste(shade(cover(Image.open(photo), w, ph, 0.2), top=0.4, bottom=0.85, start=0.7), (0, 0))
+    img.paste(shade(cover(Image.open(photo), w, ph, cy), top=0.4, bottom=0.85, start=0.7), (0, 0))
     d = ImageDraw.Draw(img)
     pill(d, w // 2, 50, kicker, F('bebas', 46))
     txt(d, (w // 2, ph + 70), lines[0], F('abril', 104), CREAM)
@@ -101,6 +108,24 @@ def shop_banner(w=1600, h=600):
     txt(d, (290, 280), 'Worn in', F('abril', 110), CREAM)
     txt(d, (290, 400), 'the hills.', F('pacifico', 100), MARIGOLD)
     pill(d, 290, 450, '10% OFF · ROAMWISE10', F('bebas', 48), RED, CREAM)
+    return img
+
+
+def fashion_banner(photo, kicker, l1, l2, pill_txt, w=1600, h=600, photo_w=1000, cy=0.35):
+    """Campaign banner: the models fill the right side, melting into night blue under the words on the left."""
+    img = Image.new('RGB', (w, h), NIGHT)
+    p = cover(Image.open(photo), photo_w, h, cy)
+    img.paste(p, (w - photo_w, 0))
+    fade = Image.new('L', (w, 1))
+    for x in range(w):
+        t = (x - (w - photo_w)) / 420
+        fade.putpixel((x, 0), 255 if t <= 0 else max(0, int(255 * (1 - t))))
+    img = Image.composite(Image.new('RGB', (w, h), NIGHT), img, fade.resize((w, h)))
+    d = ImageDraw.Draw(img)
+    pill(d, 330, 70, kicker, F('bebas', 44))
+    txt(d, (330, 290), l1, F('abril', 88), CREAM)
+    txt(d, (330, 400), l2, F('pacifico', 92), MARIGOLD)
+    pill(d, 330, 450, pill_txt, F('bebas', 46), RED, CREAM)
     return img
 
 
@@ -206,8 +231,10 @@ def shop_reel(out):
         card(L(SLOGAN + 'guldaar-mode', 'tm'), [('Merch from', 'abril', 120, CREAM), ('the mountains', 'pacifico', 120, MARIGOLD)], kicker='ROAMWISE SHOP'),
         card(L(SLOGAN + 'my-hair-is-sweet', 'tf'), [("Almora's sweetest", 'abril', 110, CREAM), ('flex.', 'pacifico', 120, MARIGOLD)], kicker='PAHADI SLOGANS'),
         card(L('auto-20261130-rave-to-passion', 'hd'), [('KumAIonyX hoodies', 'abril', 104, CREAM), ('from my Rave Series', 'pacifico', 90, MARIGOLD)], kicker='RAVE SERIES'),
-        card(L(SLOGAN + 'kumaon-is-heaven', 'cr'), [("Women's crop tops", 'abril', 104, CREAM), ('from ₹649', 'pacifico', 110, MARIGOLD)], kicker="WOMEN'S"),
-        card(L('auto-20261130-agni-wolf', 'tf'), [('Agni Wolf', 'abril', 130, CREAM), ('painted in Kumaon', 'pacifico', 90, MARIGOLD)], kicker='KUMAON ART'),
+        card(L(SLOGAN + 'kumaon-is-heaven', 'cb'), [('Matching sets', 'abril', 110, CREAM), ('for two.', 'pacifico', 120, MARIGOLD)], kicker='COUPLE GOALS', cy=0.25),
+        card(L(SLOGAN + 'my-hair-is-sweet', 'cm'), [("Women's crop tops", 'abril', 104, CREAM), ('from ₹649', 'pacifico', 110, MARIGOLD)], kicker="WOMEN'S"),
+        card(L('auto-20261130-agni-wolf', 'sq'), [('Same vibe,', 'abril', 120, CREAM), ('whole squad.', 'pacifico', 120, MARIGOLD)], kicker='SQUAD GOALS', cy=0.25),
+        card(L('auto-20261130-rave-to-passion', 'fs'), [('Turn heads', 'abril', 120, CREAM), ('going away.', 'pacifico', 120, MARIGOLD)], kicker='LOOK BACK'),
         card(M('auto-20261130-agni-wolf', 'sf'), [('Scarves, stoles,', 'abril', 100, CREAM), ('bandanas & more', 'pacifico', 90, MARIGOLD)], kicker='ALL-OVER PRINT', cy=0.5),
         card(L(SLOGAN + 'chai-chill-chotiyan', 'mg'), [('Mugs for', 'abril', 120, CREAM), ('chai o\'clock', 'pacifico', 120, MARIGOLD)], kicker='MUGS'),
         card(L('auto-20261202-ghughu-full-moon', 'hd'), [('Wear the hills.', 'abril', 120, CREAM), ('roamwise.co.in/shop', 'bebas', 110, GOLD)], kicker='PRINTED ON ORDER · SHIPPED ACROSS INDIA', code=True),
@@ -243,6 +270,10 @@ def main():
     for name, photo, kicker, lines, sub in ADS:
         image_ad(photo, kicker, lines, sub).save(sd / f'{name}.webp', quality=82)
     shop_banner().save(sd / 'banner-shop.webp', quality=82)
+    fashion_banner(lp(SLOGAN + 'my-hair-is-sweet', 'bd'), 'COUPLE GOALS', 'Matching sets', 'for two.', '10% OFF · ROAMWISE10', cy=0.2).save(sd / 'banner-couple.webp', quality=82)
+    fashion_banner(lp('auto-20261130-agni-wolf', 'sq'), 'SQUAD GOALS', 'Same vibe,', 'whole squad.', '10+ ITEMS · UP TO 20% OFF', cy=0.3).save(sd / 'banner-squad.webp', quality=82)
+    for name, photo, kicker, lines, sub in FASHION:
+        image_ad(photo, kicker, lines, sub, cy=0.62 if name == 'ad-mirror' else 0.2).save(sd / f'{name}.webp', quality=82)
     books_ad().save(md / 'ad-books.webp', quality=82)
     music_ad(a.covers).save(md / 'ad-music.webp', quality=82)
     if not a.no_video:
