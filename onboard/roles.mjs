@@ -97,6 +97,8 @@ export const ROLES = {
       { k: 'workshops', label: 'Can you run workshops for travellers?', type: 'select', req: false, opts: ['Yes, at my studio', 'Yes, at a property', 'Online only', 'No'] },
       { k: 'shipping', label: 'Can you ship your work?', type: 'select', req: true, opts: ['Yes, across India', 'Yes, worldwide', 'Local pickup only'] },
       { k: 'bio', label: 'About you and your work (2–4 lines)', type: 'textarea', req: true, max: 600 },
+      { k: 'artworkList', label: 'Your works, one line per photo in the order you uploaded them: Title | size | medium | price (or "on request")', type: 'textarea', req: true, max: 3000, help: 'Example: Shiva dhyan | 24 x 36 in | Acrylic on canvas | 30000. These lines become the captions on your public page.' },
+      { k: 'showWhatsapp', label: 'Show my WhatsApp on my page so buyers can enquire directly?', type: 'select', req: true, opts: ['Yes', 'No'], help: 'Choose No and buyers will be sent to your portfolio / Instagram link instead. Your number is never shown otherwise.' },
     ],
     docs: [{ k: 'workPhotos', label: 'Photos of 3 works you own the rights to', req: false }],
     plans: [

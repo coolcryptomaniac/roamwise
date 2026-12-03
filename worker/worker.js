@@ -80,6 +80,7 @@ import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubm
 import { handleOnboard, runOnboardingAI } from './handlers/onboard.js';
 import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
 import { handleOnboardAdmin } from './handlers/onboard-admin.js';
+import { handleOnboardArtist } from './handlers/onboard-artist.js';
 import { handlePromos } from './handlers/promos.js';
 import { handlePartnerPlan, runPartnerPlansDaily } from './handlers/partner-plan.js';
 import { handlePartnerMedia } from './handlers/partner-media.js';
@@ -368,6 +369,7 @@ export default {
     /* Self-onboarding for every partner role (onboard/*.mjs rules; payments + refunds in onboard-pay.js). */
     if(path === 'onboard/pay' || path === 'onboard/pay/status' || path === 'onboard/refund') return handleOnboardPay(request, env, path);
     if(path === 'onboard/media' || path.startsWith('onboard/media/')) return handlePartnerMedia(request, env, path);   // portfolio, artwork and vehicle photos/videos
+    if(path === 'onboard/artists' || path === 'onboard/artist') return handleOnboardArtist(request, env, path);   // public pages of self-onboarded artists
     if(path.startsWith('onboard/')) return handleOnboard(request, env, path);
     if(path === 'admin/onboarding' || path.startsWith('admin/onboarding/')) return handleOnboardAdmin(request, env, path);
 

@@ -14,12 +14,14 @@ Status: **current** (Oct 2026). Introductory model, to be reviewed after the fir
 ## What artists get (`plans.founding` in `creators/artists-data.json`)
 Own page (`/creators/<id>/`, a static page written by `npm run artists:build` from `artists-data.json`; noindex until it has a bio and one painting with a photo; the old `artist.html?a=<id>` link redirects there), up to 24 paintings, gallery listing, Kala presenting the work (Sacred art gallery, wall preview, finder, comparison), price tiers, institutional buyer matches where found, enquiry log with CSV export. The old `plan: free` value still exists in the code as a restricted listing (6 paintings, no Kala) but is not used for new artists.
 
-## Onboarding flow
-1. Artist fills `creators/join-artist.html` (client-side only), which prepares an email to founder@roamwise.co.in with a `DATA:` JSON line. A consent tick is required.
-2. Artist emails painting photos with title, size and price. Registration does not route to the business WhatsApp. Buyer enquiries continue to use the artist’s own WhatsApp.
-3. Founder saves the `DATA:` JSON to a file and runs `node tools/add-artist.js file.json` (dry run), then `--write`. New artists get the founding plan by default. Rules live in `creators/artist-core.mjs` (https-only links, consent, duplicate ids).
-4. Founder copies the photos into `assets/img/<artist>/`, adds them to the new record's `artworks`, and merges. The page is live at once.
-5. Spotlight: edit `spotlight` in `artists-data.json` (`artistId`, `artworkId`, `label`, `note`). The homepage card (`creators/home-art.js`) follows it.
+## Onboarding flow (self-serve, no contact; changed 3 Dec 2026)
+Nobody at RoamWise has to touch a normal application. The old route (email founder@roamwise.co.in, then `tools/add-artist.js`) is retired for new artists; `tools/add-artist.js` still works for invited artists (Natasha, Jagriti).
+1. Artist opens `creators/join-artist.html`, presses Start and lands in the hub `/onboard/?role=artist` (see `onboard/README.md`): sign-in, details, art forms, bio, **one line per work** (`artworkList`: `Title | size | medium | price or "on request"`), a choice to show their WhatsApp to buyers (`showWhatsapp`), photos (3 to 40, uploaded in the form), online agreement signed with server-side evidence.
+2. `decide()` in `onboard/core.mjs` takes the artist to `live` once the email is verified. Flags (duplicate phone or profile, third-party payout) go to the founder queue; the artist is told by email. That is the only "special case" contact.
+3. The public page is `creators/self-artist.html?s=<slug>`, rendered from `GET /onboard/artist?s=` (`worker/handlers/onboard-artist.js`, shaping in `onboard/artist-page.mjs`). The gallery (`creators/gallery.js`) adds live self-onboarded artists from `GET /onboard/artists` (10 minute KV cache). Photos are served from R2 via `/media/p/<key>`.
+4. Private data never leaves the Worker: email, payout, documents and the phone number (shown only if the artist chose Yes). Withdrawing, pausing or rejecting an application removes the page within the cache window.
+5. Self-onboarded pages are not static and not in the sitemap or `artists-data.json`; they are not indexed by `npm run artists:build`. Moving an artist into `artists-data.json` (static, crawlable page) stays a founder choice.
+6. Spotlight: edit `spotlight` in `artists-data.json` (`artistId`, `artworkId`, `label`, `note`); only curated artists can be spotlighted for now.
 
 ## Open items
 - Before introducing any commission: update `creators/artist-terms.html` and give artists written notice, then decide how to collect it (needs a separate payment and legal review, see AI-ROLES-AND-HANDOFF rule 7).

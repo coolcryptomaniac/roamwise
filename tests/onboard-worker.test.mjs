@@ -122,7 +122,7 @@ test('guide: listed as New, document upload checks bytes, completes docs → bad
 
 test('paid plan: server price, checkout, PAID confirm activates + invoice + receipt; 7-day cancel refunds automatically', async () => {
   const w = world({ cfg: { plans: { artist: { autopilot: { on: true } } } } });
-  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.', media: ['A', 'B', 'C'].map((c) => 'onboard-media/uidAsha1/artist/p-' + c.repeat(16) + '.jpg') };
+  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.', artworkList: 'Work A | 12 in | Acrylic | 2500', showWhatsapp: 'No', media: ['A', 'B', 'C'].map((c) => 'onboard-media/uidAsha1/artist/p-' + c.repeat(16) + '.jpg') };
   const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'artist', plan: 'autopilot', form } });
   assert.ok(r.data.payment.payment_session_id, JSON.stringify(r.data));
   const order = r.data.payment.order;
@@ -145,7 +145,7 @@ test('paid plan: server price, checkout, PAID confirm activates + invoice + rece
 
 test('payment integrity mismatch never activates; a second payment for an active plan is refunded automatically', async () => {
   const w = world({ cfg: { plans: { artist: { autopilot: { on: true } } } } });
-  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.', media: ['A', 'B', 'C'].map((c) => 'onboard-media/uidAsha1/artist/p-' + c.repeat(16) + '.jpg') };
+  const form = { ...creatorForm, artForms: ['Painting'], portfolio: 'https://instagram.com/asha.art', priceBand: '₹1,000–5,000', commissions: 'Yes', shipping: 'Yes, across India', bio: 'Aipan.', artworkList: 'Work A | 12 in | Acrylic | 2500', showWhatsapp: 'No', media: ['A', 'B', 'C'].map((c) => 'onboard-media/uidAsha1/artist/p-' + c.repeat(16) + '.jpg') };
   const r = await w.call(handleOnboard, 'onboard/submit', { method: 'POST', body: { role: 'artist', plan: 'autopilot', form } });
   w.cf.amount = 1;
   assert.equal((await w.call(handleOnboardPay, 'onboard/pay/status', { qs: '?order=' + r.data.payment.order })).data.state, 'integrity_failed');

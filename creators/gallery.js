@@ -4,7 +4,7 @@
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var safeImg = function (u) { return typeof u === 'string' && (u.indexOf('/assets/') === 0 || u.indexOf('https://') === 0) ? u : ''; };
   var grid = document.getElementById('hubGrid'), bar = document.getElementById('hubFilters'), all = [], active = '';
-  function href(a) { return a.page || ('/creators/artist.html?a=' + encodeURIComponent(a.id)); }
+  function href(a) { return a.page || (a.self ? '/creators/self-artist.html?s=' + encodeURIComponent(a.id) : '/creators/artist.html?a=' + encodeURIComponent(a.id)); }
   function badge(a) { var p = a.plan || 'free'; return '<span class="hub-badge' + (p === 'free' ? ' free' : '') + '">' + ({ ambassador: 'BRAND AMBASSADOR', featured: 'FEATURED ARTIST', founding: 'FOUNDING ARTIST', premium: 'PREMIUM', autopilot: 'ARTIST', free: 'ARTIST' }[p] || 'ARTIST') + '</span>'; }
   function card(a) {
     var img = a.photo && safeImg(a.photo.src) || ((a.artworks || []).filter(function (w) { return safeImg(w.image); })[0] || {}).image || '';
@@ -24,5 +24,11 @@
   fetch('/creators/artists-data.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     var rank = { ambassador: 0, featured: 1, premium: 2, founding: 3, autopilot: 4, free: 5 };
     all = d.artists.slice().sort(function (a, b) { return (rank[a.plan || 'free'] - rank[b.plan || 'free']); }); chips(); draw();
+    /* Artists who joined through self-onboarding appear here by themselves; a failure leaves the curated list as it is. */
+    fetch('https://roamwise-api.founder-f53.workers.dev/onboard/artists').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (x) {
+      var known = {}; all.forEach(function (a) { known[a.id] = 1; });
+      (x.artists || []).forEach(function (a) { if (!known[a.id] && a.photo) all.push({ id: a.id, name: a.name, studio: a.studio, themes: a.themes, plan: 'founding', self: true, photo: { src: a.photo }, artworks: new Array(a.count) }); });
+      chips(); draw();
+    }).catch(function () { /* optional */ });
   }).catch(function () { grid.innerHTML = '<p class="sa-note">The artists could not load. Please try again.</p>'; });
 })();
