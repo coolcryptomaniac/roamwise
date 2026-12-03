@@ -100,7 +100,7 @@ test('offline: the static ready-to-buy catalogue still shows, and ordering goes 
 test('findability: chip counts, filters kept in the URL, clear filters, and a link opens a filtered view', async () => {
   const { dom, d, w } = setup(); await tick();
   const mugs = d.querySelector('#cats [data-cat="mugs"]');
-  assert.match(mugs.textContent, /Mugs\s*1$/, 'category chip shows its item count');
+  assert.match(mugs.textContent, /Mugs & bottles\s*1$/, 'category chip shows its item count');
   mugs.click();
   assert.match(w.location.search, /cat=mugs/, 'filter written to the address bar');
   assert.equal(d.getElementById('clear').hidden, false);

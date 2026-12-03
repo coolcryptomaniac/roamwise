@@ -48,13 +48,30 @@ export const CANDIDATES = Object.freeze({
   'scrunchie': [{ code: 'UAOPScrn', label: 'Scrunchie', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'scrunchie' }], // AOP Womens Scrunchies
   'bucket-hat': [{ code: 'UBktht', label: 'Black bucket hat', sizes: ['NA'], printTypes: PT('1', '17'), placement: 'fr', extra: 'hat' }],        // Classic Bucket Hat | BH35
   'beanie': [{ code: 'UUBneCap', label: 'White beanie', colour: 'Wh', sizes: ['Onesize'], printTypes: PT('1', '17'), placement: 'fr', extra: 'beanie' }], // Beanie Cap | UB08
+  /* Batch B (3 Dec 2026), codes from the SKU sheet */
+  'kids-tee': [{ code: 'BRnHs', label: 'Black', sizes: ['5Yrs', '7Yrs', '9Yrs', '11Yrs', '13Yrs'], printTypes: APPAREL_PT, placement: 'fr' }],     // Boy Classic Crew T-Shirt
+  'kids-hoodie': [{ code: 'KHd', label: 'Black', sizes: ['5Yrs', '7Yrs', '9Yrs', '11Yrs', '13Yrs'], printTypes: APPAREL_PT, placement: 'fr' }],    // Kids TriLayer Comfort Hoodie
+  'polo': [{ code: 'MPHs', label: 'Black', sizes: ['S', 'M', 'L', 'XL', 'XXL', '3XL'], printTypes: APPAREL_PT, placement: 'fr' }],                 // Polo | MP25
+  'full-sleeve-tee': [{ code: 'MRnFs', label: 'Black', sizes: ['S', 'M', 'L', 'XL', 'XXL', '3XL'], printTypes: APPAREL_PT }],                       // Full Sleeve T-Shirt
+  'varsity': [{ code: 'UVarJac', label: 'Black', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'], printTypes: APPAREL_PT }],                       // TriLayer Varsity Jacket | UJ31
+  'womens-tank': [{ code: 'FTt', label: 'Black', sizes: ['S', 'M', 'L', 'XL'], printTypes: APPAREL_PT, placement: 'fr' }],                          // Womens Tank Top | FT37
+  'dog-tee': [{ code: 'UDogtnk', label: 'Black', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], printTypes: APPAREL_PT }],                              // Dog T-Shirts | DT59
+  'pet-bandana': [{ code: 'UPtBndna', label: 'Pet bandana', colour: 'Wh', sizes: ['S', 'M', 'L'], printTypes: PT('2', '23'), placement: 'fr', extra: 'petbandana' }],
+  'cushion': [{ code: 'UAopCuCvr', label: 'Cushion cover · 16 in', colour: 'Wh', sizes: ['16x16'], printTypes: PT('2', '23'), placement: 'fr', extra: 'cushion' }],
+  'canvas': [{ code: 'UCanvas', label: 'Canvas · 8 x 12 in', colour: 'Wh', sizes: ['8X12'], printTypes: PT('5', '23', '2'), placement: 'fr', extra: 'canvas' }],
+  'white-mug': [{ code: 'UWCM', label: 'White · 11 oz', colour: 'Wh', sizes: ['11 OZ'], printTypes: PT('23', '5'), placement: 'fr', extra: 'wmug' }],
+  'steel-bottle': [{ code: 'UWtrbtl', label: 'Black · 750 ml', sizes: ['750ml'], printTypes: PT('5', '23'), placement: 'fr', extra: 'bottle' }],
+  'notebook': [{ code: 'UNotebook', label: 'Unruled', colour: 'Wh', sizes: ['Notebook Unruled'], printTypes: PT('5', '23'), placement: 'fr', extra: 'notebook' }],
   'cap': [{ code: 'USbcap', label: 'Black snapback', sizes: ['NA'], printTypes: ['1', '17', '5', '23'], placement: 'fr', extra: 'cap' }, { code: 'UBsCap', label: 'Black baseball cap', sizes: ['NA'], printTypes: ['1', '17', '5', '23'], placement: 'fr', extra: 'cap' }],
 });
 const EXTRA_FILES = { mug: ['mug.png', 'mug-mockup.jpg', 9, 3.5], poster: ['poster.png', 'poster-mockup.jpg', 11.7, 16.5], case: ['case.png', 'case-mockup.jpg', 3.2, 6.6], cap: ['cap.png', 'cap-mockup.jpg', 4, 2.5],
   scarf: ['scarf.png', 'mockup-sf.jpg', 21.65, 21.65], stole: ['stole.png', 'mockup-st.jpg', 20, 70], bandana: ['bandana.png', 'mockup-bd.jpg', 20, 20], headband: ['headband.png', 'mockup-hb.jpg', 20, 4],
-  scrunchie: ['scrunchie.png', 'mockup-sc.jpg', 20, 4], hat: ['hat.png', 'mockup-bh.jpg', 4, 2.5], beanie: ['beanie.png', 'mockup-bn.jpg', 3, 2] };
+  scrunchie: ['scrunchie.png', 'mockup-sc.jpg', 20, 4], hat: ['hat.png', 'mockup-bh.jpg', 4, 2.5], beanie: ['beanie.png', 'mockup-bn.jpg', 3, 2],
+  petbandana: ['petbandana.png', 'mockup-pb.jpg', 10, 10], cushion: ['cushion.png', 'mockup-cu.jpg', 16, 16], canvas: ['canvas.png', 'mockup-cv.jpg', 8, 12],
+  wmug: ['wmug.png', 'mockup-wm.jpg', 9, 3.5], bottle: ['bottle.png', 'mockup-sb.jpg', 2.5, 7], notebook: ['notebook.png', 'mockup-nb.jpg', 5.8, 8.3] };
 /* Women's tops print the design's big art on the front, scaled to the garment. */
-const APPAREL_DIMS = { 'womens-tee': [10, 11.7], 'crop-top': [9, 10.5], 'crop-tank': [9, 10.5], 'baby-tee': [9, 10.5], 'cropped-hoodie': [9, 10.5] };
+const APPAREL_DIMS = { 'womens-tee': [10, 11.7], 'crop-top': [9, 10.5], 'crop-tank': [9, 10.5], 'baby-tee': [9, 10.5], 'cropped-hoodie': [9, 10.5],
+  'kids-tee': [8, 9.3], 'kids-hoodie': [8, 9.3], 'polo': [9, 10.5], 'full-sleeve-tee': [12, 14], 'varsity': [12, 14], 'womens-tank': [9, 10.5], 'dog-tee': [6, 7] };
 /* 'Iphone13Pro' -> 'iPhone 13 Pro' for the size picker */
 const pretty = (s) => String(s).replace(/^i?phone\s?/i, 'iPhone ').replace(/(Pro|Plus|Max|Mini)/g, ' $1').replace(/\s+/g, ' ').trim();
 const skuOf = (c, size) => c.code + '-' + (/^[A-Za-z]{1,4}$/.test(c.colour || '') ? c.colour : 'Bk') + '-' + size;

@@ -49,3 +49,14 @@ test('lifestyle photos: only the ones that show this product type', () => {
   assert.deepEqual(p.gallery, ['https://x/d/lifestyle-tm.jpg']);
   assert.deepEqual(productFromDesign(row(''), blanks).gallery, []);
 });
+
+test('versioned art links: every derived file keeps ?v=, and a redrawn design gets a new Qikink design code', () => {
+  const r = (v) => ({ ...row('premium,ph-cp,cap,ls-tm'), print_url: 'https://x/d/print.png' + v, mockup_url: 'https://x/d/mockup.jpg' + v });
+  const b2 = { ...blanks, cap: [{ id: 'black-na', label: 'Black cap', sku: 'UBsCap-Bk-NA' }] };
+  const a = productFromDesign(r('?v=abc123'), b2, { type: 'cap' });
+  assert.equal(a.image, 'https://x/d/mockup-cp.jpg?v=abc123');
+  assert.equal(a.variants[0].design.link, 'https://x/d/cap.png?v=abc123');
+  const b = productFromDesign(r('?v=def456'), b2, { type: 'cap' });
+  assert.notEqual(a.variants[0].design.code, b.variants[0].design.code);
+  assert.deepEqual(productFromDesign(r('?v=abc123'), blanks).gallery, ['https://x/d/lifestyle-tm.jpg?v=abc123']);
+});

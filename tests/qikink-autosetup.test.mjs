@@ -34,9 +34,9 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap'], sent);
+  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
   let s = await runQikinkAutosetup(env, { fetchImpl: fake });
-  for (let i = 0; i < 8 && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
+  for (let i = 0; i < 20 && s.missing && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
   assert.deepEqual(s.missing, []);
   const pcb = (await blanksFor(env, {}))['phone-case'];
   assert.equal(pcb[0].sku, 'UiPhGlCs-Wh-iPhone 15'); assert.equal(pcb[0].label, 'Glass case · iPhone 15');
@@ -110,13 +110,13 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
   /* the scarf takes only print type 9; every other print type is rejected */
-  const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap'], sent);
+  const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
   const fake = async (url, init) => {
     if (!url.endsWith('/api/token')) { const li = JSON.parse(init.body).line_items[0];
       if (li.sku.startsWith('UScarf') && li.print_type_id !== '9') { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ error: 'Invalid Print Type ID for This SKU' }), { status: 400 }); } }
     return base(url, init);
   };
-  for (let i = 0; i < 10; i++) await runQikinkAutosetup(env, { fetchImpl: fake });
+  for (let i = 0; i < 24; i++) await runQikinkAutosetup(env, { fetchImpl: fake });
   assert.deepEqual((await qikinkStatus(env)).missing, []);
   const blanks = await blanksFor(env, {});
   assert.deepEqual(blanks.scarf, [{ id: 'black-55x55cm', label: 'Scarf · 55 cm', sku: 'UScarf-Wh-55x55cm', printTypeId: '9' }]);
