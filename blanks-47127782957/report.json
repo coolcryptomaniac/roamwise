@@ -1,0 +1,71 @@
+{
+ "images": 13,
+ "stopped": null,
+ "results": [
+  {
+   "key": "kids-tee",
+   "model": "lucid-origin",
+   "file": "kids-tee.png"
+  },
+  {
+   "key": "kids-hoodie",
+   "model": "lucid-origin",
+   "file": "kids-hoodie.png"
+  },
+  {
+   "key": "polo",
+   "model": "lucid-origin",
+   "file": "polo.png"
+  },
+  {
+   "key": "full-sleeve-tee",
+   "model": "lucid-origin",
+   "file": "full-sleeve-tee.png"
+  },
+  {
+   "key": "varsity",
+   "model": "lucid-origin",
+   "file": "varsity.png"
+  },
+  {
+   "key": "womens-tank",
+   "model": "lucid-origin",
+   "file": "womens-tank.png"
+  },
+  {
+   "key": "cushion",
+   "model": "lucid-origin",
+   "file": "cushion.png"
+  },
+  {
+   "key": "canvas",
+   "model": "lucid-origin",
+   "file": "canvas.png"
+  },
+  {
+   "key": "white-mug",
+   "model": "lucid-origin",
+   "file": "white-mug.png"
+  },
+  {
+   "key": "steel-bottle",
+   "model": "lucid-origin",
+   "file": "steel-bottle.png"
+  },
+  {
+   "key": "notebook",
+   "model": "lucid-origin",
+   "file": "notebook.png"
+  },
+  {
+   "key": "dog-tee",
+   "model": "lucid-origin",
+   "file": "dog-tee.png"
+  },
+  {
+   "key": "pet-bandana",
+   "model": "lucid-origin",
+   "file": "pet-bandana.png"
+  }
+ ]
+}
