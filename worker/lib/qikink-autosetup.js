@@ -16,21 +16,44 @@ const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 /* Exact Qikink catalogue codes, from Qikink's own SKU sheet (sku_descriptions.xlsx, shared by the founder on
  * 29 Nov 2026). SKU = <code>-Bk-<size>. Print types are tried in order until the sandbox accepts one. */
 const APPAREL_PT = ['1', '17'];
+/* 3 Dec 2026: print types to try when Qikink rejects the ones above. 2 = sublimation (all-over print, glass
+ * cases); the rest are tried in turn. A (SKU, print type) pair Qikink rejected is remembered (status.ptFailed),
+ * so each daily run tries new ones instead of repeating the same failures. */
+const MORE_PT = ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '18', '19', '20', '21', '22', '23', '24', '25'];
+const PT = (...first) => [...new Set([...first, ...APPAREL_PT, ...MORE_PT])];
+const W6 = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 export const CANDIDATES = Object.freeze({
   'oversized-tee': [{ code: 'UOsMRnHs', label: 'Black', printTypes: APPAREL_PT }],           // Oversized Classic T-Shirt | UC22
   'hoodie': [{ code: 'UOsHd', label: 'Black', printTypes: APPAREL_PT }],                     // TriLayer Comfort Oversized Hoodie | UH32
   'sweatshirt': [{ code: 'USs', label: 'Black', printTypes: APPAREL_PT }],                   // TriLayer Comfort Sweatshirt | UH26
   'classic-tee': [{ code: 'MRnHs', label: 'Black', printTypes: APPAREL_PT }],                // Classic Crew T-Shirt (male cut)
-  'tote': [{ code: 'ULargeTb', label: 'Black', sizes: ['NA'], printTypes: ['1', '17'], placement: 'fr' }], // Everyday Large Tote bag
+  'tote': [{ code: 'ULargeTb', label: 'Black', sizes: ['NA'], printTypes: PT('1', '17'), placement: 'fr' }], // Everyday Large Tote bag
   'mug': [{ code: 'UBCM', label: 'Black · 11 oz', sizes: ['11 OZ'], printTypes: ['23', '5', '1', '17'], placement: 'fr', extra: 'mug' }],        // Black Coffee Mug
   'framed-poster': [{ code: 'UFPos', label: 'Black frame · A3', sizes: ['A3 Frame poster'], printTypes: ['5', '1', '23', '17'], placement: 'fr', extra: 'poster' }], // Framed Poster
   /* 30 Nov 2026 (founder: mobile covers and caps), exact codes from the SKU sheet (project doc claude/qikink-sku-sheet.md):
    * iPhone Glass Case = UiPhGlCs-Wh-<model> (base 159), Classic Snapback Cap SB30 = USbcap-Bk-NA (224),
    * Classic baseball Cap BC33 = UBsCap-Bk-NA (224). Caps take the KumAIonyX badge on the front. */
-  'phone-case': [{ code: 'UiPhGlCs', label: 'Glass case', colour: 'Wh', sizes: ['iPhone 15', 'Iphone16', 'iPhone14', 'Iphone13', 'iPhone15Pro', 'Iphone16Pro', 'iPhone14Pro', 'Iphone13Pro', 'Iphone12', 'iPhone 11'], printTypes: ['5', '23', '1', '17'], placement: 'fr', extra: 'case' }], // iPhone Glass Case
+  'phone-case': [{ code: 'UiPhGlCs', label: 'Glass case', colour: 'Wh', sizes: ['iPhone 15', 'Iphone16', 'iPhone14', 'Iphone13', 'iPhone15Pro', 'Iphone16Pro', 'iPhone14Pro', 'Iphone13Pro', 'Iphone12', 'iPhone 11'], printTypes: PT('2', '5', '23'), placement: 'fr', extra: 'case' }], // iPhone Glass Case
+  /* Batch A (3 Dec 2026): women's tops (front print), all-over printed accessories (white base), hats. */
+  'womens-tee': [{ code: 'FRnHs', label: 'Black', sizes: W6, printTypes: APPAREL_PT, placement: 'fr' }],        // Female Classic Crew T-Shirt
+  'crop-top': [{ code: 'FCpTp', label: 'Black', sizes: W6, printTypes: APPAREL_PT, placement: 'fr' }],          // Crop Top | FC39
+  'crop-tank': [{ code: 'FFCpTnk', label: 'Black', sizes: W6, printTypes: APPAREL_PT, placement: 'fr' }],       // Crop Tank | FC40
+  'baby-tee': [{ code: 'FBbyTrnHs', label: 'Black', sizes: W6, printTypes: APPAREL_PT, placement: 'fr' }],      // Baby Tee | FT47
+  'cropped-hoodie': [{ code: 'FCpHd', label: 'Black', sizes: W6, printTypes: APPAREL_PT, placement: 'fr' }],    // TriLayer Cropped Hoodie | FC32
+  'scarf': [{ code: 'UScarf', label: 'Scarf · 55 cm', colour: 'Wh', sizes: ['55x55cm'], printTypes: PT('2'), placement: 'fr', extra: 'scarf' }],   // AOP Scarf
+  'stole': [{ code: 'UStole', label: 'Stole · 20 x 70 in', colour: 'Wh', sizes: ['20x70in'], printTypes: PT('2'), placement: 'fr', extra: 'stole' }], // AOP Stole
+  'bandana': [{ code: 'UFcBndna', label: 'Bandana', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'bandana' }],       // Face Bandana
+  'headband': [{ code: 'UAOPHdBnd', label: 'Headband', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'headband' }],   // Headband
+  'scrunchie': [{ code: 'UAOPScrn', label: 'Scrunchie', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'scrunchie' }], // AOP Womens Scrunchies
+  'bucket-hat': [{ code: 'UBktht', label: 'Black bucket hat', sizes: ['NA'], printTypes: PT('1', '17'), placement: 'fr', extra: 'hat' }],        // Classic Bucket Hat | BH35
+  'beanie': [{ code: 'UUBneCap', label: 'White beanie', colour: 'Wh', sizes: ['Onesize'], printTypes: PT('1', '17'), placement: 'fr', extra: 'beanie' }], // Beanie Cap | UB08
   'cap': [{ code: 'USbcap', label: 'Black snapback', sizes: ['NA'], printTypes: ['1', '17', '5', '23'], placement: 'fr', extra: 'cap' }, { code: 'UBsCap', label: 'Black baseball cap', sizes: ['NA'], printTypes: ['1', '17', '5', '23'], placement: 'fr', extra: 'cap' }],
 });
-const EXTRA_FILES = { mug: ['mug.png', 'mug-mockup.jpg', 9, 3.5], poster: ['poster.png', 'poster-mockup.jpg', 11.7, 16.5], case: ['case.png', 'case-mockup.jpg', 3.2, 6.6], cap: ['cap.png', 'cap-mockup.jpg', 4, 2.5] };
+const EXTRA_FILES = { mug: ['mug.png', 'mug-mockup.jpg', 9, 3.5], poster: ['poster.png', 'poster-mockup.jpg', 11.7, 16.5], case: ['case.png', 'case-mockup.jpg', 3.2, 6.6], cap: ['cap.png', 'cap-mockup.jpg', 4, 2.5],
+  scarf: ['scarf.png', 'mockup-sf.jpg', 21.65, 21.65], stole: ['stole.png', 'mockup-st.jpg', 20, 70], bandana: ['bandana.png', 'mockup-bd.jpg', 20, 20], headband: ['headband.png', 'mockup-hb.jpg', 20, 4],
+  scrunchie: ['scrunchie.png', 'mockup-sc.jpg', 20, 4], hat: ['hat.png', 'mockup-bh.jpg', 4, 2.5], beanie: ['beanie.png', 'mockup-bn.jpg', 3, 2] };
+/* Women's tops print the design's big art on the front, scaled to the garment. */
+const APPAREL_DIMS = { 'womens-tee': [10, 11.7], 'crop-top': [9, 10.5], 'crop-tank': [9, 10.5], 'baby-tee': [9, 10.5], 'cropped-hoodie': [9, 10.5] };
 /* 'Iphone13Pro' -> 'iPhone 13 Pro' for the size picker */
 const pretty = (s) => String(s).replace(/^i?phone\s?/i, 'iPhone ').replace(/(Pro|Plus|Max|Mini)/g, ' $1').replace(/\s+/g, ' ').trim();
 const skuOf = (c, size) => c.code + '-' + (/^[A-Za-z]{1,4}$/.test(c.colour || '') ? c.colour : 'Bk') + '-' + size;
@@ -38,7 +61,7 @@ const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 /* Extra codes copied from Qikink's catalogue can be added without a deploy: R2 shop-engine/qikink-candidates.json
  * = { "<type>": [{ "code": "UH26", "label": "Black", "sizes": ["S","M"] }] }. They are tried first. */
 const EXTRA_KEY = 'shop-engine/qikink-candidates.json';
-const VERSION = 3; // bump when the probe changes, so a fixed probe re-runs without waiting a day
+const VERSION = 4; // bump when the probe changes, so a fixed probe re-runs without waiting a day
 const MAX_ORDERS_PER_RUN = 25;
 
 let cache = null;
@@ -131,20 +154,25 @@ export async function runQikinkAutosetup(env, deps = {}) {
   for (const type of todo) {
     const first = CANDIDATES[type][0];
     /* sweatshirt / classic tee borrow an apparel design; mug and poster need a design with those files */
-    const design = (await sampleDesign(env, type, first.extra)) || (!first.extra && ['sweatshirt', 'classic-tee', 'oversized-tee'].includes(type)
+    let design = (await sampleDesign(env, type, first.extra)) || (!first.extra && ['sweatshirt', 'classic-tee', 'oversized-tee', ...Object.keys(APPAREL_DIMS)].includes(type)
       ? (await sampleDesign(env, 'oversized-tee')) || (await sampleDesign(env, 'hoodie')) : null);
+    if (design && APPAREL_DIMS[type]) design = { ...design, w: APPAREL_DIMS[type][0], h: APPAREL_DIMS[type][1] };
     if (!design) { status['missing_design_' + type] = true; continue; }
     let found = null;
-    const tried = new Set((status.orders || []).filter((o) => !o.ok && o.v === VERSION && /invalid.*sku|sku.*invalid/i.test(o.error)).map((o) => o.sku));
+    const tried = new Set((status.orders || []).filter((o) => !o.ok && o.v === VERSION && /invalid.*sku|sku.*invalid/i.test(o.error) && !/print.?type/i.test(o.error)).map((o) => o.sku));
+    const ptFailed = status.ptFailed || (status.ptFailed = {});
     const cands = [...(Array.isArray(extra[type]) ? extra[type].filter((c) => c && /^[A-Za-z0-9]{2,20}$/.test(c.code)) : []), ...CANDIDATES[type]];
     outer: for (const c of cands) {
       const sizes = c.sizes || SIZES, place_ = c.placement || 'bk';
       if (tried.has(skuOf(c, sizes[0]))) continue; // Qikink already said this SKU does not exist
+      const sku0 = skuOf(c, sizes[0]), failed = new Set(ptFailed[sku0] || []);
       for (const pt of (c.printTypes || APPAREL_PT)) {
-        const r = await place(skuOf(c, sizes[0]), design, pt, place_);
+        if (failed.has(pt)) continue; // Qikink already rejected this print type for this SKU
+        const r = await place(sku0, design, pt, place_);
         if (r.stop) break outer;
         if (r.ok) { found = { c, pt, sizes }; break outer; }
         if (!/print.?type/i.test(r.err)) break; // only retry print types when Qikink complains about them
+        ptFailed[sku0] = [...failed.add(pt)].slice(-40);
       }
     }
     if (!found) continue;

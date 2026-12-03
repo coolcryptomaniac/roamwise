@@ -63,14 +63,11 @@ jobs:
               if pocket:
                   files += [('pocket.png', 'image/png'), ('back.jpg', 'image/jpeg'), ('front.jpg', 'image/jpeg')]
               # 30 Nov 2026: every other product photographed on its own blank (products.json from curated.py)
-              made = json.load(open(f'shop/curated/{i}/products.json')).get('products', []) if os.path.exists(f'shop/curated/{i}/products.json') else []
-              EXTRA = {'mug': ('mug', 'mug.png'), 'framed-poster': ('poster', 'poster.png'), 'phone-case': ('case', 'case.png'), 'cap': ('cap', 'cap.png'), 'tote-bag': ('tote', 'tote.png')}
-              SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb'}
-              for t in made:
-                  if t in EXTRA:
-                      files.append((EXTRA[t][1], 'image/png'))
-                  files.append((f'mockup-{SHORT[t]}.jpg', 'image/jpeg'))
-              tokens = (['pocket'] if pocket else []) + [EXTRA[t][0] for t in made if t in EXTRA] + ['ph-' + SHORT[t] for t in made]
+              # 3 Dec 2026: products.json lists the files and extras tokens itself (curated.py FILES/TOKEN/SHORT)
+              pj = json.load(open(f'shop/curated/{i}/products.json')) if os.path.exists(f'shop/curated/{i}/products.json') else {}
+              for name in pj.get('files', []):
+                  files.append((name, 'image/png' if name.endswith('.png') else 'image/jpeg'))
+              tokens = (['pocket'] if pocket else []) + pj.get('tokens', [])
               for name, ct in files:
                   subprocess.run(['wrangler', 'r2', 'object', 'put', f'roamwise-media/shop/designs/{i}/{name}', '--remote',
                                   '--file', f'shop/curated/{i}/{name}', '--content-type', ct, '--cache-control', 'public, max-age=86400'], check=True)

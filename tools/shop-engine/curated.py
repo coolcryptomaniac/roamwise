@@ -122,10 +122,26 @@ def listing(back, front):
 
 BLANKS = SRC / 'blanks.json'
 # print files: (width, height) in px at 300 dpi
-SIZES = {'mug': (2700, 1050), 'framed-poster': (3508, 4961), 'phone-case': (960, 1980), 'cap': (1200, 750), 'tote-bag': (3000, 3000)}
-FILES = {'mug': 'mug.png', 'framed-poster': 'poster.png', 'phone-case': 'case.png', 'cap': 'cap.png', 'tote-bag': 'tote.png'}
-SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb'}
-ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag']
+SIZES = {'mug': (2700, 1050), 'framed-poster': (3508, 4961), 'phone-case': (960, 1980), 'cap': (1200, 750), 'tote-bag': (3000, 3000),
+         # batch A, 3 Dec 2026 (inches in worker/lib/shop-engine-core.js): all-over printed accessories at ~150 dpi, hats at 300 dpi
+         'scarf': (3248, 3248), 'stole': (1800, 6300), 'bandana': (3000, 3000), 'headband': (3000, 600), 'scrunchie': (3000, 600),
+         'bucket-hat': (1200, 750), 'beanie': (900, 600)}
+FILES = {'mug': 'mug.png', 'framed-poster': 'poster.png', 'phone-case': 'case.png', 'cap': 'cap.png', 'tote-bag': 'tote.png',
+         'scarf': 'scarf.png', 'stole': 'stole.png', 'bandana': 'bandana.png', 'headband': 'headband.png', 'scrunchie': 'scrunchie.png',
+         'bucket-hat': 'hat.png', 'beanie': 'beanie.png'}
+# extras token the Worker checks (PRODUCT_TYPES[type].extra)
+TOKEN = {'mug': 'mug', 'framed-poster': 'poster', 'phone-case': 'case', 'cap': 'cap', 'tote-bag': 'tote', 'scarf': 'scarf', 'stole': 'stole',
+         'bandana': 'bandana', 'headband': 'headband', 'scrunchie': 'scrunchie', 'bucket-hat': 'hat', 'beanie': 'beanie'}
+SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb',
+         'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st',
+         'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn'}
+# garments that print the design's big art (print.png) as it is: shown by placing it in the photo's print area
+GARMENTS = ('hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie')
+AOP = ('scarf', 'stole', 'bandana', 'headband', 'scrunchie')  # white-base sublimation: the print covers the whole item
+HATS = ('cap', 'bucket-hat', 'beanie')
+WEAR = ('womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie')
+ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', *WEAR]
+NIGHT = (14, 16, 30, 255)  # RoamWise night blue, behind transparent art on white-base all-over prints
 
 
 def feather(img, frac=0.07):
@@ -157,6 +173,65 @@ def on(bg, art, w, h, margin=0.08, top=False):
     return c
 
 
+def aop(painting, art, t, w, h, cx):
+    """All-over print file: a painting fills the item (a tall stole repeats it, mirrored, so it reads as one
+    pattern); transparent art sits on night blue, repeated along long thin items."""
+    if painting is not None:
+        if t == 'stole':
+            tile = cover(painting, w, round(w * 1.3), cx).convert('RGB')
+            out = Image.new('RGB', (w, h))
+            for i, y in enumerate(range(0, h, tile.height)):
+                out.paste(tile if i % 2 == 0 else tile.transpose(Image.FLIP_TOP_BOTTOM), (0, y))
+            return out.convert('RGBA')
+        return cover(painting, w, h, cx).convert('RGBA')
+    c = Image.new('RGBA', (w, h), NIGHT)
+    if t in ('stole', 'headband', 'scrunchie'):
+        n = 3 if t == 'stole' else 4
+        cell = (w, h // n) if t == 'stole' else (w // n, h)
+        for i in range(n):
+            tile = on((0, 0, 0, 0), art, cell[0], cell[1], margin=0.1)
+            c.alpha_composite(tile, (0, i * cell[1]) if t == 'stole' else (i * cell[0], 0))
+        return c
+    return on(NIGHT, art, w, h, margin=0.12)
+
+
+def fabric_mask(photo, box):
+    """0..1 mask of the item inside box (GrabCut seeded with the box; folds and shadows stay part of the item)."""
+    x, y, w, h = box
+    img = cv2.cvtColor(np.array(photo.convert('RGB')), cv2.COLOR_RGB2BGR)
+    mask = np.zeros(img.shape[:2], np.uint8)
+    pad = 6
+    rect = (max(0, x - pad), max(0, y - pad), min(img.shape[1] - 1, w + 2 * pad), min(img.shape[0] - 1, h + 2 * pad))
+    bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    cv2.grabCut(img, mask, rect, bgd, fgd, 6, cv2.GC_INIT_WITH_RECT)
+    fg = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)[y:y + h, x:x + w]
+    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(fg)
+    if n > 1:  # keep the item, drop specks
+        keep = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+        fg = np.where(lab == keep, 255, 0).astype(np.uint8)
+    return cv2.GaussianBlur(fg, (5, 5), 0).astype(np.float32) / 255
+
+
+def place_on_fabric(photo, art, box):
+    """Art over a white all-over-print blank: only the fabric (brighter than the grey studio backdrop) takes the
+    print, keeping the item's own outline, folds and shading."""
+    x, y, w, h = box
+    a = cover(art.convert('RGB'), w, h)
+    crop = photo.crop((x, y, x + w, y + h)).convert('L')
+    lum = np.array(crop).astype(np.float32)
+    m = fabric_mask(photo, box)
+    # folds and shadows of the white fabric darken the print as they would in real life
+    ref = float(np.percentile(lum[m > 0.5], 95)) if (m > 0.5).any() else 255.0
+    shade = np.clip(np.array(crop.filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / max(1.0, ref), 0.45, 1.05)
+    arr = np.clip(np.array(a).astype(np.float32) * shade[:, :, None], 0, 255)
+    base = np.array(photo.crop((x, y, x + w, y + h)).convert('RGB')).astype(np.float32)
+    mix = base * (1 - m[:, :, None]) + arr * m[:, :, None]
+    out = photo.copy()
+    out.paste(Image.fromarray(mix.astype(np.uint8)), (x, y))
+    return out
+
+
 def place(photo, art, box, cover_fit=True):
     """Art into the blank photo's print area with the photo's own light and folds (as mockup())."""
     x, y, w, h = box
@@ -183,24 +258,26 @@ def products(d, od, pr, pk, painting, badge):
         if not b or not (SRC / '_blank' / b['file']).exists():
             continue
         photo = Image.open(SRC / '_blank' / b['file']).convert('RGB')
-        if t in ('hoodie', 'sweatshirt', 'classic-tee'):
+        if t in GARMENTS:
             view = place(photo, pr, b['box'], cover_fit=False)
             if pk is not None and b.get('front') and (SRC / '_blank' / b['front']['file']).exists():
                 fr = place(Image.open(SRC / '_blank' / b['front']['file']).convert('RGB'), pk, b['front']['box'], cover_fit=False)
                 view = listing(view, fr)
         else:
             w, h = SIZES[t]
-            if t == 'cap':
+            if t in HATS:
                 # each cap carries its own design (a soft-edged patch of the painting, or the art itself), not the shared brand badge
                 f = feather(cover(painting, w, h, cx), frac=0.12) if painting is not None else on((0, 0, 0, 0), pr, w, h, margin=0.04)
+            elif t in AOP:
+                f = aop(painting, pr, t, w, h, cx)
             elif painting is not None:
                 f = cover(painting, w, h, cx).convert('RGBA') if t != 'tote-bag' else feather(cover(painting, w, h, cx))
             elif t == 'tote-bag':
                 f = on((0, 0, 0, 0), pr, w, h, margin=0.04)
             else:
                 f = on((0, 0, 0, 255) if t != 'framed-poster' else (14, 16, 30, 255), pr, w, h, margin=0.06 if t != 'phone-case' else 0.03)
-            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case') else f).save(od / FILES[t], optimize=True)
-            view = place(photo, f, b['box'], cover_fit=t != 'cap')
+            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', *AOP) else f).save(od / FILES[t], optimize=True)
+            view = place_on_fabric(photo, f, b['box']) if t in AOP else place(photo, f, b['box'], cover_fit=t not in HATS)
             for kx, ky, kw, kh in b.get('keep', []):  # parts of the blank that sit above the print (camera module)
                 view.paste(photo.crop((kx, ky, kx + kw, ky + kh)), (kx, ky))
         view.convert('RGB').save(od / f'mockup-{SHORT[t]}.jpg', quality=88, optimize=True, progressive=True)
@@ -238,7 +315,9 @@ def build(d):
     else:
         mockup(pr).save(od / 'mockup.jpg', quality=88, optimize=True, progressive=True)
     made = products(d, od, pr, pk, painting, badge)
-    (od / 'products.json').write_text(json.dumps({'products': made, 'short': [SHORT[t] for t in made]}))
+    (od / 'products.json').write_text(json.dumps({'products': made, 'short': [SHORT[t] for t in made],
+                                                  'files': [FILES[t] for t in made if t in FILES] + [f'mockup-{SHORT[t]}.jpg' for t in made],
+                                                  'tokens': [TOKEN[t] for t in made if t in TOKEN] + ['ph-' + SHORT[t] for t in made]}))
     res['products'] = made
     print(d['id'], 'art', art.size, how, 'print coverage', round(res['coverage'] * 100, 1), '%', 'pocket' if box else '')
     return res
@@ -290,7 +369,14 @@ def main():
             continue
         todo.append(d); new[d['id']] = fp
     print(f'{len(todo)} of {len(cfg["designs"])} designs changed; building those', flush=True)
-    res = [build(d) for d in todo]
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+    workers = max(1, min(4, os.cpu_count() or 1, len(todo)))
+    if workers > 1:
+        with ProcessPoolExecutor(workers) as ex:  # designs are independent; ~4x faster on a 4-core runner
+            res = list(ex.map(build, todo))
+    else:
+        res = [build(d) for d in todo]
     Path(a.built).parent.mkdir(parents=True, exist_ok=True)
     Path(a.built).write_text(json.dumps({'built': [d['id'] for d in todo], 'manifest': new}))
     print(json.dumps(res))

@@ -27,8 +27,21 @@ BLANKS = {
     'phone-case': 'Rear view of a slim glossy black protective phone case on a smartphone, standing upright, square camera module at the top left corner, large smooth blank flat surface below it, no screen visible.',
     'cap': 'A plain black six-panel cotton baseball cap, front view, curved brim, large blank smooth front panel.',
     'tote': 'A plain black canvas tote bag, front view, flat, long handles above, large blank front.',
+    # 3 Dec 2026, batch A from the Qikink catalogue (women's, scarves, bandanas, hats)
+    'womens-tee': "A plain black women's fitted crew-neck cotton T-shirt seen from the FRONT, laid flat and symmetrical, short sleeves.",
+    'crop-top': "A plain black women's short-sleeve cotton crop top seen from the FRONT, round neckline, cropped hem above the waist, laid flat and symmetrical.",
+    'crop-tank': "A plain black women's sleeveless cropped tank top seen from the FRONT, scoop neckline, laid flat and symmetrical.",
+    'baby-tee': "A plain black women's fitted baby tee with short sleeves seen from the FRONT, slightly cropped, laid flat and symmetrical.",
+    'cropped-hoodie': "A plain black women's cropped pullover hoodie seen from the FRONT, hood down, drawstrings, no pocket, cropped hem, laid flat and symmetrical.",
+    'scarf': 'A plain pure white square silky polyester scarf, about 55 cm, laid completely flat and square to the camera, seen from directly above, thin hemmed edges.',
+    'stole': 'A long plain pure white polyester stole, laid completely flat and straight, vertical, seen from directly above, fills the frame top to bottom.',
+    'bandana': 'A plain pure white square cotton bandana, laid completely flat and square to the camera, seen from directly above, thin hemmed edges.',
+    'headband': 'A plain pure white stretch fabric headband, laid flat as a wide band, front view, seen from directly above.',
+    'scrunchie': 'A plain pure white fabric hair scrunchie, top view, gathered ruffled ring shape.',
+    'bucket-hat': 'A plain black cotton bucket hat, front view, slightly from above, blank smooth front panel.',
+    'beanie': 'A plain white knitted beanie with a folded cuff, front view, blank smooth folded cuff at the front.',
 }
-SIZES = {'mug': (1280, 1024), 'cap': (1280, 1024)}
+SIZES = {'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}
 
 
 def main():
