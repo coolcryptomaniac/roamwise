@@ -40,6 +40,7 @@
 
   <nav class="chips" id="cats" aria-label="Shop by category"></nav>
   <nav class="chips small" id="cols" aria-label="Shop by collection"></nav>
+  <nav class="chips small" id="prices" aria-label="Shop by price" hidden></nav>
 
   <section class="shelf" id="popular-shelf" hidden aria-labelledby="pop-h">
     <div class="shelf-head"><h2 id="pop-h">🔥 Trending in the hills</h2><span class="muted">What people are loving right now</span></div>
@@ -89,6 +90,7 @@
       <h2 id="pv-name"></h2>
       <p class="price" id="pv-price"></p>
       <p id="pv-desc" class="muted"></p>
+      <div id="pv-also" class="also chips small" hidden></div>
       <div id="pv-sizes" class="sizes" role="radiogroup" aria-label="Choose a size"></div>
       <div class="qty"><button type="button" id="pv-minus" aria-label="One less">−</button><output id="pv-qty">1</output><button type="button" id="pv-plus" aria-label="One more">+</button></div>
       <div class="pv-actions"><button class="btn gold" id="pv-buy" type="button">Buy now</button><button class="btn ghost" id="pv-add" type="button">Add to bag</button></div>

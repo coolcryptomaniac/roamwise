@@ -191,7 +191,8 @@ def products(d, od, pr, pk, painting, badge):
         else:
             w, h = SIZES[t]
             if t == 'cap':
-                f = on((0, 0, 0, 0), badge if badge is not None else pr, w, h, margin=0.04)
+                # each cap carries its own design (a soft-edged patch of the painting, or the art itself), not the shared brand badge
+                f = feather(cover(painting, w, h, cx), frac=0.12) if painting is not None else on((0, 0, 0, 0), pr, w, h, margin=0.04)
             elif painting is not None:
                 f = cover(painting, w, h, cx).convert('RGBA') if t != 'tote-bag' else feather(cover(painting, w, h, cx))
             elif t == 'tote-bag':

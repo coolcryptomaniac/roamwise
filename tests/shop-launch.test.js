@@ -112,3 +112,21 @@ test('findability: chip counts, filters kept in the URL, clear filters, and a li
   assert.deepEqual([...two.d.querySelectorAll('#grid .card')].map((c) => c.dataset.productId), ['auto-20261130-agni-wolf--mg']);
   two.dom.window.close();
 });
+
+test('price bands filter and stay in the URL; titles keep "·"; a product links to the same design on other items', async () => {
+  const { dom, d, w } = setup(); await tick();
+  const under = d.querySelector('#prices [data-price="u600"]');
+  assert.ok(under, 'price chips drawn');
+  assert.match(under.textContent, /Under ₹600\s*2$/);
+  under.click();
+  assert.match(w.location.search, /price=u600/);
+  assert.deepEqual([...d.querySelectorAll('#grid .card')].map((c) => c.dataset.productId).sort(), ['auto-20261130-agni-wolf--mg', 'auto-20261130-agni-wolf--pc']);
+  assert.equal(w.RWShop.find('auto-20261130-agni-wolf--mg').title, 'Agni Wolf', 'only the trailing product type is dropped');
+  w.RWShop.openProduct('auto-20261130-rave-to-hell');
+  const also = [...d.querySelectorAll('#pv-also [data-also]')].map((b) => b.dataset.also);
+  assert.deepEqual(also, ['auto-20261130-rave-to-hell--hd']);
+  dom.window.close();
+  const two = setup({ url: 'https://www.roamwise.co.in/shop/?price=1500' }); await tick();
+  assert.equal(two.d.querySelectorAll('#grid .card').length, 2);
+  two.dom.window.close();
+});
