@@ -31,7 +31,7 @@ jobs:
           npm i -g wrangler@4 >/dev/null
           n=$(wrangler d1 execute roamwise-db --remote --json --command "SELECT COUNT(*) AS n FROM shop_art_inbox WHERE status = 'new'" | python3 -c "import json,sys;d=json.load(sys.stdin);d=d[0] if isinstance(d,list) else d;print(d['results'][0]['n'])" || echo 0)
           echo "queued=$n" >> "$GITHUB_OUTPUT"; echo "queued: $n"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.peek.outputs.queued != '0'
         with:
           python-version: '3.12'
