@@ -46,6 +46,7 @@
       rail('rail-wish', '♡ Your wishlist', 'Saved on this device', wish),
       rail('rail-film', '🎬 From our film', 'Premium film drop', by((p) => p.collection === 'film' && /oversized|hoodie/i.test(p.type))),
       rail('rail-new', '✨ New in', 'Women\'s, kids, scarves, home & more', by((p) => /women|kids|scarf|stole|bandana|cushion|canvas|bottle|notebook|polo|varsity/i.test(p.type))),
+      rail('rail-slogans', '😂 Pahadi slogans', 'Kumaoni, Hindi & English lines only pahadis fully get', by((p) => p.collection === 'slogans')),
       rail('rail-rave', '⚡ Rave Series', '', by((p) => p.collection === 'rave')),
       rail('rail-kumaon', '🏔 Kumaon', '', by((p) => p.collection === 'kumaon')),
       rail('rail-travel', '🧭 Travel India', '', by((p) => p.collection === 'travel')),
