@@ -64,6 +64,10 @@
   ];
   function decorate() {
     const grid = $('grid'); if (!grid) return;
+    if (grid.dataset.decorating) return; grid.dataset.decorating = '1';
+    try { decorateNow(grid); } finally { delete grid.dataset.decorating; }
+  }
+  function decorateNow(grid) {
     const wish = new Set(store.get(WISH));
     grid.querySelectorAll('.card[data-product-id]:not([data-plus])').forEach((c) => {
       c.dataset.plus = '1'; const id = c.dataset.productId;
@@ -158,8 +162,7 @@
   /* ---------- product sheet extras: offers, delivery, share, wishlist, recently viewed ---------- */
   function enhanceSheet(p) {
     const seen = store.get(SEEN).filter((x) => x !== p.id); store.set(SEEN, [p.id, ...seen]);
-    let box = $('pv-plus');
-    if (!box) { box = el('div', 'pv-plus'); box.id = 'pv-plus'; const anchor = $('pv-desc'); if (anchor) anchor.after(box); }
+    const box = $('pv-extras'); if (!box) return;
     box.replaceChildren();
     const offers = el('ul', 'offers');
     [['🏷', 'Code ROAMWISE10: 10% off'], ['📦', 'Bulk: 10+ items 10%, 25+ 15%, 50+ 20% (automatic)'], ['⭐', 'Pro members & RoamWise partners: 10% when signed in'], ['🪙', 'Pay part with RoamWise Coins']]
@@ -180,7 +183,18 @@
 
   S.ready.then(() => {
     rails(); decorate();
-    const grid = $('grid'); if (grid) new MutationObserver(() => decorate()).observe(grid, { childList: true });
+    /* Re-decorate after shop.js redraws or appends cards. The observer is paused while we add our own nodes
+     * (promo cards), otherwise our change would trigger it again forever and freeze the page. */
+    const grid = $('grid');
+    if (grid) {
+      let queued = false;
+      const mo = new MutationObserver((muts) => {
+        if (queued || !muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && n.dataset && n.dataset.productId))) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; mo.disconnect(); try { decorate(); } finally { mo.observe(grid, { childList: true }); } });
+      });
+      mo.observe(grid, { childList: true });
+    }
     const img = $('pv-img'); if (img) { img.style.cursor = 'zoom-in'; img.addEventListener('click', () => zoom(img.src)); }
     const pv = $('pv');
     if (pv) new MutationObserver(() => { if (!pv.hidden) { const id = (window.RWShop.current || (() => null))(); const p = id && S.find(id); if (p) enhanceSheet(p); } }).observe(pv, { attributes: true, attributeFilter: ['hidden'] });
