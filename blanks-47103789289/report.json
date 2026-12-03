@@ -1,0 +1,41 @@
+{
+ "images": 7,
+ "stopped": null,
+ "results": [
+  {
+   "key": "model-tee-back-m",
+   "model": "lucid-origin",
+   "file": "model-tee-back-m.png"
+  },
+  {
+   "key": "model-tee-back-f",
+   "model": "lucid-origin",
+   "file": "model-tee-back-f.png"
+  },
+  {
+   "key": "model-hoodie-back",
+   "model": "lucid-origin",
+   "file": "model-hoodie-back.png"
+  },
+  {
+   "key": "model-crop-top",
+   "model": "lucid-origin",
+   "file": "model-crop-top.png"
+  },
+  {
+   "key": "model-mug",
+   "model": "lucid-origin",
+   "file": "model-mug.png"
+  },
+  {
+   "key": "model-cap",
+   "model": "lucid-origin",
+   "file": "model-cap.png"
+  },
+  {
+   "key": "model-scarf",
+   "model": "lucid-origin",
+   "file": "model-scarf.png"
+  }
+ ]
+}
