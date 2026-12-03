@@ -1,0 +1,66 @@
+{
+ "images": 12,
+ "stopped": null,
+ "results": [
+  {
+   "key": "womens-tee",
+   "model": "lucid-origin",
+   "file": "womens-tee.png"
+  },
+  {
+   "key": "crop-top",
+   "model": "lucid-origin",
+   "file": "crop-top.png"
+  },
+  {
+   "key": "crop-tank",
+   "model": "lucid-origin",
+   "file": "crop-tank.png"
+  },
+  {
+   "key": "baby-tee",
+   "model": "lucid-origin",
+   "file": "baby-tee.png"
+  },
+  {
+   "key": "cropped-hoodie",
+   "model": "lucid-origin",
+   "file": "cropped-hoodie.png"
+  },
+  {
+   "key": "scarf",
+   "model": "lucid-origin",
+   "file": "scarf.png"
+  },
+  {
+   "key": "stole",
+   "model": "lucid-origin",
+   "file": "stole.png"
+  },
+  {
+   "key": "bandana",
+   "model": "lucid-origin",
+   "file": "bandana.png"
+  },
+  {
+   "key": "headband",
+   "model": "lucid-origin",
+   "file": "headband.png"
+  },
+  {
+   "key": "scrunchie",
+   "model": "lucid-origin",
+   "file": "scrunchie.png"
+  },
+  {
+   "key": "bucket-hat",
+   "model": "lucid-origin",
+   "file": "bucket-hat.png"
+  },
+  {
+   "key": "beanie",
+   "model": "lucid-origin",
+   "file": "beanie.png"
+  }
+ ]
+}
