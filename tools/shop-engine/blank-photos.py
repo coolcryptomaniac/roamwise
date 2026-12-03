@@ -41,6 +41,21 @@ BLANKS = {
     'bucket-hat': 'A plain black cotton bucket hat, front view, slightly from above, blank smooth front panel.',
     'beanie': 'A plain white knitted beanie with a folded cuff, front view, blank smooth folded cuff at the front.',
 }
+# 3 Dec 2026: lifestyle "model" photos (fictional adults, no real person) wearing / using the blank merch, for
+# the shop and ads. The garment is plain and unprinted; the design is placed onto it later (curated.py).
+MODEL = ('Editorial lifestyle photograph, natural light, Himalayan hill town street (Almora, Uttarakhand) softly '
+         'blurred behind, 35mm look, realistic skin and fabric, adult model, the garment is completely plain and '
+         'unprinted: no logo, no text, no graphic. ')
+LIFESTYLE = {
+    'model-tee-back-m': 'A young Indian man seen from BEHIND, standing straight, wearing a plain black oversized cotton T-shirt, the whole flat back of the T-shirt clearly visible and centred, upper body framing.',
+    'model-tee-back-f': 'A young Indian woman seen from BEHIND, standing straight, wearing a plain black oversized cotton T-shirt, hair tied up, the whole flat back of the T-shirt clearly visible and centred, upper body framing.',
+    'model-hoodie-back': 'A young Indian man seen from BEHIND on a misty mountain viewpoint, wearing a plain black oversized hoodie with the hood down, the whole flat back clearly visible and centred, upper body framing.',
+    'model-crop-top': 'A young Indian woman facing the camera, smiling, wearing a plain black short-sleeve crop top and high-waist jeans, the flat front of the top clearly visible and centred, upper body framing.',
+    'model-mug': 'Close-up of two hands holding a plain glossy black ceramic coffee mug by a wooden window with pine trees outside, the large blank side of the mug facing the camera.',
+    'model-cap': 'A young Indian man facing the camera, wearing a plain black baseball cap, the large blank front panel of the cap clearly visible, head and shoulders framing.',
+    'model-scarf': 'A young Indian woman facing the camera wearing a plain pure white silky scarf loosely around her neck, head and shoulders framing, warm sunset light.',
+}
+BLANKS.update({k: MODEL + v for k, v in LIFESTYLE.items()})
 SIZES = {'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}
 
 
@@ -59,7 +74,7 @@ def main():
         if k not in BLANKS or used >= a.max or stop:
             continue
         cloud.W, cloud.H = SIZES.get(k, (1024, 1280))
-        raw, model, err = cloud.bridge(STUDIO + BLANKS[k], 4100 + len(k), a.model, [])
+        raw, model, err = cloud.bridge((BLANKS[k] if k.startswith('model-') else STUDIO + BLANKS[k]), 4100 + len(k), a.model, [])
         used += 1
         if err:
             report.append({'key': k, 'error': err})
