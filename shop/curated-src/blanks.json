@@ -1,5 +1,5 @@
 {
- "note": "Photographed blanks for curated mockups (tools/shop-engine/curated.py). file: _blank/<file>; box: print area [x, y, w, h] in photo pixels; front: the front view for the chest-pocket inset. Photos: free-tier Workers AI (lucid-origin) via shop-blank-photos.yml, reviewed 30 Nov 2026. Batch A (3 Dec 2026): women's tops (front print), white all-over-print accessories (the print follows the fabric outline), bucket hat and beanie patches; photos from run 47089443482.",
+ "note": "Photographed blanks for curated mockups (tools/shop-engine/curated.py). file: _blank/<file>; box: print area [x, y, w, h] in photo pixels; front: the front view for the chest-pocket inset. Photos: free-tier Workers AI (lucid-origin) via shop-blank-photos.yml, reviewed 30 Nov 2026. Batch A (3 Dec 2026): women's tops (front print), white all-over-print accessories (the print follows the fabric outline), bucket hat and beanie patches; photos from run 47089443482. Batch B (3 Dec 2026): run 47127782957.",
  "classic-tee": {
   "file": "classic-tee-back.png",
   "box": [
@@ -186,6 +186,123 @@
    615,
    200,
    133
+  ]
+ },
+ "kids-tee": {
+  "file": "kids-tee.png",
+  "box": [
+   380,
+   330,
+   272,
+   316
+  ]
+ },
+ "kids-hoodie": {
+  "file": "kids-hoodie.png",
+  "box": [
+   430,
+   545,
+   180,
+   210
+  ]
+ },
+ "polo": {
+  "file": "polo.png",
+  "box": [
+   400,
+   380,
+   232,
+   270
+  ]
+ },
+ "full-sleeve-tee": {
+  "file": "full-sleeve-tee.png",
+  "box": [
+   410,
+   360,
+   300,
+   350
+  ]
+ },
+ "varsity": {
+  "file": "varsity.png",
+  "box": [
+   370,
+   360,
+   300,
+   350
+  ]
+ },
+ "womens-tank": {
+  "file": "womens-tank.png",
+  "box": [
+   400,
+   400,
+   232,
+   270
+  ]
+ },
+ "dog-tee": {
+  "file": "dog-tee.png",
+  "box": [
+   395,
+   420,
+   240,
+   280
+  ]
+ },
+ "pet-bandana": {
+  "file": "pet-bandana.png",
+  "box": [
+   98,
+   290,
+   836,
+   510
+  ]
+ },
+ "cushion": {
+  "file": "cushion.png",
+  "box": [
+   190,
+   245,
+   640,
+   590
+  ]
+ },
+ "canvas": {
+  "file": "canvas.png",
+  "box": [
+   278,
+   282,
+   470,
+   700
+  ]
+ },
+ "white-mug": {
+  "file": "white-mug.png",
+  "box": [
+   440,
+   330,
+   400,
+   450
+  ]
+ },
+ "steel-bottle": {
+  "file": "steel-bottle.png",
+  "box": [
+   440,
+   560,
+   120,
+   336
+  ]
+ },
+ "notebook": {
+  "file": "notebook.png",
+  "box": [
+   300,
+   330,
+   425,
+   608
   ]
  }
 }

@@ -71,7 +71,10 @@ jobs:
               for name, ct in files:
                   subprocess.run(['wrangler', 'r2', 'object', 'put', f'roamwise-media/shop/designs/{i}/{name}', '--remote',
                                   '--file', f'shop/curated/{i}/{name}', '--content-type', ct, '--cache-control', 'public, max-age=86400'], check=True)
-              pr, mk = f'{base}/shop/designs/{i}/print.png', f'{base}/shop/designs/{i}/mockup.jpg'
+              # ?v=<art fingerprint>: browsers and the CDN cache images for a day, so a redrawn design gets new links (and a new Qikink design code)
+              ver = json.load(open('build/curated-built.json'))['manifest'].get(i, '')[:10]
+              vq = f'?v={ver}' if ver else ''
+              pr, mk = f'{base}/shop/designs/{i}/print.png{vq}', f'{base}/shop/designs/{i}/mockup.jpg{vq}'
               # Back print + chest-pocket badge (30 Nov 2026): placement 'back', extras 'pocket' (the Worker adds pocket.png on the front).
               place = 'back' if pocket else 'front'
               extras = ','.join(tokens)

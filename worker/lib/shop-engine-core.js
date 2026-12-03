@@ -28,6 +28,10 @@ const COST = Object.freeze({ // unit cost in rupees (see above), output GST
   'mug': [299, 0.18], 'framed-poster': [722, 0.18], 'phone-case': [283, 0.18], 'cap': [447, 0.05], 'tote': [347, 0.05], 'tote-bag': [347, 0.05],
   'scarf': [418, 0.05], 'stole': [712, 0.05], 'bandana': [282, 0.05], 'headband': [163, 0.05], 'scrunchie': [156, 0.05],
   'bucket-hat': [453, 0.05], 'beanie': [305, 0.05],
+  /* batch B (3 Dec 2026), same method: kids / men / women apparel 5% GST, home & drinkware & stationery 18% */
+  'kids-tee': [327, 0.05], 'kids-hoodie': [558, 0.05], 'polo': [505, 0.05], 'full-sleeve-tee': [569, 0.05], 'varsity': [1073, 0.05],
+  'womens-tank': [337, 0.05], 'dog-tee': [389, 0.05], 'pet-bandana': [222, 0.05],
+  'cushion': [309, 0.18], 'canvas': [437, 0.18], 'white-mug': [237, 0.18], 'steel-bottle': [340, 0.18], 'notebook': [287, 0.18],
 });
 const netOf = (rupees, gst) => rupees * (1 / (1 + gst) - PRICING.paymentFee);
 /* Up to the next Rs ..49 or ..99 */
@@ -82,23 +86,43 @@ const TYPE_DEFS = Object.freeze({
   'headband': Object.freeze({ label: 'Printed headband', pricePaise: 19900, maxQty: 50, printW: 20, printH: 4, file: 'headband.png', mockup: 'headband-mockup.jpg', placement: 'front', extra: 'headband', also: Object.freeze(['bk']) }), // Qikink: Front + Back required
   'scrunchie': Object.freeze({ label: 'Printed scrunchie', pricePaise: 19900, maxQty: 50, printW: 20, printH: 4, file: 'scrunchie.png', mockup: 'scrunchie-mockup.jpg', placement: 'front', extra: 'scrunchie' }),
   'bucket-hat': Object.freeze({ label: 'Black bucket hat', pricePaise: 74900, maxQty: 50, printW: 4, printH: 2.5, file: 'hat.png', mockup: 'hat-mockup.jpg', placement: 'front', extra: 'hat' }),
+  /* Batch B (3 Dec 2026): kids, more men's and women's wear, home, drinkware, stationery and pets. */
+  'kids-tee': Object.freeze({ label: "Kids' tee", pricePaise: 64900, maxQty: 50, printW: 8, printH: 9.3, placement: 'front' }),
+  'kids-hoodie': Object.freeze({ label: "Kids' hoodie", pricePaise: 109900, maxQty: 50, printW: 8, printH: 9.3, placement: 'front' }),
+  'polo': Object.freeze({ label: 'Polo T-shirt', pricePaise: 99900, maxQty: 50, printW: 9, printH: 10.5, placement: 'front' }),
+  'full-sleeve-tee': Object.freeze({ label: 'Full-sleeve tee', pricePaise: 109900, maxQty: 50, printW: 12, printH: 14 }),
+  'varsity': Object.freeze({ label: 'Varsity jacket', pricePaise: 209900, maxQty: 50, printW: 12, printH: 14 }),
+  'womens-tank': Object.freeze({ label: "Women's tank top", pricePaise: 64900, maxQty: 50, printW: 9, printH: 10.5, placement: 'front' }),
+  'dog-tee': Object.freeze({ label: 'Dog T-shirt', pricePaise: 74900, maxQty: 20, printW: 6, printH: 7, placement: 'back', noPocket: true }),
+  'pet-bandana': Object.freeze({ label: 'Pet bandana', pricePaise: 44900, maxQty: 20, printW: 10, printH: 10, file: 'petbandana.png', mockup: 'petbandana-mockup.jpg', placement: 'front', extra: 'petbandana' }),
+  'cushion': Object.freeze({ label: 'Cushion cover (16 in)', pricePaise: 64900, maxQty: 20, printW: 16, printH: 16, file: 'cushion.png', mockup: 'cushion-mockup.jpg', placement: 'front', extra: 'cushion' }),
+  'canvas': Object.freeze({ label: 'Canvas print (8 x 12 in)', pricePaise: 99900, maxQty: 10, printW: 8, printH: 12, file: 'canvas.png', mockup: 'canvas-mockup.jpg', placement: 'front', extra: 'canvas' }),
+  'white-mug': Object.freeze({ label: 'White coffee mug (11 oz)', pricePaise: 49900, maxQty: 50, printW: 9, printH: 3.5, file: 'wmug.png', mockup: 'wmug-mockup.jpg', placement: 'front', extra: 'wmug' }),
+  'steel-bottle': Object.freeze({ label: 'Steel water bottle (750 ml)', pricePaise: 74900, maxQty: 50, printW: 2.5, printH: 7, file: 'bottle.png', mockup: 'bottle-mockup.jpg', placement: 'front', extra: 'bottle' }),
+  'notebook': Object.freeze({ label: 'A5 notebook', pricePaise: 59900, maxQty: 50, printW: 5.8, printH: 8.3, file: 'notebook.png', mockup: 'notebook-mockup.jpg', placement: 'front', extra: 'notebook' }),
   'beanie': Object.freeze({ label: 'White beanie', pricePaise: 49900, maxQty: 50, printW: 3, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
 });
 /* Standard prices from the cost model above (premium / best-seller prices: productFromDesign). */
 export const PRODUCT_TYPES = Object.freeze(Object.fromEntries(Object.entries(TYPE_DEFS).map(([k, v]) => [k, Object.freeze({ ...v, pricePaise: priceFor(k) || v.pricePaise })])));
-export const EXTRAS = Object.freeze(['mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie']);
+export const EXTRAS = Object.freeze(['mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie',
+  'pet-bandana', 'cushion', 'canvas', 'white-mug', 'steel-bottle', 'notebook']);
 
 /* One apparel design is offered on every apparel blank that has proven SKUs (same print file), so each
  * design becomes up to 4 products. Companion product id = <design id>--<short>. Totes keep their own art. */
-export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie']);
+export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie',
+  'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee']);
 const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb',
-  'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st', 'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn' });
+  'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st', 'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn',
+  'kids-tee': 'kt', 'kids-hoodie': 'kh', 'polo': 'po', 'full-sleeve-tee': 'fs', 'varsity': 'vj', 'womens-tank': 'tk', 'dog-tee': 'dg', 'pet-bandana': 'pb',
+  'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb' });
 export const shortOf = (type) => SHORT[type] || '';
 /* Lifestyle photos (curated.py + shop/curated-src/lifestyle.json): key -> product types it shows. */
 const LIFESTYLE = Object.freeze({ tm: ['oversized-tee', 'classic-tee'], tf: ['oversized-tee', 'womens-tee'], hd: ['hoodie', 'sweatshirt'],
   cr: ['crop-top', 'baby-tee', 'crop-tank'], mg: ['mug'], cp: ['cap', 'bucket-hat'] });
 /* A curated row lists a product only if curated.py made a photo mockup for it ('ph-<short>' in extras). */
 const hasPhoto = (row, typeKey) => String(row.extras || '').split(',').includes('ph-' + SHORT[typeKey]);
+/* Same folder, another file; keeps a ?v= cache-busting version (curated publish) so new art shows at once. */
+const sibling = (u, f) => { const s = String(u || ''), q = s.indexOf('?'); return (q < 0 ? s : s.slice(0, q)).replace(/[^/]+$/, f) + (q < 0 ? '' : s.slice(q)); };
 export const designOf = (productId) => String(productId || '').split('--')[0];
 export const isCurated = (row) => /^curated:/.test(String((row && row.source) || ''));
 
@@ -141,22 +165,24 @@ export function productFromDesign(row, blanks, opts = {}) {
   const sellable = row.status === 'live' || (opts.includeRetired && row.status === 'retired');
   if (!sellable) return null;
   const placement = type.placement || (row.placement === 'front' ? 'front' : 'back');
-  const swap = (u, f) => (isExtra ? String(u).replace(/[^/]+$/, f) : u);
+  const swap = (u, f) => (isExtra ? sibling(u, f) : u);
+  const artVersion = (/[?&]v=([a-z0-9]{1,20})/.exec(String(row.print_url || '')) || [])[1] || '';
   const link = swap(row.print_url, type.file);
-  const mockup = photo ? String(row.mockup_url).replace(/[^/]+$/, 'mockup-' + SHORT[typeKey] + '.jpg') : swap(row.mockup_url, type.mockup);
+  const mockup = photo ? sibling(row.mockup_url, 'mockup-' + SHORT[typeKey] + '.jpg') : swap(row.mockup_url, type.mockup);
   /* Back print + chest-pocket badge (founder decision, 30 Nov 2026): rows with 'pocket' in extras carry a second
    * file, pocket.png, a full 12x14 in front canvas with the small badge at the pocket position, printed on the
    * front. The big art is the back print. Mockups: back.jpg / front.jpg beside mockup.jpg (the listing image). */
-  const pocket = !isExtra && placement === 'back' && String(row.extras || '').split(',').includes('pocket')
-    ? Object.freeze({ link: String(row.print_url).replace(/[^/]+$/, 'pocket.png'), mockup: String(row.mockup_url).replace(/[^/]+$/, 'front.jpg'), widthIn: 12, heightIn: 14 })
+  const pocket = !isExtra && !type.noPocket && placement === 'back' && String(row.extras || '').split(',').includes('pocket')
+    ? Object.freeze({ link: sibling(row.print_url, 'pocket.png'), mockup: sibling(row.mockup_url, 'front.jpg'), widthIn: 12, heightIn: 14 })
     : null;
-  const designMockup = pocket && !photo ? String(row.mockup_url).replace(/[^/]+$/, 'back.jpg') : mockup;
+  const designMockup = pocket && !photo ? sibling(row.mockup_url, 'back.jpg') : mockup;
   const variants = typeBlanks
     .filter((b) => b && /^[a-z0-9-]{1,24}$/.test(b.id || '') && typeof b.sku === 'string' && b.sku.length > 0 && b.sku.length <= 50)
     .map((b) => Object.freeze({
       id: b.id, label: String(b.label || b.id).slice(0, 60), qikinkSku: b.sku,
       design: Object.freeze({
-        code: (isExtra ? row.id + '-' + SHORT[typeKey] : row.id).slice(0, 50), placement, link, mockup: designMockup,
+        /* the art version is part of the code: Qikink reuses a known design_code's stored file, so redrawn art must get a new code */
+        code: ((isExtra ? row.id + '-' + SHORT[typeKey] : row.id) + (artVersion ? '~' + artVersion : '')).slice(0, 60), placement, link, mockup: designMockup,
         ...(pocket ? { pocket } : {}),
         widthIn: (companion ? type.printW : Number(row.print_w_in)) || type.printW, heightIn: (companion ? type.printH : Number(row.print_h_in)) || type.printH,
         ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
@@ -178,7 +204,7 @@ export function productFromDesign(row, blanks, opts = {}) {
     pricePaise: priceFor(typeKey, tier) || type.pricePaise,
     tier,
     gallery: Object.freeze(String(row.extras || '').split(',').filter((t) => /^ls-[a-z]{2}$/.test(t) && (LIFESTYLE[t.slice(3)] || []).includes(typeKey))
-      .map((t) => String(row.mockup_url).replace(/[^/]+$/, 'lifestyle-' + t.slice(3) + '.jpg'))),
+      .map((t) => sibling(row.mockup_url, 'lifestyle-' + t.slice(3) + '.jpg'))),
     maxDiscount: maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
     maxQty: type.maxQty,
     fulfilment: 'qikink',
