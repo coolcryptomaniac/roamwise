@@ -459,7 +459,7 @@ def stars(img, n, box, color=CREAM, seed=11):
 def d_maal_baal_pataal():
     img = canvas()
     mountains(img, 250, 520, 2200, fill=(60, 64, 90), snow=CREAM)
-    y = text(img, 'माल · बाल · पताल', fit_font('rozha', 'माल · बाल · पताल', 2700, lang='hi'), 860, CREAM, shadow=(0, 26, GERU), lang='hi')
+    y = text(img, 'माल · बाल · पटाल', fit_font('rozha', 'माल · बाल · पटाल', 2700, lang='hi'), 860, CREAM, shadow=(0, 26, GERU), lang='hi')
     y = text(img, 'MAAL  ·  BAAL  ·  PATAAL', fit_font('bebas', 'MAAL  ·  BAAL  ·  PATAAL', 2500), y + 120, MARIGOLD)
     return img, y
 
@@ -772,7 +772,7 @@ def d_ai_guldaar():
 
 
 def d_ai_maal():
-    return ai_hero('maal-baal-pataal', [('माल · बाल · पताल', 'rozha', 640, CREAM, GERU), ('MAAL  ·  BAAL  ·  PATAAL', 'bebas', 300, MARIGOLD, None)])
+    return ai_hero('maal-baal-pataal', [('माल · बाल · पटाल', 'rozha', 640, CREAM, GERU), ('MAAL  ·  BAAL  ·  PATAAL', 'bebas', 300, MARIGOLD, None)])
 
 
 DESIGNS = {
@@ -814,7 +814,7 @@ AI_LINES = {
     'my-hair-is-sweet': [('My hair', 'pacifico', 440, CREAM, (60, 30, 10)), ('is sweet.', 'pacifico', 440, MARIGOLD, (110, 50, 20)), ('बाल मिठाई · अल्मोड़ा', 'mukta', 190, GOLD, None)],
     'kumaon-is-heaven': [('KUMAON', 'bebas', 820, CREAM, (40, 44, 70)), ('is heaven', 'pacifico', 380, MARIGOLD, GERU)],
     'guldaar-mode': [('GULDAAR MODE: ON', 'bebas', 600, MARIGOLD, (70, 35, 10)), ('quiet. fearless. pahadi.', 'kalam', 200, CREAM, None)],
-    'maal-baal-pataal': [('माल · बाल · पताल', 'rozha', 640, CREAM, GERU), ('MAAL  ·  BAAL  ·  PATAAL', 'bebas', 300, MARIGOLD, None)],
+    'maal-baal-pataal': [('माल · बाल · पटाल', 'rozha', 640, CREAM, GERU), ('MAAL  ·  BAAL  ·  PATAAL', 'bebas', 300, MARIGOLD, None)],
     'bedu-pako': [('बेड़ु पाको बारामासा', 'yatra', 520, CREAM, (120, 50, 110)), ('THE FOLK SONG OF THE HILLS', 'bebas', 200, GOLD, None)],
     'kafal-pako': [('काफल पाको,', 'yatra', 480, CREAM, None), ('मैंल नि चाखो', 'yatra', 480, (230, 70, 90), None)],
     'ghughuti-basuti': [('घुघुती बासूती', 'rozha', 560, CREAM, GERU), ('ama’s lullaby, still playing in my head', 'kalam', 150, GOLD, None)],
