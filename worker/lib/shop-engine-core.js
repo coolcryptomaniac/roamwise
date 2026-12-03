@@ -79,7 +79,7 @@ const TYPE_DEFS = Object.freeze({
   'scarf': Object.freeze({ label: 'All-over printed scarf (55 cm)', pricePaise: 44900, maxQty: 50, printW: 21.65, printH: 21.65, file: 'scarf.png', mockup: 'scarf-mockup.jpg', placement: 'front', extra: 'scarf' }),
   'stole': Object.freeze({ label: 'All-over printed stole', pricePaise: 79900, maxQty: 50, printW: 20, printH: 70, file: 'stole.png', mockup: 'stole-mockup.jpg', placement: 'front', extra: 'stole' }),
   'bandana': Object.freeze({ label: 'Printed bandana', pricePaise: 34900, maxQty: 50, printW: 20, printH: 20, file: 'bandana.png', mockup: 'bandana-mockup.jpg', placement: 'front', extra: 'bandana' }),
-  'headband': Object.freeze({ label: 'Printed headband', pricePaise: 19900, maxQty: 50, printW: 20, printH: 4, file: 'headband.png', mockup: 'headband-mockup.jpg', placement: 'front', extra: 'headband' }),
+  'headband': Object.freeze({ label: 'Printed headband', pricePaise: 19900, maxQty: 50, printW: 20, printH: 4, file: 'headband.png', mockup: 'headband-mockup.jpg', placement: 'front', extra: 'headband', also: Object.freeze(['bk']) }), // Qikink: Front + Back required
   'scrunchie': Object.freeze({ label: 'Printed scrunchie', pricePaise: 19900, maxQty: 50, printW: 20, printH: 4, file: 'scrunchie.png', mockup: 'scrunchie-mockup.jpg', placement: 'front', extra: 'scrunchie' }),
   'bucket-hat': Object.freeze({ label: 'Black bucket hat', pricePaise: 74900, maxQty: 50, printW: 4, printH: 2.5, file: 'hat.png', mockup: 'hat-mockup.jpg', placement: 'front', extra: 'hat' }),
   'beanie': Object.freeze({ label: 'White beanie', pricePaise: 49900, maxQty: 50, printW: 3, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
@@ -160,6 +160,7 @@ export function productFromDesign(row, blanks, opts = {}) {
         ...(pocket ? { pocket } : {}),
         widthIn: (companion ? type.printW : Number(row.print_w_in)) || type.printW, heightIn: (companion ? type.printH : Number(row.print_h_in)) || type.printH,
         ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
+        ...(type.also ? { also: type.also } : {}),
       }),
     }));
   if (!variants.length) return null;
