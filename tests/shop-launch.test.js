@@ -147,3 +147,29 @@ test('shop extras: carousels, wishlist kept on the device, compare up to 3, shar
   assert.ok(d.querySelector('.media-link[href="/media-shop/"]'), 'link to the media shop');
   dom.window.close();
 });
+
+test('show more with promo cards never loops (page froze before): 60 products, two pages, promos every 12', async () => {
+  const many = { checkoutOpen: true, popular: [], products: Array.from({ length: 60 }, (_, i) => P('auto-20261130-d' + String(i).padStart(2, '0') + 'x--hd', 'Design ' + i, 'Oversized hoodie', 199900)) };
+  const { dom, d, w } = setup({ catalogue: { status: 200, body: many } });
+  vm.runInContext(fs.readFileSync(path.join(root, 'shop', 'shop-plus.js'), 'utf8'), dom.getInternalVMContext());
+  await tick(); await tick();
+  w.requestAnimationFrame = (f) => setTimeout(f, 0);
+  assert.equal(d.querySelectorAll('#grid .card[data-product-id]').length, 48);
+  d.getElementById('more').click();
+  await tick(); await tick();
+  assert.equal(d.querySelectorAll('#grid .card[data-product-id]').length, 60);
+  assert.equal(d.querySelectorAll('#grid .promo-card').length, 5);
+  assert.equal(d.querySelectorAll('#grid .card[data-product-id] .wish').length, 60, 'new cards get hearts too');
+  dom.window.close();
+});
+
+test('product sheet: offers go in their own box, the + quantity button stays a button', async () => {
+  const { dom, d, w } = setup();
+  vm.runInContext(fs.readFileSync(path.join(root, 'shop', 'shop-plus.js'), 'utf8'), dom.getInternalVMContext());
+  await tick(); await tick();
+  w.RWShop.openProduct('auto-20261130-rave-to-hell--hd'); await tick();
+  assert.equal(d.getElementById('pv-plus').textContent, '+');
+  assert.equal(d.querySelectorAll('#pv-extras .offers li').length, 4);
+  assert.equal(d.querySelectorAll('[id="pv-extras"], [id="pv-plus"]').length, 2, 'ids are unique');
+  dom.window.close();
+});

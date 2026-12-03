@@ -117,7 +117,7 @@
   function render(more) {
     const grid = $('grid'), list = visible();
     state.shown = more ? Math.min(list.length, state.shown + PAGE) : Math.min(list.length, PAGE);
-    if (more) grid.append(...list.slice(grid.children.length, state.shown).map(card));
+    if (more) grid.append(...list.slice(grid.querySelectorAll('.card[data-product-id]').length, state.shown).map(card)); // promo cards are not products
     else grid.replaceChildren(...list.slice(0, state.shown).map(card));
     $('empty').hidden = list.length > 0;
     const filtered = state.cat !== 'all' || state.col !== 'all' || state.price !== 'all' || state.q.trim();
