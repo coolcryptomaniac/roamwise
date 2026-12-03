@@ -37,7 +37,7 @@
       id: p.id, full, title: full.includes(' · ') ? full.slice(0, full.lastIndexOf(' · ')) : full, type, cat: catOf(type) === 'more' ? catOf(type + ' ' + full) : catOf(type), collection: String(p.collection || ''),
       pricePaise: Number(p.pricePaise) || 0, image: String(p.image || ''), description: String(p.description || ''),
       variants: Array.isArray(p.variants) ? p.variants.filter((v) => v && ID.test(v.id || '')).map((v) => ({ id: v.id, label: String(v.label || v.id) })) : [],
-      maxQty: Math.max(1, Math.min(10, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto,
+      maxQty: Math.max(1, Math.min(10, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto, tier: ['premium', 'hot'].includes(p.tier) ? p.tier : 'standard',
     };
   }
   function fromStatic() {
@@ -82,6 +82,8 @@
     const img = document.createElement('img'); img.src = p.image; img.alt = p.full; img.loading = 'lazy'; img.width = 400; img.height = 500;
     ph.append(img);
     if (p.pop >= 0 && p.pop < 4) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = p.pop === 0 ? 'Most loved' : 'Trending'; ph.append(b); }
+    else if (p.tier === 'hot') { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Bestseller'; ph.append(b); }
+    else if (p.tier === 'premium') { const b = document.createElement('span'); b.className = 'badge premium'; b.textContent = '✦ Premium'; ph.append(b); }
     else if (p.auto && p.order < 12) { const b = document.createElement('span'); b.className = 'badge new'; b.textContent = 'New'; ph.append(b); }
     ph.addEventListener('click', () => openProduct(p.id));
     const info = document.createElement('div'); info.className = 'info';

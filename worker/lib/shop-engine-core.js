@@ -10,7 +10,47 @@
  * designs may be live at once, when an unsold design retires, and (27 Nov 2026) no paid ads: promotion
  * is in-house on roamwise.co.in, ranked by on-site clicks and purchases. */
 
-export const PRODUCT_TYPES = Object.freeze({
+/* ---------- Pricing (founder decision, 3 Dec 2026) ----------
+ * Every price comes from the real unit cost, so a discount can never sell at a loss:
+ *   cost = (Qikink base for the largest size + print charge) x 1.05 GST + Qikink air shipping (Rs 54 + 18% per
+ *          500 g of the sheet's shipping weight). Print: DTG on a dark garment Rs 0.9/sq in (min 100) + Rs 60 pocket
+ *          badge; DTF min 80; sublimation Rs 0.3/sq in (min 50), counted even where Qikink may include it.
+ *   net(price) = price / (1 + output GST) - 2.36% payment fee.
+ *   standard price: still >= 25% profit on cost after a 30% discount (safeDiscount / minMarginAtSafe);
+ *   premium designs x1.15, this week's best sellers x1.30; never above 300% profit (maxMarkup 4 = net <= 4 x cost);
+ *   maxDiscountFor(): the largest discount that keeps >= 20% profit (floorMargin), for coupons and sales.
+ * Costs from Qikink's SKU sheet + printing/shipping pages (Google Drive "RoamWise Shop – Qikink catalogue (keep)").
+ * Change a number here in a reviewed PR; prices everywhere follow. */
+export const PRICING = Object.freeze({ safeDiscount: 0.30, minMarginAtSafe: 0.25, floorMargin: 0.20, premium: 1.15, hot: 1.30, maxMarkup: 4, paymentFee: 0.0236 });
+const COST = Object.freeze({ // unit cost in rupees (see above), output GST
+  'oversized-tee': [558, 0.05], 'hoodie': [1232, 0.05], 'sweatshirt': [801, 0.05], 'classic-tee': [590, 0.05],
+  'womens-tee': [342, 0.05], 'crop-top': [326, 0.05], 'crop-tank': [313, 0.05], 'baby-tee': [326, 0.05], 'cropped-hoodie': [595, 0.05],
+  'mug': [299, 0.18], 'framed-poster': [722, 0.18], 'phone-case': [283, 0.18], 'cap': [447, 0.05], 'tote': [347, 0.05], 'tote-bag': [347, 0.05],
+  'scarf': [418, 0.05], 'stole': [712, 0.05], 'bandana': [282, 0.05], 'headband': [163, 0.05], 'scrunchie': [156, 0.05],
+  'bucket-hat': [453, 0.05], 'beanie': [305, 0.05],
+});
+const netOf = (rupees, gst) => rupees * (1 / (1 + gst) - PRICING.paymentFee);
+/* Up to the next Rs ..49 or ..99 */
+const tidy = (r) => { const c = Math.ceil(r), h = Math.floor(c / 100) * 100; return c <= h + 49 ? h + 49 : h + 99; };
+export function priceFor(type, tier = 'standard') {
+  const c = COST[type];
+  if (!c) return null;
+  const [cost, gst] = c;
+  const std = tidy((1 + PRICING.minMarginAtSafe) * cost / ((1 - PRICING.safeDiscount) * (1 / (1 + gst) - PRICING.paymentFee)));
+  const want = tier === 'hot' ? tidy(std * PRICING.hot) : tier === 'premium' ? tidy(std * PRICING.premium) : std;
+  const ceiling = Math.floor(PRICING.maxMarkup * cost / (1 / (1 + gst) - PRICING.paymentFee));
+  return Math.min(want, ceiling) * 100; // paise
+}
+/* Largest discount (0..1, whole percent) on this price that still leaves floorMargin profit. Server-side only. */
+export function maxDiscountFor(type, pricePaise) {
+  const c = COST[type];
+  if (!c || !(pricePaise > 0)) return 0;
+  const [cost, gst] = c;
+  const d = 1 - (1 + PRICING.floorMargin) * cost / netOf(pricePaise / 100, gst);
+  return Math.max(0, Math.floor(d * 100) / 100);
+}
+
+const TYPE_DEFS = Object.freeze({
   'oversized-tee': Object.freeze({ label: 'Oversized graphic tee', pricePaise: 89900, maxQty: 5, printW: 12, printH: 14 }),
   'hoodie': Object.freeze({ label: 'Oversized hoodie', pricePaise: 199900, maxQty: 5, printW: 12, printH: 14 }),
   'tote': Object.freeze({ label: 'Everyday tote bag', pricePaise: 59900, maxQty: 5, printW: 10, printH: 10 }),
@@ -44,6 +84,8 @@ export const PRODUCT_TYPES = Object.freeze({
   'bucket-hat': Object.freeze({ label: 'Black bucket hat', pricePaise: 74900, maxQty: 5, printW: 4, printH: 2.5, file: 'hat.png', mockup: 'hat-mockup.jpg', placement: 'front', extra: 'hat' }),
   'beanie': Object.freeze({ label: 'White beanie', pricePaise: 49900, maxQty: 5, printW: 3, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
 });
+/* Standard prices from the cost model above (premium / best-seller prices: productFromDesign). */
+export const PRODUCT_TYPES = Object.freeze(Object.fromEntries(Object.entries(TYPE_DEFS).map(([k, v]) => [k, Object.freeze({ ...v, pricePaise: priceFor(k) || v.pricePaise })])));
 export const EXTRAS = Object.freeze(['mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie']);
 
 /* One apparel design is offered on every apparel blank that has proven SKUs (same print file), so each
@@ -118,14 +160,19 @@ export function productFromDesign(row, blanks, opts = {}) {
       }),
     }));
   if (!variants.length) return null;
+  const productId = companion ? row.id + '--' + SHORT[typeKey] : row.id;
+  /* Price tier: this week's best sellers (opts.hot, from real sales and clicks) > premium designs ('premium' in
+   * extras, set by the founder in designs.json) > standard. */
+  const tier = opts.hot && opts.hot.has && opts.hot.has(productId) ? 'hot' : String(row.extras || '').split(',').includes('premium') ? 'premium' : 'standard';
   return Object.freeze({
-    id: companion ? row.id + '--' + SHORT[typeKey] : row.id,
+    id: productId,
     design: row.id,
     name: String(row.title || '').slice(0, 80) + ' · ' + type.label,
     type: type.label,
     description: String(row.tagline || '').slice(0, 240) || 'An original RoamWise design, printed on demand for you.',
     image: mockup,
-    pricePaise: type.pricePaise,
+    pricePaise: priceFor(typeKey, tier) || type.pricePaise,
+    tier,
     maxQty: type.maxQty,
     fulfilment: 'qikink',
     auto: true,
@@ -208,6 +255,19 @@ export function qcPassed(d) {
 
 /* On-site popularity: purchases count far more than clicks; recent activity (14 days) leads.
  * clicks: [{product_id, day, clicks}] (30 days), stats: salesStats(). Returns ids with score > 0, best first. */
+/* Best sellers for the 'hot' price tier, decided once a day so a price never changes mid-checkout. Needs real
+ * demand: >= 3 units sold in 14 days, or >= 40 product clicks in 14 days. At most 12 products. */
+export function hotProducts(clicks, stats, nowMs, limit = 12) {
+  const since14 = istDay(nowMs - 14 * DAY);
+  const cl = {};
+  for (const c of clicks || []) if (c.day >= since14) cl[c.product_id] = (cl[c.product_id] || 0) + (Number(c.clicks) || 0);
+  const ids = new Set([...Object.keys(cl), ...Object.keys(stats || {})]);
+  return [...ids].map((id) => ({ id, units: (stats && stats[id] && stats[id].recentUnits) || 0, clicks: cl[id] || 0 }))
+    .filter((x) => x.units >= 3 || x.clicks >= 40)
+    .sort((a, b) => b.units - a.units || b.clicks - a.clicks || a.id.localeCompare(b.id))
+    .slice(0, limit).map((x) => x.id);
+}
+
 export function popularity(clicks, stats, nowMs, limit = LIMITS.popular) {
   const since14 = istDay(nowMs - 14 * DAY);
   const score = {};

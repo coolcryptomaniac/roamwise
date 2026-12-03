@@ -171,3 +171,4 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .also{flex-wrap:wrap;margin:6px 0 10px}
 .also .eyebrow{flex:1 0 100%;margin:0 0 2px}
 #prices:not([hidden]){display:flex}
+.card .badge.premium{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#140f05}

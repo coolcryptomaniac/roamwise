@@ -53,9 +53,9 @@ test('a paid shop order emails the founder a refund link; the link refunds the b
   const d = docs.get('shopOrders/' + o.orderId);
   assert.equal(d.status, 'refunded_to_wallet'); assert.equal(d.fulfilmentState, 'cancelled');
   const w = await env.RW_KV.get('wallet:' + await W.walletKey('asha@example.com'), 'json');
-  assert.equal(W.publicWallet(w, 0).refundsOnTheWay, 298); assert.equal(W.balance(w), 0); assert.equal(w.lots[0].orderId, o.orderId);
+  assert.equal(W.publicWallet(w, 0).refundsOnTheWay, 448); assert.equal(W.balance(w), 0); assert.equal(w.lots[0].orderId, o.orderId);
   assert.match(await (await h.handleShopDecide(new Request(link), env)).text(), /Refunded|Not refunded/, 'second tap is harmless');
-  assert.equal(W.publicWallet(await env.RW_KV.get('wallet:' + await W.walletKey('asha@example.com'), 'json'), 0).refundsOnTheWay, 298, 'never refunded twice');
+  assert.equal(W.publicWallet(await env.RW_KV.get('wallet:' + await W.walletKey('asha@example.com'), 'json'), 0).refundsOnTheWay, 448, 'never refunded twice');
 });
 
 test('Qikink could not take a paid order for 24 hours: the buyer is refunded to the wallet automatically', async () => {
@@ -78,11 +78,11 @@ test('a buyer with older pack credit pays for a shop order with it; not enough c
   assert.equal(r.status, 'paid');
   const d = docs.get('shopOrders/' + r.orderId);
   assert.equal(d.paymentProvider, 'wallet'); assert.equal(d.fulfilmentState, 'queued');
-  assert.deepEqual(d.paidFromLots.map((l) => [l.orderId, l.amount]), [['rwstay_x', 298]]);
+  assert.deepEqual(d.paidFromLots.map((l) => [l.orderId, l.amount]), [['rwstay_x', 448]]);
   const big = body({ method: 'wallet', wallet: token }); big.items[0].qty = 3;
   const low = await h.handleShopOrder(req('shop/order', big), env);
   assert.equal(low.status, 409);
-  assert.equal(W.balance(await env.RW_KV.get('wallet:' + await W.walletKey('asha@example.com'), 'json')), 202);
+  assert.equal(W.balance(await env.RW_KV.get('wallet:' + await W.walletKey('asha@example.com'), 'json')), 52);
   assert.equal((await h.handleShopOrder(req('shop/order', body({ method: 'wallet', wallet: 'bad' })), env)).status, 401);
 });
 

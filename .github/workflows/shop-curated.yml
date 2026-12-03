@@ -67,7 +67,7 @@ jobs:
               pj = json.load(open(f'shop/curated/{i}/products.json')) if os.path.exists(f'shop/curated/{i}/products.json') else {}
               for name in pj.get('files', []):
                   files.append((name, 'image/png' if name.endswith('.png') else 'image/jpeg'))
-              tokens = (['pocket'] if pocket else []) + pj.get('tokens', [])
+              tokens = (['pocket'] if pocket else []) + (['premium'] if d.get('tier') == 'premium' else []) + pj.get('tokens', [])
               for name, ct in files:
                   subprocess.run(['wrangler', 'r2', 'object', 'put', f'roamwise-media/shop/designs/{i}/{name}', '--remote',
                                   '--file', f'shop/curated/{i}/{name}', '--content-type', ct, '--cache-control', 'public, max-age=86400'], check=True)

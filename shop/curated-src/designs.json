@@ -1,5 +1,5 @@
 {
- "note": "Founder-made art (KumAIonyX, 29 Nov 2026) -> back print + chest-pocket badge + photo mockups (front and back) by tools/shop-engine/curated.py. Only designs listed here (and approved) are sold; D1 rows: worker/migrations/0010_curated_designs.sql.",
+ "note": "Founder-made art (KumAIonyX, 29 Nov 2026) -> back print + chest-pocket badge + photo mockups (front and back) by tools/shop-engine/curated.py. Only designs listed here (and approved) are sold; D1 rows: worker/migrations/0010_curated_designs.sql. \"tier\": \"premium\" = premium price tier (worker/lib/shop-engine-core.js PRICING); founder picks which designs.",
  "designs": [
   {
    "id": "auto-20261130-rave-to-passion",
@@ -389,7 +389,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-ghughu-full-moon",
@@ -435,7 +436,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-ghughu-old-almora",
@@ -481,7 +483,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-ghughu-rainy-rooftop",
@@ -527,7 +530,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-ghughu-wraps-the-crown",
@@ -573,7 +577,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-moonlit-rooftop-rescue",
@@ -596,7 +601,8 @@
    "title": "Moonlit Rooftop Rescue",
    "tagline": "Ghughu and Chhaya by lantern light on the wet roofs. Still from the film.",
    "collection": "film",
-   "source": "film:videogen-stills"
+   "source": "film:videogen-stills",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-whispers-almora-rooftops",
@@ -619,7 +625,8 @@
    "title": "Whispers on Almora Rooftops",
    "tagline": "Ghughu and Tara, a secret passed in the rain. Still from the film.",
    "collection": "film",
-   "source": "film:videogen-stills"
+   "source": "film:videogen-stills",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-copper-owl-mask",
@@ -665,7 +672,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-owl-mask-spring",
@@ -711,7 +719,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-crown-in-the-fire",
@@ -757,7 +766,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-crown-of-nine-spikes",
@@ -803,7 +813,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-rusting-iron-crown",
@@ -849,7 +860,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-vikramdev-iron-crown",
@@ -895,7 +907,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-the-ember-crown",
@@ -941,7 +954,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-tara-emberlight",
@@ -987,7 +1001,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-tara-red-thread",
@@ -1033,7 +1048,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-golden-thread",
@@ -1079,7 +1095,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-chhaya-full-moon",
@@ -1125,7 +1142,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-empty-durbar-hall",
@@ -1171,7 +1189,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-palace-kumaoni-town",
@@ -1217,7 +1236,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-moonlit-kumaoni-rooftops",
@@ -1240,7 +1260,8 @@
    "title": "Moonlit Kumaoni Rooftops",
    "tagline": "Slate roofs, lanterns and the palace under the moon. Still from the film.",
    "collection": "film",
-   "source": "film:videogen-stills"
+   "source": "film:videogen-stills",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-kite-over-almora",
@@ -1263,7 +1284,8 @@
    "title": "Night Over Almora",
    "tagline": "Fog over the stone village and the red-lit castle. Still from the film.",
    "collection": "film",
-   "source": "film:videogen-stills"
+   "source": "film:videogen-stills",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-forgotten-stepwell",
@@ -1286,7 +1308,8 @@
    "title": "The Forgotten Stepwell",
    "tagline": "Wet stone steps falling into blue light. Still from the film.",
    "collection": "film",
-   "source": "film:videogen-stills"
+   "source": "film:videogen-stills",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-emberlit-himalayan-cave",
@@ -1332,7 +1355,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261202-spinner-and-doves",
@@ -1631,7 +1655,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261203-tara-fire-spring",
@@ -1677,7 +1702,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261203-vikramdev-portrait",
@@ -1723,7 +1749,8 @@
     370,
     255
    ],
-   "pocketFrom": "jaagar.png"
+   "pocketFrom": "jaagar.png",
+   "tier": "premium"
   },
   {
    "id": "auto-20261203-aipan-threshold",

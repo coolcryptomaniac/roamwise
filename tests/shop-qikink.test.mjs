@@ -87,11 +87,11 @@ test('pure rules: states, order number, name/address splitting, email now requir
 });
 
 test('payload is exactly what Qikink documents: My Products SKU, Prepaid, Qikink shipping, no unexpected fields', () => {
-  const ord = { orderId: 'RWS-ABCDEFGHJK', totalPaise: 409700, lines: [{ id: product.id, variant: 'black-s', qty: 2, unitPaise: 199900 }], customer: { name: 'Asha Rawat', phone: '9876543210', email: 'a@example.com' }, ship: { line1: '12 Mall Road', line2: '', city: 'Almora', state: 'Uttarakhand', pin: '263601' } };
+  const ord = { orderId: 'RWS-ABCDEFGHJK', totalPaise: 489700, lines: [{ id: product.id, variant: 'black-s', qty: 2, unitPaise: 199900 }], customer: { name: 'Asha Rawat', phone: '9876543210', email: 'a@example.com' }, ship: { line1: '12 Mall Road', line2: '', city: 'Almora', state: 'Uttarakhand', pin: '263601' } };
   const { body } = buildQikinkOrder(ord, () => 'SKU1');
   assert.deepEqual(Object.keys(body).sort(), ['gateway', 'line_items', 'order_number', 'qikink_shipping', 'shipping_address', 'total_order_value']);
   assert.deepEqual(body.line_items, [{ search_from_my_products: 1, quantity: 2, sku: 'SKU1', price: 1999 }]);
-  assert.deepEqual([body.gateway, body.qikink_shipping, body.total_order_value, body.order_number], ['Prepaid', 1, 4097, 'rws_abcdefghjk']);
+  assert.deepEqual([body.gateway, body.qikink_shipping, body.total_order_value, body.order_number], ['Prepaid', 1, 4897, 'rws_abcdefghjk']);
   assert.deepEqual(Object.keys(body.shipping_address).sort(), ['address1', 'city', 'country_code', 'email', 'first_name', 'last_name', 'phone', 'province', 'zip']);
   assert.equal(buildQikinkOrder(ord, () => null).error, 'missing_sku');
 });
@@ -104,7 +104,7 @@ test('paid order is submitted once to sandbox Qikink and marked submitted', asyn
   assert.ok(o.doc().qikinkOrderId);
   assert.equal(s.q.creates.length, 1);
   assert.equal(s.q.host, 'sandbox.qikink.com');
-  assert.equal(s.q.creates[0].body.total_order_value, 4097); // 2 x 1999 + 99 delivery, from the server-side order
+  assert.equal(s.q.creates[0].body.total_order_value, 4897); // 2 x 1999 + 99 delivery, from the server-side order
   assert.equal(s.q.creates[0].body.shipping_address.province, 'Uttarakhand');
   assert.equal(s.q.tokenCalls, 1);
   const cached = s.docs.get('shopSecrets/qikinkToken_sandbox');
@@ -189,7 +189,7 @@ test('UPI orders are not sent to Qikink until an authorised person marks them pa
 });
 
 test('shipped catalogue: every product variant has a Qikink My Products SKU and a reachable-looking image', () => {
-  assert.deepEqual(SHOP_CATALOGUE.products.map((p) => [p.id, p.pricePaise]), [['almora-after-dark-hoodie', 199900], ['roamwise-mandala-headband', 19900], ['roamwise-mandala-tote', 79900]]);
+  assert.deepEqual(SHOP_CATALOGUE.products.map((p) => [p.id, p.pricePaise]), [['almora-after-dark-hoodie', 239900], ['roamwise-mandala-headband', 34900], ['roamwise-mandala-tote', 84900]]);
   const seen = new Set();
   for (const p of SHOP_CATALOGUE.products) {
     assert.match(p.image, /^https:\/\/roamwise\.co\.in\/shop\/img\/[a-z]+\.jpg$/);
