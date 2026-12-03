@@ -40,6 +40,7 @@
      GET  /shop/catalogue              public merchandise catalogue (no prices accepted from clients) -> handlers/shop-order.js
      POST /shop/quote | /shop/order    server-priced merchandise quote / order (Cashfree or direct UPI) -> handlers/shop-order.js
      GET  /shop/feed.xml               product feed for Google Merchant Center / Meta catalogue -> lib/shop-feed.js
+     POST /shop/request                custom-design / bulk-order request (multipart) -> lib/shop-requests.js
      POST /shop/click                  anonymous product click counter for on-site "Popular now" -> lib/shop-engine.js
      GET  /shop/order/:id/status       buyer status (order token); verifies Cashfree before marking paid
      POST /shop/cashfree/webhook       signed Cashfree callback for shop orders
@@ -156,6 +157,7 @@ import { handleAdvisoryAlerts, runAdvisoryAlerts } from './handlers/advisory-ale
 import { runDiscoveryDrafts } from './handlers/discovery-drafts.js';
 import { createShopHandlers } from './handlers/shop-order.js';
 import { runShopEngineCron, handleShopClick, handleShopArt, catalogueFor as shopCatalogueFor } from './lib/shop-engine.js';
+import { handleShopRequest, handleShopRequestArt } from './lib/shop-requests.js';
 import { runQikinkAutosetup, qikinkStatus } from './lib/qikink-autosetup.js';
 import { buildFeed, feedResponse } from './lib/shop-feed.js';
 import { overLimit, sha256Hex } from './lib/rate-limit.js';
@@ -318,6 +320,8 @@ export default {
     if(path === 'shop/qikink/status' && request.method === 'GET') return json(await qikinkStatus(env));
     if(path === 'shop/qikink/retry' && request.method === 'GET') return handleShopQikinkRetry(request, env);
     if(path === 'shop/click' && request.method === 'POST') return handleShopClick(request, env, SHOP_CATALOGUE, { overLimit, hash: sha256Hex });
+    if(path === 'shop/request') return handleShopRequest(request, env, { overLimit, hash: sha256Hex });
+    if(path === 'shop/request-art' && request.method === 'GET') return handleShopRequestArt(request, env);
     if(path === 'shop/order' && request.method === 'POST') return handleShopOrder(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);
     if(shopStatus && request.method === 'GET') return handleShopStatus(request, env, shopStatus[1]);

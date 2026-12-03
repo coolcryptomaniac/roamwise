@@ -33,7 +33,8 @@ export const CANDIDATES = Object.freeze({
   /* 30 Nov 2026 (founder: mobile covers and caps), exact codes from the SKU sheet (project doc claude/qikink-sku-sheet.md):
    * iPhone Glass Case = UiPhGlCs-Wh-<model> (base 159), Classic Snapback Cap SB30 = USbcap-Bk-NA (224),
    * Classic baseball Cap BC33 = UBsCap-Bk-NA (224). Caps take the KumAIonyX badge on the front. */
-  'phone-case': [{ code: 'UiPhGlCs', label: 'Glass case', colour: 'Wh', sizes: ['iPhone 15', 'Iphone16', 'iPhone14', 'Iphone13', 'iPhone15Pro', 'Iphone16Pro', 'iPhone14Pro', 'Iphone13Pro', 'Iphone12', 'iPhone 11'], printTypes: PT('2', '5', '23'), placement: 'fr', extra: 'case' }], // iPhone Glass Case
+  'phone-case': [{ code: 'UiPhGlCs', label: 'Glass case', colour: 'Wh', sizes: ['iPhone 15', 'iPhone 17', 'iPhone 17 Pro', 'iPhone 17 Pro Max', 'iPhone 17 Air', 'Iphone16', 'Iphone16Pro', 'Iphone16ProMax', 'Iphone16Plus', 'iPhone15Pro', 'iPhone15ProMax', 'iPhone14', 'iPhone14Pro', 'Iphone13', 'Iphone13Pro', 'Iphone12', 'iPhone 11'], printTypes: PT('2', '5', '23'), placement: 'fr', extra: 'case' },
+    { code: 'UClrCs', label: 'Clear case', colour: 'Wh', sizes: ['iPhone 15', 'Iphone16', 'Iphone16Pro', 'iPhone15Pro', 'iPhone14', 'iPhone14Pro', 'Iphone13', 'Iphone13Pro'], printTypes: PT('2', '23', '5'), placement: 'fr', extra: 'case' }], // iPhone Glass Case (clear hard case as fallback)
   /* Batch A (3 Dec 2026): women's tops (front print), all-over printed accessories (white base), hats. */
   'womens-tee': [{ code: 'FRnHs', label: 'Black', sizes: W6, printTypes: APPAREL_PT, placement: 'fr' }],        // Female Classic Crew T-Shirt
   'crop-top': [{ code: 'FCpTp', label: 'Black', sizes: W6, printTypes: APPAREL_PT, placement: 'fr' }],          // Crop Top | FC39

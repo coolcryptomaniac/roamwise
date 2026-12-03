@@ -16,6 +16,7 @@
 <script src="catalog.js" defer></script>
 <script src="shop.js" defer></script>
 <script src="checkout.js" defer></script>
+<script src="requests.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#grid">Skip to products</a>
@@ -41,6 +42,11 @@
   <nav class="chips" id="cats" aria-label="Shop by category"></nav>
   <nav class="chips small" id="cols" aria-label="Shop by collection"></nav>
   <nav class="chips small" id="prices" aria-label="Shop by price" hidden></nav>
+
+  <section class="make" aria-label="Custom designs and bulk orders">
+    <button type="button" class="make-card" data-req="custom"><span class="make-ico">🎨</span><b>Your design, our print</b><small>Upload your art; we print it on tees, hoodies, mugs, caps and more. Price and mockup within a day.</small></button>
+    <button type="button" class="make-card" data-req="bulk"><span class="make-ico">📦</span><b>Bulk orders · 10+ items</b><small>Teams, colleges, events, gifting. 10% to 20% off automatically, or ask for a quote.</small></button>
+  </section>
 
   <section class="shelf" id="popular-shelf" hidden aria-labelledby="pop-h">
     <div class="shelf-head"><h2 id="pop-h">🔥 Trending in the hills</h2><span class="muted">What people are loving right now</span></div>
@@ -100,6 +106,40 @@
 </div>
 
 <!-- bag + checkout -->
+<div class="sheet right" id="req" hidden role="dialog" aria-modal="true" aria-labelledby="req-title">
+  <div class="sheet-card">
+    <button type="button" class="x" data-close aria-label="Close">✕</button>
+    <h2 id="req-title">Your design, our print</h2>
+    <p class="muted" id="req-intro">Send your art and what you need. We reply with a price and a mockup, usually within a day. Nothing is charged until you approve.</p>
+    <form id="req-form" novalidate>
+      <input type="hidden" name="kind" id="req-kind" value="custom">
+      <div class="req-art" id="req-art-box">
+        <div class="req-preview"><img src="img/blank-tee.webp" alt="" width="508" height="680"><img id="req-prev" alt="Your design on a tee" hidden></div>
+        <label class="wide">Your design (PNG, JPG or WEBP, up to 15 MB; transparent PNG prints best)<input type="file" id="req-file" name="art" accept="image/png,image/jpeg,image/webp"></label>
+      </div>
+      <fieldset>
+        <label>Product<select name="product" id="req-product">
+          <option value="oversized-tee">Oversized tee</option><option value="classic-tee">Classic tee</option><option value="hoodie">Hoodie</option><option value="sweatshirt">Sweatshirt</option>
+          <option value="womens-tee">Women's tee</option><option value="crop-top">Crop top</option><option value="cropped-hoodie">Cropped hoodie</option>
+          <option value="mug">Mug</option><option value="cap">Cap</option><option value="bucket-hat">Bucket hat</option><option value="tote-bag">Tote bag</option>
+          <option value="phone-case">Phone case</option><option value="framed-poster">Framed poster</option><option value="scarf">Scarf</option><option value="bandana">Bandana</option><option value="mixed">A mix of items</option>
+        </select></label>
+        <label>Quantity<input name="qty" id="req-qty" type="number" inputmode="numeric" min="1" max="5000" value="1" required></label>
+        <label class="wide">Sizes (e.g. 10 M, 15 L, 5 XL)<input name="sizes" maxlength="200"></label>
+        <label class="wide" id="req-org-l" hidden>Team / college / company (optional)<input name="org" maxlength="120"></label>
+        <label>Needed by (optional)<input name="deadline" type="date"></label>
+        <label class="wide">Anything else? (placement, colours, text)<textarea name="notes" maxlength="1500" rows="3"></textarea></label>
+        <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
+        <label>Mobile (WhatsApp)<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required></label>
+        <label class="wide">Email<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+        <label class="tick wide" id="req-rights-l"><input type="checkbox" name="rights" value="yes"> I own this artwork or have permission to print it (no brand logos, film characters or other people's art).</label>
+      </fieldset>
+      <button class="btn gold big" id="req-send" type="submit">Send request</button>
+      <p class="status" id="req-status" role="status"></p>
+    </form>
+  </div>
+</div>
+
 <div class="sheet right" id="buy" hidden role="dialog" aria-modal="true" aria-labelledby="buy-title">
   <div class="sheet-card">
     <button class="x" type="button" data-close aria-label="Close">✕</button>
