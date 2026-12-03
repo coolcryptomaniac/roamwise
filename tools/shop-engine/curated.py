@@ -73,6 +73,8 @@ def pocket_canvas(badge):
 
 
 def upscale_rgba(img):
+    if img.width >= 2000 or img.height >= 2400:  # already print-sized (slogans.py draws at 3000x3500): keep letters sharp
+        return img.convert('RGBA'), 'native'
     import design  # the engine's FSRCNN x4 (falls back to Lanczos)
     rgb, how = design.upscale(img.convert('RGB'))
     alpha = img.getchannel('A').resize(rgb.size, Image.LANCZOS)

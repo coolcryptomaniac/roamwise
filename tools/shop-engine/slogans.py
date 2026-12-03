@@ -1,0 +1,799 @@
+#!/usr/bin/env python3
+"""Pahadi slogan & culture collection: typographic print art, drawn in code (no AI images, no stock art).
+
+Back print (the KumAIonyX badge goes on the chest pocket, as for every curated design). Every design is an ORIGINAL line (Kumaoni folk lines that belong to everyone are used as folk lines; no film
+dialogue is quoted, no actor or character appears). Writes transparent PNGs, 3000x3500 px (12x14 in at 250 dpi),
+to shop/curated-src/slogans/<id>.png; designs.json lists them like any founder art (curated.py skips the x4
+upscale for art this large, so the letters stay sharp).
+
+Colours are picked for dark garments (black tees, hoodies, mugs, night-blue posters); the light items
+(white mug, white beanie, steel bottle) are left off their product lists.
+
+usage: python3 tools/shop-engine/slogans.py [--only ID] [--sheet out.jpg]"""
+import argparse, math, pathlib, random
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FONTS = pathlib.Path(__file__).resolve().parent / 'fonts'
+OUT = ROOT / 'shop/curated-src/slogans'
+W, H = 3000, 3500
+
+CREAM, GOLD, MARIGOLD = (246, 234, 212), (232, 186, 108), (245, 166, 35)
+RED, BURANSH, GERU = (229, 72, 77), (214, 40, 57), (176, 58, 46)
+TEAL, VIOLET, SKY, LEAF = (38, 198, 190), (139, 92, 246), (120, 190, 255), (96, 170, 90)
+WHITE, PINE, COPPER = (255, 255, 255), (40, 120, 80), (214, 120, 60)
+
+
+def F(name, size):
+    files = {'mukta': 'Mukta-ExtraBold.ttf', 'rozha': 'RozhaOne-Regular.ttf', 'yatra': 'YatraOne-Regular.ttf',
+             'kalam': 'Kalam-Bold.ttf', 'bebas': 'BebasNeue-Regular.ttf', 'pacifico': 'Pacifico-Regular.ttf',
+             'abril': 'AbrilFatface-Regular.ttf', 'bungee': 'Bungee-Regular.ttf'}
+    return ImageFont.truetype(str(FONTS / files[name]), size, layout_engine=ImageFont.Layout.RAQM)
+
+
+def canvas():
+    return Image.new('RGBA', (W, H), (0, 0, 0, 0))
+
+
+def fit_font(name, s, width, start=900, lang=None):
+    size = start
+    while size > 40:
+        f = F(name, size)
+        b = f.getbbox(s, language=lang)
+        if b[2] - b[0] <= width:
+            return f
+        size = int(size * 0.94)
+    return F(name, size)
+
+
+def text(img, s, font, y, fill=CREAM, cx=W // 2, stroke=0, stroke_fill=None, shadow=None, lang=None, anchor='mt'):
+    """Centred text, top at y. shadow=(dx, dy, colour) draws a solid retro offset copy behind. Returns the bottom y."""
+    d = ImageDraw.Draw(img)
+    if shadow:
+        dx, dy, sc = shadow
+        d.text((cx + dx, y + dy), s, font=font, fill=sc, anchor=anchor, stroke_width=stroke, stroke_fill=sc, language=lang)
+    d.text((cx, y), s, font=font, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=stroke_fill or fill, language=lang)
+    b = d.textbbox((cx, y), s, font=font, anchor=anchor, stroke_width=stroke, language=lang)
+    return b[3] + (shadow[1] if shadow else 0)
+
+
+def gradient_text(img, s, font, y, stops, cx=W // 2, lang=None, vertical=False):
+    """Text filled with a multi-stop gradient (monal feathers, sunsets)."""
+    m = Image.new('L', img.size, 0)
+    d = ImageDraw.Draw(m)
+    d.text((cx, y), s, font=font, fill=255, anchor='mt', language=lang)
+    b = m.getbbox()
+    g = gradient((b[2] - b[0], b[3] - b[1]), stops, vertical)
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    layer.paste(g, (b[0], b[1]))
+    layer.putalpha(ImageChops.multiply(layer.getchannel('A'), m))
+    img.alpha_composite(layer)
+    return b[3]
+
+
+def gradient(size, stops, vertical=False):
+    w, h = size
+    n = h if vertical else w
+    strip = Image.new('RGBA', (n, 1))
+    for i in range(n):
+        t = i / max(1, n - 1) * (len(stops) - 1)
+        k = min(int(t), len(stops) - 2)
+        f = t - k
+        a, b = stops[k], stops[k + 1]
+        strip.putpixel((i, 0), tuple(int(a[j] + (b[j] - a[j]) * f) for j in range(3)) + (255,))
+    g = strip.resize((n, 1)).resize((w, h)) if not vertical else strip.transpose(Image.Transpose.ROTATE_270).resize((w, h))
+    return g
+
+
+# ---------------------------------------------------------------- drawn motifs
+
+def mountains(img, y, height, width=2600, fill=CREAM, snow=WHITE, cx=W // 2, peaks=None, line=False):
+    """Himalayan ridge: a tall twin summit (Nanda Devi style) with lower shoulders, snow caps."""
+    d = ImageDraw.Draw(img)
+    x0 = cx - width // 2
+    pk = peaks or [(0.0, 0.0), (0.12, 0.45), (0.22, 0.30), (0.36, 0.78), (0.44, 0.62), (0.52, 1.0), (0.58, 0.86),
+                   (0.64, 0.95), (0.75, 0.50), (0.86, 0.62), (1.0, 0.0)]
+    pts = [(x0 + int(px * width), y + height - int(py * height)) for px, py in pk]
+    if line:
+        d.line(pts, fill=fill, width=max(10, height // 22), joint='curve')
+        return
+    d.polygon(pts + [(x0 + width, y + height), (x0, y + height)], fill=fill)
+    for i in range(1, len(pts) - 1):  # snow caps on the higher peaks
+        if pk[i][1] >= 0.75:
+            px_, py_ = pts[i]
+            l, r = pts[i - 1], pts[i + 1]
+            t = 0.22
+            a = (px_ + (l[0] - px_) * t, py_ + (l[1] - py_) * t)
+            b = (px_ + (r[0] - px_) * t, py_ + (r[1] - py_) * t)
+            mid = (px_, py_ + (a[1] - py_ + b[1] - py_) * 0.7)
+            d.polygon([(px_, py_), a, ((a[0] + mid[0]) / 2, mid[1] - 20), mid, ((b[0] + mid[0]) / 2, mid[1] - 10), b], fill=snow)
+
+
+def sun(img, cx, cy, r, fill=MARIGOLD, rays=True):
+    d = ImageDraw.Draw(img)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill)
+    if rays:
+        for i in range(16):
+            a = i * math.pi / 8
+            d.line((cx + math.cos(a) * r * 1.25, cy + math.sin(a) * r * 1.25, cx + math.cos(a) * r * 1.6, cy + math.sin(a) * r * 1.6),
+                   fill=fill, width=max(8, r // 9))
+
+
+def baal_mithai(img, x, y, w, h, seed=3):
+    """Almora's baal mithai: a dark-brown fudge bar rolled in white sugar balls."""
+    d = ImageDraw.Draw(img)
+    r = h // 5
+    d.rounded_rectangle((x, y, x + w, y + h), radius=r, fill=(92, 50, 28))
+    d.rounded_rectangle((x + 8, y + 8, x + w - 8, y + h // 3), radius=r, fill=(120, 68, 38))
+    rnd = random.Random(seed)
+    br = max(10, h // 15)
+    for _ in range(int(w * h / (br * br * 5.2))):
+        px, py = rnd.randint(x + br, x + w - br), rnd.randint(y + br, y + h - br)
+        d.ellipse((px - br, py - br, px + br, py + br), fill=(250, 248, 240))
+        d.ellipse((px - br // 2, py - br // 2 - br // 3, px, py - br // 3), fill=WHITE)
+
+
+def kafal(img, cx, cy, s, seed=5):
+    """A bunch of kaafal: small deep-red berries with a couple of leaves."""
+    d = ImageDraw.Draw(img)
+    for ang in (-35, 35):
+        a = math.radians(ang - 90)
+        tip = (cx + math.cos(a) * s * 1.6, cy - s * 0.4 + math.sin(a) * s * 1.6)
+        mid = ((cx + tip[0]) / 2, (cy - s * 0.4 + tip[1]) / 2)
+        n = (-(tip[1] - cy), tip[0] - cx)
+        ln = math.hypot(*n) or 1
+        n = (n[0] / ln * s * 0.35, n[1] / ln * s * 0.35)
+        d.polygon([(cx, cy - s * 0.4), (mid[0] + n[0], mid[1] + n[1]), tip, (mid[0] - n[0], mid[1] - n[1])], fill=LEAF)
+    rnd = random.Random(seed)
+    br = s // 4
+    pts = [(cx + rnd.randint(-s // 2, s // 2), cy + rnd.randint(-s // 3, s // 2)) for _ in range(13)]
+    for px, py in sorted(pts, key=lambda p: p[1]):
+        d.ellipse((px - br, py - br, px + br, py + br), fill=(150, 20, 40))
+        d.ellipse((px - br + 6, py - br + 6, px + br - 10, py + br - 10), fill=(196, 34, 58))
+        d.ellipse((px - br // 2, py - br // 2, px - br // 6, py - br // 6), fill=(255, 170, 170))
+
+
+def bedu(img, cx, cy, s):
+    """Bedu (wild Himalayan fig): plump purple figs on a twig."""
+    d = ImageDraw.Draw(img)
+    d.line((cx - s * 1.4, cy - s * 0.9, cx + s * 1.4, cy - s * 0.6), fill=(150, 105, 70), width=max(10, s // 10))
+    for i, (dx, sc) in enumerate(((-0.9, 0.8), (0.0, 1.0), (0.9, 0.85))):
+        fx, fy, r = cx + dx * s, cy + (0.15 if i == 1 else 0) * s, s * 0.5 * sc
+        d.ellipse((fx - r, fy - r * 0.9, fx + r, fy + r * 1.1), fill=(120, 50, 110))
+        d.ellipse((fx - r * 0.6, fy - r * 0.6, fx + r * 0.2, fy + r * 0.3), fill=(160, 80, 150))
+        d.line((fx, fy - r * 0.9, fx + r * 0.15, cy - s * 0.75), fill=(150, 105, 70), width=max(8, s // 14))
+
+
+def buransh(img, cx, cy, s, seed=1):
+    """Rhododendron (buransh) cluster: round heads of red five-petal flowers."""
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(seed)
+    for ang in range(0, 360, 60):
+        a = math.radians(ang + 15)
+        tip = (cx + math.cos(a) * s * 1.5, cy + math.sin(a) * s * 1.5)
+        n = (-math.sin(a) * s * 0.28, math.cos(a) * s * 0.28)
+        mid = ((cx + tip[0]) / 2, (cy + tip[1]) / 2)
+        d.polygon([(cx, cy), (mid[0] + n[0], mid[1] + n[1]), tip, (mid[0] - n[0], mid[1] - n[1])], fill=PINE)
+    for _ in range(9):
+        fx, fy = cx + rnd.randint(-s // 2, s // 2), cy + rnd.randint(-s // 2, s // 3)
+        r = s * 0.36
+        for k in range(5):
+            a = math.radians(k * 72 + rnd.randint(0, 30))
+            px, py = fx + math.cos(a) * r * 0.55, fy + math.sin(a) * r * 0.55
+            d.ellipse((px - r * 0.5, py - r * 0.5, px + r * 0.5, py + r * 0.5), fill=BURANSH)
+        d.ellipse((fx - r * 0.18, fy - r * 0.18, fx + r * 0.18, fy + r * 0.18), fill=(255, 200, 120))
+
+
+def chai(img, cx, cy, s, steam_mountains=True):
+    """A cutting-chai glass whose steam rises as a mountain ridge."""
+    d = ImageDraw.Draw(img)
+    top, bot = cy - s * 0.2, cy + s
+    d.polygon([(cx - s * 0.62, top), (cx + s * 0.62, top), (cx + s * 0.48, bot), (cx - s * 0.48, bot)], fill=CREAM)
+    d.polygon([(cx - s * 0.56, top + s * 0.2), (cx + s * 0.56, top + s * 0.2), (cx + s * 0.49, bot - s * 0.05), (cx - s * 0.49, bot - s * 0.05)], fill=(176, 108, 52))
+    for i in range(4):
+        yy = top + s * 0.32 + i * s * 0.17
+        d.line((cx - s * 0.5, yy, cx + s * 0.5, yy), fill=(150, 88, 40), width=6)
+    if steam_mountains:
+        pts = [(cx - s * 0.5, top - s * 0.15), (cx - s * 0.25, top - s * 0.6), (cx - s * 0.1, top - s * 0.4), (cx + s * 0.12, top - s * 0.95),
+               (cx + s * 0.32, top - s * 0.5), (cx + s * 0.5, top - s * 0.15)]
+        d.line(pts, fill=CREAM, width=max(12, s // 14), joint='curve')
+
+
+def bowl(img, cx, cy, s):
+    """Bhatt ki daal: a dark bowl, steam, black-soybean daal."""
+    d = ImageDraw.Draw(img)
+    d.chord((cx - s, cy - s * 0.55, cx + s, cy + s * 0.75), 0, 180, fill=(70, 70, 78))
+    d.ellipse((cx - s, cy - s * 0.18, cx + s, cy + s * 0.18), fill=(55, 40, 30))
+    rnd = random.Random(9)
+    for _ in range(46):
+        px, py = cx + rnd.uniform(-s * 0.8, s * 0.8), cy + rnd.uniform(-s * 0.1, s * 0.1)
+        r = s * 0.06
+        d.ellipse((px - r, py - r * 0.7, px + r, py + r * 0.7), fill=(30, 26, 26))
+    d.ellipse((cx - s, cy - s * 0.18, cx + s, cy + s * 0.18), outline=CREAM, width=max(8, s // 18))
+    for k in (-1, 0, 1):
+        x = cx + k * s * 0.35
+        d.line([(x, cy - s * 0.3), (x - s * 0.1, cy - s * 0.55), (x + s * 0.08, cy - s * 0.8), (x - s * 0.05, cy - s * 1.05)],
+               fill=CREAM, width=max(8, s // 20), joint='curve')
+
+
+def singori(img, cx, cy, s):
+    """Singori: khoya sweet folded in a maalu-leaf cone."""
+    d = ImageDraw.Draw(img)
+    d.polygon([(cx - s * 0.55, cy - s * 0.6), (cx + s * 0.55, cy - s * 0.6), (cx, cy + s)], fill=(70, 150, 70))
+    d.line((cx - s * 0.55, cy - s * 0.6, cx, cy + s), fill=(40, 100, 50), width=10)
+    d.line((cx, cy - s * 0.6, cx, cy + s), fill=(40, 100, 50), width=8)
+    d.ellipse((cx - s * 0.55, cy - s * 0.95, cx + s * 0.55, cy - s * 0.35), fill=(250, 238, 210))
+    d.ellipse((cx - s * 0.2, cy - s * 0.85, cx + s * 0.05, cy - s * 0.7), fill=WHITE)
+    d.line((cx + s * 0.2, cy - s * 0.7, cx + s * 0.45, cy - s * 1.05), fill=(130, 90, 50), width=10)  # the toothpick that pins the leaf
+
+
+def bell(img, cx, cy, s, fill=GOLD):
+    d = ImageDraw.Draw(img)
+    d.line((cx, cy - s * 1.2, cx, cy - s * 0.55), fill=fill, width=max(6, int(s // 9)))
+    d.chord((cx - s * 0.55, cy - s * 0.7, cx + s * 0.55, cy + s * 0.5), 180, 360, fill=fill)
+    d.polygon([(cx - s * 0.55, cy - s * 0.1), (cx + s * 0.55, cy - s * 0.1), (cx + s * 0.75, cy + s * 0.5), (cx - s * 0.75, cy + s * 0.5)], fill=fill)
+    d.rectangle((cx - s * 0.8, cy + s * 0.45, cx + s * 0.8, cy + s * 0.6), fill=fill)
+    d.ellipse((cx - s * 0.16, cy + s * 0.55, cx + s * 0.16, cy + s * 0.85), fill=fill)
+
+
+def aipan_border(img, box, color=CREAM, ground=GERU, w=110):
+    """Aipan frame: white rice-paste lines and dots on red geru, like a threshold design."""
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=ground)
+    d.rectangle((x0 + w, y0 + w, x1 - w, y1 - w), fill=(0, 0, 0, 0))
+    lw = max(6, w // 14)
+    for k in (0.18, 0.82):
+        o = int(w * k)
+        d.rectangle((x0 + o, y0 + o, x1 - o, y1 - o), outline=color, width=lw)
+    step = w * 0.9
+    r = w * 0.12
+    def dots(ax, ay, bx, by):
+        n = int(math.hypot(bx - ax, by - ay) / step)
+        for i in range(n + 1):
+            t = i / max(1, n)
+            px, py = ax + (bx - ax) * t, ay + (by - ay) * t
+            d.ellipse((px - r, py - r, px + r, py + r), fill=color)
+            if i < n:
+                qx, qy = ax + (bx - ax) * (t + 0.5 / n), ay + (by - ay) * (t + 0.5 / n)
+                d.regular_polygon((qx, qy, r * 1.5), 4, rotation=45, fill=color)
+    m = w // 2
+    dots(x0 + m, y0 + m, x1 - m, y0 + m); dots(x0 + m, y1 - m, x1 - m, y1 - m)
+    dots(x0 + m, y0 + m, x0 + m, y1 - m); dots(x1 - m, y0 + m, x1 - m, y1 - m)
+    for cx, cy in ((x0 + m, y0 + m), (x1 - m, y0 + m), (x0 + m, y1 - m), (x1 - m, y1 - m)):
+        lotus(img, cx, cy, w * 0.95, color, ground)
+
+
+def lotus(img, cx, cy, r, color=CREAM, ground=GERU):
+    """Aipan corner rosette: petals of dotted rice-paste lines."""
+    d = ImageDraw.Draw(img)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=ground)
+    for k in range(8):
+        a = k * math.pi / 4
+        px, py = cx + math.cos(a) * r * 0.55, cy + math.sin(a) * r * 0.55
+        d.ellipse((px - r * 0.3, py - r * 0.3, px + r * 0.3, py + r * 0.3), outline=color, width=max(5, int(r // 12)))
+    d.ellipse((cx - r * 0.22, cy - r * 0.22, cx + r * 0.22, cy + r * 0.22), fill=color)
+
+
+def aipan_chowki(img, cx, cy, r, color=CREAM, ground=GERU):
+    """A round aipan medallion (the kind drawn on festival floors), all lines and dots."""
+    d = ImageDraw.Draw(img)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=ground)
+    lw = max(8, int(r // 40))
+    for k in (0.94, 0.7, 0.42):
+        rr = r * k
+        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=color, width=lw)
+    for k in range(24):
+        a = k * math.pi / 12
+        px, py = cx + math.cos(a) * r * 0.82, cy + math.sin(a) * r * 0.82
+        d.ellipse((px - r * 0.035, py - r * 0.035, px + r * 0.035, py + r * 0.035), fill=color)
+    for k in range(12):
+        a = k * math.pi / 6
+        p = [(cx + math.cos(a) * r * 0.44, cy + math.sin(a) * r * 0.44),
+             (cx + math.cos(a + 0.22) * r * 0.58, cy + math.sin(a + 0.22) * r * 0.58),
+             (cx + math.cos(a) * r * 0.68, cy + math.sin(a) * r * 0.68),
+             (cx + math.cos(a - 0.22) * r * 0.58, cy + math.sin(a - 0.22) * r * 0.58)]
+        d.polygon(p, outline=color, width=lw)
+    for k in range(8):
+        a = k * math.pi / 4 + math.pi / 8
+        p = [(cx, cy), (cx + math.cos(a - 0.3) * r * 0.32, cy + math.sin(a - 0.3) * r * 0.32),
+             (cx + math.cos(a) * r * 0.4, cy + math.sin(a) * r * 0.4), (cx + math.cos(a + 0.3) * r * 0.32, cy + math.sin(a + 0.3) * r * 0.32)]
+        d.polygon(p, outline=color, width=lw)
+    d.ellipse((cx - r * 0.08, cy - r * 0.08, cx + r * 0.08, cy + r * 0.08), fill=color)
+
+
+def leopard_panel(img, box, seed=4):
+    """Guldaar (leopard) rosettes on gold, clipped to a rounded panel."""
+    x0, y0, x1, y1 = box
+    p = Image.new('RGBA', (x1 - x0, y1 - y0), (214, 160, 70, 255))
+    d = ImageDraw.Draw(p)
+    rnd = random.Random(seed)
+    for _ in range(int((x1 - x0) * (y1 - y0) / 30000)):
+        cx, cy, r = rnd.randint(0, x1 - x0), rnd.randint(0, y1 - y0), rnd.randint(80, 120)
+        d.ellipse((cx - r * 0.55, cy - r * 0.55, cx + r * 0.55, cy + r * 0.55), fill=(176, 112, 40))
+        for k in range(5):
+            a = k * 2 * math.pi / 5 + rnd.random()
+            px, py = cx + math.cos(a) * r * 0.7, cy + math.sin(a) * r * 0.7
+            d.ellipse((px - r * 0.3, py - r * 0.24, px + r * 0.3, py + r * 0.24), fill=(28, 20, 16))
+    m = Image.new('L', p.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, p.width - 1, p.height - 1), radius=min(p.size) // 6, fill=255)
+    p.putalpha(m)
+    img.alpha_composite(p, (x0, y0))
+
+
+def pichhaura_panel(img, box, seed=2):
+    """Pichhaura: saffron-yellow ground, red border, dotted red rings (the Kumaoni wedding drape)."""
+    x0, y0, x1, y1 = box
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle(box, radius=60, fill=(196, 30, 46))
+    d.rounded_rectangle((x0 + 50, y0 + 50, x1 - 50, y1 - 50), radius=40, fill=(250, 190, 30))
+    rnd = random.Random(seed)
+    for gy in range(y0 + 140, y1 - 100, 170):
+        for gx in range(x0 + 140 + (85 if (gy // 170) % 2 else 0), x1 - 100, 170):
+            r = 46
+            d.ellipse((gx - r, gy - r, gx + r, gy + r), outline=(196, 30, 46), width=14)
+            d.ellipse((gx - 12, gy - 12, gx + 12, gy + 12), fill=(196, 30, 46))
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    aipan_chowki(img, cx, cy, min(x1 - x0, y1 - y0) * 0.3, color=(250, 190, 30), ground=(196, 30, 46))
+
+
+def jhoda_ring(img, cx, cy, r, n=12, color=CREAM, accent=BURANSH):
+    """Jhoda: people in a ring, arms linked, seen from above-ish (an ellipse of dancers)."""
+    d = ImageDraw.Draw(img)
+    pts = []
+    for k in range(n):
+        a = k * 2 * math.pi / n
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r * 0.42, math.sin(a)))
+    order = sorted(range(n), key=lambda k: pts[k][2])
+    for k in order:
+        x, y, depth = pts[k]
+        s = 0.72 + 0.28 * (depth + 1) / 2
+        hh = 520 * s
+        col = accent if k % 2 else color
+        d.ellipse((x - 62 * s, y - hh, x + 62 * s, y - hh + 124 * s), fill=col)          # head
+        d.polygon([(x, y - hh + 130 * s), (x - 120 * s, y), (x + 120 * s, y)], fill=col)  # pichhaura / dhoti silhouette
+        nx, ny, _ = pts[(k + 1) % n]
+        if abs(nx - x) < r:  # linked arms to the next dancer
+            d.line((x, y - hh * 0.62, nx, ny - hh * 0.62), fill=col, width=int(26 * s))
+
+
+def crow(img, cx, cy, s, color=(96, 100, 118)):
+    """A crow in profile, made of simple shapes (kale kauva, Ghughutiya festival)."""
+    d = ImageDraw.Draw(img)
+    d.ellipse((cx - s, cy - s * 0.5, cx + s * 0.6, cy + s * 0.45), fill=color)              # body
+    d.ellipse((cx + s * 0.3, cy - s * 0.85, cx + s * 0.95, cy - s * 0.2), fill=color)       # head
+    d.polygon([(cx + s * 0.9, cy - s * 0.6), (cx + s * 1.45, cy - s * 0.45), (cx + s * 0.9, cy - s * 0.35)], fill=GOLD)  # beak
+    d.polygon([(cx - s * 0.9, cy - s * 0.1), (cx - s * 1.7, cy - s * 0.35), (cx - s * 1.6, cy + s * 0.15)], fill=color)   # tail
+    d.polygon([(cx - s * 0.6, cy - s * 0.35), (cx + s * 0.2, cy - s * 0.3), (cx - s * 0.2, cy + s * 0.25)], fill=(60, 62, 76))  # wing line
+    d.ellipse((cx + s * 0.62, cy - s * 0.66, cx + s * 0.76, cy - s * 0.52), fill=CREAM)  # eye
+    for lx in (-0.15, 0.15):
+        d.line((cx + s * lx, cy + s * 0.4, cx + s * lx, cy + s * 0.85), fill=color, width=max(6, s // 14))
+
+
+def ghughuti_mala(img, cy, width, color=MARIGOLD):
+    """The ghughuti garland: fried-dough shapes (drums, swords, flowers) on a string."""
+    d = ImageDraw.Draw(img)
+    x0 = W // 2 - width // 2
+    d.arc((x0, cy - 260, x0 + width, cy + 260), 10, 170, fill=CREAM, width=10)
+    for k in range(9):
+        t = 0.08 + k * 0.105
+        a = math.radians(10 + 160 * t)
+        px = W // 2 + math.cos(a) * width / 2
+        py = cy + math.sin(a) * 260
+        sh = k % 3
+        if sh == 0:
+            d.ellipse((px - 50, py - 30, px + 50, py + 70), fill=color)
+        elif sh == 1:
+            d.polygon([(px, py - 10), (px - 22, py + 120), (px + 22, py + 120)], fill=color)
+        else:
+            for q in range(5):
+                aa = q * 2 * math.pi / 5
+                d.ellipse((px + math.cos(aa) * 32 - 26, py + 40 + math.sin(aa) * 32 - 26, px + math.cos(aa) * 32 + 26, py + 40 + math.sin(aa) * 32 + 26), fill=color)
+
+
+def bars(img, x, y, h, filled=1, of=4, color=CREAM, dim=(90, 90, 100)):
+    d = ImageDraw.Draw(img)
+    bw = h // 3
+    for k in range(of):
+        bh = h * (k + 1) / of
+        d.rounded_rectangle((x + k * bw * 1.4, y + h - bh, x + k * bw * 1.4 + bw, y + h), radius=bw // 4, fill=color if k < filled else dim)
+
+
+def film_strip(img, y, h, color=CREAM):
+    d = ImageDraw.Draw(img)
+    d.rectangle((150, y, W - 150, y + h), fill=color)
+    hole = h // 6
+    for x in range(190, W - 190, hole * 2):
+        for yy in (y + hole // 2, y + h - hole // 2 - hole):
+            d.rounded_rectangle((x, yy, x + hole, yy + hole), radius=hole // 4, fill=(0, 0, 0, 0))
+    for k in range(4):
+        fx = 230 + k * (W - 460) // 4
+        d.rectangle((fx + 20, y + hole * 2, fx + (W - 460) // 4 - 20, y + h - hole * 2), fill=(0, 0, 0, 0))
+
+
+def clapper(img, cx, cy, s, color=CREAM):
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((cx - s, cy - s * 0.3, cx + s, cy + s), radius=30, fill=color)
+    top = [(cx - s, cy - s * 0.45), (cx + s, cy - s * 0.95), (cx + s * 1.04, cy - s * 0.7), (cx - s * 0.96, cy - s * 0.2)]
+    d.polygon(top, fill=color)
+    for k in range(5):
+        t0, t1 = k / 5 + 0.03, k / 5 + 0.12
+        def at(t, e):
+            return (top[0][0] + (top[1][0] - top[0][0]) * t + (top[3][0] - top[0][0]) * e, top[0][1] + (top[1][1] - top[0][1]) * t + (top[3][1] - top[0][1]) * e)
+        d.polygon([at(t0, 0), at(t1, 0), at(t1 - 0.05, 1), at(t0 - 0.05, 1)], fill=(0, 0, 0, 0))
+    for k in range(3):
+        d.line((cx - s * 0.8, cy + s * (0.05 + k * 0.28), cx + s * 0.8, cy + s * (0.05 + k * 0.28)), fill=(60, 60, 70), width=10)
+
+
+def ticket(img, box, color=GOLD):
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = box
+    d.rounded_rectangle(box, radius=70, fill=color)
+    r = (y1 - y0) // 7
+    for yy in ((y0 + y1) // 2,):
+        d.ellipse((x0 - r, yy - r, x0 + r, yy + r), fill=(0, 0, 0, 0))
+        d.ellipse((x1 - r, yy - r, x1 + r, yy + r), fill=(0, 0, 0, 0))
+    sx = x0 + (x1 - x0) * 0.74
+    for yy in range(y0 + 40, y1 - 40, 70):
+        d.line((sx, yy, sx, yy + 35), fill=(0, 0, 0, 0), width=14)
+
+
+def cut(img, box):
+    """Make a region transparent (punch-outs so the garment shows through)."""
+    a = img.getchannel('A')
+    ImageDraw.Draw(a).rectangle(box, fill=0)
+    img.putalpha(a)
+
+
+def stars(img, n, box, color=CREAM, seed=11):
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(seed)
+    x0, y0, x1, y1 = box
+    for _ in range(n):
+        x, y, r = rnd.randint(x0, x1), rnd.randint(y0, y1), rnd.choice((6, 8, 10, 14))
+        d.regular_polygon((x, y, r * 2), 4, rotation=45, fill=color)
+
+
+# ---------------------------------------------------------------- the designs
+
+def d_maal_baal_pataal():
+    img = canvas()
+    mountains(img, 250, 520, 2200, fill=(60, 64, 90), snow=CREAM)
+    y = text(img, 'माल · बाल · पताल', fit_font('rozha', 'माल · बाल · पताल', 2700, lang='hi'), 860, CREAM, shadow=(0, 26, GERU), lang='hi')
+    y = text(img, 'MAAL  ·  BAAL  ·  PATAAL', fit_font('bebas', 'MAAL  ·  BAAL  ·  PATAAL', 2500), y + 120, MARIGOLD)
+    return img, y
+
+
+def d_my_hair_is_sweet():
+    img = canvas()
+    baal_mithai(img, 750, 300, 1500, 620)
+    y = text(img, 'My hair', F('pacifico', 560), 1060, CREAM)
+    y = text(img, 'is sweet.', F('pacifico', 560), y + 40, MARIGOLD, shadow=(14, 14, (150, 80, 40)))
+    y = text(img, 'बाल मिठाई · अल्मोड़ा', F('mukta', 200), y + 140, GOLD, lang='hi')
+    return img, y
+
+
+def d_kumaon_is_heaven():
+    img = canvas()
+    sun(img, W // 2, 760, 300, MARIGOLD)
+    mountains(img, 430, 760, 2700, fill=(56, 62, 96), snow=CREAM)
+    y = text(img, 'KUMAON', fit_font('bebas', 'KUMAON', 2700, 1200), 1250, CREAM)
+    y = text(img, 'is heaven', F('pacifico', 420), y + 30, MARIGOLD, shadow=(12, 12, GERU))
+    y = text(img, 'कुमाऊँ · स्वर्ग · घर', F('mukta', 170), y + 120, GOLD, lang='hi')
+    return img, y
+
+
+def d_bedu_pako():
+    img = canvas()
+    bedu(img, W // 2, 600, 520)
+    y = text(img, 'बेड़ु पाको', fit_font('yatra', 'बेड़ु पाको', 2500, lang='hi'), 1150, CREAM, shadow=(0, 22, (120, 50, 110)), lang='hi')
+    y = text(img, 'बारामासा', fit_font('yatra', 'बारामासा', 2200, lang='hi'), y + 20, MARIGOLD, lang='hi')
+    y = text(img, 'THE FOLK SONG OF THE HILLS', F('bebas', 170), y + 120, GOLD)
+    return img, y
+
+
+def d_kafal_pako():
+    img = canvas()
+    kafal(img, W // 2, 560, 520)
+    y = text(img, 'काफल पाको,', fit_font('yatra', 'काफल पाको,', 2500, lang='hi'), 1170, CREAM, lang='hi')
+    y = text(img, 'मैंल नि चाखो', fit_font('yatra', 'मैंल नि चाखो', 2500, lang='hi'), y + 30, (230, 70, 90), lang='hi')
+    y = text(img, 'the kaafal is ripe. i haven’t tasted it yet.', F('kalam', 130), y + 120, GOLD)
+    return img, y
+
+
+def d_ghughuti_basuti():
+    img = canvas()
+    aipan_chowki(img, W // 2, 760, 600)
+    y = text(img, 'घुघुती', fit_font('rozha', 'घुघुती', 2300, lang='hi'), 1460, CREAM, shadow=(0, 24, GERU), lang='hi')
+    y = text(img, 'बासूती', fit_font('rozha', 'बासूती', 2000, lang='hi'), y + 10, MARIGOLD, lang='hi')
+    y = text(img, 'ama’s lullaby, still playing in my head', F('kalam', 140), y + 120, GOLD)
+    return img, y
+
+
+def d_pahadi_chhu():
+    img = canvas()
+    mountains(img, 300, 560, 2400, fill=CREAM, line=True)
+    y = text(img, 'मैं पहाड़ी छूँ', fit_font('rozha', 'मैं पहाड़ी छूँ', 2750, lang='hi'), 980, CREAM, shadow=(0, 26, (60, 64, 90)), lang='hi')
+    y = text(img, 'PAHADI BY BIRTH.  PAHADI BY HEART.', fit_font('bebas', 'PAHADI BY BIRTH.  PAHADI BY HEART.', 2500), y + 140, MARIGOLD)
+    return img, y
+
+
+def d_altitude_attitude():
+    img = canvas()
+    y = text(img, 'ALTITUDE', fit_font('bungee', 'ALTITUDE', 2700, 800), 300, CREAM, shadow=(0, 30, (60, 64, 90)))
+    y = text(img, '>', F('bungee', 620), y + 30, MARIGOLD)
+    y = text(img, 'ATTITUDE', fit_font('bungee', 'ATTITUDE', 2400, 700), y + 30, (110, 115, 140))
+    mountains(img, y + 160, 420, 2400, fill=CREAM, line=True)
+    y = text(img, 'ALMORA · 1,642 M ABOVE YOUR PROBLEMS', fit_font('bebas', 'ALMORA · 1,642 M ABOVE YOUR PROBLEMS', 2500), y + 700, GOLD)
+    return img, y
+
+
+def d_out_of_office():
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((250, 280, W - 250, 2350), radius=90, outline=CREAM, width=26)
+    d.rectangle((250 + 13, 280 + 13, W - 250 - 13, 560), fill=CREAM)
+    text(img, 'AUTO-REPLY', F('bebas', 220), 320, (20, 22, 34))
+    y = text(img, 'Out of office.', fit_font('abril', 'Out of office.', 2200), 720, CREAM)
+    y = text(img, 'Currently in Kumaon.', fit_font('pacifico', 'Currently in Kumaon.', 2100), y + 60, MARIGOLD)
+    bars(img, 640, y + 200, 300, filled=1)
+    d.text((1260, y + 250), 'network', font=F('bebas', 200), fill=CREAM)
+    d.rounded_rectangle((640, y + 600, 1080, y + 800), radius=40, outline=CREAM, width=18)
+    d.rectangle((664, y + 624, 1056, y + 776), fill=LEAF)
+    d.text((1260, y + 610), 'sukoon 100%', font=F('bebas', 200), fill=CREAM)
+    return img, 2380
+
+
+def d_pahadi_wifi():
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    cx, cy = W // 2, 1250
+    for k, col in enumerate((CREAM, GOLD, MARIGOLD)):
+        r = 300 + k * 260
+        d.arc((cx - r, cy - r, cx + r, cy + r), 225, 315, fill=col, width=110)
+    mountains(img, cy - 330, 330, 700, fill=CREAM, snow=WHITE, cx=cx, peaks=[(0, 0), (0.3, 0.7), (0.5, 1.0), (0.7, 0.6), (1, 0)])
+    y = text(img, 'PAHADI WI-FI', fit_font('bungee', 'PAHADI WI-FI', 2600, 700), 1350, CREAM)
+    y = text(img, '1 bar network. Full bar sukoon.', fit_font('kalam', '1 bar network. Full bar sukoon.', 2400), y + 90, MARIGOLD)
+    return img, y
+
+
+def d_bhatt_ki_daal():
+    img = canvas()
+    bowl(img, W // 2, 760, 680)
+    y = text(img, 'Bhatt ki daal', fit_font('abril', 'Bhatt ki daal', 2500), 1420, CREAM)
+    y = text(img, '>  your diet plan', fit_font('pacifico', '>  your diet plan', 2300), y + 40, MARIGOLD)
+    y = text(img, 'भट्ट की चुड़कानी · कुमाऊँ', F('mukta', 180), y + 110, GOLD, lang='hi')
+    return img, y
+
+
+def d_chai_chill_chotiyan():
+    img = canvas()
+    chai(img, W // 2, 700, 520)
+    y = text(img, 'Chai.', F('abril', 520), 1400, CREAM)
+    y = text(img, 'Chill.', F('abril', 520), y + 70, GOLD)
+    y = text(img, 'Chotiyan.', F('abril', 520), y + 70, MARIGOLD, shadow=(12, 12, GERU))
+    return img, y
+
+
+def d_buransh_season():
+    img = canvas()
+    buransh(img, W // 2, 700, 560)
+    y = text(img, 'BURANSH', fit_font('bebas', 'BURANSH', 2700, 1100), 1350, (240, 70, 90), shadow=(0, 28, (110, 20, 30)))
+    y = text(img, 'SEASON', fit_font('bebas', 'SEASON', 1500, 600), y + 20, CREAM)
+    y = text(img, 'when the hills turn red · बुरांश', F('kalam', 150), y + 110, GOLD, lang='hi')
+    return img, y
+
+
+def d_guldaar_mode():
+    img = canvas()
+    leopard_panel(img, (300, 280, W - 300, 1500))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((W // 2 - 760, 1360, W // 2 + 760, 1640), radius=140, fill=CREAM)
+    text(img, 'GULDAAR MODE', fit_font('bebas', 'GULDAAR MODE', 1300, 260), 1395, (24, 20, 18))
+    y = text(img, 'ON', F('bungee', 620), 1780, MARIGOLD, shadow=(0, 24, GERU))
+    y = text(img, 'quiet. fearless. pahadi.', F('kalam', 170), y + 90, CREAM)
+    return img, y
+
+
+def d_monal_mode():
+    img = canvas()
+    stars(img, 40, (300, 250, W - 300, 900), GOLD)
+    stops = [(30, 200, 190), (60, 110, 230), (150, 80, 220), (220, 90, 120), (230, 150, 60)]
+    y = gradient_text(img, 'MONAL', fit_font('bungee', 'MONAL', 2700, 1000), 500, stops)
+    y = text(img, 'MODE: ON', fit_font('bebas', 'MODE: ON', 2000, 600), y + 80, CREAM)
+    y = text(img, 'too colourful for the plains', F('kalam', 170), y + 100, GOLD)
+    return img, y
+
+
+def d_jhoda_squad():
+    img = canvas()
+    jhoda_ring(img, W // 2, 1000, 1150, n=10)
+    y = text(img, 'JHODA', fit_font('bebas', 'JHODA', 2600, 1100), 1560, CREAM, shadow=(0, 26, GERU))
+    y = text(img, 'SQUAD', fit_font('bebas', 'SQUAD', 1800, 700), y + 10, MARIGOLD)
+    y = text(img, 'arms linked. feet in sync. no one dances alone.', F('kalam', 130), y + 110, GOLD)
+    return img, y
+
+
+def d_aipan_wallpaper():
+    img = canvas()
+    aipan_border(img, (220, 260, W - 220, 2500))
+    y = text(img, 'AIPAN', fit_font('abril', 'AIPAN', 2000, 800), 640, CREAM)
+    y = text(img, '>', F('bungee', 360), y + 10, MARIGOLD)
+    y = text(img, 'wallpaper', fit_font('pacifico', 'wallpaper', 1700, 500), y - 10, GOLD)
+    text(img, 'ऐपण · hand-drawn since forever', F('kalam', 130), 2140, CREAM, lang='hi')
+    return img, 2500
+
+
+def d_golu_devta():
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    d.line((300, 330, W - 300, 330), fill=GOLD, width=26)
+    for k, s in enumerate((150, 210, 170, 260, 170, 210, 150)):
+        cx = 420 + k * (W - 840) // 6
+        d.line((cx, 330, cx, 330 + 140 + k % 2 * 120), fill=GOLD, width=10)
+        bell(img, cx, 330 + 140 + k % 2 * 120 + s * 1.2, s)
+    y = text(img, 'जय गोलू देवता', fit_font('rozha', 'जय गोलू देवता', 2700, lang='hi'), 1250, CREAM, shadow=(0, 24, GERU), lang='hi')
+    y = text(img, 'न्याय के देवता · चितई · अल्मोड़ा', fit_font('mukta', 'न्याय के देवता · चितई · अल्मोड़ा', 2300, lang='hi'), y + 120, GOLD, lang='hi')
+    return img, y
+
+
+def d_nanda_devi():
+    img = canvas()
+    sun(img, W // 2 + 520, 520, 200, MARIGOLD, rays=False)
+    mountains(img, 330, 900, 2800, fill=(58, 64, 100), snow=CREAM,
+              peaks=[(0, 0), (0.18, 0.35), (0.3, 0.55), (0.42, 0.9), (0.47, 0.82), (0.55, 1.0), (0.68, 0.6), (0.8, 0.42), (1, 0)])
+    y = text(img, 'जय माँ नंदा', fit_font('rozha', 'जय माँ नंदा', 2600, lang='hi'), 1380, CREAM, shadow=(0, 24, GERU), lang='hi')
+    y = text(img, 'NANDA DEVI · 7,816 M · HOME OF THE GODDESS', fit_font('bebas', 'NANDA DEVI · 7,816 M · HOME OF THE GODDESS', 2600), y + 120, GOLD)
+    return img, y
+
+
+def d_kale_kauva():
+    img = canvas()
+    crow(img, W // 2, 560, 430)
+    ghughuti_mala(img, 1050, 2200)
+    y = text(img, 'काले कौवा काले', fit_font('yatra', 'काले कौवा काले', 2600, lang='hi'), 1520, CREAM, lang='hi')
+    y = text(img, 'घुघुती माला खा ले', fit_font('yatra', 'घुघुती माला खा ले', 2500, lang='hi'), y + 30, MARIGOLD, lang='hi')
+    y = text(img, 'GHUGHUTIYA · UTTARAYANI · MAKAR SANKRANTI', fit_font('bebas', 'GHUGHUTIYA · UTTARAYANI · MAKAR SANKRANTI', 2500), y + 120, GOLD)
+    return img, y
+
+
+def d_filmy_pahadi():
+    img = canvas()
+    film_strip(img, 300, 620)
+    y = text(img, 'Filmy hoon.', fit_font('abril', 'Filmy hoon.', 2500), 1100, CREAM)
+    y = text(img, 'Par pahadi hoon.', fit_font('pacifico', 'Par pahadi hoon.', 2500), y + 60, MARIGOLD, shadow=(12, 12, GERU))
+    return img, y
+
+
+def d_hero_entry():
+    img = canvas()
+    clapper(img, W // 2, 720, 560)
+    y = text(img, 'HERO KI ENTRY', fit_font('bungee', 'HERO KI ENTRY', 2600, 600), 1520, CREAM, shadow=(0, 24, GERU))
+    y = text(img, '2,000 metre se.', fit_font('pacifico', '2,000 metre se.', 2000), y + 60, MARIGOLD)
+    y = text(img, 'slow motion · hawa mein baal · background mein pahad', F('kalam', 120), y + 100, GOLD)
+    return img, y
+
+
+def d_interval():
+    img = canvas()
+    ticket(img, (240, 300, W - 240, 1600))
+    img2 = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    text(img2, 'INTERVAL', fit_font('bungee', 'INTERVAL', 1500, 500), 600, (24, 20, 30), cx=240 + int((W - 480) * 0.37))
+    text(img2, 'ADMIT ONE  ·  SHOW: PAHAD', F('bebas', 160), 1180, (24, 20, 30), cx=240 + int((W - 480) * 0.37))
+    d = ImageDraw.Draw(img2)
+    d.text((240 + int((W - 480) * 0.87), 700), 'ROW', font=F('bebas', 150), fill=(24, 20, 30), anchor='mm')
+    d.text((240 + int((W - 480) * 0.87), 1250), 'K1', font=F('bungee', 200), fill=(24, 20, 30), anchor='mm')
+    img.alpha_composite(img2)
+    y = text(img, 'Second half:', fit_font('abril', 'Second half:', 2200), 1800, CREAM)
+    y = text(img, 'Kumaon mein.', fit_font('pacifico', 'Kumaon mein.', 2300), y + 50, MARIGOLD, shadow=(12, 12, GERU))
+    return img, y
+
+
+def d_plot_twist():
+    img = canvas()
+    y = text(img, 'PLOT TWIST:', fit_font('bebas', 'PLOT TWIST:', 2600, 1000), 300, MARIGOLD)
+    mountains(img, y + 60, 500, 2400, fill=CREAM, line=True)
+    y = text(img, 'main pahadi', fit_font('abril', 'main pahadi', 2600), y + 680, CREAM)
+    y = text(img, 'hoon.', F('pacifico', 700), y + 10, GOLD, shadow=(14, 14, GERU))
+    return img, y
+
+
+def d_singori():
+    img = canvas()
+    singori(img, W // 2, 760, 620)
+    y = text(img, 'SINGORI', fit_font('bebas', 'SINGORI', 2400, 1000), 1520, CREAM, shadow=(0, 24, (40, 110, 60)))
+    y = text(img, 'lover', F('pacifico', 560), y - 20, MARIGOLD)
+    y = text(img, 'सिंगौड़ी · मालू के पत्ते में मिठास', F('mukta', 170), y + 120, GOLD, lang='hi')
+    return img, y
+
+
+def d_pichhaura():
+    img = canvas()
+    pichhaura_panel(img, (330, 260, W - 330, 1700))
+    y = text(img, 'PICHHAURA', fit_font('abril', 'PICHHAURA', 2600), 1880, (250, 190, 30), shadow=(0, 22, (196, 30, 46)))
+    y = text(img, 'pride', F('pacifico', 560), y + 10, CREAM)
+    y = text(img, 'पिछौड़ी · कुमाऊँ की शान', F('mukta', 180), y + 110, GOLD, lang='hi')
+    return img, y
+
+
+def d_sukoon_coordinates():
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    cx, cy, r = W // 2, 1000, 650
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=CREAM, width=26)
+    d.ellipse((cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.7), outline=(110, 115, 140), width=14)
+    for k in range(4):
+        a = k * math.pi / 2
+        d.line((cx + math.cos(a) * r * 0.8, cy + math.sin(a) * r * 0.8, cx + math.cos(a) * r * 1.15, cy + math.sin(a) * r * 1.15), fill=CREAM, width=26)
+    d.polygon([(cx, cy - r * 0.62), (cx + 70, cy), (cx, cy + r * 0.62), (cx - 70, cy)], fill=MARIGOLD)
+    d.polygon([(cx, cy + r * 0.62), (cx + 70, cy), (cx - 70, cy)], fill=CREAM)
+    text(img, 'N', F('bebas', 220), cy - r - 330, CREAM)
+    y = text(img, '29.59° N  79.66° E', fit_font('bebas', '29.59° N  79.66° E', 2400, 600), 1880, CREAM)
+    y = text(img, 'coordinates of sukoon', fit_font('pacifico', 'coordinates of sukoon', 2300), y + 40, MARIGOLD)
+    return img, y
+
+
+DESIGNS = {
+    # id: (render, title, tagline, kids-friendly)
+    'auto-20261203-slogan-maal-baal-pataal': (d_maal_baal_pataal, 'Maal · Baal · Pataal', 'Almora in three words. Every pahadi gets it; everyone else asks.', False),
+    'auto-20261203-slogan-my-hair-is-sweet': (d_my_hair_is_sweet, 'My Hair Is Sweet', 'Baal = hair. Baal mithai = Almora’s sweetest export. Do the maths.', True),
+    'auto-20261203-slogan-kumaon-is-heaven': (d_kumaon_is_heaven, 'Kumaon Is Heaven', 'Snow peaks, a marigold sun and the only review Kumaon needs.', True),
+    'auto-20261203-slogan-bedu-pako': (d_bedu_pako, 'Bedu Pako Baramasa', 'The hills’ most-sung folk line, with the wild figs it sings about.', True),
+    'auto-20261203-slogan-kafal-pako': (d_kafal_pako, 'Kaafal Pako', 'The kaafal bird’s cry from the old Kumaoni tale, with a bunch of ripe red kaafal.', True),
+    'auto-20261203-slogan-ghughuti-basuti': (d_ghughuti_basuti, 'Ghughuti Basuti', 'The lullaby every Kumaoni grew up on, on a hand-drawn aipan medallion.', True),
+    'auto-20261203-slogan-pahadi-chhu': (d_pahadi_chhu, 'Main Pahadi Chhu', 'मैं पहाड़ी छूँ: said in pure Kumaoni, worn with pride.', True),
+    'auto-20261203-slogan-altitude-attitude': (d_altitude_attitude, 'Altitude > Attitude', 'Almora, 1,642 m above your problems.', True),
+    'auto-20261203-slogan-out-of-office': (d_out_of_office, 'Out Of Office: Kumaon', 'Auto-reply on. Network one bar. Sukoon one hundred per cent.', False),
+    'auto-20261203-slogan-pahadi-wifi': (d_pahadi_wifi, 'Pahadi Wi-Fi', '1 bar network. Full bar sukoon.', True),
+    'auto-20261203-slogan-bhatt-ki-daal': (d_bhatt_ki_daal, 'Bhatt Ki Daal > Diet Plan', 'Black-soybean chudkani beats every diet chart on the internet.', True),
+    'auto-20261203-slogan-chai-chill-chotiyan': (d_chai_chill_chotiyan, 'Chai. Chill. Chotiyan.', 'A cutting chai whose steam turns into Himalayan peaks.', True),
+    'auto-20261203-slogan-buransh-season': (d_buransh_season, 'Buransh Season', 'When the rhododendrons bloom and the hills turn red.', True),
+    'auto-20261203-slogan-guldaar-mode': (d_guldaar_mode, 'Guldaar Mode: On', 'Quiet. Fearless. Pahadi. Leopard rosettes, Kumaon attitude.', True),
+    'auto-20261203-slogan-monal-mode': (d_monal_mode, 'Monal Mode: On', 'Uttarakhand’s state bird in rainbow type: too colourful for the plains.', True),
+    'auto-20261203-slogan-jhoda-squad': (d_jhoda_squad, 'Jhoda Squad', 'Arms linked, feet in sync: the Kumaoni ring dance, for your crew.', True),
+    'auto-20261203-slogan-aipan-wallpaper': (d_aipan_wallpaper, 'Aipan > Wallpaper', 'A hand-drawn-style aipan frame in rice white on geru red.', True),
+    'auto-20261203-slogan-golu-devta': (d_golu_devta, 'Jai Golu Devta', 'The god of justice of Chitai, Almora, with the temple’s famous bells. Made with respect.', True),
+    'auto-20261203-slogan-nanda-devi': (d_nanda_devi, 'Jai Maa Nanda', 'Nanda Devi, 7,816 m: the goddess and the peak. Made with respect.', True),
+    'auto-20261203-slogan-kale-kauva': (d_kale_kauva, 'Kale Kauva Kale', 'The Ghughutiya morning call, with the crow and the ghughuti garland.', True),
+    'auto-20261203-slogan-filmy-pahadi': (d_filmy_pahadi, 'Filmy Hoon, Par Pahadi Hoon', 'Main character energy, mountain-grown.', True),
+    'auto-20261203-slogan-hero-ki-entry': (d_hero_entry, 'Hero Ki Entry: 2,000 m Se', 'Slow motion, wind in the hair, mountains in the background.', True),
+    'auto-20261203-slogan-interval': (d_interval, 'Interval: Second Half In Kumaon', 'A cinema ticket for the better half of the story.', True),
+    'auto-20261203-slogan-plot-twist': (d_plot_twist, 'Plot Twist: Main Pahadi Hoon', 'The reveal nobody saw coming. Everybody should have.', True),
+    'auto-20261203-slogan-singori-lover': (d_singori, 'Singori Lover', 'Khoya sweet in a maalu-leaf cone: Almora’s other sweet.', True),
+    'auto-20261203-slogan-pichhaura-pride': (d_pichhaura, 'Pichhaura Pride', 'Saffron, red and aipan: the Kumaoni wedding drape as a print.', True),
+    'auto-20261203-slogan-sukoon-coordinates': (d_sukoon_coordinates, 'Coordinates Of Sukoon', 'Almora’s latitude and longitude on a compass rose.', True),
+}
+
+
+def render(i):
+    img, _ = DESIGNS[i][0]()
+    b = img.getbbox()
+    return img.crop(b) if b else img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--only')
+    ap.add_argument('--sheet', help='also write a contact sheet on a black ground (preview)')
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    done = []
+    for i in DESIGNS:
+        if a.only and i != a.only:
+            continue
+        im = render(i)
+        im.save(OUT / f'{i}.png', optimize=True)
+        done.append((i, im))
+        print(i, im.size, flush=True)
+    if a.sheet:
+        cols, tw, th = 5, 600, 700
+        rows = math.ceil(len(done) / cols)
+        sheet = Image.new('RGB', (cols * tw, rows * th), (14, 14, 18))
+        for k, (i, im) in enumerate(done):
+            t = im.copy(); t.thumbnail((tw - 60, th - 60))
+            sheet.paste(t, ((k % cols) * tw + (tw - t.width) // 2, (k // cols) * th + (th - t.height) // 2), t)
+        sheet.save(a.sheet, quality=85)
+
+
+if __name__ == '__main__':
+    main()
