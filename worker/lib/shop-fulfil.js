@@ -1,3 +1,4 @@
+import { sendMail } from './mailer.js';
 /* Sends PAID merchandise orders to Qikink. Off unless config/shop.qikinkEnabled === true AND the Worker has
  * QIKINK_CLIENT_ID / QIKINK_CLIENT_SECRET AND config/shop.qikinkEnvironment matches QIKINK_ENV (default sandbox).
  * A sandbox-paid order is never sent to live Qikink. Qikink's unique order_number is the duplicate guard:
@@ -39,10 +40,32 @@ export function createFulfilment(deps) {
     await updateDoc(env, ctx.accessToken, ctx.projectId, `shopOrders/${id}`, { ...values, updatedAt: now().toISOString() });
   }
 
+  /* One email to the founder per order with everything needed to place the publisher order for the buyer. */
+  async function routeManual(env, id, order, lines, cat) {
+    const c = order.customer || {}, s = order.ship || {};
+    const rows = lines.map((l) => { const p = cat.products.find((x) => x.id === l.id) || {}; return `• ${l.qty} × ${l.name} (${l.variantLabel})\n   Order it here, shipping to the buyer: ${p.route || '(no link)'}`; });
+    const text = [`Paid RoamWise order ${id}: please route ${lines.length === order.lines.length ? 'it' : 'these items'} to the publisher.`, '', ...rows, '',
+      'Ship to:', `${c.name || ''} · ${c.phone || ''} · ${c.email || ''}`, [s.line1, s.line2, s.city, s.state, s.pin].filter(Boolean).join(', '), '',
+      'Tip: order as author copies where the publisher allows it (lower cost). Reply to the buyer with the tracking link.'].join('\n');
+    try { await (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: `Route order ${id} to the publisher · ${lines.map((l) => l.qty + ' × ' + String(l.name).split(' · ')[0]).join(', ')}`, text }); } catch (_) { /* order stays marked; resend by hand */ }
+  }
+
   /* Returns { state }: submitted | queued | needs_attention | skipped. Never throws. */
   async function fulfilOrder(env, ctx, id, order) {
     try {
       if (!order || order.status !== 'paid' || order.fulfilmentState !== 'queued') return { state: 'skipped', reason: 'not_queued' };
+      /* Lines fulfilled by hand (books via the publisher): email the founder once, then send only the rest to Qikink. */
+      const cat = await catalogueFor(env);
+      const manual = (order.lines || []).filter((l) => { const p = cat.products.find((x) => x.id === l.id); return p && p.fulfilment === 'manual'; });
+      if (manual.length && !order.manualRouted) {
+        await routeManual(env, id, order, manual, cat);
+        await patch(env, ctx, id, { manualRouted: true, manualLines: manual.map((l) => l.id) });
+      }
+      if (manual.length) {
+        const rest = order.lines.filter((l) => !manual.includes(l));
+        if (!rest.length) { await patch(env, ctx, id, { fulfilmentState: 'manual', fulfilmentNote: 'Route to the publisher (emailed to the founder).' }); return { state: 'manual' }; }
+        order = { ...order, lines: rest };
+      }
       if (!qikinkConfigured(env)) return { state: 'skipped', reason: 'not_configured' };
       const cfg = await getDoc(env, ctx.accessToken, ctx.projectId, 'config/shop');
       const envName = qikinkEnvName(env);
@@ -51,7 +74,7 @@ export function createFulfilment(deps) {
         await patch(env, ctx, id, { fulfilmentState: 'needs_attention', fulfilmentNote: 'Paid in sandbox; not sent to live Qikink.' });
         return { state: 'needs_attention' };
       }
-      const built = buildQikinkOrder(order, skuResolver(await catalogueFor(env)));
+      const built = buildQikinkOrder(order, skuResolver(cat));
       if (built.error === 'missing_sku') return { state: 'skipped', reason: 'missing_sku' };
       if (built.error) {
         await patch(env, ctx, id, { fulfilmentState: 'needs_attention', fulfilmentNote: 'Cannot build Qikink order: ' + built.error });
