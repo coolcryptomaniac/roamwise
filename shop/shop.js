@@ -14,13 +14,16 @@
   const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & sweatshirts'], ['mugs', '☕', 'Mugs'], ['cases', '📱', 'Phone cases'], ['caps', '🧢', 'Caps'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['more', '🎁', 'Accessories']];
   const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: '🧭 Travel India', trend: 'Trending', drops: 'New drops', film: '🎬 Film' };
   const catOf = (t) => (/tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
-  const state = { products: [], open: false, cat: 'all', col: 'all', q: '', sort: 'pop', popular: [], shown: 0 };
+  const state = { products: [], open: false, cat: 'all', col: 'all', price: 'all', q: '', sort: 'pop', popular: [], shown: 0 };
+  /* Price bands in rupees [key, label, min, max]; a band only shows when something in the current view falls in it. */
+  const PRICES = [['u600', 'Under ₹600', 0, 599], ['600', '₹600–999', 600, 999], ['1000', '₹1,000–1,499', 1000, 1499], ['1500', '₹1,500+', 1500, 1e9]];
+  const inBand = (p, k) => { if (k === 'all') return true; const b = PRICES.find(([x]) => x === k); const r = p.pricePaise / 100; return !!b && r >= b[2] && r <= b[3]; };
   const PAGE = 48; // cards drawn at a time; "Show more" adds the next page (1,000+ items stay fast on phones)
   /* Filters live in the address bar (?cat=&col=&q=&sort=), so a filtered view can be shared and Back works. */
   function syncUrl() {
     try {
       const u = new URL(location.href);
-      for (const [k, v, d] of [['cat', state.cat, 'all'], ['col', state.col, 'all'], ['q', state.q.trim(), ''], ['sort', state.sort, 'pop']]) {
+      for (const [k, v, d] of [['cat', state.cat, 'all'], ['col', state.col, 'all'], ['price', state.price, 'all'], ['q', state.q.trim(), ''], ['sort', state.sort, 'pop']]) {
         if (v && v !== d) u.searchParams.set(k, v); else u.searchParams.delete(k);
       }
       history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
@@ -31,7 +34,7 @@
     const type = String(p.type || '');
     const full = String(p.name || '');
     return {
-      id: p.id, full, title: full.split(' · ')[0] || full, type, cat: catOf(type) === 'more' ? catOf(type + ' ' + full) : catOf(type), collection: String(p.collection || ''),
+      id: p.id, full, title: full.includes(' · ') ? full.slice(0, full.lastIndexOf(' · ')) : full, type, cat: catOf(type) === 'more' ? catOf(type + ' ' + full) : catOf(type), collection: String(p.collection || ''),
       pricePaise: Number(p.pricePaise) || 0, image: String(p.image || ''), description: String(p.description || ''),
       variants: Array.isArray(p.variants) ? p.variants.filter((v) => v && ID.test(v.id || '')).map((v) => ({ id: v.id, label: String(v.label || v.id) })) : [],
       maxQty: Math.max(1, Math.min(10, Number(p.maxQty) || 1)), order: i, pop: rank.indexOf(p.id), auto: !!p.auto,
@@ -94,7 +97,7 @@
   }
   function visible() {
     const q = state.q.toLowerCase().trim();
-    let list = state.products.filter((p) => (state.cat === 'all' || p.cat === state.cat) && (state.col === 'all' || p.collection === state.col)
+    let list = state.products.filter((p) => (state.cat === 'all' || p.cat === state.cat) && (state.col === 'all' || p.collection === state.col) && inBand(p, state.price)
       && (!q || (p.full + ' ' + p.type + ' ' + p.description + ' ' + (COLS[p.collection] || '')).toLowerCase().includes(q)));
     const pop = (p) => (p.pop < 0 ? 999 : p.pop);
     if (state.sort === 'low') list = list.sort((a, b) => a.pricePaise - b.pricePaise);
@@ -109,7 +112,7 @@
     if (more) grid.append(...list.slice(grid.children.length, state.shown).map(card));
     else grid.replaceChildren(...list.slice(0, state.shown).map(card));
     $('empty').hidden = list.length > 0;
-    const filtered = state.cat !== 'all' || state.col !== 'all' || state.q.trim();
+    const filtered = state.cat !== 'all' || state.col !== 'all' || state.price !== 'all' || state.q.trim();
     $('count').textContent = list.length.toLocaleString('en-IN') + ' item' + (list.length === 1 ? '' : 's') + (state.open ? ' · printed for you after you order' : ' · order on WhatsApp');
     const m = $('more');
     if (m) { m.hidden = state.shown >= list.length; m.textContent = 'Show more (' + (list.length - state.shown).toLocaleString('en-IN') + ' left)'; }
@@ -117,8 +120,23 @@
     if (!more) syncUrl();
   }
   function clearFilters() {
-    state.cat = 'all'; state.col = 'all'; state.q = ''; $('q').value = '';
+    state.cat = 'all'; state.col = 'all'; state.price = 'all'; state.q = ''; $('q').value = '';
     chips(); render();
+  }
+  function priceChips() {
+    const box = $('prices'); if (!box) return;
+    box.replaceChildren();
+    const base = state.products.filter((p) => (state.cat === 'all' || p.cat === state.cat) && (state.col === 'all' || p.collection === state.col));
+    const bands = PRICES.filter(([k]) => base.some((p) => inBand(p, k)));
+    if (bands.length < 2 && state.price === 'all') { box.hidden = true; return; }
+    box.hidden = false;
+    [['all', 'Any price'], ...bands].forEach(([k, label]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.price = k; b.textContent = label + ' ';
+      const n = document.createElement('small'); n.className = 'n'; n.textContent = String(base.filter((p) => inBand(p, k)).length); b.append(n);
+      b.setAttribute('aria-pressed', String(state.price === k));
+      b.addEventListener('click', () => { state.price = k; chips(); render(); });
+      box.append(b);
+    });
   }
   function chips() {
     const inCol = state.products.filter((p) => state.col === 'all' || p.collection === state.col);
@@ -133,6 +151,7 @@
       b.addEventListener('click', () => { state.cat = k; chips(); render(); });
       cats.append(b);
     });
+    priceChips();
     const cols = $('cols'); cols.replaceChildren();
     const have = [...new Set(state.products.map((p) => p.collection))].filter((c) => COLS[c]);
     if (have.length < 2) { cols.hidden = true; return; }
@@ -212,7 +231,23 @@
       b.addEventListener('click', () => { size = v.id; sz.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); sync(); });
       sz.append(b);
     });
+    sameDesign(p);
     sync(); openSheet($('pv'));
+  }
+  /* "Also on": the same design as a tee, hoodie, mug, cap… one tap away (grouped by design title). */
+  function sameDesign(p) {
+    const box = $('pv-also'); if (!box) return;
+    box.replaceChildren();
+    const others = state.products.filter((x) => x.id !== p.id && x.title === p.title && x.collection === p.collection).slice(0, 10);
+    box.hidden = !others.length;
+    if (!others.length) return;
+    const h = document.createElement('p'); h.className = 'eyebrow'; h.textContent = 'This design also on'; box.append(h);
+    for (const x of others) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.also = x.id;
+      b.textContent = x.type + ' · ' + money(x.pricePaise);
+      b.addEventListener('click', () => openProduct(x.id));
+      box.append(b);
+    }
   }
   function sync() {
     $('pv-qty').textContent = String(qty);
@@ -262,9 +297,10 @@
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);
     const qs = new URLSearchParams(location.search);
-    const col = qs.get('col'), cat = qs.get('cat'), q = qs.get('q'), sort = qs.get('sort');
+    const col = qs.get('col'), cat = qs.get('cat'), q = qs.get('q'), sort = qs.get('sort'), price = qs.get('price');
     if (col && COLS[col] && state.products.some((p) => p.collection === col)) state.col = col; // ?col=film from the home banner
     if (cat && CATS.some(([k]) => k === cat) && state.products.some((p) => p.cat === cat)) state.cat = cat;
+    if (price && PRICES.some(([k]) => k === price)) state.price = price;
     if (q) { state.q = q.slice(0, 60); $('q').value = state.q; }
     if (sort && ['pop', 'new', 'low', 'high'].includes(sort)) { state.sort = sort; $('sort').value = sort; }
     hero(); chips(); popularShelf(); render(); badge();

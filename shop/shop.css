@@ -168,3 +168,6 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .more-wrap{text-align:center;margin:18px 0 6px}
 .more{background:var(--bg2);border:1px solid rgba(232,186,108,.45);color:var(--t1);border-radius:999px;padding:12px 22px;font:600 14px Outfit,system-ui;cursor:pointer}
 .more:hover{border-color:var(--gold)}
+.also{flex-wrap:wrap;margin:6px 0 10px}
+.also .eyebrow{flex:1 0 100%;margin:0 0 2px}
+#prices:not([hidden]){display:flex}
