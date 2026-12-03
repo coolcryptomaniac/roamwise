@@ -40,8 +40,22 @@ BLANKS = {
     'scrunchie': 'A plain pure white fabric hair scrunchie, top view, gathered ruffled ring shape.',
     'bucket-hat': 'A plain black cotton bucket hat, front view, slightly from above, blank smooth front panel.',
     'beanie': 'A plain white knitted beanie with a folded cuff, front view, blank smooth folded cuff at the front.',
+    # 3 Dec 2026, batch B: kids, men, home, drinkware, stationery, pets
+    'kids-tee': "A plain black children's short-sleeve cotton T-shirt seen from the FRONT, laid flat and symmetrical, kid size.",
+    'kids-hoodie': "A plain black children's pullover hoodie seen from the FRONT, hood down, laid flat and symmetrical, kid size.",
+    'polo': 'A plain black cotton polo T-shirt with collar and button placket seen from the FRONT, laid flat and symmetrical.',
+    'full-sleeve-tee': 'A plain black long-sleeve crew-neck cotton T-shirt seen from the BACK, laid flat and symmetrical, sleeves straight at the sides.',
+    'varsity': 'A plain black varsity jacket with black sleeves and ribbed collar, cuffs and hem, seen from the BACK, laid flat and symmetrical.',
+    'womens-tank': "A plain black women's cotton tank top seen from the FRONT, laid flat and symmetrical.",
+    'cushion': 'A plain pure white square cushion with a smooth cotton-feel cover, front view, slightly plump.',
+    'canvas': 'A plain blank white stretched canvas print, portrait 8 x 12 inches, hanging on a warm off-white wall, front view, no perspective.',
+    'white-mug': 'A plain glossy white ceramic 11 oz coffee mug, side view with the handle on the right, the large smooth blank side facing the camera.',
+    'steel-bottle': 'A plain matte black stainless steel 750 ml water bottle standing upright, front view, smooth blank body, silver cap.',
+    'notebook': 'A plain A5 notebook with a blank matte white cover, lying flat, seen from directly above.',
+    'dog-tee': 'A plain black small dog T-shirt laid flat, seen from directly above, back panel facing the camera, symmetrical.',
+    'pet-bandana': 'A plain pure white triangular pet bandana laid flat, seen from directly above, point facing down.',
 }
-SIZES = {'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}
+SIZES = {'white-mug': (1280, 1024), 'cushion': (1024, 1024), 'pet-bandana': (1024, 1024), 'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}
 
 
 def main():
