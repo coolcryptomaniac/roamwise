@@ -159,3 +159,12 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .bag-btn b[hidden]{display:none}
 .hero[hidden]{display:none}
+
+/* findability (3 Dec 2026): item counts on chips, show-more paging, clear filters */
+.chips button small.n{font:600 11px Outfit,system-ui;opacity:.7;margin-left:2px}
+.chips button[aria-pressed=true] small.n{opacity:.85}
+.filters-bar{margin:0 0 8px;min-height:0}
+.linkish{background:none;border:0;color:var(--gold);font:600 13.5px Outfit,system-ui;cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.more-wrap{text-align:center;margin:18px 0 6px}
+.more{background:var(--bg2);border:1px solid rgba(232,186,108,.45);color:var(--t1);border-radius:999px;padding:12px 22px;font:600 14px Outfit,system-ui;cursor:pointer}
+.more:hover{border-color:var(--gold)}

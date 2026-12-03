@@ -48,7 +48,7 @@ test('storefront: server catalogue, safe images only, categories, search, sort a
   assert.equal(cards.length, 5, 'the product with a non-RoamWise image is dropped');
   assert.ok(!d.querySelector('[data-product-id="evil"]'));
   assert.equal(cards[0].dataset.productId, 'auto-20261130-rave-to-hell', 'popular first');
-  assert.match(d.getElementById('count').textContent, /5 designs/);
+  assert.match(d.getElementById('count').textContent, /5 items/);
   const cats = [...d.querySelectorAll('#cats button')].map((b) => b.dataset.cat);
   assert.deepEqual(cats, ['all', 'tees', 'hoodies', 'mugs', 'cases']);
   d.querySelector('#cats [data-cat="mugs"]').click();
@@ -95,4 +95,20 @@ test('offline: the static ready-to-buy catalogue still shows, and ordering goes 
   assert.equal(d.querySelectorAll('#grid .card').length, catalog.length);
   assert.match(d.getElementById('count').textContent, /WhatsApp/);
   dom.window.close();
+});
+
+test('findability: chip counts, filters kept in the URL, clear filters, and a link opens a filtered view', async () => {
+  const { dom, d, w } = setup(); await tick();
+  const mugs = d.querySelector('#cats [data-cat="mugs"]');
+  assert.match(mugs.textContent, /Mugs\s*1$/, 'category chip shows its item count');
+  mugs.click();
+  assert.match(w.location.search, /cat=mugs/, 'filter written to the address bar');
+  assert.equal(d.getElementById('clear').hidden, false);
+  d.getElementById('clear').click();
+  assert.equal(w.location.search, '');
+  assert.equal(d.querySelectorAll('#grid .card').length, 5);
+  dom.window.close();
+  const two = setup({ url: 'https://www.roamwise.co.in/shop/?cat=mugs' }); await tick();
+  assert.deepEqual([...two.d.querySelectorAll('#grid .card')].map((c) => c.dataset.productId), ['auto-20261130-agni-wolf--mg']);
+  two.dom.window.close();
 });
