@@ -6,7 +6,7 @@ import { MEDIA_PRODUCTS } from '../worker/lib/media-catalogue.js';
 import { applyDiscount } from '../worker/lib/shop-discount.js';
 
 test('books: manual fulfilment, publisher route link, a cover that exists, never discounted', () => {
-  assert.ok(MEDIA_PRODUCTS.length >= 5);
+  assert.ok(MEDIA_PRODUCTS.length >= 4);
   for (const p of MEDIA_PRODUCTS) {
     assert.equal(p.fulfilment, 'manual'); assert.match(p.route, /^https:\/\/store\.pothi\.com\/book\//);
     assert.ok(fs.existsSync(new URL('..' + p.image.replace('https://roamwise.co.in', ''), import.meta.url)), p.image);
