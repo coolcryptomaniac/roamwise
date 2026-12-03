@@ -125,22 +125,31 @@ BLANKS = SRC / 'blanks.json'
 SIZES = {'mug': (2700, 1050), 'framed-poster': (3508, 4961), 'phone-case': (960, 1980), 'cap': (1200, 750), 'tote-bag': (3000, 3000),
          # batch A, 3 Dec 2026 (inches in worker/lib/shop-engine-core.js): all-over printed accessories at ~150 dpi, hats at 300 dpi
          'scarf': (3248, 3248), 'stole': (1800, 6300), 'bandana': (3000, 3000), 'headband': (3000, 600), 'scrunchie': (3000, 600),
-         'bucket-hat': (1200, 750), 'beanie': (900, 600)}
+         'bucket-hat': (1200, 750), 'beanie': (900, 600),
+         # batch B: inches in shop-engine-core.js
+         'pet-bandana': (1500, 1500), 'cushion': (2400, 2400), 'canvas': (2400, 3600), 'white-mug': (2700, 1050), 'steel-bottle': (750, 2100), 'notebook': (1740, 2490)}
 FILES = {'mug': 'mug.png', 'framed-poster': 'poster.png', 'phone-case': 'case.png', 'cap': 'cap.png', 'tote-bag': 'tote.png',
          'scarf': 'scarf.png', 'stole': 'stole.png', 'bandana': 'bandana.png', 'headband': 'headband.png', 'scrunchie': 'scrunchie.png',
-         'bucket-hat': 'hat.png', 'beanie': 'beanie.png'}
+         'bucket-hat': 'hat.png', 'beanie': 'beanie.png',
+         'pet-bandana': 'petbandana.png', 'cushion': 'cushion.png', 'canvas': 'canvas.png', 'white-mug': 'wmug.png', 'steel-bottle': 'bottle.png', 'notebook': 'notebook.png'}
 # extras token the Worker checks (PRODUCT_TYPES[type].extra)
 TOKEN = {'mug': 'mug', 'framed-poster': 'poster', 'phone-case': 'case', 'cap': 'cap', 'tote-bag': 'tote', 'scarf': 'scarf', 'stole': 'stole',
-         'bandana': 'bandana', 'headband': 'headband', 'scrunchie': 'scrunchie', 'bucket-hat': 'hat', 'beanie': 'beanie'}
+         'bandana': 'bandana', 'headband': 'headband', 'scrunchie': 'scrunchie', 'bucket-hat': 'hat', 'beanie': 'beanie',
+         'pet-bandana': 'petbandana', 'cushion': 'cushion', 'canvas': 'canvas', 'white-mug': 'wmug', 'steel-bottle': 'bottle', 'notebook': 'notebook'}
 SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb',
          'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st',
-         'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn'}
+         'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn',
+         'kids-tee': 'kt', 'kids-hoodie': 'kh', 'polo': 'po', 'full-sleeve-tee': 'fs', 'varsity': 'vj', 'womens-tank': 'tk', 'dog-tee': 'dg', 'pet-bandana': 'pb',
+         'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb'}
 # garments that print the design's big art (print.png) as it is: shown by placing it in the photo's print area
-GARMENTS = ('hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie')
-AOP = ('scarf', 'stole', 'bandana', 'headband', 'scrunchie')  # white-base sublimation: the print covers the whole item
+GARMENTS = ('hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie',
+            'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee')
+AOP = ('scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'pet-bandana', 'cushion')  # white-base sublimation: the print covers the whole item
 HATS = ('cap', 'bucket-hat', 'beanie')
 WEAR = ('womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie')
-ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', *WEAR]
+ADULT_B = ('polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'pet-bandana', 'cushion', 'white-mug', 'steel-bottle', 'notebook', 'canvas')
+KIDS = ('kids-tee', 'kids-hoodie')  # only on gentle designs (designs.json lists them explicitly)
+ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', *WEAR, *ADULT_B]
 NIGHT = (14, 16, 30, 255)  # RoamWise night blue, behind transparent art on white-base all-over prints
 
 
@@ -275,8 +284,9 @@ def products(d, od, pr, pk, painting, badge):
             elif t == 'tote-bag':
                 f = on((0, 0, 0, 0), pr, w, h, margin=0.04)
             else:
-                f = on((0, 0, 0, 255) if t != 'framed-poster' else (14, 16, 30, 255), pr, w, h, margin=0.06 if t != 'phone-case' else 0.03)
-            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', *AOP) else f).save(od / FILES[t], optimize=True)
+                bg = {'framed-poster': NIGHT, 'canvas': NIGHT, 'notebook': NIGHT, 'white-mug': (255, 255, 255, 255), 'steel-bottle': (0, 0, 0, 0)}.get(t, (0, 0, 0, 255))
+                f = on(bg, pr, w, h, margin=0.06 if t not in ('phone-case', 'steel-bottle') else 0.03)
+            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', 'canvas', 'white-mug', 'notebook', *AOP) else f).save(od / FILES[t], optimize=True)
             view = place_on_fabric(photo, f, b['box']) if t in AOP else place(photo, f, b['box'], cover_fit=t not in HATS)
             for kx, ky, kw, kh in b.get('keep', []):  # parts of the blank that sit above the print (camera module)
                 view.paste(photo.crop((kx, ky, kx + kw, ky + kh)), (kx, ky))
