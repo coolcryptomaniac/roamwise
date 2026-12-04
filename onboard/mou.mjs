@@ -28,6 +28,15 @@ const rs = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
 
 /* Role-specific obligations. Kept short and plain; each line is one promise. */
 const ROLE_TERMS = {
+  artisan: [
+    'You sell your own goods directly to buyers. RoamWise lists them and introduces buyers and creators; the sale, price, delivery and after-sale service are between you and the buyer. RoamWise does not handle sale money unless a separate written arrangement says so.',
+    'You confirm the goods are made by you, your family, your group or local makers you named, that you have the right to show the photos, and that descriptions (material, origin, "handmade") are true. Do not describe a machine-made or imported item as handmade or local.',
+    'You follow the law that applies to your goods (for example FSSAI for packaged food, and GI or craft-mark rules if you use those names). RoamWise may remove a listing that misleads buyers.',
+  ],
+  service: [
+    'You provide your service yourself or through people you are responsible for. RoamWise lists your service and introduces enquiries; the booking, price and service are between you and the customer.',
+    'You confirm you hold any licence, permit or insurance your service needs and that gear you rent out is safe and in working order. RoamWise may remove a listing after a safety or honesty complaint.',
+  ],
   creator: [
     'RoamWise introduces you to properties and partners whose terms fit yours. Every brief (dates, deliverables, what you receive) is shown to you and needs your approval before any work starts. You may decline any brief.',
     'Joining does not promise you paid work, a fee, a commission or a job. Any money is agreed per brief, in writing, before work starts.',

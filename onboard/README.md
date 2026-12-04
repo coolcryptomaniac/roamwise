@@ -4,7 +4,7 @@ One link per person. After it is sent (email or WhatsApp) nobody at RoamWise has
 system flags a real problem.
 
 ## Roles
-creator · artist · guide · transport · food · operator · wellness · organiser · brand · campus — all defined as
+creator · artist · guide · transport · food · operator · wellness · artisan (craft and local goods) · service (photographer, rental, other) · organiser · brand · campus — all defined as
 data in `roles.mjs`. `property` points to the older, already-automated `/partner/join/` flow (self-listing,
 property MOU V4, payouts) instead of duplicating it. Adding a role = one entry in `roles.mjs`.
 
@@ -41,9 +41,11 @@ property MOU V4, payouts) instead of duplicating it. Adding a role = one entry i
 9. **Daily cron** (`runOnboardingDaily`): reminders, expire unpaid checkouts after 24 h (checking Cashfree
    first), unlist regulated partners still missing required documents after 30 days, end time-limited plans,
    retry failed refunds.
-10. **Partner self-service** at `/onboard/status/`: download MOU, upload documents (JPG/PNG/WebP/PDF ≤ 4 MB,
+10. **Deletion and deboarding** (`retention.mjs`, `worker/handlers/onboard-erase.js`, daily cron): leaving unlists at once. If the partner also ticked "delete my data", nothing is erased for 7 days (cooling-off, refund window). Then, unless a payment or refund is open or a `legalHold` is set, the profile, CRM copy, documents, photos, payout details and the role in `meIndex` are erased and the profile is replaced by a **tombstone**: ids, role, dates, MOU reference and hash, order ids. No name, phone, email, handle, address or payout detail. The executed MOU file (R2, and the Drive copy) and payment/invoice records are kept `RETAIN_YEARS` (8, a default for the CA to confirm), then the MOU file is deleted and only id + role + date remain. Properties keep their own admin-reviewed deboarding in `/partner/` (open bookings and settlement must clear first).
+11. **Drive vault copy** (`worker/lib/drive-vault.js`): each executed MOU is also uploaded to the founder's private Drive vault folder when `VAULT_DRIVE_FOLDER_ID` is set and the folder is shared with the service account (Drive API on, scope `drive.file`). R2 stays the primary record; a Drive failure never blocks a signing.
+12. **Partner self-service** at `/onboard/status/`: download MOU, upload documents (JPG/PNG/WebP/PDF ≤ 4 MB,
     checked by file bytes), change payout details (changes are re-verified), buy/cancel plans, re-sign a new
-    MOU version, leave (with optional data deletion request; eligible plans refunded automatically).
+    MOU version, leave (with optional data deletion request, carried out after 7 days; eligible plans refunded automatically).
 
 ## AI layer (`worker/lib/onboard-ai.js`, Workers AI free tier, daily caps)
 - **Triage:** flagged applications get an AI second look. It may approve only low-risk flags: a payout account in the partner's own business or family name, or the same person signing up again. Anything else goes to the founder with a one-paragraph summary and recommendation. The AI never rejects anyone.
@@ -71,4 +73,6 @@ Checking that an uploaded document is genuine, deciding refunds after a benefit 
 `onboarding/{uid__role}`, `onboardingOrders/{order}`, `crm/onb_{uid__role}` (copy for People Hub),
 `payments/{order}`; R2 `onboarding/mou/*`, `onboarding/docs/*`; KV `payee:*`, `onb:dir:*`.
 
-Tests: `tests/onboard-core.test.mjs`, `tests/onboard-worker.test.mjs` (end-to-end with fakes).
+Entry points that used to end in email or WhatsApp now hand over to this hub: `/providers/join/` (category maps to a role), `/local-business/` (brand), `/organisers/` (organiser), `/creators/join-artist.html` (artist; the email form stays only for people who cannot sign in).
+
+Tests: `tests/onboard-core.test.mjs`, `tests/onboard-worker.test.mjs` (end-to-end with fakes), `tests/onboard-erase.test.mjs` (retention, erasure, Drive vault).

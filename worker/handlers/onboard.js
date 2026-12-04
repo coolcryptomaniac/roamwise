@@ -26,6 +26,7 @@ import { buildMou, mouPlainText, mouHtml } from '../../onboard/mou.mjs';
 import { realDeps, bearerUser, sha256, randomId, mouLink, mouKeyOk, safeMail, FOUNDER } from '../lib/onboard-store.js';
 import { welcomeMail, stageMail, founderAlert } from '../lib/onboard-mail.js';
 import { createPlanOrder, refundOrder } from './onboard-pay.js';
+import { eraseAfterIso } from '../../onboard/retention.mjs';
 import { aiTriage, aiDocCheck, aiAsk } from '../lib/onboard-ai.js';
 
 const PAYOUT_KEYS = ['payoutUpi', 'payoutName', 'payoutAccount', 'payoutIfsc', 'pan'];   // KV only, never Firestore
@@ -132,7 +133,7 @@ export async function handleOnboard(request, env, path, deps, cacheImpl) {
        so a visit costs 1 + (roles) reads instead of one read per possible role. */
     let idx = null; try { idx = await deps.get('meIndex/' + user.uid); } catch (_) { /* fall back */ }
     const roleList = idx && Array.isArray(idx.roles) ? idx.roles.filter((r) => ROLES[r] && !ROLES[r].external) : ROLE_IDS.filter((r) => !ROLES[r].external);
-    const apps = (await Promise.all(roleList.map((r) => deps.get('onboarding/' + makeAppId(user.uid, r)).catch(() => null)))).filter(Boolean);
+    const apps = (await Promise.all(roleList.map((r) => deps.get('onboarding/' + makeAppId(user.uid, r)).catch(() => null)))).filter((a) => a && a.stage !== 'erased');
     let orders = []; try { orders = await deps.query('onboardingOrders', 'uid', user.uid, 50); } catch (_) { /* shown without orders */ }
     const views = await Promise.all(apps.map(async (a) => ({ ...ownerView(a, orders.filter((o) => o.appId === a.appId)), mouUrl: a.mou ? await mouLink(env, a.mou.id) : '' })));
     return json({ email: user.email, emailVerified: user.emailVerified, applications: views });
@@ -182,7 +183,7 @@ export async function handleOnboard(request, env, path, deps, cacheImpl) {
   if (path === 'onboard/withdraw' && request.method === 'POST') {
     if (body.confirm !== true) return err('confirm', 'Please confirm that you want to leave.');
     const at = new Date(deps.now()).toISOString();
-    await deps.patch('onboarding/' + id, { stage: 'withdrawn', listedRole: '', withdrawnAt: at, withdrawReason: clip(body.reason, 300), updatedAt: at, deletionRequested: body.deleteData === true });
+    await deps.patch('onboarding/' + id, { stage: 'withdrawn', listedRole: '', withdrawnAt: at, withdrawReason: clip(body.reason, 300), updatedAt: at, deletionRequested: body.deleteData === true, eraseAfter: body.deleteData === true ? eraseAfterIso(at) : '' });
     let refunds = [];
     try { const orders = (await deps.query('onboardingOrders', 'appId', id, 20)).filter((o) => o.status === 'paid'); for (const o of orders) refunds.push(await refundOrder(env, deps, o, 'withdrawn')); } catch (_) { /* reported in the queue */ }
     await safeMail(deps, app.record.email, stageMail({ name: app.record.fullName, stage: 'withdrawn', roleLabel: ROLES[role].label }));
@@ -214,14 +215,17 @@ async function submit(env, deps, user, role, id, body, request) {
   const slug = old && old.slug ? old.slug : slugify(rec.businessName || rec.fullName) + '-' + id.slice(0, 5).toLowerCase();
 
   /* Sign (or keep) the MOU. Re-signing happens only for a new MOU version or after leaving. */
-  const resign = !old || !old.mou || old.stage === 'withdrawn' || old.mou.version !== mouVersion(role);
+  const resign = !old || !old.mou || old.stage === 'withdrawn' || old.stage === 'erased' || old.mou.version !== mouVersion(role);
   let mou = old && old.mou;
   if (resign) {
     const mouId = mouNumber(role, nowMs, randomId(6));
     const doc = buildMou(role, rec, { mouId, signedAtIso: at, signerName: rec.signature, planLabel: plan.label, planInr: plan.inr });
     const hash = await sha256(mouPlainText(doc));
-    const stored = await deps.r2Put('onboarding/mou/' + mouId + '.html', mouHtml(doc, { hash }), 'text/html;charset=utf-8');
-    mou = { id: mouId, version: doc.version, hash, signedAt: at, signerName: rec.signature, stored, ip: clientIp(request), ua: clip(request.headers.get('user-agent'), 200), email: user.email, emailVerified: user.emailVerified };
+    const mouFile = mouHtml(doc, { hash });
+    const stored = await deps.r2Put('onboarding/mou/' + mouId + '.html', mouFile, 'text/html;charset=utf-8');
+    /* Second copy in the founder's private Google Drive vault (needs VAULT_DRIVE_FOLDER_ID; never blocks a signing). */
+    let drive = null; try { drive = deps.driveUpload ? await deps.driveUpload({ mouId, role, signedAt: at, hash }, mouFile) : null; } catch (_) { drive = null; }
+    mou = { id: mouId, version: doc.version, hash, signedAt: at, signerName: rec.signature, stored, driveFileId: drive ? drive.id : '', ip: clientIp(request), ua: clip(request.headers.get('user-agent'), 200), email: user.email, emailVerified: user.emailVerified };
   }
   const payee = ROLES[role].earns ? await storePayee(deps, slug, rec, { appId: id }) : { stored: false };
   const app = {
@@ -304,6 +308,7 @@ export async function runOnboardingAI(env, deps) {
   const out = { triaged: 0, approved: 0, expired: 0 }, nowMs = deps.now(), today = new Date(nowMs).toISOString().slice(0, 10);
   let apps = []; try { apps = await deps.list('onboarding', 2000); } catch (_) { return out; }
   for (const a of apps) {
+    if (a.stage === 'erased') continue;
     try {
       if (a.stage === 'review' && !(a.ai && a.ai.at)) {
         const ai = await aiTriage(env, deps, a, {}); out.triaged++;

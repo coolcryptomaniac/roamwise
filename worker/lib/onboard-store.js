@@ -14,8 +14,9 @@
    ========================================================================= */
 import { getServiceAccountAccessToken, parseServiceAccount } from './service-account.js';
 import { verifyFirebaseIdToken } from './firebase-verify.js';
-import { getDoc, updateDoc, createDocIfAbsent, queryEqualsString, listDocs } from './firestore-rest.js';
+import { getDoc, updateDoc, createDocIfAbsent, queryEqualsString, listDocs, deleteDocument } from './firestore-rest.js';
 import { sendMail } from './mailer.js';
+import { uploadToVault, deleteFromVault } from './drive-vault.js';
 
 export const FOUNDER = 'founder@roamwise.co.in';
 export const API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -49,6 +50,12 @@ export function realDeps(env) {
     async isAdmin(uid) { try { return !!(await getDoc(env, await token(), project(), 'admins/' + uid)); } catch (_) { return false; } },
     async r2Put(key, body, type) { if (!env.RECORDS) return false; await env.RECORDS.put(key, body, { httpMetadata: { contentType: type } }); return true; },
     async r2Get(key) { if (!env.RECORDS) return null; return env.RECORDS.get(key); },
+    async r2Delete(key) { if (env.RECORDS) await env.RECORDS.delete(key); },
+    async r2List(prefix) { if (!env.RECORDS) return []; const out = []; let cursor; do { const r = await env.RECORDS.list({ prefix, cursor, limit: 500 }); (r.objects || []).forEach((o) => out.push(o.key)); cursor = r.truncated ? r.cursor : undefined; } while (cursor); return out; },
+    async del(path) { return deleteDocument(env, await token(), project(), path); },
+    async driveUpload(meta, html) { return uploadToVault(env, meta, html); },
+    async driveDelete(fileId) { return deleteFromVault(env, fileId); },
+    async kvDelete(key) { if (env.RW_KV) await env.RW_KV.delete(key); },
     async kvGet(key) { return env.RW_KV ? env.RW_KV.get(key, 'json') : null; },
     async kvPut(key, val) { if (env.RW_KV) await env.RW_KV.put(key, JSON.stringify(val)); },
     async mail(msg) { return sendMail(env, { channel: 'automation', ...msg }); },

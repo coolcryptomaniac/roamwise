@@ -47,7 +47,7 @@ button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;p
 <label class="ck"><input id="bk" type="checkbox" required> I agree that RoamWise may contact creators on my behalf and share my business name, city and WhatsApp number with them.</label>
 <button type="submit">Send to RoamWise</button>
 <p class="fine">RoamWise matches and introduces. It does not guarantee results, and terms are agreed directly between you and the creator. Hotels and homestays: use <a href="/partner/join/" style="color:var(--g)">Join as a partner</a>.</p>
-<div class="ok" id="bok" role="status">Your email is ready. Press send in your mail app and the team will reply. You can also write to <a href="mailto:founder@roamwise.co.in" style="color:var(--g)">founder@roamwise.co.in</a>.</div>
+<div class="ok" id="bok" role="status">Taking you to self-onboarding: sign in, sign the MOU online and you are live without waiting. Stuck? Write to <a href="mailto:founder@roamwise.co.in" style="color:var(--g)">founder@roamwise.co.in</a>.</div>
 </form></div>
 <script>
 (function(){var f=document.getElementById('bf'),$=function(i){return document.getElementById(i)};
@@ -57,7 +57,7 @@ f.addEventListener('submit',function(e){e.preventDefault();
  var o=[].map.call(document.querySelectorAll('input[name=o]:checked'),function(x){return x.value}).join(', ')||'Not specified';
  var body='Local business x creator matching request\n\nBusiness: '+$('bn').value.trim()+'\nType: '+$('bt').value+'\nCity: '+$('bc').value.trim()+'\nContact: '+$('bnm').value.trim()+'\nWhatsApp: '+$('bw').value.trim()+'\nInstagram/website: '+($('bi').value.trim()||'-')+'\nOffer: '+o+'\nNotes: '+($('bx').value.trim()||'-')+'\n\nConsent: business agrees RoamWise may contact creators and share business name, city and WhatsApp.';
  $('bok').style.display='block';
- location.href='mailto:founder@roamwise.co.in?subject='+encodeURIComponent('Creator match: '+$('bn').value.trim()+' ('+$('bc').value.trim()+')')+'&body='+encodeURIComponent(body);
+ location.href='/onboard/?'+new URLSearchParams({role:'brand',n:$('bnm').value.trim(),p:$('bw').value.trim(),biz:$('bn').value.trim(),town:$('bc').value.trim(),src:'local-business'}).toString();
 });})();
 </script>
 <script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>

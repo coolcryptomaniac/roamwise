@@ -180,6 +180,7 @@ export async function runOnboardingDaily(env, deps) {
     } catch (_) { /* next item */ }
   }
   for (const a of apps) {
+    if (a.stage === 'erased') continue;
     try {
       const at = new Date(nowMs).toISOString();
       if (a.pendingOrder) { const o = orders.find((x) => x.id === a.pendingOrder); if (o && o.status !== 'created') await deps.patch('onboarding/' + a.id, { pendingOrder: '' }); }

@@ -128,3 +128,22 @@ test('transport needs its pricing basics and two vehicle photos; artists need th
   assert.match(art.errors.join(' '), /artworks: upload at least 3/);
   assert.equal(art.record.media.length, 1, 'only well-formed keys for this role count');
 });
+
+/* 4 Dec 2026: craft/local-goods sellers and other local services join through the same hub (e.g. Munsiyari woolcraft). */
+const artisan = { ...base, businessName: 'Shankh Dhura Woolcrafts', goodsType: ['Woollen / handloom'], craftStory: 'Traditional Munsiyari wool, hand-spun and woven by women of our village.', madeBy: 'A self-help group / co-operative', priceFrom: 450, shipping: ['I ship in India'], madeToOrder: 'Both', media: ['A','B','C'].map((x) => 'onboard-media/uidX12345/artisan/p-' + x.repeat(16) + '.jpg') };
+test('craft seller: complete form validates; mandatory fields and formats are enforced; optional detail is accepted', () => {
+  const ok = validate('artisan', { ...artisan, shopLink: 'instagram.com/shankhdhura', giTag: 'UDYAM-UK-05-0001234', payoutUpi: 'ganga@okaxis', payoutName: 'Ganga Rana' });
+  assert.equal(ok.ok, true, ok.errors.join(' '));
+  assert.equal(validate('artisan', { ...artisan, craftStory: '' }).ok, false);
+  assert.equal(validate('artisan', { ...artisan, goodsType: [] }).ok, false);
+  assert.equal(validate('artisan', { ...artisan, priceFrom: -5 }).ok, false);
+  assert.equal(validate('artisan', { ...artisan, payoutUpi: 'not a upi' }).ok, false);
+  assert.equal(validate('artisan', { ...artisan, gstin: '12345' }).ok, false);
+  assert.equal(validate('artisan', { ...artisan, pin: '12' }).ok, false);
+});
+test('local service: complete form validates and bad numbers or missing detail are refused', () => {
+  const svc = { ...base, serviceType: 'Photographer / videographer', serviceDetail: 'Wedding and travel photography in Kumaon.', serviceAreas: 'Almora, Kausani', experienceYears: 4, startingRate: 3000, rateUnit: 'Day', insured: 'No' };
+  assert.equal(validate('service', svc).ok, true);
+  assert.equal(validate('service', { ...svc, startingRate: 'free' }).ok, false);
+  assert.equal(validate('service', { ...svc, serviceDetail: '' }).ok, false);
+});

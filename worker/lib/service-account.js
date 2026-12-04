@@ -2,8 +2,7 @@
  * stay in the Worker secret and are never returned to clients or logged. */
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
-let cachedToken = null;
-let cachedExpiresAt = 0;
+const tokenCache = new Map();   // scope -> { token, expiresAt }
 
 function b64url(bytes) {
   let bin = '';
@@ -51,11 +50,11 @@ export function parseServiceAccount(env) {
   return sa;
 }
 
-async function signJwt(sa) {
+async function signJwt(sa, scope = SCOPE) {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: 'RS256', typ: 'JWT' };
   const claims = {
-    iss: sa.client_email, scope: SCOPE, aud: TOKEN_URL,
+    iss: sa.client_email, scope, aud: TOKEN_URL,
     iat: now, exp: now + 3600
   };
   const encHeader = b64url(new TextEncoder().encode(JSON.stringify(header)));
@@ -69,11 +68,12 @@ async function signJwt(sa) {
 }
 
 /** Short-lived OAuth access token; cache never exposes credentials to browser. */
-export async function getServiceAccountAccessToken(env) {
+export async function getServiceAccountAccessToken(env, scope = SCOPE) {
   const now = Date.now();
-  if (cachedToken && now < cachedExpiresAt - 60_000) return cachedToken;
+  const hit = tokenCache.get(scope);
+  if (hit && now < hit.expiresAt - 60_000) return hit.token;
   const sa = parseServiceAccount(env);
-  const assertion = await signJwt(sa);
+  const assertion = await signJwt(sa, scope);
   const body = new URLSearchParams({
     grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion
   });
@@ -87,7 +87,6 @@ export async function getServiceAccountAccessToken(env) {
   if (!res.ok) throw new Error('service_account_oauth_rejected');
   const data = await res.json();
   if (!data || typeof data.access_token !== 'string') throw new Error('service_account_oauth_invalid');
-  cachedToken = data.access_token;
-  cachedExpiresAt = now + (data.expires_in || 3600) * 1000;
-  return cachedToken;
+  tokenCache.set(scope, { token: data.access_token, expiresAt: now + (data.expires_in || 3600) * 1000 });
+  return data.access_token;
 }

@@ -18,7 +18,7 @@
       if (p.id === 'monthly' && p.trialDays) card.appendChild(node('p', 'og-trial', p.trialDays + '-day free trial'));
       var ul = node('ul'); (p.points || []).forEach(function (t) { ul.appendChild(node('li', '', t)); }); card.appendChild(ul);
       var a = node('a', 'og-btn primary', 'Choose ' + p.name);
-      a.href = 'mailto:founder@roamwise.co.in?subject=' + encodeURIComponent('Organiser plan: ' + p.name) + '&body=' + encodeURIComponent('Company / organiser name:\nTrips per month:\nUsual group size:\nPhone:\n');
+      a.href = '/onboard/?role=organiser&src=' + encodeURIComponent('organisers-' + (p.id || 'plan'));
       card.appendChild(a);
       host.appendChild(card);
     });
