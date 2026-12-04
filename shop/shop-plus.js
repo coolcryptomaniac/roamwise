@@ -58,6 +58,7 @@
 
   /* ---------- wishlist + compare on cards, promo cards in the grid ---------- */
   const PROMOS = [
+    ...(Date.now() < Date.parse('2027-01-15') ? [{ ad: '/shop/ads/ad-ghughutiya.webp', href: '/shop/?q=kauva', alt: 'Ghughutiya drop: order by 5 January' }] : []),
     { ad: '/shop/ads/ad-slogans.webp', href: '/shop/?col=slogans', alt: 'New drop: Pahadi slogans, 27 designs. 10% off with code ROAMWISE10' },
     { ad: '/shop/ads/ad-rave-hoodie.webp', href: '/shop/?col=rave', alt: 'Rave to Passion KumAIonyX hoodie' },
     { ad: '/shop/ads/ad-couple.webp', href: '/shop/?col=slogans', alt: 'Couple goals: matching sets for two' },
@@ -74,6 +75,7 @@
   /* ---------- campaign banners: fade every 5 s (paused on hover / reduced motion), dots to pick ---------- */
   (function banners() {
     const box = document.getElementById('ad-banners'); if (!box) return;
+    box.querySelectorAll('a[data-until]').forEach((a) => { if (Date.now() > Date.parse(a.dataset.until)) a.remove(); }); // seasonal drops end on their own
     const slides = [...box.querySelectorAll('a')], dots = box.querySelector('.ad-dots'); if (slides.length < 2) return;
     let i = 0, hold = false;
     const show = (n) => { i = (n + slides.length) % slides.length; slides.forEach((a, k) => a.classList.toggle('on', k === i)); [...dots.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === i))); };

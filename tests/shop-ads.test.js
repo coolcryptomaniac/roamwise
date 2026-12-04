@@ -67,3 +67,13 @@ test('shop banner rotates between three campaigns', () => {
   for (const b of ['banner-shop', 'banner-couple', 'banner-squad']) assert.ok(html.includes('/shop/ads/' + b + '.webp'), b);
   assert.match(read('shop/shop-plus.js'), /function banners\(\)/);
 });
+
+test('viral pieces: couple pan, pahadi vs plains, which-one carousel, Ghughutiya drop (ends on its own)', () => {
+  for (const f of ['reel-couple.mp4', 'reel-pahadi-vs-plains.mp4', 'reel-ghughutiya.mp4', 'banner-ghughutiya.webp', 'ad-ghughutiya.webp',
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((n) => 'carousel-which-one-' + n + '.jpg')]) {
+    const st = fs.statSync(path.join(root, 'shop/ads', f));
+    assert.ok(st.size > 10000 && st.size < (f.endsWith('.mp4') ? 5e6 : 4e5), f);
+  }
+  assert.match(read('shop/index.html'), /data-until="2027-01-15"><img src="\/shop\/ads\/banner-ghughutiya\.webp"/);
+  assert.match(read('shop/shop-plus.js'), /a\[data-until\]/);
+});
