@@ -80,6 +80,7 @@ import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
 import { handleOnboard, runOnboardingAI } from './handlers/onboard.js';
 import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
+import { runOnboardingErasure } from './handlers/onboard-erase.js';
 import { handleOnboardAdmin } from './handlers/onboard-admin.js';
 import { handlePromos } from './handlers/promos.js';
 import { handlePartnerPlan, runPartnerPlansDaily } from './handlers/partner-plan.js';
@@ -436,6 +437,7 @@ export default {
     try{ await runCreditExpiry(env); }catch(e){ /* retried tomorrow */ }
     /* Self-onboarding: reminders, unpaid checkout expiry, 30-day document deadline, plan expiry, undelivered-plan refunds. */
     try{ await runOnboardingDaily(env); }catch(e){ /* retried tomorrow */ }
+    try{ await runOnboardingErasure(env); }catch(e){ /* partners who asked for deletion: erased after the cooling-off period; retried tomorrow */ }
     try{ await runPartnerPlansDaily(env); }catch(e){ /* paid stay-partner plans: renewals and lapses; retried tomorrow */ }
     try{ await runDirectPayDaily(env); }catch(e){ /* Featured slots: 72 h refunds and ended slots; retried tomorrow */ }
     try{ await runOnboardingAI(env); }catch(e){ /* AI second looks + document expiry; retried tomorrow */ }

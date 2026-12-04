@@ -2,6 +2,8 @@
 import { CATEGORIES, ZONES, validateApplication, applicationMessage } from '../provider-core.mjs';
 
 const WA = '919987379730'; // RoamWise business number (same as packages/catalog.mjs)
+/* Provider categories -> self-onboarding roles (onboard/roles.mjs). */
+const ROLE_FOR = { agency: 'operator', operator: 'operator', trek: 'operator', guide: 'guide', transport: 'transport', food: 'food', goods: 'artisan', service: 'service' };
 const $ = (id) => document.getElementById(id);
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 function checkbox(name, value) { const l = el('label'), i = document.createElement('input'); i.type = 'checkbox'; i.name = name; i.value = value; l.append(i, document.createTextNode(' ' + value)); return l; }
@@ -35,6 +37,8 @@ function init() {
     $('pjMsg').textContent = '';
     const text = applicationMessage(r.record);
     $('pjText').textContent = text; $('pjOut').hidden = false;
+    const go = new URLSearchParams({ role: ROLE_FOR[r.record.category] || 'service', n: r.record.name || '', p: r.record.phone || '', biz: r.record.business || '', src: 'providers-join' });
+    $('pjGo').href = '/onboard/?' + go.toString();
     $('pjWa').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
     $('pjOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
