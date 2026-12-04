@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Viral formats for the shop (4 Dec 2026), built from our model photos and Mohit's own music (free tools only).
+
+  reel-couple.mp4          couple matching set: the camera pans from his back to hers, then the reveal
+  reel-pahadi-vs-plains.mp4  meme format: "Plains wale" vs "Pahadi" in four quick beats
+  carousel-which-one-*.jpg Instagram carousel: "Which one are you?" (cover + 6 designs + call to action)
+  banner-ghughutiya.webp, ad-ghughutiya.webp, reel-ghughutiya.mp4   the Ghughutiya / Uttarayani festival drop
+
+Needs curated.py builds of the designs below (shop/curated/<id>/lifestyle-*.jpg); outputs go to shop/ads/.
+usage: python3 tools/shop-engine/viral.py"""
+import math, os, pathlib, subprocess, tempfile
+from PIL import Image, ImageDraw, ImageFilter
+import ads  # same folder: fonts, colours, card(), cover(), pill(), txt(), render_reel()
+from ads import F, NIGHT, GOLD, CREAM, RED, MARIGOLD, ROOT, CUR, cover, pill, txt, card, render_reel, shade, image_ad
+
+OUT = ROOT / 'shop/ads'
+S = 'auto-20261203-slogan-'
+AUDIO = ROOT / 'assets/audio'
+
+
+def L(i, k):
+    return Image.open(CUR / (S + i) / f'lifestyle-{k}.jpg')
+
+
+def enc(frames_dir, n, fps, out):
+    tmp = str(out) + '.tmp.mp4'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', f'{frames_dir}/f%04d.jpg', '-frames:v', str(n),
+                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', tmp], check=True)
+    os.replace(tmp, out)
+
+
+def with_music(silent, music, start, total, out):
+    tmp = str(out) + '.tmp.mp4'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(silent), '-ss', str(start), '-t', str(total), '-i', str(music), '-map', '0:v', '-map', '1:a',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-af', f'afade=t=in:d=0.4,afade=t=out:st={total - 1.2}:d=1.2', '-shortest',
+                    '-movflags', '+faststart', tmp], check=True)
+    os.replace(tmp, out)
+
+
+# ---------------------------------------------------------------- 1. couple pan reel
+
+def couple_reel():
+    """His back -> her back in one slow pan (the 'matching set' reveal), then the two-up and the call to action."""
+    fps, W, H = 30, 1080, 1920
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    parts = []
+    for k, design in enumerate(('kumaon-is-heaven', 'my-hair-is-sweet')):
+        src = L(design, 'cb' if k == 0 else 'bd').convert('RGB')
+        s = H / src.height
+        big = src.resize((round(src.width * s), H), Image.LANCZOS)
+        x0, x1 = int(big.width * 0.22), int(big.width * 0.62) - W
+        x0, x1 = max(0, min(x0, big.width - W)), max(0, min(x1, big.width - W))
+        n = int(4.2 * fps)
+        fd = tmp / f'pan{k}'; fd.mkdir()
+        for f in range(n):
+            t = f / (n - 1); t = t * t * (3 - 2 * t)  # ease in-out
+            x = int(x0 + (x1 - x0) * t)
+            fr = big.crop((x, 0, x + W, H))
+            d = ImageDraw.Draw(fr)
+            if f < n * 0.45:
+                pill(d, W // 2, 160, 'HIM', F('bebas', 70))
+            else:
+                pill(d, W // 2, 160, 'HER', F('bebas', 70), MARIGOLD)
+            fr.save(fd / f'f{f:04d}.jpg', quality=90)
+        part = tmp / f'p{k}.mp4'; enc(fd, n, fps, part); parts.append(part)
+    # the reveal scenes reuse the reel card style (same size and encoder settings)
+    scenes = [card(L('kumaon-is-heaven', 'cb'), [('Matching sets', 'abril', 120, CREAM), ('for two.', 'pacifico', 120, MARIGOLD)], kicker='COUPLE GOALS', cy=0.3),
+              card(L('guldaar-mode', 'bd'), [('Tag the one', 'abril', 120, CREAM), ('you\'d match with', 'pacifico', 104, MARIGOLD), ('roamwise.co.in/shop', 'bebas', 96, GOLD)], kicker='COUPLE GOALS', cy=0.3, code=True)]
+    reel_tail = tmp / 'tail.mp4'
+    render_reel(scenes, AUDIO / 'ambient-theme-30s.mp3', 0, reel_tail, dur=2.6)  # makes a scored file; we only need its video
+    vid = tmp / 'tailv.mp4'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(reel_tail), '-an', '-c:v', 'copy', str(vid)], check=True)
+    parts.append(vid)
+    lst = tmp / 'l.txt'; lst.write_text(''.join(f"file '{p}'\n" for p in parts))
+    silent = tmp / 's.mp4'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', str(silent)], check=True)
+    total = 4.2 * 2 + 2.6 * 2
+    with_music(silent, AUDIO / 'ambient-theme-30s.mp3', 0, total, OUT / 'reel-couple.mp4')
+    scenes[0].convert('RGB').resize((W, H)).save(OUT / 'reel-couple-cover.jpg', quality=82)
+
+
+# ---------------------------------------------------------------- 2. pahadi vs plains
+
+def vs_card(plains, pahadi, photo, k):
+    """Top: the plains line on flat grey (the meme setup). Bottom: the pahadi answer on our model photo."""
+    W, H = int(1080 * 1.12), int(1920 * 1.12)
+    img = Image.new('RGB', (W, H), (40, 42, 50))
+    d = ImageDraw.Draw(img)
+    pill(d, W // 2, 150, 'PLAINS WALE', F('bebas', 70), (120, 124, 136), CREAM)
+    y = 360
+    for line in plains:
+        txt(d, (W // 2, y), line, F('abril', 86), (205, 208, 216)); y += 104
+    bottom = shade(cover(photo, W, int(H * 0.42), 0.35), top=0.5, bottom=0.6, start=0.8)
+    img.paste(bottom, (0, int(H * 0.44)))
+    ImageDraw.Draw(img).rectangle((0, int(H * 0.86), W, H), fill=NIGHT)
+    d = ImageDraw.Draw(img)
+    pill(d, W // 2, int(H * 0.44) + 40, 'PAHADI', F('bebas', 70))
+    y = int(H * 0.86) + 110
+    for line in pahadi:
+        txt(d, (W // 2, y), line, F('pacifico', 92), MARIGOLD); y += 110
+    d.text((W - 60, H - 60), f'{k}/4', font=F('bebas', 50), fill=CREAM, anchor='rs')
+    return img
+
+
+def pahadi_vs_plains():
+    beats = [
+        (['Hill trip packing:', '6 jackets, 0 chill'], ['One hoodie.', 'Full sukoon.'], L('guldaar-mode', 'hr')),
+        (['Wi-Fi down for', '5 minutes: panic'], ['1 bar network.', 'Still smiling.'], L('pahadi-wifi', 'ms')),
+        (['Diet plan:', 'quinoa salad'], ['Bhatt ki daal', '> your diet plan'], L('chai-chill-chotiyan', 'fs')),
+        (['Weekend:', 'mall, traffic, repeat'], ['Weekend:', 'chai with a view.'], L('out-of-office', 'cb')),
+    ]
+    scenes = [card(None, [('Plains wale', 'abril', 130, CREAM), ('vs', 'pacifico', 120, MARIGOLD), ('Pahadi', 'abril', 130, CREAM)], kicker='WHICH ONE ARE YOU?')]
+    scenes += [vs_card(p, q, ph, k + 1) for k, (p, q, ph) in enumerate(beats)]
+    scenes.append(card(L('kumaon-is-heaven', 'sq'), [('Wear the', 'abril', 120, CREAM), ('pahadi side.', 'pacifico', 120, MARIGOLD), ('roamwise.co.in/shop', 'bebas', 96, GOLD)], kicker='PAHADI SLOGANS', cy=0.3, code=True))
+    render_reel(scenes, AUDIO / 'rave-to-hell-lite.mp3', 30, OUT / 'reel-pahadi-vs-plains.mp4', dur=2.8)
+
+
+# ---------------------------------------------------------------- 3. "which one are you?" carousel
+
+def carousel():
+    W, H = 1080, 1350
+    picks = [('guldaar-mode', 'ms', 'The fearless one'), ('my-hair-is-sweet', 'fs', 'The sweet one'), ('pahadi-wifi', 'hr', 'The offline one'),
+             ('chai-chill-chotiyan', 'cs', 'The chai one'), ('altitude-attitude', 'tm', 'The trekker'), ('out-of-office', 'hc', 'The always-on-leave one')]
+    cover_img = Image.new('RGB', (W, H), NIGHT)
+    tiles = [cover(L(i, k), W // 3, H // 2, 0.3) for i, k, _ in picks]
+    for n, t in enumerate(tiles):
+        cover_img.paste(t, ((n % 3) * (W // 3), (n // 3) * (H // 2)))
+    cover_img = shade(cover_img, top=0.0, bottom=0.92, start=0.35)
+    d = ImageDraw.Draw(cover_img)
+    pill(d, W // 2, 60, 'SWIPE  >>', F('bebas', 52))
+    txt(d, (W // 2, 1010), 'Which pahadi', F('abril', 120), CREAM)
+    txt(d, (W // 2, 1140), 'are you?', F('pacifico', 120), MARIGOLD)
+    txt(d, (W // 2, 1230), 'Comment your number below', F('mukta', 50), CREAM)
+    out = [cover_img]
+    for n, (i, k, label) in enumerate(picks, 1):
+        im = Image.new('RGB', (W, H), NIGHT)
+        im.paste(shade(cover(L(i, k), W, 1060, 0.25), top=0.3, bottom=0.9, start=0.7), (0, 0))
+        d = ImageDraw.Draw(im)
+        d.ellipse((40, 40, 190, 190), fill=MARIGOLD)
+        d.text((115, 118), str(n), font=F('bungee', 96), fill=NIGHT, anchor='mm')
+        txt(d, (W // 2, 1180), label, F('abril', 92), CREAM)
+        txt(d, (W // 2, 1290), 'roamwise.co.in/shop', F('bebas', 56), GOLD)
+        out.append(im)
+    end = Image.new('RGB', (W, H), NIGHT)
+    d = ImageDraw.Draw(end)
+    txt(d, (W // 2, 520), 'Found yours?', F('abril', 120), CREAM)
+    txt(d, (W // 2, 660), 'Wear it.', F('pacifico', 130), MARIGOLD)
+    pill(d, W // 2, 760, '10% OFF · CODE ROAMWISE10', F('bebas', 64), RED, CREAM)
+    txt(d, (W // 2, 960), 'Tag the friend who is #3', F('mukta', 56), CREAM)
+    txt(d, (W // 2, 1290), 'ROAMWISE.CO.IN/SHOP', F('bebas', 60), GOLD)
+    out.append(end)
+    for n, im in enumerate(out):
+        im.save(OUT / f'carousel-which-one-{n}.jpg', quality=88)
+
+
+# ---------------------------------------------------------------- 4. Ghughutiya / Uttarayani drop
+
+def ghughutiya():
+    kk = L('kale-kauva', 'cs')
+    image_ad(CUR / (S + 'kale-kauva') / 'lifestyle-ms.jpg', 'GHUGHUTIYA · UTTARAYANI', ['Kale kauva', 'kale!'], 'Festival drop · order by 5 Jan to wear it on 14 Jan',
+             cy=0.2).save(OUT / 'ad-ghughutiya.webp', quality=82)
+    ads.fashion_banner(CUR / (S + 'kale-kauva') / 'lifestyle-bd.jpg', 'GHUGHUTIYA DROP', 'Kale kauva', 'kale!', 'ORDER BY 5 JAN · 14 JAN', cy=0.25).save(OUT / 'banner-ghughutiya.webp', quality=82)
+    scenes = [card(L('kale-kauva', 'ms'), [('Ghughutiya', 'abril', 120, CREAM), ('is coming.', 'pacifico', 120, MARIGOLD)], kicker='UTTARAYANI · 14 JAN'),
+              card(L('ghughuti-basuti', 'fs'), [('Ghughuti', 'abril', 120, CREAM), ('basuti', 'pacifico', 120, MARIGOLD)], kicker='FESTIVAL DROP'),
+              card(L('kale-kauva', 'cb'), [('Matching sets', 'abril', 110, CREAM), ('for the mela', 'pacifico', 110, MARIGOLD)], kicker='COUPLE GOALS', cy=0.3),
+              card(kk, [('Kids, crop tops,', 'abril', 104, CREAM), ('hoodies & mugs', 'pacifico', 104, MARIGOLD)], kicker='FOR THE WHOLE FAMILY'),
+              card(L('kale-kauva', 'sq'), [('Order by 5 Jan', 'abril', 110, CREAM), ('wear it on 14 Jan', 'pacifico', 100, MARIGOLD), ('roamwise.co.in/shop', 'bebas', 96, GOLD)], kicker='GHUGHUTIYA DROP', cy=0.3, code=True)]
+    render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-ghughutiya.mp4', dur=2.6)
+
+
+if __name__ == '__main__':
+    import sys
+    sys.argv = [sys.argv[0]]
+    carousel(); pahadi_vs_plains()
+    print('viral pieces written')
