@@ -130,6 +130,11 @@ export async function decideOnPayment(env, record, opts = {}) {
   const units = Math.max(1, Number(record.rooms) || 1);
   const a = ((cal.feeds || []).length || manualFeed(cal)) ? await checkAvailability(env, stay, record.checkin, record.checkout, { fetchImpl: opts.fetchImpl, exceptId: record.id }) : { state: 'unknown', free: 0 };
   await addHold(env, stay, { id: record.id, checkin: record.checkin, checkout: record.checkout, units, status: 'held', calendarSaid: a.state });
+  /* New, automatically approved properties confirm their first few bookings themselves (partner-auto-approve.js). */
+  if (Number(cal.probationLeft) > 0) {
+    await env.RW_KV.put('cal:' + stay, JSON.stringify({ ...cal, probationLeft: Number(cal.probationLeft) - 1 }));
+    return { path: 'fast', cal, avail: a, minutes: CONFIRM_MINUTES, probation: true };
+  }
   if (cal.mode === 'instant' && a.state === 'free' && a.free >= units) return { path: 'instant', cal, avail: a };
   return { path: 'fast', cal, avail: a, minutes: CONFIRM_MINUTES };
 }

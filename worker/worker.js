@@ -87,6 +87,7 @@ import { handlePartnerPlan, runPartnerPlansDaily } from './handlers/partner-plan
 import { handlePartnerMedia } from './handlers/partner-media.js';
 import { handlePartnerPayout } from './handlers/partner-payout.js';
 import { handleStayAvailability, runCalendarWatch } from './handlers/stay-availability.js';
+import { handlePartnerAutoApprove, runPartnerAutoApprove } from './handlers/partner-auto-approve.js';
 import { handleDirectPay, runDirectPayDaily } from './handlers/direct-pay.js';
 import { handleStayRescue, runStayEscalations } from './handlers/stay-rescue.js';
 import { handleCaptcha } from './handlers/captcha.js';
@@ -364,6 +365,7 @@ export default {
     if(path === 'partner/media' || path.startsWith('partner/media/')) return handlePartnerMedia(request, env, path);
     if(path === 'partner/payout') return handlePartnerPayout(request, env);
     /* Instant booking: calendars in, RoamWise's calendar out, live availability (stay-availability.js). */
+    if(path === 'partner/go-live' || path === 'admin/auto-approve') return handlePartnerAutoApprove(request, env, path);
     if(path === 'partner/calendar' || path === 'partner/calendar/block' || path === 'partner/calendar/unblock' || path === 'admin/channel-managers' || path === 'admin/stay-calendar' || path === 'stays/availability' || path.startsWith('stays/ical/')) return handleStayAvailability(request, env, path);
     if(path === 'stays/arrived' && request.method === 'GET') return handleStayArrived(request, env);
     /* Featured slots and agreed payments: Cashfree checkout instead of "pay by UPI and email us" (direct-pay.js). */
@@ -416,6 +418,8 @@ export default {
       try{ await runStayDeadlines(env); }catch(e){ /* retried next hour */ }
       /* Fair-dealing watch (dates re-sold after a host-side cancellation) and guest details to hosts 48 h before check-in. */
       try{ await runCalendarWatch(env, { sendMail: (e2, m) => sendMail(e2, m) }); }catch(e){ /* retried next hour */ }
+      /* Self-listed properties that pass every check go live by themselves (PARTNER_AUTO_APPROVE). */
+      try{ await runPartnerAutoApprove(env); }catch(e){ /* retried next hour */ }
       try{ await runStayHandovers(env); }catch(e){ /* retried next hour */ }
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runShopRefundCron(env); }catch(e){ /* retried next hour */ }
       try{ await runWalletReleases(env); }catch(e){ /* retried next hour */ }

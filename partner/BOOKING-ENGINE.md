@@ -36,7 +36,25 @@
 | Up to 10% more | RoamWise (convenience discount) |
 | More than 10% more | The guest pays only the part above 10%, through Cashfree |
 
+## Going live with no founder step (`worker/handlers/partner-auto-approve.js`)
+Every hour, each pending property is checked against what a person used to check by hand:
+
+| Check | If it fails |
+| --- | --- |
+| Self-listed: MOU signed, email verified, phone, map link, not a duplicate | Owner finishes the form (duplicate → founder) |
+| Payout account added | Owner adds it |
+| Payout account in the owner's or property's name | Founder looks (third-party account risk) |
+| Rooms in sync: calendar links, allotment or RoamWise calendar | Owner sets it up |
+| Room price added, and within the usual range for that kind of stay | Owner adds it / founder looks if far outside |
+| At least 4 photos | Owner uploads |
+| No fair-dealing strikes | Founder looks |
+| AI listing check (Workers AI, free allowance, max 20 a day, cached) | Founder looks; AI being down never blocks |
+
+All pass → the property becomes bookable (same fields as the admin Approve button, `approvedBy: 'auto'`), the owner gets a "you are live" email, and its **first 3 bookings always ask the host to confirm within 20 minutes**. Owners see the same checklist on `/partner/calendar/` and get at most 3 reminders, 3 days apart. The founder gets one email only for the "looks" above. Guest money stays with RoamWise until check-in, so a property that cannot host costs the guest nothing.
+
 ## Switches to turn on (Cloudflare Worker settings)
+- `PARTNER_AUTO_APPROVE=true` turns the automatic go-live on. Off, decisions are still worked out and shown (`GET /admin/auto-approve`), but nothing changes.
+- `PARTNER_AI_CHECK=false` turns the AI listing check off (on by default).
 - `WHATSAPP_TEMPLATES_ENABLED=true`, after Meta approves these **Utility** templates (language `en`, with the link as the last variable):
   - `host_confirm_request`
   - `host_confirm_reminder`
