@@ -65,8 +65,23 @@
     return call('/partner/calendar').then(function (j) {
       if (j._status === 404) { $('status').innerHTML = '<p>List your property first at <a href="/partner/join/">roamwise.co.in/partner/join</a>, then come back here.</p>'; return; }
       if (j._status >= 400) throw new Error(j.message || 'Could not load your calendar.');
-      view = j; render();
+      view = j; render(); goLive();
     }).catch(function (e) { $('status').innerHTML = '<p class="bad">' + esc(e.message) + '</p>'; });
+  }
+  /* Go-live checklist (partner-auto-approve.js): what is done, what the owner can fix, what RoamWise looks at. */
+  function goLive() {
+    return call('/partner/go-live').then(function (j) {
+      if (j._status >= 400 || !j.checks) return;
+      var live = j.decision === 'done', note = live ? 'Your property is live on RoamWise.'
+        : j.decision === 'approve' ? (j.automatic ? 'Everything is ready. You go live within the hour, automatically.' : 'Everything is ready. RoamWise will switch you on shortly.')
+        : j.decision === 'review' ? 'RoamWise is checking one item with you (marked below). Everything else is done.'
+        : 'Finish the items below and your property goes live by itself. No call needed.';
+      $('goLiveNote').textContent = note;
+      $('goLiveList').innerHTML = live ? '' : j.checks.map(function (c) {
+        return '<li class="' + (c.ok ? 'ok' : c.needsRoamWise ? 'wait' : 'todo') + '"><span>' + (c.ok ? '✓' : c.needsRoamWise ? '…' : '○') + '</span><div><b>' + esc(c.label) + '</b>' + (c.ok ? '' : '<small>' + esc(c.fix) + '</small>') + '</div></li>';
+      }).join('');
+      $('goLive').hidden = false;
+    }).catch(function () { /* the calendar still works */ });
   }
   function reopen(id, btn) {
     btn.disabled = true;

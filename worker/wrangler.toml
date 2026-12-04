@@ -68,6 +68,8 @@ NOTIFICATIONS_AUTOSEND = "true"
 # People Hub auto-inform (worker/handlers/partner-inform.js). "false" = drafts only. Mail: Brevo free (BREVO_API_KEY + BREVO_SENDER_EMAIL secrets), then Gmail relay.
 PARTNER_INFORM_ENABLED = "true"
 PARTNER_DAILY_CAP = "15"
+# Self-listed properties that pass every automatic check go live by themselves (worker/handlers/partner-auto-approve.js). "false" = decisions are shown only.
+PARTNER_AUTO_APPROVE = "true"
 # Referral rewards (worker/handlers/referrals.js): bonus coins only, paid after the friend's first finished stay. "false" = claims are saved, nothing is paid.
 REFERRALS_ENABLED = "true"
 # Most new bonus coins RoamWise gives away in one month (referrals stop at this; the company ledger alerts on it).

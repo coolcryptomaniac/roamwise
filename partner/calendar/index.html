@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#100b0d">
 <meta name="robots" content="noindex,nofollow">
-<title>Your booking calendar · RoamWise Partner</title>
+<title>Your calendar and go-live checklist · RoamWise Partner</title>
 <meta name="description" content="Block dates, see RoamWise bookings and choose how your rooms stay in sync.">
 <link rel="stylesheet" href="calendar.css?v=20261204">
 <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
@@ -32,6 +32,12 @@
 
   <div id="app" hidden>
     <section class="card status" id="status" aria-live="polite"></section>
+
+    <section class="card" id="goLive" hidden>
+      <h2>Going live</h2>
+      <p class="helper" id="goLiveNote"></p>
+      <ul class="checks" id="goLiveList"></ul>
+    </section>
 
     <section class="card">
       <h2>Close dates</h2>

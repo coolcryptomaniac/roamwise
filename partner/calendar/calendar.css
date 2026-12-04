@@ -35,3 +35,8 @@ input,select{width:100%;min-height:42px;border-radius:10px;border:1px solid var(
 .msg.bad,.bad{color:#ff9a9a}
 @media (max-width:560px){.grid{grid-template-columns:1fr 1fr}.grid label:nth-child(3){grid-column:1/-1}.feed{grid-template-columns:1fr 64px}.feed select{grid-column:1/-1}}
 [hidden]{display:none!important}
+.checks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;font-size:14px}
+.checks li>span{font-weight:800;text-align:center}
+.checks li.ok>span{color:var(--ok)}.checks li.wait>span{color:#e6b34d}.checks li.todo>span{color:var(--mute)}
+.checks small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
