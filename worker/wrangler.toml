@@ -70,6 +70,8 @@ PARTNER_INFORM_ENABLED = "true"
 PARTNER_DAILY_CAP = "15"
 # Self-listed properties that pass every automatic check go live by themselves (worker/handlers/partner-auto-approve.js). "false" = decisions are shown only.
 PARTNER_AUTO_APPROVE = "true"
+# Approved self-onboarded properties take payment through RoamWise (stay-cashfree.js). Founder decision 4 Dec 2026. "false" = enquiry only.
+PARTNER_DIRECT_BOOKING = "true"
 # Referral rewards (worker/handlers/referrals.js): bonus coins only, paid after the friend's first finished stay. "false" = claims are saved, nothing is paid.
 REFERRALS_ENABLED = "true"
 # Most new bonus coins RoamWise gives away in one month (referrals stop at this; the company ledger alerts on it).
