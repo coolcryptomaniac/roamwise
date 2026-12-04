@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-04",
   "policy": "review-only; never part of checkout or Qikink paid catalogue without explicit approval",
   "products": [
     {
@@ -288,6 +288,32 @@
         "#e9d5ac"
       ],
       "theme": "Rave to Realm"
+    },
+    {
+      "id": "daily-2026-12-04",
+      "name": "Myar Pahad · Oversized hoodie",
+      "type": "Oversized hoodie",
+      "description": "Home is a direction. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-04.svg",
+      "category": "wear",
+      "visual": "hoodie",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-04",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#6b8560",
+        "#d6ad68",
+        "#fbf0d8"
+      ],
+      "theme": "Myar Pahad"
     }
   ]
 }
