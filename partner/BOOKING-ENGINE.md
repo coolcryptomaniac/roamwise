@@ -8,7 +8,17 @@
 
 ## RoamWise
 1. **Live calendar check at payment.** RoamWise fetches every iCal export at the moment of booking, not hours later. If all calendars show a room free and the owner chose Instant, the booking is confirmed on the spot.
-2. **When a booking isn't instant** (`stay-rescue.js`, running on a 5-minute cron):
+2. **Three ways a property stays in sync** (asked on `/partner/join/`, changeable any time on `/partner/calendar/`):
+
+| The property takes bookings… | How RoamWise knows what is free | Instant booking |
+| --- | --- | --- |
+| On Airbnb, Booking.com or other sites | Their iCal links, read live at search and at payment | Yes, when every link can be read |
+| Through a channel manager (STAAH, eZee, AxisRooms, Stayflexi, RateGain…) | A fixed **RoamWise allotment** (rooms a night) the hotel keeps aside in its channel manager, minus RoamWise bookings and closed dates | Owner's choice; "Ask me first" is pre-selected |
+| By phone, WhatsApp or a register (no software) | The **RoamWise calendar**: total rooms, minus RoamWise bookings and dates the owner closes on `/partner/calendar/` | Owner's choice |
+
+   Dates the owner closes and every RoamWise booking go out in RoamWise's own iCal link, so a property that later joins Airbnb or Booking.com imports one link and stays in sync everywhere. Which channel managers our properties use is counted (`GET /admin/channel-managers`), so we ask the most-used one to connect RoamWise first.
+3. **No two guests can pay for the last room.** When a guest opens checkout, the room is kept for them for 15 minutes (a "pending" hold). Other guests see it as taken; the same guest can retry. It turns into a firm hold when payment succeeds, or lapses on its own.
+4. **When a booking isn't instant** (`stay-rescue.js`, running on a 5-minute cron):
 
 | Time after payment | What happens |
 | --- | --- |
@@ -39,5 +49,6 @@
 - `PARTNER_DIRECT_BOOKING=true` makes approved self-onboarded properties bookable and offerable as alternatives. Turn it on once the CA confirms the GST treatment.
 
 ## Later (paid, when volume justifies it)
-- An Indian channel manager (STAAH, eZee, AxisRooms) gives second-by-second availability through two-way APIs instead of iCal.
+- **Direct channel-manager connection.** Become a connected channel of the channel manager most of our properties use (see `/admin/channel-managers`): it then pushes availability and rates to RoamWise in seconds and receives RoamWise bookings, replacing the allotment. Each one has its own partner programme and API; start with one, then add the next.
+- **Bed banks** (TBO, Hotelbeds) for instant supply in cities where we have few direct partners; separate commercial agreements.
 - Automated voice calls (Exotel, Twilio) cost about ₹1–2 per minute. Today the call is a one-tap human step.

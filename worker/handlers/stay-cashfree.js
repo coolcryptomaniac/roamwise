@@ -18,7 +18,7 @@ import { ensureAmorRates, publicKeyJwk } from '../lib/amor-rates-store.js';
 import { amorRatesLoaded } from '../lib/amor-rates.js';
 import { inclusiveTax, withPos, stateCode, PROPERTY_STATE } from '../lib/principal-tax.js';
 import { recordStayInvoice, queuePayout } from './stay-finance.js';
-import { checkAvailability } from './stay-availability.js';
+import { checkAvailability, addPendingHold } from './stay-availability.js';
 import { settleIfOverdue } from './stay-lifecycle.js';
 import { realDeps } from '../lib/onboard-store.js';
 /* Every RoamWise stay is bookable and payable online (founder decision, 8 Nov 2026: take the money, refund
@@ -134,7 +134,8 @@ export async function createStayOrder(request,env){
  let quote,supplierNet;try{({quote,supplierNet}=priceFull(b))}catch(e){return json({error:'invalid_quote',message:e.message},422)}
  if(quote.kind==='nightly')supplierNet=[{label:'Partner share after '+quote.commissionPct+'% commission',cost:Math.round(quote.total*(100-quote.commissionPct))/100}];
  /* Never take money for dates the property's own calendars already show as full. */
- if(!b.package&&quote.stay){try{const a=await checkAvailability(env,quote.stay,quote.checkin,quote.checkout);if(a.configured&&a.state==='busy')return json({error:'not_available',message:'Those dates are already booked at '+quote.property+'. Please pick other dates.'},409);if(a.configured)quote.confirm=a.mode==='instant'&&a.state==='free'?'instant':'20min'}catch(_){/* unknown: the 20-minute host check decides */}}
+ let holdRoom=false;
+ if(!b.package&&quote.stay){try{const a=await checkAvailability(env,quote.stay,quote.checkin,quote.checkout,{guest:String(b.phone||'').replace(/\D/g,'').slice(-10)});holdRoom=a.configured&&a.state!=='unknown';if(a.configured&&a.state==='busy')return json({error:'not_available',message:'Those dates are already booked at '+quote.property+'. Please pick other dates.'},409);if(a.configured)quote.confirm=a.mode==='instant'&&a.state==='free'?'instant':'20min'}catch(_){/* unknown: the 20-minute host check decides */}}
  if(Object.prototype.hasOwnProperty.call(b,'expectedAmountPaise')&&(!Number.isSafeInteger(b.expectedAmountPaise)||b.expectedAmountPaise!==Math.round(quote.amount*100)))return json({error:'quote_changed',message:'Price changed. Review a fresh quote before paying.'},409);
  const phone=String(b.phone||'').replace(/[\s()-]/g,''),email=String(b.email||'').trim();
  if(!/^\+?\d{10,15}$/.test(phone)||!/^\S+@\S+\.\S+$/.test(email))return json({error:'contact_required'},422);
@@ -154,6 +155,8 @@ export async function createStayOrder(request,env){
   return json({paid:true,orderId:id,quote});
  }
  await kv(env).put('stayorder:'+id,JSON.stringify(record),{expirationTtl:60*60*24*180});
+ /* Keep the room for this guest for 15 minutes while they pay, so nobody else can take it mid-payment. */
+ if(holdRoom)try{await addPendingHold(env,quote.stay,{...record,rooms:record.rooms||quote.rooms})}catch(_){/* the paid-time check still protects the room */}
  const body={order_id:id,order_amount:cashDue(record),order_currency:'INR',customer_details:{customer_id:id,customer_phone:phone,customer_email:email},order_meta:{return_url:'https://roamwise.co.in/packages/amor-checkout.html?order_id='+id,notify_url:'https://roamwise-api.founder-f53.workers.dev/stays/cashfree/webhook'},order_note:(quote.property+' '+quote.checkin+' '+quote.checkout).slice(0,200)};
  let r,data;try{r=await fetch(CF(env)+'/pg/orders',{method:'POST',headers:{...headers(env),'x-idempotency-key':id},body:JSON.stringify(body)});data=await r.json()}catch(_){return json({error:'cashfree_unreachable'},502)}
  if(!r.ok||!data.payment_session_id||data.order_id!==id||Number(data.order_amount)!==cashDue(record))return json({error:'cashfree_order_failed'},502);
@@ -192,6 +195,8 @@ async function createBalanceOrder(b,env){
  const record={id,kind:'balance',parentId:pid,stay:parent.stay,package:parent.package,property:parent.property,checkin:parent.checkin,checkout:parent.checkout,nights:parent.nights,
   amount:parent.balance,total:parent.total,currency:'INR',email:parent.email,phone:parent.phone,supplier:parent.supplier,status:'payment_pending',createdAt:new Date().toISOString()};
  await kv(env).put('stayorder:'+id,JSON.stringify(record),{expirationTtl:60*60*24*180});
+ /* Keep the room for this guest for 15 minutes while they pay, so nobody else can take it mid-payment. */
+ if(holdRoom)try{await addPendingHold(env,quote.stay,{...record,rooms:record.rooms||quote.rooms})}catch(_){/* the paid-time check still protects the room */}
  const body={order_id:id,order_amount:record.amount,order_currency:'INR',customer_details:{customer_id:id,customer_phone:parent.phone,customer_email:parent.email},order_meta:{return_url:'https://roamwise.co.in/packages/amor-checkout.html?order_id='+id,notify_url:'https://roamwise-api.founder-f53.workers.dev/stays/cashfree/webhook'},order_note:('Balance '+pid.slice(-6)+' '+record.property).slice(0,200)};
  let r,data;try{r=await fetch(CF(env)+'/pg/orders',{method:'POST',headers:{...headers(env),'x-idempotency-key':id},body:JSON.stringify(body)});data=await r.json()}catch(_){return json({error:'cashfree_unreachable'},502)}
  if(!r.ok||!data.payment_session_id||data.order_id!==id||Number(data.order_amount)!==record.amount)return json({error:'cashfree_order_failed'},502);

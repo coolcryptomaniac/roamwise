@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100b0d">
+<meta name="robots" content="noindex,nofollow">
+<title>Your booking calendar · RoamWise Partner</title>
+<meta name="description" content="Block dates, see RoamWise bookings and choose how your rooms stay in sync.">
+<link rel="stylesheet" href="calendar.css?v=20261204">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
+</head>
+<body>
+<main class="cal">
+  <header class="cal-head">
+    <a class="cal-back" href="/partner/">← Partner hub</a>
+    <h1>Your booking calendar</h1>
+    <p class="helper">Keep RoamWise in step with your other bookings, so a room is never sold twice.</p>
+  </header>
+
+  <section id="signin" class="card" hidden>
+    <h2>Sign in</h2>
+    <p class="helper">Use the same account you used to list your property.</p>
+    <button class="btn" id="google" type="button">Continue with Google</button>
+    <form id="emailForm" class="row">
+      <input id="email" type="email" autocomplete="email" placeholder="Email" required>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button class="btn secondary" type="submit">Sign in</button>
+    </form>
+    <p class="msg" id="signinMsg" role="status"></p>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card status" id="status" aria-live="polite"></section>
+
+    <section class="card">
+      <h2>Close dates</h2>
+      <p class="helper">Booked by phone, walk-in or another site? Close those nights here. RoamWise bookings close dates by themselves.</p>
+      <form id="blockForm" class="grid">
+        <label>First night<input id="bFrom" type="date" required></label>
+        <label>Check-out day<input id="bTo" type="date" required></label>
+        <label>Rooms<input id="bUnits" type="number" min="1" max="500" inputmode="numeric" required></label>
+        <label class="wide">Note (only you see it)<input id="bNote" maxlength="80" placeholder="e.g. Sharma family, phone booking"></label>
+        <button class="btn wide" type="submit">Close these dates</button>
+      </form>
+      <p class="msg" id="blockMsg" role="status"></p>
+      <ul class="list" id="blocks"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Upcoming RoamWise bookings</h2>
+      <ul class="list" id="bookings"></ul>
+    </section>
+
+    <section class="card">
+      <h2>How you take bookings</h2>
+      <form id="setupForm">
+        <div class="src" role="radiogroup" aria-label="How you take bookings">
+          <label><input type="radio" name="src" value="sites"> <b>On Airbnb, Booking.com or other sites</b><small>RoamWise reads their calendar links live.</small></label>
+          <label><input type="radio" name="src" value="cm"> <b>With a channel manager or hotel software</b><small>RoamWise sells within a fixed allotment until your channel manager connects directly.</small></label>
+          <label><input type="radio" name="src" value="none"> <b>Phone, WhatsApp or a register</b><small>The RoamWise calendar on this page is your record.</small></label>
+        </div>
+        <div id="paneSites" class="pane">
+          <p class="helper">One calendar (iCal) link per room or listing. Airbnb: Calendar → Availability → Connect to another website. Booking.com: Extranet → Rates &amp; Availability → Sync calendars → Export.</p>
+          <div id="feeds"></div>
+          <button class="btn secondary" type="button" id="addFeed">+ Add a calendar link</button>
+        </div>
+        <div id="paneCm" class="pane">
+          <label>Your channel manager<select id="cm"></select></label>
+          <input id="cmOther" maxlength="40" placeholder="Name of your software" hidden>
+          <label>Rooms a night RoamWise can sell (allotment)<input id="cmRooms" type="number" min="1" max="500" inputmode="numeric"></label>
+          <p class="helper">Keep these rooms aside for RoamWise in your channel manager, like an allotment for any other channel.</p>
+        </div>
+        <div id="paneNone" class="pane">
+          <label>Rooms you have<input id="ownRooms" type="number" min="1" max="500" inputmode="numeric"></label>
+        </div>
+        <div class="mode">
+          <label><input type="radio" name="mode" value="instant"> <b>Instant</b>: confirm automatically when the calendar shows a room free</label>
+          <label><input type="radio" name="mode" value="ask"> <b>Ask me first</b>: I confirm each booking within 20 minutes on WhatsApp</label>
+        </div>
+        <button class="btn" type="submit">Save</button>
+        <p class="msg" id="setupMsg" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" id="exportCard" hidden>
+      <h2>Your RoamWise calendar link</h2>
+      <p class="helper">Paste it into "Import calendar" on Airbnb, Booking.com or your channel manager. Then RoamWise bookings and the dates you close here are closed there too.</p>
+      <input id="exportUrl" class="copy" readonly>
+      <button class="btn secondary" type="button" id="copyBtn">Copy link</button>
+    </section>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="../config.js"></script>
+<script src="calendar.js?v=20261204"></script>
+</body>
+</html>

@@ -363,7 +363,7 @@ export default {
     if(path === 'partner/media' || path.startsWith('partner/media/')) return handlePartnerMedia(request, env, path);
     if(path === 'partner/payout') return handlePartnerPayout(request, env);
     /* Instant booking: calendars in, RoamWise's calendar out, live availability (stay-availability.js). */
-    if(path === 'partner/calendar' || path === 'admin/stay-calendar' || path === 'stays/availability' || path.startsWith('stays/ical/')) return handleStayAvailability(request, env, path);
+    if(path === 'partner/calendar' || path === 'partner/calendar/block' || path === 'partner/calendar/unblock' || path === 'admin/channel-managers' || path === 'admin/stay-calendar' || path === 'stays/availability' || path.startsWith('stays/ical/')) return handleStayAvailability(request, env, path);
     if(path === 'stays/arrived' && request.method === 'GET') return handleStayArrived(request, env);
     /* Featured slots and agreed payments: Cashfree checkout instead of "pay by UPI and email us" (direct-pay.js). */
     if(path.startsWith('featured/') || path === 'pay/agreed' || path === 'pay/status' || path === 'contribute' || path === 'contribute/status' || path === 'directpay/return') return handleDirectPay(request, env, path);

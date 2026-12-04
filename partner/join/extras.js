@@ -122,7 +122,21 @@
     var box = $('rwxCal'); if (!box) return;
     var rows = '';
     for (var i = 0; i < 10; i++) rows += '<div class="rwx-calrow"' + (i > 1 ? ' hidden' : '') + '><select id="rwxCalSite' + i + '" aria-label="Site">' + SITES.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select><input id="rwxCalUrl' + i + '" type="url" inputmode="url" maxlength="600" placeholder="Calendar (iCal) link, ends in .ics or contains ical"><input id="rwxCalUnits' + i + '" type="number" min="1" max="200" value="1" aria-label="Rooms this calendar covers" title="Rooms this calendar covers"></div>';
-    box.innerHTML = '<details class="rwx-card rwx-calcard" open><summary><span class="eyebrow">Recommended</span> Instant booking: connect the calendars of the sites you are already on <span class="rwx-badge">⚡ No calls needed</span></summary>'
+    var CMS = ['STAAH', 'eZee Centrix / Absolute', 'AxisRooms', 'Stayflexi', 'RateGain', 'Djubo', 'Hotelogix', 'Cloudbeds', 'SiteMinder', 'Other'];
+    var rc = Number(($('roomCount') || {}).value || 0) || '';
+    box.innerHTML = '<div class="rwx-card rwx-srccard"><span class="eyebrow">Bookings</span><h3 class="rwx-srch">How do you take bookings today?</h3>'
+      + '<p class="helper">Pick the closest. RoamWise then keeps your rooms in sync so a room is never sold twice.</p>'
+      + '<div class="rwx-src" role="radiogroup" aria-label="How you take bookings">'
+      + '<label><input type="radio" name="rwxSrc" value="sites" checked> <b>On Airbnb, Booking.com or other sites</b><small>Paste their calendar links. Instant booking, no calls.</small></label>'
+      + '<label><input type="radio" name="rwxSrc" value="cm"> <b>With a channel manager or hotel software</b><small>STAAH, eZee, AxisRooms, Stayflexi, RateGain and others.</small></label>'
+      + '<label><input type="radio" name="rwxSrc" value="none"> <b>Phone, WhatsApp or a register</b><small>No software needed. Use the free RoamWise calendar.</small></label></div>'
+      + '<div id="rwxSrcCm" class="rwx-srcpane" hidden><label>Your channel manager<select id="rwxCm">' + CMS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>'
+      + '<input id="rwxCmOther" maxlength="40" placeholder="Name of your software" hidden>'
+      + '<label>Rooms a night RoamWise can sell (allotment)<input id="rwxCmRooms" type="number" min="1" max="500" inputmode="numeric" value="' + (rc ? Math.min(rc, 2) : '') + '"></label>'
+      + '<p class="helper">In your channel manager, keep these rooms aside for RoamWise, the same way you set an allotment for any other channel. RoamWise sells only within it, and you get each booking on WhatsApp and email at once. We are asking the most-used channel managers to connect RoamWise directly; telling us yours puts it higher on that list, and we will tell you as soon as live sync is ready.</p></div>'
+      + '<div id="rwxSrcNone" class="rwx-srcpane" hidden><label>How many rooms (or beds you rent separately) do you have?<input id="rwxOwnRooms" type="number" min="1" max="500" inputmode="numeric" value="' + rc + '"></label>'
+      + '<p class="helper">RoamWise keeps a simple calendar for you. When a room is booked by phone or walk-in, block those dates in a few taps at <b>roamwise.co.in/partner/calendar</b>. Every RoamWise booking blocks the dates by itself. If you join Airbnb or Booking.com later, add their calendar links there.</p></div></div>'
+      + '<details class="rwx-card rwx-calcard" id="rwxSrcSites" open><summary><span class="eyebrow">Recommended</span> Instant booking: connect the calendars of the sites you are already on <span class="rwx-badge">⚡ No calls needed</span></summary>'
       + '<p class="helper">When a guest picks dates, RoamWise checks these calendars live. If every one shows the room free, the booking is confirmed instantly and the dates are blocked on all your sites through RoamWise’s own calendar link (you get it after saving). If anything is unclear, you get a one-tap confirm on WhatsApp and have 20 minutes; after that the guest is refunded automatically.</p>'
       + '<div class="rwx-mode"><label><input type="radio" name="rwxMode" value="instant" checked> <b>Instant</b>: confirm automatically when my calendars show the dates free</label><label><input type="radio" name="rwxMode" value="ask"> <b>Ask me first</b>: I confirm each booking within 20 minutes</label></div>'
       + '<div class="rwx-calhead"><span>Site</span><span>Calendar link</span><span>Rooms</span></div>' + rows
@@ -134,9 +148,29 @@
       + '<li><b>Google Calendar:</b> Settings → your calendar → <i>Secret address in iCal format</i>.</li>'
       + '<li><b>MakeMyTrip / Goibibo:</b> they usually sync through a channel manager. Paste the channel manager’s iCal link, or choose “Ask me first”.</li>'
       + '<li>One link per room or listing. If one link covers several identical rooms, set how many.</li></ol></details></details>';
+    var modeBox = box.querySelector('.rwx-mode');
+    function srcSync() {
+      var v = src();
+      $('rwxSrcSites').hidden = v !== 'sites'; $('rwxSrcCm').hidden = v !== 'cm'; $('rwxSrcNone').hidden = v !== 'none';
+      (v === 'sites' ? $('rwxSrcSites') : v === 'cm' ? $('rwxSrcCm') : $('rwxSrcNone')).appendChild(modeBox);
+      if (v === 'cm') { var ask = modeBox.querySelector('input[value="ask"]'); if (ask && !state.cmTouched) ask.checked = true; }
+    }
+    box.querySelectorAll('input[name="rwxSrc"]').forEach(function (r) { r.onchange = srcSync; });
+    modeBox.addEventListener('change', function () { if (src() === 'cm') state.cmTouched = true; });
+    $('rwxCm').onchange = function () { $('rwxCmOther').hidden = this.value !== 'Other'; };
     $('rwxCalMore').onclick = function () { var h = box.querySelector('.rwx-calrow[hidden]'); if (h) { h.hidden = false; h.querySelector('input').focus(); } if (!box.querySelector('.rwx-calrow[hidden]')) this.hidden = true; };
   }
+  function src() { var r = document.querySelector('input[name="rwxSrc"]:checked'); return r ? r.value : 'sites'; }
+  function ownRooms() { var v = src(), el = $(v === 'cm' ? 'rwxCmRooms' : 'rwxOwnRooms'); return Math.max(0, Math.min(500, Math.round(Number(el && el.value) || 0))); }
+  function calPayload() {
+    var v = src(), cals = calendars(), b = { source: v, mode: calMode(), feeds: cals };
+    if (v === 'cm') { b.channelManager = $('rwxCm').value; b.channelManagerOther = ($('rwxCmOther').value || '').trim(); }
+    if (v !== 'sites') b.manual = { rooms: ownRooms() };
+    if (v === 'sites' && !cals.length) b.mode = 'ask';
+    return b;
+  }
   function calendars() {
+    if (src() !== 'sites') return [];
     var out = [];
     for (var i = 0; i < 10; i++) { var u = $('rwxCalUrl' + i); if (u && u.value.trim()) out.push({ site: $('rwxCalSite' + i).value, url: u.value.trim(), units: Math.max(1, Math.min(200, Number($('rwxCalUnits' + i).value) || 1)) }); }
     return out;
@@ -216,6 +250,8 @@
       if (d && !/^https:\/\/(drive\.google\.com|photos\.app\.goo\.gl|photos\.google\.com|(www\.)?youtube\.com|youtu\.be|www\.dropbox\.com|1drv\.ms|onedrive\.live\.com)\//.test(d)) { $('rwxDrive').focus(); return 'Share a Google Drive, Google Photos, YouTube, Dropbox or OneDrive link that starts with https://'; }
       var bad = calendars().filter(function (c) { return !/^https:\/\/\S+$/.test(c.url) || /^https:\/\/(www\.)?airbnb\.[^/]+\/rooms\//.test(c.url); })[0];
       if (bad) return 'Calendar links start with https:// and are the export or iCal link, not the listing page (' + bad.site + ').';
+      if (src() !== 'sites' && !ownRooms()) { $(src() === 'cm' ? 'rwxCmRooms' : 'rwxOwnRooms').focus(); return src() === 'cm' ? 'Enter how many rooms a night RoamWise can sell (your allotment).' : 'Enter how many rooms you have, so RoamWise knows when you are full.'; }
+      if (src() === 'cm' && $('rwxCm').value === 'Other' && !($('rwxCmOther').value || '').trim()) { $('rwxCmOther').focus(); return 'Type the name of your channel manager or hotel software.'; }
     }
     if (step === 2) {
       var e = bankError(); if (e) { $(e[0]).focus(); return e[1]; }
@@ -229,7 +265,9 @@
     var plan = PLANS.filter(function (p) { return p.id === state.plan; })[0] || PLANS[0];
     doc.planChoice = { id: plan.id, label: plan.label, inr: plan.inr, commissionPct: plan.pct, chosenAt: new Date().toISOString(), paid: false };
     var d = (($('rwxDrive') || {}).value || '').trim(); if (d) doc.mediaLinks = { drive: d };
-    doc.bookingMode = calendars().length ? calMode() : 'ask';
+    var cp = calPayload();
+    doc.bookingMode = cp.mode; doc.bookingSource = cp.source;
+    if (cp.channelManager) doc.channelManager = cp.channelManager === 'Other' ? (cp.channelManagerOther || 'Other') : cp.channelManager;
     doc.calendarSites = calendars().map(function (c) { return c.site; });
     doc.payoutAcctLast4 = bank().account.slice(-4);
     if (doc.onboarding) doc.onboarding.mouAnnexB = '2026-11-29';
@@ -247,13 +285,16 @@
   var lines = {};
   function line(k, html) { lines[k] = html; panel().innerHTML = '<ul>' + Object.keys(lines).map(function (x) { return '<li>' + lines[x] + '</li>'; }).join('') + '</ul>'; }
   function finish() {
-    var b = bank(), cals = calendars(), jobs = Promise.resolve();
+    var b = bank(), cp = calPayload(), jobs = Promise.resolve();
     if (b.account || b.upi) jobs = jobs.then(function () { line('pay', '⏳ Saving your payout details securely…'); return call('/partner/payout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(function (j) { line('pay', j.ok ? '✓ Payouts go to ' + esc(j.hint) : '⚠ Payout details not saved: ' + esc(j.message || 'try again from your partner hub')); }); });
     jobs = jobs.then(function () {
       line('cal', '⏳ Setting up instant booking…');
-      return call('/partner/calendar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: cals.length ? calMode() : 'ask', feeds: cals }) }).then(function (j) {
+      return call('/partner/calendar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cp) }).then(function (j) {
         if (!j.ok) { line('cal', '⚠ Calendar not saved: ' + esc(j.message || 'add it later from your partner hub')); return; }
-        line('cal', (j.mode === 'instant' ? '✓ Instant booking is on' : '✓ Booking requests come to your WhatsApp with a 20-minute confirm link') + (j.exportUrl ? '. <b>Paste this link into each site’s “Import calendar”</b> so RoamWise bookings block those dates everywhere: <input class="rwx-copy" readonly value="' + esc(j.exportUrl) + '" onclick="this.select()">' : ''));
+        var how = j.source === 'cm' ? '✓ ' + (j.rooms || '') + ' rooms a night on RoamWise from your ' + esc(j.channelManager || 'channel manager') + ' allotment' : j.source === 'none' ? '✓ Your RoamWise calendar is ready (' + (j.rooms || '') + ' rooms)' : (j.mode === 'instant' ? '✓ Instant booking is on' : '✓ Booking requests come to your WhatsApp with a 20-minute confirm link');
+        line('cal', how + (j.source !== 'sites' ? (j.mode === 'instant' ? '. Bookings within it confirm instantly' : '. Each booking comes to your WhatsApp with a 20-minute confirm link') : '')
+          + '. Block dates or change this any time at <a href="/partner/calendar/">your calendar</a>'
+          + (j.exportUrl ? '. <b>If you are on Airbnb or Booking.com, paste this link into their “Import calendar”</b> so RoamWise bookings block those dates too: <input class="rwx-copy" readonly value="' + esc(j.exportUrl) + '" onclick="this.select()">' : '') + '.');
       });
     }).catch(function () { line('cal', '⚠ Calendar not saved. Add it later from your partner hub.'); });
     jobs = jobs.then(uploadAll);
