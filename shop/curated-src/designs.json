@@ -5154,6 +5154,90 @@
     370,
     255
    ]
+  },
+  {
+   "id": "auto-20261206-slogan-thand-nahi-lagti",
+   "src": "slogans/auto-20261206-slogan-thand-nahi-lagti.png",
+   "title": "Thand Nahi Lagti",
+   "tagline": "Minus five, snowing, everyone in jackets. The pahadi? T-shirt. Obviously.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "crop-tank",
+    "baby-tee",
+    "cropped-hoodie",
+    "bandana",
+    "headband",
+    "bucket-hat",
+    "polo",
+    "full-sleeve-tee",
+    "varsity",
+    "womens-tank",
+    "cushion",
+    "notebook",
+    "canvas",
+    "kids-tee",
+    "kids-hoodie"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261206-slogan-bandar-chashma",
+   "src": "slogans/auto-20261206-slogan-bandar-chashma.png",
+   "title": "Bandar Le Gaya Chashma",
+   "tagline": "Every hill-station trip has one villain, and he looks great in your sunglasses.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "framed-poster",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "crop-tank",
+    "baby-tee",
+    "cropped-hoodie",
+    "bandana",
+    "headband",
+    "bucket-hat",
+    "polo",
+    "full-sleeve-tee",
+    "varsity",
+    "womens-tank",
+    "cushion",
+    "notebook",
+    "canvas",
+    "kids-tee",
+    "kids-hoodie"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
   }
  ]
 }

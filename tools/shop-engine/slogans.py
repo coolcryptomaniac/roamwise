@@ -814,6 +814,8 @@ DESIGNS = {
     'auto-20261205-slogan-dhaba-noodles': (lambda: ai_hero('dhaba-noodles', AI_LINES['dhaba-noodles']), 'Noodles At 3,000 M Hit Different', 'Snow outside, a kettle on the stove and the best bowl of your life at a pass-top dhaba.', True),
     'auto-20261205-slogan-pahadi-gps': (lambda: ai_hero('pahadi-gps', AI_LINES['pahadi-gps']), 'Pahadi GPS', '“Bas aage se left, phir seedha upar.” Every direction in the hills, in one signpost.', True),
     'auto-20261205-slogan-rave-in-the-clouds': (lambda: ai_hero('rave-in-the-clouds', AI_LINES['rave-in-the-clouds']), 'Rave In The Clouds', 'Lasers over snow peaks, the drop at 3,000 m. The Rave Series goes high.', False),
+    'auto-20261206-slogan-thand-nahi-lagti': (lambda: ai_hero('thand-nahi-lagti', AI_LINES['thand-nahi-lagti']), 'Thand Nahi Lagti', 'Minus five, snowing, everyone in jackets. The pahadi? T-shirt. Obviously.', True),
+    'auto-20261206-slogan-bandar-chashma': (lambda: ai_hero('bandar-chashma', AI_LINES['bandar-chashma']), 'Bandar Le Gaya Chashma', 'Every hill-station trip has one villain, and he looks great in your sunglasses.', True),
 }
 
 
@@ -852,6 +854,8 @@ AI_LINES = {
     'dhaba-noodles': [('NOODLES AT 3,000 M', 'bebas', 600, CREAM, (40, 44, 70)), ('hit different.', 'pacifico', 360, MARIGOLD, None)],
     'pahadi-gps': [('PAHADI GPS', 'bungee', 420, CREAM, None), ('“bas aage se left, phir seedha upar”', 'kalam', 180, MARIGOLD, None)],
     'rave-in-the-clouds': [('RAVE IN THE CLOUDS', 'bebas', 560, (200, 170, 255), (60, 20, 110)), ('KUMAIONYX · RAVE SERIES', 'bebas', 200, GOLD, None)],
+    'thand-nahi-lagti': [('THAND NAHI LAGTI', 'bebas', 640, CREAM, (30, 60, 110)), ('−5°C · snowing · still in a t-shirt', 'kalam', 190, SKY, None)],
+    'bandar-chashma': [('BANDAR LE GAYA', 'bebas', 600, CREAM, (70, 45, 20)), ('mera chashma.', 'pacifico', 330, MARIGOLD, (110, 50, 20))],
 }
 
 

@@ -35,7 +35,7 @@ Add this ending to every prompt:
 | ✅ `nanda-devi` | The twin summits of Nanda Devi at first light, golden alpenglow, prayer flags in the foreground, majestic and devotional. |
 | ✅ `kale-kauva` | Makar Sankranti morning in a Kumaoni courtyard: children holding garlands of ghughuti sweets up to a crow on a slate roof, warm winter sunrise. Fictional children seen from behind. |
 | ✅ `filmy-pahadi` | An old single-screen cinema facade on a hill-station street at night, neon and film-reel lights, mist and mountains behind, retro Bollywood-poster colour grade. No real people, no posters of real films. |
-| `hero-ki-entry` | Slow-motion hero shot: a figure in a long coat walking out of swirling mountain fog on a hill road, wind-blown pine needles, dramatic backlight. Fictional, face in shadow. |
+| ✅ `hero-ki-entry` | Slow-motion hero shot: a figure in a long coat walking out of swirling mountain fog on a hill road, wind-blown pine needles, dramatic backlight. Fictional, face in shadow. |
 | ✅ `interval` | An empty vintage cinema hall with red velvet seats and a projector beam, but the screen shows a breathtaking Himalayan landscape. |
 | ✅ `plot-twist` | A city skyline at dusk dissolving into Himalayan mountains in one continuous surreal landscape. |
 | ✅ `singori-lover` | Close-up of singori sweets (khoya cones wrapped in green maalu leaves, pinned with a toothpick) on a brass plate, soft bokeh of an Almora sweet shop behind. |
@@ -45,9 +45,13 @@ Add this ending to every prompt:
 | ✅ `dhaba-noodles` | Done in Suno: a steaming bowl of noodles at a snowy pass-top dhaba, prayer flags, kettle on a wood stove, blue dusk. No brand packaging. |
 | ✅ `pahadi-gps` | Done in Suno: a chaotic signpost with blank arrows in every direction, a confused goat, roads into the clouds. |
 | ✅ `rave-in-the-clouds` | Done in Suno: a DJ silhouette on a floating rock above a sea of clouds, lasers and aurora over snow peaks. |
+| ✅ `thand-nahi-lagti` | Done in ChatGPT (5 Dec 2026): a grinning pahadi in a blank t-shirt, arms wide in heavy snowfall on a ridge, trekkers in jackets behind. Fictional person. |
+| ✅ `bandar-chashma` | Done in ChatGPT: a cheeky rhesus monkey in stolen sunglasses on a hill-station railing, misty lake town behind, golden hour. |
 
 Tip (5 Dec 2026): leave "streetwear back-print graphic" out of new prompts: the model then often draws a t-shirt mock-up
 around the art. Still to redo (the first takes put people in t-shirts with made-up lettering): out-of-office,
 bhatt-ki-daal, buransh-season, jhoda-squad, golu-devta, nanda-devi, kale-kauva, filmy-pahadi, hero-ki-entry,
 singori-lover, plus new: thand-nahi-lagti (pahadi in a t-shirt in the snow), bandar-chashma (monkey in stolen sunglasses).
 
+
+All 12 redone with ChatGPT Plus image generation on 5 Dec 2026 (designs dated after 6 Dec and these redos carry the ROAMWISE signature).
