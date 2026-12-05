@@ -23,7 +23,7 @@ Add this ending to every prompt:
 | ✅ `ghughuti-basuti` | A Himalayan spotted dove (ghughuti) resting on a carved wooden Kumaoni window, a grandmother's hands and a sleeping baby in warm lamplight inside, moonlit mountains outside. |
 | ✅ `pahadi-chhu` | A young man and woman in modern streetwear standing on a ridge-top, backs to camera, facing a sea of Himalayan peaks at dawn, wind in the deodar trees. Fictional people, no faces. |
 | ✅ `altitude-attitude` | A lone trekker on a knife-edge snow ridge above the clouds, tiny against vast peaks, sun flare, epic scale. |
-| `out-of-office` | A laptop closed on a wooden balcony rail, a cup of chai steaming, a hammock, and a view of a misty Himalayan valley at sunrise. |
+| ✅ `out-of-office` | A laptop closed on a wooden balcony rail, a cup of chai steaming, a hammock, and a view of a misty Himalayan valley at sunrise. |
 | ✅ `pahadi-wifi` | A single old wooden electric pole on a mountain ridge with one bird on the wire, a glowing sunset over endless ridges, calm and serene. |
 | `bhatt-ki-daal` | A rustic iron kadhai of Kumaoni bhatt ki churkani (black soybean curry) with steam rising, bhang-ki-chutney and mandua roti beside it on a wooden table, a wood-fire glow. |
 | ✅ `chai-chill-chotiyan` | A cutting-chai glass on a stone parapet, its steam curling up into the shape of snow peaks against a sunrise sky. |
@@ -32,9 +32,9 @@ Add this ending to every prompt:
 | `jhoda-squad` | A circle of villagers in traditional Kumaoni dress dancing the jhoda with linked arms around a bonfire at a mountain fair, motion blur, warm night light. Fictional people. |
 | ✅ `aipan-wallpaper` | Kumaoni aipan floor art: intricate white rice-paste patterns of lotuses, dots and geometric borders on red ochre (geru), seen from above, glowing like a mandala. |
 | `golu-devta` | Thousands of brass temple bells hanging at the Chitai Golu Devta temple, prayer letters tied to them, soft morning light and incense haze. Respectful and devotional; no deity faces. |
-| `nanda-devi` | The twin summits of Nanda Devi at first light, golden alpenglow, prayer flags in the foreground, majestic and devotional. |
-| `kale-kauva` | Makar Sankranti morning in a Kumaoni courtyard: children holding garlands of ghughuti sweets up to a crow on a slate roof, warm winter sunrise. Fictional children seen from behind. |
-| `filmy-pahadi` | An old single-screen cinema facade on a hill-station street at night, neon and film-reel lights, mist and mountains behind, retro Bollywood-poster colour grade. No real people, no posters of real films. |
+| ✅ `nanda-devi` | The twin summits of Nanda Devi at first light, golden alpenglow, prayer flags in the foreground, majestic and devotional. |
+| ✅ `kale-kauva` | Makar Sankranti morning in a Kumaoni courtyard: children holding garlands of ghughuti sweets up to a crow on a slate roof, warm winter sunrise. Fictional children seen from behind. |
+| ✅ `filmy-pahadi` | An old single-screen cinema facade on a hill-station street at night, neon and film-reel lights, mist and mountains behind, retro Bollywood-poster colour grade. No real people, no posters of real films. |
 | `hero-ki-entry` | Slow-motion hero shot: a figure in a long coat walking out of swirling mountain fog on a hill road, wind-blown pine needles, dramatic backlight. Fictional, face in shadow. |
 | ✅ `interval` | An empty vintage cinema hall with red velvet seats and a projector beam, but the screen shows a breathtaking Himalayan landscape. |
 | ✅ `plot-twist` | A city skyline at dusk dissolving into Himalayan mountains in one continuous surreal landscape. |
