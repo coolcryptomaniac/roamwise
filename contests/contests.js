@@ -20,8 +20,11 @@
     var d = data;
     if (!d.enabled) { $('list').innerHTML = '<section class="card"><h2>Contests open soon</h2><p class="muted">Check back shortly.</p></section>'; return; }
     try { $('ends').textContent = 'This month’s contests close on ' + new Date(d.endsAt).toLocaleString('en-IN', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' (India time).'; } catch (e) { /* optional */ }
-    $('list').innerHTML = d.contests.map(function (c) {
-      var prizes = '<ol class="prizes">' + c.prizes.map(function (p, i) { return '<li><b>' + ['1st', '2nd', '3rd'][i] + '</b> ' + coins(p) + ' credit</li>'; }).join('') + '</ol>';
+    var pool = d.pool ? '<section class="card pool"><span class="eyebrow">Prize pool this month</span><h2>' + coins(d.pool.soFar) + ' <small>of up to ' + coins(d.pool.full) + '</small></h2>'
+      + '<div class="bar"><span style="width:' + Math.min(100, Math.round(d.pool.soFar / (d.pool.full || 1) * 100)) + '%"></span></div>'
+      + '<p class="muted">The pool grows with every stay booked on RoamWise this month (' + d.pool.sharePct + '% of what RoamWise earns from them). If it ends below the full amount, every prize shrinks by the same share.</p></section>' : '';
+    $('list').innerHTML = pool + d.contests.map(function (c) {
+      var prizes = '<ol class="prizes">' + c.prizes.map(function (p, i) { return '<li><b>' + ['1st', '2nd', '3rd'][i] + '</b> up to ' + coins(p) + ' credit</li>'; }).join('') + '</ol>';
       var body;
       if (c.kind === 'referral') {
         body = '<p class="muted">No form to fill: friends count by themselves when they finish a paid stay booked with your link.</p>'

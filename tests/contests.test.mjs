@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTESTS, checkPrizeRules, period, previousPeriod, periodEndsAt, publicName, checkEntry, checkVote, pickWinners, referralScores, MAX_PRIZE, contestById } from '../worker/lib/contests-core.mjs';
+import { prizePool, scaledContests, fullPrizeTotal, CONTESTS, checkPrizeRules, period, previousPeriod, periodEndsAt, publicName, checkEntry, checkVote, pickWinners, referralScores, MAX_PRIZE, contestById } from '../worker/lib/contests-core.mjs';
 import { handleContests, runContests } from '../worker/handlers/contests.js';
 import { walletKey } from '../worker/lib/wallet-core.js';
 
@@ -13,7 +13,8 @@ function kv() {
 const DEC = Date.parse('2026-12-10T08:00:00Z'), JAN2 = Date.parse('2027-01-02T06:00:00Z');
 const users = { a: { user_id: 'uA', email: 'asha@example.com', email_verified: true, name: 'Asha Bisht' }, b: { user_id: 'uB', email: 'b@example.com', email_verified: true },
   c: { user_id: 'uC', email: 'c@example.com', email_verified: true }, d: { user_id: 'uD', email: 'd@example.com', email_verified: true }, n: { user_id: 'uN', email: 'n@example.com', email_verified: false } };
-const deps = { noCache: true, verifyIdToken: async (t) => users[t] };
+const deps = { noCache: true, verifyIdToken: async (t) => users[t], monthMargin: async () => 50000 };
+const M = (n) => async () => n;
 const post = (path, who, body) => new Request('https://api.test/' + path, { method: 'POST', headers: { authorization: 'Bearer ' + who }, body: JSON.stringify(body) });
 
 test('prize rules: coins only, every prize under Rs 10,000, month within the cap', () => {
@@ -70,14 +71,14 @@ test('end to end: enter, vote, settle next month, coins credited once, switch of
 
   await env.RW_KV.put('refclaim:x1', JSON.stringify({ status: 'rewarded', referrer: 'b@example.com', decidedAt: '2026-12-08T00:00:00Z' }));
   const mails = [];
-  const r = await runContests(env, { nowMs: JAN2, mail: async (_e, m) => mails.push(m) });
+  const r = await runContests(env, { nowMs: JAN2, mail: async (_e, m) => mails.push(m), margin: M(100000) });
   assert.equal(r.settled, '2026-12'); assert.equal(r.winners, 2); assert.equal(r.coins, 2000 + 3000);
   const wa = await env.RW_KV.get('wallet:' + await walletKey('asha@example.com'), 'json');
   assert.equal(wa.lots[0].amount, 2000); assert.equal(wa.lots[0].source, 'bonus');
   const wb = await env.RW_KV.get('wallet:' + await walletKey('b@example.com'), 'json');
   assert.equal(wb.lots[0].amount, 3000, 'referral race winner');
   assert.equal(mails.length, 2); assert.match(mails[0].text, /not cash/);
-  assert.equal((await runContests(env, { nowMs: JAN2 + 86400000, mail: async (_e, m) => mails.push(m) })).settled, 'already');
+  assert.equal((await runContests(env, { nowMs: JAN2 + 86400000, mail: async (_e, m) => mails.push(m), margin: M(100000) })).settled, 'already');
   assert.equal(mails.length, 2, 'settles once');
   const view2 = await (await handleContests(new Request('https://api.test/contests'), env, 'contests', JAN2, deps)).json();
   assert.equal(view2.winners.period, '2026-12'); assert.equal(view2.winners.winners[0].email, undefined);
@@ -91,9 +92,28 @@ test('settlement waits for 3 votes and stays inside the cap', async () => {
   const env = { RW_KV: kv(), CONTESTS_ENABLED: 'true', CONTEST_AI_CHECK: 'false', CONTEST_MONTHLY_CAP: '1000' };
   const e = await (await handleContests(post('contests/enter', 'a', { contest: 'creator-reel', title: 'Pine Crest reel', link: 'https://youtu.be/abc' }), env, 'contests/enter', DEC, deps)).json();
   await handleContests(post('contests/vote', 'b', { contest: 'creator-reel', entry: e.id }), env, 'contests/vote', DEC, deps);
-  assert.equal((await runContests(env, { nowMs: JAN2, mail: async () => {} })).winners, 0, 'one vote is not enough');
+  assert.equal((await runContests(env, { nowMs: JAN2, mail: async () => {}, margin: M(100000) })).winners, 0, 'one vote is not enough');
   const env2 = { RW_KV: kv(), CONTESTS_ENABLED: 'true', CONTEST_AI_CHECK: 'false', CONTEST_MONTHLY_CAP: '1000' };
   const e2 = await (await handleContests(post('contests/enter', 'a', { contest: 'creator-reel', title: 'Pine Crest reel', link: 'https://youtu.be/abc' }), env2, 'contests/enter', DEC, deps)).json();
   for (const who of ['b', 'c', 'd']) await handleContests(post('contests/vote', who, { contest: 'creator-reel', entry: e2.id }), env2, 'contests/vote', DEC, deps);
-  assert.equal((await runContests(env2, { nowMs: JAN2, mail: async () => {} })).coins, 0, '3000-coin prize does not fit a 1000 cap');
+  assert.equal((await runContests(env2, { nowMs: JAN2, mail: async () => {}, margin: M(100000) })).coins, 160, 'a 1000 cap shrinks every prize by the same factor');
+});
+
+test('return on rewards: prizes never exceed 20% of what the month earned', async () => {
+  assert.equal(prizePool(0, 20000), 0);
+  assert.equal(prizePool(40000, 20000), 8000);
+  assert.equal(prizePool(500000, 20000), 20000);
+  assert.equal(prizePool(100000, 20000, 0.3), 20000);
+  const half = scaledContests(9000);
+  const paid = half.reduce((t, c) => t + c.prizes.reduce((a, b) => a + b, 0), 0);
+  assert.ok(paid <= 9000 && paid > 8000, 'scaled list fits the pool: ' + paid);
+  assert.deepEqual(half.find((c) => c.id === 'creator-reel').prizes, [1500, 750, 370]);
+  assert.equal(fullPrizeTotal(), 18000);
+  const env = { RW_KV: kv(), CONTESTS_ENABLED: 'true', CONTEST_AI_CHECK: 'false' };
+  const e = await (await handleContests(post('contests/enter', 'a', { contest: 'creator-reel', title: 'Pine Crest reel', link: 'https://youtu.be/abc' }), env, 'contests/enter', DEC, deps)).json();
+  for (const who of ['b', 'c', 'd']) await handleContests(post('contests/vote', who, { contest: 'creator-reel', entry: e.id }), env, 'contests/vote', DEC, deps);
+  const none = await runContests(env, { nowMs: JAN2, mail: async () => {}, margin: M(0) });
+  assert.equal(none.coins, 0, 'a month that earned nothing pays nothing');
+  const view = await (await handleContests(new Request('https://api.test/contests'), env, 'contests', DEC, deps)).json();
+  assert.equal(view.pool.soFar, 10000); assert.equal(view.pool.full, 18000); assert.equal(view.pool.sharePct, 20);
 });

@@ -11,6 +11,12 @@
    stays inside CONTEST_MONTHLY_CAP. Winners are decided by counts and votes (skill / merit), never by chance. */
 
 export const MAX_PRIZE = 9999;
+/* Return on rewards: the month's prizes are paid from what the month earned. At most PRIZE_SHARE_DEFAULT of RoamWise's
+   own margin on that month's bookings goes back as prizes, so every rupee of prizes follows at least five earned.
+   Prizes are also coins, which cover at most 10% of a later paid booking (wallet-core COIN_CAP_PCT). */
+export const PRIZE_SHARE_DEFAULT = 0.2;
+export const PRIZE_SHARE_MAX = 0.3;
+export const MIN_SCALED_PRIZE = 50;
 export const CONTEST_CAP_DEFAULT = 20000;
 export const MIN_VOTES_TO_WIN = 3;
 export const VOTES_PER_CONTEST = 3;
@@ -41,6 +47,17 @@ export function checkPrizeRules(list = CONTESTS, cap = CONTEST_CAP_DEFAULT) {
   for (const c of list) for (const p of c.prizes) { if (!(Number.isInteger(p) && p > 0 && p <= MAX_PRIZE)) problems.push(c.id + ': prize ' + p); total += p; }
   if (total > cap) problems.push('month total ' + total + ' over cap ' + cap);
   return { ok: !problems.length, problems, total };
+}
+
+export function prizeShare(v) { const n = Number(v); return n > 0 ? Math.min(n, PRIZE_SHARE_MAX) : PRIZE_SHARE_DEFAULT; }
+export const fullPrizeTotal = (list = CONTESTS) => list.reduce((t, c) => t + c.prizes.reduce((a, b) => a + b, 0), 0);
+/* Pool for a month: the smaller of the cap and share × margin. */
+export function prizePool(margin, cap, share = PRIZE_SHARE_DEFAULT) { return Math.max(0, Math.min(Number(cap) || 0, Math.floor((Number(margin) || 0) * share))); }
+/* Every prize shrinks by the same factor when the pool is smaller than the full prize list (rounded down to Rs 10;
+   anything under MIN_SCALED_PRIZE is not paid). Returns contests with the prizes that will actually be paid. */
+export function scaledContests(pool, list = CONTESTS) {
+  const f = Math.min(1, pool / (fullPrizeTotal(list) || 1));
+  return list.map((c) => ({ ...c, prizes: c.prizes.map((p) => Math.floor(p * f / 10) * 10).filter((p) => p >= MIN_SCALED_PRIZE) }));
 }
 
 /* India-time calendar month, e.g. '2026-12'. */

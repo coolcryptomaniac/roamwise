@@ -35,3 +35,6 @@ input,textarea{width:100%;min-height:42px;border-radius:10px;border:1px solid va
 .msg.bad,.bad{color:#ff9a9a}
 .rules ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
 .rules li{margin:5px 0}
+.pool h2 small{font-size:14px;color:var(--mute);font-weight:600}
+.bar{height:10px;border-radius:999px;background:#2a1d20;overflow:hidden;margin:8px 0}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold))}

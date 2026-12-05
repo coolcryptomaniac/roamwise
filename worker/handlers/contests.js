@@ -10,7 +10,9 @@
                                   picks winners, credits RoamWise coins (idempotent), emails winners.
 
    Switch: CONTESTS_ENABLED="true" (off: page shows "coming soon", nothing is credited).
-   Budget: CONTEST_MONTHLY_CAP (default 20000 coins a month), also kept inside PROMO_MONTHLY_CAP with referral rewards.
+   Budget: the month's prizes come from the month's earnings: at most CONTEST_MARGIN_SHARE (default 0.2, max 0.3) of
+   RoamWise's own margin on that month's bookings (stay-books.js), never more than CONTEST_MONTHLY_CAP (default 20000)
+   and kept inside PROMO_MONTHLY_CAP with referral rewards. A smaller pool shrinks every prize by the same factor.
    KV: centry:<period>:<contest>:<id> · cmine:<period>:<contest>:<uidhash> (entry id) · cvote:<period>:<contest>:<uidhash>
        (entry ids voted) · csettled:<period> · cstats = { months: { YYYY-MM: coins } }
    ========================================================================= */
@@ -20,7 +22,8 @@ import { sha256Hex, walletKey, emptyWallet } from '../lib/wallet-core.js';
 import { addBonusCoins } from '../lib/referral-core.js';
 import { sendMail } from '../lib/mailer.js';
 import { requireAdmin } from './company-ledger.js';
-import { CONTESTS, contestById, CONTEST_CAP_DEFAULT, period, previousPeriod, periodEndsAt, publicName, checkEntry, checkVote, pickWinners, referralScores, aiEntryPrompt, VOTES_PER_CONTEST, MIN_VOTES_TO_WIN } from '../lib/contests-core.mjs';
+import { monthMargin } from './stay-books.js';
+import { CONTESTS, contestById, CONTEST_CAP_DEFAULT, prizeShare, prizePool, scaledContests, fullPrizeTotal, period, previousPeriod, periodEndsAt, publicName, checkEntry, checkVote, pickWinners, referralScores, aiEntryPrompt, VOTES_PER_CONTEST, MIN_VOTES_TO_WIN } from '../lib/contests-core.mjs';
 
 const FIREBASE_PROJECT = 'roamwisepro';
 const AI_MODEL = '@cf/meta/llama-3.1-8b-instruct';
@@ -83,9 +86,20 @@ async function referralRows(env, p) {
   return referralScores(claims, p).map((r) => ({ ...r, uid: null, name: publicName('', r.email) }));
 }
 
-async function publicView(env, nowMs) {
+/* The prize pool earned so far this month (refreshed every 6 hours). */
+async function poolSoFar(env, p, deps) {
+  const k = 'cpool:' + p, hit = await getJ(env, k);
+  if (hit) return hit;
+  let margin = 0; try { margin = await (deps.monthMargin || monthMargin)(env, p); } catch (_) { margin = 0; }
+  const v = { margin, pool: prizePool(margin, cap(env), prizeShare(env.CONTEST_MARGIN_SHARE)), full: fullPrizeTotal() };
+  await putJ(env, k, v, { expirationTtl: 6 * 3600 });
+  return v;
+}
+
+async function publicView(env, nowMs, deps = {}) {
   const p = period(nowMs), last = previousPeriod(p);
-  const out = { enabled: enabled(env), period: p, endsAt: periodEndsAt(p), votesPerContest: VOTES_PER_CONTEST, minVotesToWin: MIN_VOTES_TO_WIN, contests: [], winners: (await getJ(env, 'csettled:' + last)) || null };
+  const pool = await poolSoFar(env, p, deps);
+  const out = { enabled: enabled(env), period: p, pool: { soFar: pool.pool, full: pool.full, sharePct: Math.round(prizeShare(env.CONTEST_MARGIN_SHARE) * 100) }, endsAt: periodEndsAt(p), votesPerContest: VOTES_PER_CONTEST, minVotesToWin: MIN_VOTES_TO_WIN, contests: [], winners: (await getJ(env, 'csettled:' + last)) || null };
   for (const c of CONTESTS) {
     const row = { id: c.id, kind: c.kind, title: c.title, short: c.short, how: c.how, linkHint: c.linkHint || null, prizes: c.prizes };
     if (c.kind === 'vote') {
@@ -106,7 +120,7 @@ export async function handleContests(request, env, path, nowMs = Date.now(), dep
   if (path === 'contests' && request.method === 'GET') {
     const cacheKey = 'cview:' + Math.floor(nowMs / 60000);
     const hit = deps.noCache ? null : await getJ(env, cacheKey);
-    const v = hit || await publicView(env, nowMs);
+    const v = hit || await publicView(env, nowMs, deps);
     if (!hit && !deps.noCache) await putJ(env, cacheKey, v, { expirationTtl: 120 });
     return json(v);
   }
@@ -161,7 +175,7 @@ async function creditCoins(env, email, refId, coins, note, nowMs) {
 }
 
 /* Daily. Settles last month once (first 7 days of the new month, so a missed cron day still settles). */
-export async function runContests(env, { nowMs = Date.now(), mail = sendMail } = {}) {
+export async function runContests(env, { nowMs = Date.now(), mail = sendMail, margin: marginFn = monthMargin } = {}) {
   if (!env.RW_KV || !enabled(env)) return { skipped: true };
   const p = period(nowMs), last = previousPeriod(p);
   if (Number(new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric' }).format(new Date(nowMs))) > 7) return { waiting: true };
@@ -169,9 +183,11 @@ export async function runContests(env, { nowMs = Date.now(), mail = sendMail } =
   const stats = (await getJ(env, 'cstats')) || { months: {} };
   const refStats = (await getJ(env, 'refstats')) || { months: {} };
   const promoCap = Number(env.PROMO_MONTHLY_CAP) > 0 ? Number(env.PROMO_MONTHLY_CAP) : 50000;
-  let budget = Math.max(0, Math.min(cap(env), promoCap - ((refStats.months || {})[p] || 0)) - ((stats.months || {})[p] || 0));
+  let earned = 0; try { earned = await marginFn(env, last); } catch (_) { return { waiting: 'margin unavailable' }; }
+  const pool = prizePool(earned, cap(env), prizeShare(env.CONTEST_MARGIN_SHARE));
+  let budget = Math.max(0, Math.min(pool, promoCap - ((refStats.months || {})[p] || 0) - ((stats.months || {})[p] || 0)));
   const winners = [];
-  for (const c of CONTESTS) {
+  for (const c of scaledContests(budget)) {
     let rows;
     if (c.kind === 'vote') {
       const counts = await recount(env, last, c.id);
@@ -193,6 +209,6 @@ export async function runContests(env, { nowMs = Date.now(), mail = sendMail } =
     }
   }
   await putJ(env, 'cstats', stats);
-  await putJ(env, 'csettled:' + last, { period: last, at: new Date(nowMs).toISOString(), winners: winners.map((w) => ({ contest: w.contest, rank: w.rank, name: w.name, title: w.title, coins: w.coins, entryId: w.entryId })) }, { expirationTtl: TTL * 3 });
-  return { settled: last, winners: winners.length, coins: winners.reduce((t, w) => t + w.coins, 0) };
+  await putJ(env, 'csettled:' + last, { period: last, at: new Date(nowMs).toISOString(), margin: earned, pool, winners: winners.map((w) => ({ contest: w.contest, rank: w.rank, name: w.name, title: w.title, coins: w.coins, entryId: w.entryId })) }, { expirationTtl: TTL * 3 });
+  return { settled: last, margin: earned, pool, winners: winners.length, coins: winners.reduce((t, w) => t + w.coins, 0) };
 }
