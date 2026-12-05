@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createFulfilment } from '../worker/lib/shop-fulfil.js';
+import { qikinkTracking } from '../worker/lib/qikink-client.js';
+import { stageOf } from '../worker/handlers/shop-order.js';
+
+const env = { QIKINK_CLIENT_ID: 'i', QIKINK_CLIENT_SECRET: 's', QIKINK_ENV: 'live' };
+const ctx = { accessToken: 'a', projectId: 'p' };
+const base = { orderId: 'RWS-N8WPX3WAK7', status: 'paid', fulfilmentState: 'submitted', qikinkOrderId: '18478299840', totalPaise: 99000,
+  fulfilmentAt: '2026-12-05T07:07:50Z', customer: { name: 'A', email: 'buyer@example.com', phone: '9876543210' },
+  lines: [{ qty: 1, name: 'Guldaar Mode: On · Oversized graphic tee', variantLabel: 'Black · M' }] };
+
+function harness(order, qikinkRow) {
+  const all = [], mails = []; const patches = { get 0() { return all.filter((x) => x.path.startsWith('shopOrders/'))[0]; } };
+  const f = createFulfilment({
+    getDoc: async () => null, updateDoc: async (_e, _t, _p, path, v) => { all.push({ path, v }); }, now: () => new Date('2026-12-05T08:00:00Z'),
+    queryEqualsString: async (_e, _t, _p, _c, field, value) => (field === 'fulfilmentState' && value === 'submitted' ? [order] : []),
+    catalogue: { products: [] }, sendMail: async (_e, m) => { mails.push(m); return { ok: true }; },
+    fetchImpl: async (u) => (u.endsWith('/api/token') ? new Response(JSON.stringify({ Accesstoken: 't', expires_in: 3600 })) : new Response(JSON.stringify([qikinkRow]))),
+  });
+  return { f, patches, mails };
+}
+
+test('Qikink "On Hold" after 20 minutes: one founder email, flagged so it is not repeated', async () => {
+  const { f, patches, mails } = harness(base, { order_id: 18478299840, status: 'On Hold', total_order_value: '990' });
+  const r = await f.trackSubmitted(env, ctx);
+  assert.equal(r.held, 1); assert.equal(mails.length, 1);
+  assert.equal(mails[0].to, 'founder@roamwise.co.in'); assert.match(mails[0].subject, /On Hold/); assert.match(mails[0].text, /wallet/);
+  assert.equal(patches[0].v.holdAlerted, true); assert.equal(patches[0].v.qikinkStatus, 'On Hold');
+  const again = harness({ ...base, holdAlerted: true }, { status: 'On Hold' });
+  await again.f.trackSubmitted(env, ctx); assert.equal(again.mails.length, 0);
+});
+
+test('shipped with an AWB: the buyer gets tracking once; delivered stops the follow-up', async () => {
+  const { f, patches, mails } = harness(base, { status: 'Shipped', shipping: { awb_number: 'AWB123', courier_name: 'Delhivery' } });
+  await f.trackSubmitted(env, ctx);
+  assert.equal(mails.length, 1); assert.equal(mails[0].to, 'buyer@example.com'); assert.match(mails[0].text, /AWB123/); assert.match(mails[0].text, /Delhivery/);
+  assert.equal(patches[0].v.trackingEmailed, true);
+  const d = harness({ ...base, trackingEmailed: true }, { status: 'Delivered' });
+  await d.f.trackSubmitted(env, ctx); assert.equal(d.patches[0].v.fulfilmentState, 'delivered'); assert.equal(d.mails.length, 0);
+});
+
+test('tracking fields are found whatever Qikink names them; only https links pass', () => {
+  assert.deepEqual(qikinkTracking({ status: 'In Transit', awb: '9', tracking_url: 'https://t.example/9', courier: 'X' }), { status: 'In Transit', awb: '9', courier: 'X', trackingUrl: 'https://t.example/9' });
+  assert.equal(qikinkTracking({ status: 'x', tracking_link: 'javascript:alert(1)' }).trackingUrl, '');
+});
+
+test('buyer-facing stage: confirmed -> printing -> shipped -> delivered', () => {
+  assert.equal(stageOf({ status: 'awaiting_payment' }), 'unpaid');
+  assert.equal(stageOf({ status: 'paid', fulfilmentState: 'queued' }), 'confirmed');
+  assert.equal(stageOf({ status: 'paid', fulfilmentState: 'submitted', qikinkStatus: 'On Hold' }), 'printing');
+  assert.equal(stageOf({ status: 'paid', fulfilmentState: 'submitted', awb: '1' }), 'shipped');
+  assert.equal(stageOf({ status: 'paid', fulfilmentState: 'delivered' }), 'delivered');
+});

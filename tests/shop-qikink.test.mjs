@@ -207,3 +207,19 @@ test('orders for each shipped product build a valid Qikink payload with its own 
     assert.equal(body.line_items[0].price, p.pricePaise / 100);
   }
 });
+
+test('5 Dec 2026: a paid order whose webhook and return page were both missed is found by the hourly cron, sent to Qikink, and found by number + mobile', async () => {
+  const s = setup();
+  const b = await (await s.h.handleShopOrder(req(order), s.env)).json();
+  assert.equal(s.docs.get('shopOrders/' + b.orderId).status, 'awaiting_payment');
+  s.advance(10 * 60 * 1000);
+  const r = await s.h.runShopFulfilmentCron(s.env);
+  assert.equal(r.reconciled, 1);
+  const doc = s.docs.get('shopOrders/' + b.orderId);
+  assert.equal(doc.status, 'paid'); assert.equal(doc.fulfilmentState, 'submitted'); assert.equal(s.q.creates.length, 1);
+  const bad = await s.h.handleShopMyOrders(req({ orderId: b.orderId, phone: '9000000000' }), s.env);
+  assert.equal(bad.status, 404);
+  const ok = await (await s.h.handleShopMyOrders(req({ orderId: b.orderId.toLowerCase(), phone: '+91 98765 43210' }), s.env)).json();
+  assert.equal(ok.orders.length, 1); assert.equal(ok.orders[0].stage, 'printing');
+  assert.equal(JSON.stringify(ok).includes('Mall Road'), false, 'no address in the lookup');
+});

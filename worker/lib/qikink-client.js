@@ -66,5 +66,40 @@ export function createQikinkClient({ env, fetchImpl = (...a) => fetch(...a), now
     return { permanent: true, reason: safeText(data.error || data.message || 'http_' + res.status) };
   }
 
-  return { createOrder, getToken };
+  /* Read one order back (status, AWB, courier). Never throws. GET /api/order?id=<qikink order id>. */
+  async function getOrder(qikinkOrderId) {
+    const get = (token) => fetchImpl(`${base}/api/order?id=${encodeURIComponent(String(qikinkOrderId))}`, { headers: { ClientId: String(env.QIKINK_CLIENT_ID), Accesstoken: token } });
+    try {
+      let token = await getToken(false);
+      let res = await get(token);
+      if (res.status === 401 || res.status === 403) { token = await getToken(true); res = await get(token); }
+      if (!res.ok) return { ok: false, reason: 'http_' + res.status };
+      const data = await res.json().catch(() => null);
+      const row = Array.isArray(data) ? data[0] : (data && (Array.isArray(data.data) ? data.data[0] : data.data || data.order)) || data;
+      if (!row || typeof row !== 'object') return { ok: false, reason: 'empty' };
+      return { ok: true, ...qikinkTracking(row) };
+    } catch (e) { return { ok: false, reason: safeText(e && e.message || 'network_error') }; }
+  }
+
+  return { createOrder, getOrder, getToken };
+}
+
+/* Status, AWB, courier and tracking link out of a Qikink order row, whatever the field names (they vary). */
+export function qikinkTracking(row) {
+  const flat = {};
+  (function walk(o, depth) {
+    if (!o || typeof o !== 'object' || depth > 3) return;
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === 'object') walk(v, depth + 1);
+      else if (v != null && v !== '' && flat[k.toLowerCase()] === undefined) flat[k.toLowerCase()] = String(v);
+    }
+  })(row, 0);
+  const pick = (re) => { for (const [k, v] of Object.entries(flat)) if (re.test(k)) return v.slice(0, 200); return ''; };
+  const trackingUrl = pick(/track(ing)?_?(url|link)/);
+  return {
+    status: String(row.status || pick(/^(order_)?status$/) || '').slice(0, 60),
+    awb: pick(/awb|tracking_?(no|number|id)$/),
+    courier: pick(/courier|carrier|shipping_?partner/),
+    trackingUrl: /^https:\/\//.test(trackingUrl) ? trackingUrl : '',
+  };
 }

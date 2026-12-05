@@ -141,5 +141,55 @@ export function createFulfilment(deps) {
     return out;
   }
 
-  return { fulfilOrder, runFulfilmentCron };
+  /* After Qikink takes an order: follow it hourly (5 Dec 2026, first live order sat "On Hold" unseen).
+   *  - On Hold for 20+ minutes: one email to the founder (usually the Qikink wallet, sometimes a design check).
+   *  - Shipped with an AWB: the buyer gets the tracking details once.
+   *  - Delivered: stop following. Cancelled at Qikink: needs attention (the refund cron protects the buyer). */
+  const SHIPPED = /ship|dispatch|transit|out for delivery|picked/i, DELIVERED = /deliver(ed)?$/i, HELD = /hold/i, CANCELLED = /cancel|reject|rto/i;
+  const mail = (env, m) => (deps.sendMail || sendMail)(env, m);
+  async function trackSubmitted(env, ctx) {
+    const out = { tracked: 0, held: 0, shipped: 0, delivered: 0 };
+    if (!qikinkConfigured(env)) return out;
+    const list = await queryEqualsString(env, ctx.accessToken, ctx.projectId, 'shopOrders', 'fulfilmentState', 'submitted', 20);
+    if (!list.length) return out;
+    const client = createQikinkClient({ env, fetchImpl, now: () => now().getTime(), store: tokenStore(env, ctx) });
+    for (const o of list) {
+      if (!o.qikinkOrderId) continue;
+      const t = await client.getOrder(o.qikinkOrderId);
+      if (!t.ok) continue;
+      out.tracked += 1;
+      const id = o.orderId || o.id;
+      const v = { qikinkStatus: t.status, qikinkCheckedAt: now().toISOString(), ...(t.awb ? { awb: t.awb } : {}), ...(t.courier ? { courier: t.courier } : {}), ...(t.trackingUrl ? { trackingUrl: t.trackingUrl } : {}) };
+      const age = now().getTime() - Date.parse(o.fulfilmentAt || o.paidAt || 0);
+      if (HELD.test(t.status) && !o.holdAlerted && age > 20 * 60 * 1000) {
+        out.held += 1;
+        const r = await mail(env, { to: 'founder@roamwise.co.in', subject: `Order ${id} is On Hold at Qikink`, text: [
+          `Paid order ${id} (Qikink order ${o.qikinkOrderId}) is "${t.status}" at Qikink, so it is not being printed yet.`, '',
+          'Items: ' + (o.lines || []).map((l) => `${l.qty} × ${l.name} (${l.variantLabel})`).join('; '),
+          'Customer paid: ₹' + Math.round((o.totalPaise || 0) / 100), '',
+          'What to do: open dashboard.qikink.com → Orders → On Hold. The usual reason is the wallet balance: top it up and',
+          'confirm the order there. If it is a design or address check, fix it there. We check again every hour and',
+          'email the buyer the tracking link as soon as it ships.',
+        ].join('\n') });
+        Object.assign(v, { holdAlerted: true, holdAlertMail: r && r.ok ? 'sent' : 'failed: ' + (r && r.reason) });
+      }
+      if ((SHIPPED.test(t.status) || t.awb) && !o.trackingEmailed && o.customer && o.customer.email) {
+        out.shipped += 1;
+        const link = t.trackingUrl || (t.awb ? 'https://www.shiprocket.in/shipment-tracking/?awb=' + encodeURIComponent(t.awb) : '');
+        const r = await mail(env, { to: o.customer.email, subject: `Your RoamWise order ${id} has shipped`, text: [
+          'Good news: your order is on its way!', '',
+          'Items: ' + (o.lines || []).map((l) => `${l.qty} × ${l.name} (${l.variantLabel})`).join('; '),
+          ...(t.courier ? ['Courier: ' + t.courier] : []), ...(t.awb ? ['AWB / tracking number: ' + t.awb] : []), ...(link ? ['Track it: ' + link] : []),
+          '', 'You can also see it under "My orders" on roamwise.co.in/shop on the device you ordered from.', '', '— Mohit Pandey, Founder, RoamWise',
+        ].join('\n') });
+        Object.assign(v, { trackingEmailed: !!(r && r.ok), trackingMail: r && r.ok ? 'sent' : 'failed: ' + (r && r.reason) });
+      }
+      if (DELIVERED.test(t.status)) { v.fulfilmentState = 'delivered'; out.delivered += 1; }
+      else if (CANCELLED.test(t.status)) { v.fulfilmentState = 'needs_attention'; v.fulfilmentNote = 'Qikink status: ' + t.status; await attention(env, ctx, id, o, 'Qikink status: ' + t.status); }
+      try { await patch(env, ctx, id, v); } catch (_) { /* next hour */ }
+    }
+    return out;
+  }
+
+  return { fulfilOrder, runFulfilmentCron, trackSubmitted };
 }

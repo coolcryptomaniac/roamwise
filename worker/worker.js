@@ -43,6 +43,7 @@
      POST /shop/request                custom-design / bulk-order request (multipart) -> lib/shop-requests.js
      POST /shop/click                  anonymous product click counter for on-site "Popular now" -> lib/shop-engine.js
      GET  /shop/order/:id/status       buyer status (order token); verifies Cashfree before marking paid
+     POST /shop/orders/mine            buyer's orders: signed-in account, or order number + mobile
      POST /shop/cashfree/webhook       signed Cashfree callback for shop orders
      POST /partner/cashfree/order      confirmed direct-stay checkout          -> handlers/partner-cashfree.js
      POST /partner/self-list           MOU-signed host auto-checks + enquiry-only listing -> handlers/partner-self-list.js
@@ -174,7 +175,7 @@ const { handleCashfreeOrder, handleCashfreeOrderStatus, handleBhaktiAccess } = c
 });
 
 // Merchandise checkout: Cashfree calls go through the same diagnostic transport; nothing else is shared.
-const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry } = createShopHandlers({
+const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
 
@@ -325,6 +326,7 @@ export default {
     if(path === 'shop/request') return handleShopRequest(request, env, { overLimit, hash: sha256Hex });
     if(path === 'shop/request-art' && request.method === 'GET') return handleShopRequestArt(request, env);
     if(path === 'shop/order' && request.method === 'POST') return handleShopOrder(request, env);
+    if(path === 'shop/orders/mine') return handleShopMyOrders(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);
     if(shopStatus && request.method === 'GET') return handleShopStatus(request, env, shopStatus[1]);
 
