@@ -19,3 +19,18 @@ for (const o of all.slice(0, 15)) {
     qikinkOrderId: o.qikinkOrderId || o.qikinkOrder || null, attention: !!o.attentionAlerted, integrityFlag: !!o.integrityFlag,
   }));
 }
+
+// Qikink side: look up the submitted orders (status, AWB, tracking). Prints no address or phone.
+if (process.env.QK_ID && process.env.QK_LIVE) {
+  const base = 'https://api.qikink.com';
+  const t = await fetch(base + '/api/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ClientId: process.env.QK_ID, client_secret: process.env.QK_LIVE }).toString() }).then((r) => r.json()).catch(() => ({}));
+  if (!t.Accesstoken) console.log('qikink: token failed');
+  for (const o of all.filter((x) => x.qikinkOrderId).slice(0, 5)) {
+    const r = await fetch(base + '/api/order?id=' + encodeURIComponent(o.qikinkOrderId), { headers: { ClientId: process.env.QK_ID, Accesstoken: t.Accesstoken } });
+    const j = await r.json().catch(() => null);
+    const pick = (x) => x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => /status|awb|track|courier|ship|date|number|id|sku|quantity|price|total/i.test(k) && !/phone|mobile|email|address|zip|pin|name/i.test(k))) : x;
+    const rows = Array.isArray(j) ? j : (j && (j.data || j.order || j.orders)) || j;
+    console.log('qikink order', o.qikinkOrderId, 'http', r.status, JSON.stringify(Array.isArray(rows) ? rows.map(pick) : pick(rows)).slice(0, 1500));
+    if (Array.isArray(rows) && rows[0] && rows[0].line_items) console.log('  lines', JSON.stringify(rows[0].line_items.map(pick)).slice(0, 800));
+  }
+}

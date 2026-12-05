@@ -23,4 +23,6 @@ jobs:
       - name: Report
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          QK_ID: ${{ secrets.QIKINK_CLIENT_ID }}
+          QK_LIVE: ${{ secrets.QIKINK_LIVE_CLIENT_SECRET }}
         run: node tools/shop-orders-report.mjs
