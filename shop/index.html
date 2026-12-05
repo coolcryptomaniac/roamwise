@@ -19,6 +19,7 @@
 <script src="requests.js" defer></script>
 <script src="personal.js" defer></script>
 <script src="cinema.js" defer></script>
+<script src="find.js" defer></script>
 <script src="shop-plus.js" defer></script>
 </head>
 <body>
@@ -27,22 +28,53 @@
   <a class="logo" href="/"><img src="/assets/img/roamwise-logo-176.webp" alt="" width="34" height="34"><span>ROAMWISE <em>SHOP</em></span></a>
   <label class="search" for="q"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search Ghughu, Kumaon, crop tops, scarves…" maxlength="60" autocomplete="off" aria-label="Search the shop"></label>
   <a class="media-link" href="/media-shop/" title="Music, films and books" aria-label="Media shop">🎬 <span>Media</span></a>
+  <button class="bag-btn lang-btn" id="lang-open" type="button" aria-label="Language / भाषा" title="Language" data-rw-more-langs data-rw-no-site-picker>🌐</button>
   <button class="bag-btn orders-btn" id="orders-open" type="button" aria-label="My orders" title="My orders">📦</button>
   <button class="bag-btn" id="bag-open" type="button" aria-label="Open your bag">🛍<b id="bag-count" hidden>0</b></button>
 </header>
 
 <main>
+  <nav class="chips catbar" id="cats" aria-label="Shop by category"></nav>
   <section class="hero" aria-roledescription="carousel" aria-label="Featured drops">
     <div class="slides" id="slides" tabindex="0"></div>
     <div class="dots" id="dots" role="tablist" aria-label="Choose a featured drop"></div>
   </section>
 
   <ul class="perks" aria-label="Why shop here">
-    <li><b>🖨 Printed for you</b><span>Made after you order, no waste</span></li>
-    <li><b>🚚 Free delivery</b><span>On orders from ₹1,000 · ₹99 below</span></li>
-    <li><b>🔒 Cashfree secure</b><span>UPI, cards, net banking · GST invoice</span></li>
-    <li><b>🏔 From Almora</b><span>Pahadi roots, global sound</span></li>
+    <li>🖨 Printed for you</li><li>🚚 Free delivery ₹1,000+</li><li>🔒 UPI · cards · GST invoice</li><li>🏔 Made in Almora</li>
   </ul>
+
+  <section class="pz-shelf" aria-labelledby="pz-shelf-h">
+    <div class="pz-shelf-head"><h2 id="pz-shelf-h">✨ Make it personal</h2><span class="muted">Your photo, names and wishes on tees, hoodies and mugs. Matching sets for the whole family.</span></div>
+    <div class="pz-shelf-chips">
+      <button type="button" data-pz="birthday">🎂 Birthday</button><button type="button" data-pz="anniversary">💍 Anniversary</button><button type="button" data-pz="family">👨‍👩‍👧 Family set</button>
+      <button type="button" data-pz="couple">❤️ Couple</button><button type="button" data-pz="wedding">💒 Wedding &amp; squad</button><button type="button" data-pz="friendship">🤝 Best friends</button>
+      <button type="button" data-pz="trip">🏔 Trip squad</button><button type="button" data-pz="baby">👶 New baby</button><button type="button" data-pz="ghughutiya">🐦 Ghughutiya</button>
+      <button type="button" data-pz="christmas">🎄 Christmas</button><button type="button" data-pz="newyear">🎆 New Year</button><button type="button" data-pz="promotion">🚀 Promotion</button>
+      <button type="button" data-pz="farewell">🎓 Farewell</button><button type="button" data-pz="pet">🐾 Pet parent</button><button type="button" data-pz="custom">✍️ Your own slogan</button>
+    </div>
+  </section>
+
+  <section class="shelf" id="popular-shelf" hidden aria-labelledby="pop-h">
+    <div class="shelf-head"><h2 id="pop-h">🔥 Trending in the hills</h2><span class="muted">What people are loving right now</span></div>
+    <div class="rail" id="popular"></div>
+  </section>
+
+  <section aria-labelledby="all-h">
+    <div class="shelf-head">
+      <h2 id="all-h">Shop the drop</h2>
+      <span class="muted" id="count" role="status">Loading the shop…</span>
+      <label class="sort">Sort <select id="sort"><option value="pop">Popular</option><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="best">Bestsellers first</option><option value="premium">Premium first</option><option value="az">Name A–Z</option></select></label>
+    </div>
+    <div class="filters" id="filters">
+      <nav class="chips small" id="cols" aria-label="Shop by collection"></nav>
+      <nav class="chips small" id="prices" aria-label="Shop by price" hidden></nav>
+    </div>
+    <p class="filters-bar"><button type="button" class="linkish" id="clear" hidden>✕ Clear filters</button></p>
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <p class="more-wrap"><button type="button" class="more" id="more" hidden>Show more</button></p>
+    <p class="empty" id="empty" hidden>Nothing matches that yet. Try “hoodie”, “mug”, “Ghughu” or “Kumaon”. <button type="button" class="linkish" id="clear2">Clear filters</button></p>
+  </section>
 
   <section class="ads" aria-label="Watch and shop">
     <figure class="ad-reel">
@@ -59,42 +91,11 @@
     </div>
   </section>
 
-  <nav class="chips" id="cats" aria-label="Shop by category"></nav>
-  <nav class="chips small" id="cols" aria-label="Shop by collection"></nav>
-  <nav class="chips small" id="prices" aria-label="Shop by price" hidden></nav>
-
-  <section class="pz-shelf" aria-labelledby="pz-shelf-h">
-    <div class="pz-shelf-head"><h2 id="pz-shelf-h">✨ Make it personal</h2><span class="muted">Your photo, names and wishes on tees, hoodies and mugs. Matching sets for the whole family.</span></div>
-    <div class="pz-shelf-chips">
-      <button type="button" data-pz="birthday">🎂 Birthday</button><button type="button" data-pz="anniversary">💍 Anniversary</button><button type="button" data-pz="family">👨‍👩‍👧 Family set</button>
-      <button type="button" data-pz="couple">❤️ Couple</button><button type="button" data-pz="wedding">💒 Wedding &amp; squad</button><button type="button" data-pz="friendship">🤝 Best friends</button>
-      <button type="button" data-pz="trip">🏔 Trip squad</button><button type="button" data-pz="baby">👶 New baby</button><button type="button" data-pz="ghughutiya">🐦 Ghughutiya</button>
-      <button type="button" data-pz="christmas">🎄 Christmas</button><button type="button" data-pz="newyear">🎆 New Year</button><button type="button" data-pz="promotion">🚀 Promotion</button>
-      <button type="button" data-pz="farewell">🎓 Farewell</button><button type="button" data-pz="pet">🐾 Pet parent</button><button type="button" data-pz="custom">✍️ Your own slogan</button>
-    </div>
-  </section>
-
-  <section class="make" aria-label="Custom designs and bulk orders">
+  <section class="make" id="bulk" aria-label="More ways to shop">
+    <h2 class="make-h">More ways to shop</h2>
     <button type="button" class="make-card" data-pz="birthday"><span class="make-ico">✨</span><b>Make it personal</b><small>Photo + names + wishes for birthdays, weddings, anniversaries and festivals. Design it here in a minute.</small></button>
     <button type="button" class="make-card" data-req="custom"><span class="make-ico">🎨</span><b>Your design, our print</b><small>Upload your art; we print it on tees, hoodies, mugs, caps and more. Price and mockup within a day.</small></button>
     <button type="button" class="make-card" data-req="bulk"><span class="make-ico">📦</span><b>Bulk orders · 10+ items</b><small>Teams, colleges, events, gifting. 10% to 20% off automatically, or ask for a quote.</small></button>
-  </section>
-
-  <section class="shelf" id="popular-shelf" hidden aria-labelledby="pop-h">
-    <div class="shelf-head"><h2 id="pop-h">🔥 Trending in the hills</h2><span class="muted">What people are loving right now</span></div>
-    <div class="rail" id="popular"></div>
-  </section>
-
-  <section aria-labelledby="all-h">
-    <div class="shelf-head">
-      <h2 id="all-h">Shop the drop</h2>
-      <span class="muted" id="count" role="status">Loading the shop…</span>
-      <label class="sort">Sort <select id="sort"><option value="pop">Popular</option><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="best">Bestsellers first</option><option value="premium">Premium first</option><option value="az">Name A–Z</option></select></label>
-    </div>
-    <p class="filters-bar"><button type="button" class="linkish" id="clear" hidden>✕ Clear filters</button></p>
-    <div class="grid" id="grid" aria-live="polite"></div>
-    <p class="more-wrap"><button type="button" class="more" id="more" hidden>Show more</button></p>
-    <p class="empty" id="empty" hidden>Nothing matches that yet. Try “hoodie”, “mug”, “Ghughu” or “Kumaon”. <button type="button" class="linkish" id="clear2">Clear filters</button></p>
   </section>
 
   <section class="story">

@@ -399,3 +399,33 @@ html,body{overflow-x:clip}
 
 .sizechart{margin:6px 0 4px;font-size:13px;color:var(--t2)}.sizechart summary{cursor:pointer;color:var(--gold);font-weight:700}
 .sizechart table{border-collapse:collapse;margin-top:8px;width:100%}.sizechart th,.sizechart td{border:1px solid var(--line);padding:6px;text-align:center}
+
+/* 5 Dec 2026 tidy-up (Febin: "too cluttered"): products first. Category bar sticks under the header,
+   trust strip is one slim line, personal occasions are a single swipe row, filters sit with the grid,
+   ads + "more ways to shop" move below the grid. */
+.catbar{position:sticky;top:var(--top-h,62px);z-index:35;margin:-16px -16px 0;padding:8px 16px;background:rgba(8,11,24,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.catbar button{padding:8px 13px}
+.perks{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px 0 6px;padding:8px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);grid-template-columns:none}
+.perks::-webkit-scrollbar{display:none}
+.perks li{flex:0 0 auto;background:none;border:0;padding:0;display:block;font:600 12.5px Outfit,system-ui;color:var(--t2);white-space:nowrap}
+.pz-shelf-chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.pz-shelf-chips::-webkit-scrollbar{display:none}
+.pz-shelf-chips button{flex:0 0 auto}
+.filters{display:grid;gap:2px;margin:0 0 4px}
+.make-h{grid-column:1/-1;margin:0 0 2px;font:700 18px Outfit,system-ui}
+.ads{margin-top:28px}
+.lang-btn{font-size:17px}
+.rw-lang-fab{display:none!important}
+/* search suggestions */
+.search{position:relative}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#121628;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.5);max-height:min(60vh,420px);overflow:auto}
+.suggest button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:none;border:0;color:var(--t1);padding:9px 10px;border-radius:10px;font:500 14px Outfit,system-ui;cursor:pointer}
+.suggest button:hover,.suggest button[aria-selected=true]{background:rgba(232,186,108,.12)}
+.suggest img{width:34px;height:40px;object-fit:cover;border-radius:6px;flex:0 0 auto}
+.suggest small{color:var(--t3);margin-left:auto;white-space:nowrap}
+.suggest .sg-h{font:700 11px Outfit,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);padding:8px 10px 4px}
+@media(max-width:720px){.suggest{position:fixed;left:10px;right:10px;top:60px}}
+@media(max-width:560px){.top{flex-wrap:wrap;row-gap:8px}.top .search{order:9;flex:1 1 100%;max-width:none;margin:0}.top .logo{margin-right:auto}}
+#popular-shelf{display:none!important} /* the Top 10 rail covers it */
+.browse-h{font:800 22px Outfit,system-ui;margin:34px 0 4px}
+@media(max-width:720px){.slide{padding:16px 16px 34px;gap:10px}.slide .art img{max-height:170px}.slide h2,.slide h1{font-size:24px}.spot-card{padding:16px}}
