@@ -1,0 +1,23 @@
+:root{--bg:#100b0d;--card:#1b1214;--line:#5e4448;--ink:#f6ecec;--mute:#c9b5b7;--accent:#da666b;--gold:#d9a85f;--ok:#6fc28b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "DM Sans",system-ui,sans-serif}
+a{color:#f2b6b8}
+.rm{max-width:640px;margin:0 auto;padding:16px 14px 60px;display:grid;gap:14px}
+header h1{margin:6px 0;font-size:26px;line-height:1.2}
+.back{color:var(--mute);text-decoration:none;font-size:13px;display:block;margin-bottom:6px}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.muted{color:var(--mute)}.small{font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.card h2{margin:0;font-size:17px}
+label{display:grid;gap:5px;font-size:13px;font-weight:700}
+select,input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#120c0e;color:var(--ink);padding:0 10px;font:inherit}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer;font-weight:600;color:var(--mute)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.thumbs img,.thumbs video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;display:block}
+canvas{width:100%;max-width:300px;justify-self:center;aspect-ratio:9/16;border-radius:14px;background:#000;border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:0;border-radius:12px;min-height:46px;padding:0 16px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.btn.secondary{background:transparent;border:1px solid var(--gold);color:#f3d7a6}
+.btn:disabled{opacity:.55}
+.msg{min-height:1.2em;font-size:13px;margin:0;color:var(--ok)}.msg.bad{color:#ff9a9a}

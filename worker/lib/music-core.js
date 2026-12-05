@@ -1,5 +1,6 @@
 /* Pure music-store rules: licence tiers, validation, server-side pricing, order ids, signed download links.
  * No network and no storage here, so every rule is unit-tested. Money is integer paise. */
+import { priceWatch } from './screening-catalogue.js';
 import { MUSIC_CATALOGUE } from './music-catalogue.js';
 
 export const UPI_ID = 'roamwisepay@ybl';
@@ -60,8 +61,9 @@ export function validateBuyer(b, kind) {
   return { value };
 }
 
-/* item: {releaseId, kind: 'download'|'licence', tier?}. Returns {item, totalPaise} or {error, message}. */
+/* item: {releaseId, kind: 'download'|'licence'|'watch', tier?} ('watch' = 48-hour film rental, lib/screening-catalogue.js). Returns {item, totalPaise} or {error, message}. */
 export function priceItem(item, cat = MUSIC_CATALOGUE) {
+  if (item && item.kind === 'watch') return priceWatch(item);
   const release = cat.releases.find((r) => r.id === (item && item.releaseId));
   if (!release) return { error: 'unknown_track', message: 'That track is not available.' };
   if (item.kind === 'download') {
