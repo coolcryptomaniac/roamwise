@@ -66,6 +66,7 @@
    decides whether the app talks to the Worker at all.
    ========================================================================= */
 
+import { handleArtInbox as handleArtDrop } from './handlers/art-inbox.js';
 import { CORS, json } from './lib/http.js';
 import { handleDesignCatalogue } from './handlers/design-catalogue.js';
 import { handleTuskWebSearch } from './handlers/tusk-web-search.js';
@@ -273,6 +274,7 @@ export default {
     if(path === 'tusk/learned' && request.method === 'GET') return handleTuskLearnedGet(request, env);
     if(path === 'tusk/learned' && request.method === 'POST') return handleTuskLearnedPost(request, env);
     if(path === 'tusk/learned/drop' && request.method === 'POST') return handleTuskLearnedDrop(request, env);
+    if(path.startsWith('art/inbox/')) return handleArtDrop(request, env, path);
 
     if(path === 'geo') return handleGeo(request, env, ctx);
     if(path === 'live' || path === 'live/forecast' || path === 'live/route' || path === 'live/nearby') return handleLive(request, env, ctx);
