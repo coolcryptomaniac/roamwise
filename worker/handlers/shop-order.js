@@ -70,6 +70,14 @@ export function paymentMethods(cfg, env) {
 }
 
 const readJson = async (request) => { try { return await request.json(); } catch (_) { return null; } };
+/* What the buyer sees: confirmed -> printing -> shipped -> delivered (no internal notes). */
+export function stageOf(o) {
+  if (!o || o.status !== 'paid') return o && o.status === 'refunded_to_wallet' ? 'refunded' : 'unpaid';
+  if (o.fulfilmentState === 'delivered') return 'delivered';
+  if (o.awb || /ship|dispatch|transit|out for delivery|picked/i.test(o.qikinkStatus || '')) return 'shipped';
+  if (o.fulfilmentState === 'submitted' || o.fulfilmentState === 'manual') return 'printing';
+  return 'confirmed';
+}
 const bearer = (request) => { const m = /^Bearer\s+(.+)$/i.exec(request.headers.get('authorization') || ''); return m ? m[1] : ''; };
 
 export function createShopHandlers(overrides) {
@@ -239,6 +247,10 @@ export function createShopHandlers(overrides) {
     if (priced.error) return json({ error: priced.error, message: priced.message }, 422);
 
     if(Object.prototype.hasOwnProperty.call(body,'expectedAmountPaise')&&(!Number.isSafeInteger(body.expectedAmountPaise)||body.expectedAmountPaise!==priced.totalPaise))return json({error:'quote_changed',message:'Price changed. Review a fresh quote before paying.'},409);
+    let uid = null; /* signed-in buyers see every order under "My orders" on any device */
+    if (body.idToken && typeof body.idToken === 'string' && body.idToken.length <= 4096) {
+      try { const t = await deps.verifyIdToken(body.idToken, env); uid = t && (t.uid || t.user_id || t.sub) || null; } catch (_) { uid = null; }
+    }
     const id = newOrderId(deps.randomBytes(10));
     const token = hex(deps.randomBytes(24));
     const at = deps.now().toISOString();
@@ -248,7 +260,7 @@ export function createShopHandlers(overrides) {
       ...(priced.discountPaise ? { discountPaise: priced.discountPaise, discount: { ...priced.discount, ...(priced.code ? { code: priced.code } : {}) } } : {}),
       ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise, coinWalletKey: priced.coinWalletKey } : {}),
       customer: customer.value, ship: ship.value, tokenHash: await sha256Hex(token),
-      environment: isLive(env) ? 'live' : 'sandbox', fulfilmentState: 'not_started', createdAt: at, updatedAt: at,
+      environment: isLive(env) ? 'live' : 'sandbox', fulfilmentState: 'not_started', createdAt: at, updatedAt: at, ...(uid ? { uid } : {}),
     };
     let created;
     try { created = await deps.createDocIfAbsent(env, ctx.accessToken, ctx.projectId, 'shopOrders', id, order); }
@@ -297,6 +309,59 @@ export function createShopHandlers(overrides) {
     return json({ ...summary, payment_session_id: data.payment_session_id, environment: isLive(env) ? 'production' : 'sandbox' });
   }
 
+  /* What a buyer may see about an order (no address, phone or internal notes). */
+  function publicView(orderId, order, status) {
+    return {
+      orderId, status: status || order.status, method: order.method, subtotalPaise: order.subtotalPaise, shippingPaise: order.shippingPaise, totalPaise: order.totalPaise,
+      items: (order.lines || []).map((l) => ({ name: l.name, variant: l.variantLabel, qty: l.qty })), createdAt: order.createdAt,
+      ...(order.paidAt ? { paidAt: order.paidAt } : {}), stage: stageOf({ ...order, status: status || order.status }),
+      ...(order.awb ? { awb: order.awb } : {}), ...(order.courier ? { courier: order.courier } : {}), ...(order.trackingUrl ? { trackingUrl: order.trackingUrl } : {}),
+    };
+  }
+  const digits = (v) => String(v || '').replace(/\D/g, '').slice(-10);
+
+  /* POST /shop/orders/mine: { idToken } -> every order placed while signed in; or { orderId, phone } -> that order
+   * (the order number plus the mobile it was placed with, like any courier lookup). 20 lookups an hour per IP. */
+  async function handleShopMyOrders(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+    const body = await readJson(request);
+    if (!body) return json({ error: 'invalid_json' }, 400);
+    if (env.RW_KV) {
+      const ip = request.headers.get('cf-connecting-ip') || 'x';
+      const k = 'shoplookup:' + ip + ':' + Math.floor(deps.now().getTime() / 3600000);
+      const n = Number(await env.RW_KV.get(k)) || 0;
+      if (n >= 20) return json({ error: 'rate_limited', message: 'Too many lookups. Please try again in an hour.' }, 429);
+      await env.RW_KV.put(k, String(n + 1), { expirationTtl: 3700 });
+    }
+    const ctx = await deps.context(env);
+    if (ctx.error) return ctx.error;
+    if (body.idToken) {
+      let uid = null, email = '';
+      try {
+        const t = await deps.verifyIdToken(String(body.idToken).slice(0, 4096), env);
+        uid = t && (t.uid || t.user_id || t.sub);
+        if (t && t.email && t.email_verified !== false) email = String(t.email);
+      } catch (_) { uid = null; }
+      if (!uid) return json({ error: 'sign_in', message: 'Please sign in again.' }, 401);
+      /* orders placed while signed in, plus guest orders placed with this account's verified email */
+      const seen = new Map();
+      for (const o of await deps.queryEqualsString(env, ctx.accessToken, ctx.projectId, 'shopOrders', 'uid', uid, 50)) seen.set(o.orderId || o.id, o);
+      for (const e of email ? [...new Set([email, email.toLowerCase()])] : []) {
+        try { for (const o of await deps.queryEqualsString(env, ctx.accessToken, ctx.projectId, 'shopOrders', 'customer.email', e, 50)) seen.set(o.orderId || o.id, o); } catch (_) { /* uid list still stands */ }
+      }
+      const list = [...seen.values()];
+      const orders = list.filter((o) => o.status !== 'payment_setup_failed').map((o) => publicView(o.orderId || o.id, o))
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      return json({ orders });
+    }
+    const orderId = String(body.orderId || '').trim().toUpperCase();
+    if (!ORDER_ID_RE.test(orderId) || digits(body.phone).length !== 10) return json({ error: 'invalid', message: 'Enter the order number (RWS-…) and the mobile number used for it.' }, 422);
+    let order;
+    try { order = await deps.getDoc(env, ctx.accessToken, ctx.projectId, `shopOrders/${orderId}`); } catch (_) { return json({ error: 'status_unavailable' }, 503); }
+    if (!order || digits(order.customer && order.customer.phone) !== digits(body.phone)) return json({ error: 'not_found', message: 'No order matches that number and mobile.' }, 404);
+    return json({ orders: [publicView(orderId, order)] });
+  }
+
   /* GET /shop/order/:id/status, Authorization: Bearer <order token>. */
   async function handleShopStatus(request, env, orderId) {
     if (!ORDER_ID_RE.test(String(orderId))) return json({ error: 'not_found' }, 404);
@@ -314,11 +379,7 @@ export function createShopHandlers(overrides) {
       if (r.state === 'paid') status = 'paid';
       if (r.state === 'integrity_failed') return json({ error: 'payment_integrity_failed', message: 'We could not match this payment to your order. Please contact support with your order ID.' }, 409);
     }
-    return json({
-      orderId, status, method: order.method, subtotalPaise: order.subtotalPaise, shippingPaise: order.shippingPaise, totalPaise: order.totalPaise,
-      items: (order.lines || []).map((l) => ({ name: l.name, variant: l.variantLabel, qty: l.qty })), createdAt: order.createdAt,
-      ...(order.paidAt ? { paidAt: order.paidAt } : {}),
-    });
+    return json(publicView(orderId, order, status));
   }
 
   /* POST /shop/cashfree/webhook: signature-checked, then the order is re-verified with Cashfree. */
@@ -359,7 +420,24 @@ export function createShopHandlers(overrides) {
   async function runShopFulfilmentCron(env) {
     const ctx = await deps.context(env);
     if (ctx.error) return { skipped: 'backend_unavailable' };
-    return fulfil.runFulfilmentCron(env, ctx);
+    /* Safety net (5 Dec 2026): a Cashfree payment whose webhook never arrived and whose buyer closed the tab
+     * before the return page checked it. Ask Cashfree about every recent unpaid card/UPI order. */
+    let reconciled = 0;
+    try {
+      if (env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY) {
+        const waiting = await deps.queryEqualsString(env, ctx.accessToken, ctx.projectId, 'shopOrders', 'status', 'awaiting_payment', 30);
+        for (const o of waiting) {
+          const age = deps.now().getTime() - Date.parse(o.createdAt || 0);
+          if (o.method !== 'cashfree' || !o.cashfreeOrderId || age < 3 * 60 * 1000 || age > 7 * 24 * 3600 * 1000) continue;
+          const r = await verifyAndMarkPaid(env, ctx, o.orderId || o.id, o);
+          if (r.state === 'paid') reconciled += 1;
+        }
+      }
+    } catch (_) { /* next hour */ }
+    const fulfilment = await fulfil.runFulfilmentCron(env, ctx);
+    let tracking = {};
+    try { tracking = await fulfil.trackSubmitted(env, ctx); } catch (_) { /* next hour */ }
+    return { reconciled, ...fulfilment, tracking };
   }
 
   /* GET /shop/qikink/retry?t=<signed> — the "send now" link in the wallet alert: retries waiting orders at once. */
@@ -373,7 +451,7 @@ export function createShopHandlers(overrides) {
     return page(r.submitted ? 'Sent to Qikink' : 'Nothing sent yet', r.submitted ? r.submitted + ' order(s) sent to Qikink. ' + (r.queued ? r.queued + ' still waiting (wallet may still be low).' : 'All caught up.') : (r.queued ? r.queued + ' order(s) still waiting. If you just topped up, give Qikink a minute and tap the link again.' : 'No orders are waiting.'));
   }
 
-  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry,
+  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders,
     handleShopDecide: shopWallet.handleShopDecide, runShopRefundCron: shopWallet.runShopRefundCron };
 }
 
