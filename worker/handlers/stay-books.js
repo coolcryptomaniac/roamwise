@@ -29,7 +29,7 @@ export async function bookEntry(env, doc, record) {
   return e;
 }
 
-async function entries(env, month) {
+export async function entries(env, month) {
   /* D1 keeps every month for years; KV only ~13 months. Union by id so nothing is lost if one write failed. */
   const byId = new Map(); for (const e of (await salesFromD1(env, month)) || []) byId.set(e.id, e);
   let cursor;
@@ -84,6 +84,17 @@ export function payoutsCsv(list) {
   for (const p of list) rows.push([String(p.paidAt || p.createdAt).slice(0, 10), p.stayId, p.property, p.payeeName || '', p.partnerGstin || '', p.partnerInvoice || '', p.partnerInvoiceGst || '', p.amount, p.status, p.utr || '']);
   return csv(rows);
 }
+/* RoamWise's own margin for a month (pre-GST sale minus partner net), the figure contest prizes are funded from. */
+export function marginTotal(list) {
+  let t = 0;
+  for (const e of list || []) {
+    if (e.partnerShare == null || !e.tax || !Array.isArray(e.tax.lines)) continue;
+    const pre = e.tax.lines.filter((l) => l.sac !== 'PA').reduce((s, l) => s + l.taxable, 0), pa = e.tax.lines.filter((l) => l.sac === 'PA').reduce((s, l) => s + l.gross, 0);
+    t += pre - (e.partnerShare - pa);
+  }
+  return Math.max(0, Math.round(t));
+}
+export async function monthMargin(env, month) { return marginTotal(await entries(env, month)); }
 export function marginCsv(list) {
   const rows = [['date', 'record', 'property', 'sale_pre_gst', 'partner_net', 'roamwise_margin', 'margin_pct']];
   for (const e of list) {
