@@ -53,7 +53,15 @@
       rail('rail-gift', '🎁 Gifts under ₹699', 'Mugs, notebooks, bandanas and more', oneOfEachDesign(all.filter((p) => p.pricePaise <= 69900 && !/^book/.test(p.type)))),
       rail('rail-books', '📚 Books by Mohit Pandey', 'Printed and shipped to you', all.filter((p) => /^book/i.test(p.type))),
     ].filter(Boolean);
-    anchor.after(...blocks);
+    /* 5 Dec 2026 tidy-up: only "recently viewed" and "wishlist" stay above the grid; the collection rails
+       move below it under one heading, so the products are no longer ten swipes down on a phone. */
+    const mine = blocks.filter((b) => b.id === 'rail-seen' || b.id === 'rail-wish'), browse = blocks.filter((b) => !mine.includes(b));
+    if (mine.length) anchor.after(...mine);
+    const below = document.querySelector('.ads') || $('bulk');
+    if (browse.length && below) {
+      document.querySelectorAll('.browse-h').forEach((x) => x.remove());
+      const h = el('h2', 'browse-h plus-rail', 'Browse by collection'); below.before(h, ...browse);
+    } else if (browse.length) anchor.after(...browse);
   }
 
   /* ---------- wishlist + compare on cards, promo cards in the grid ---------- */

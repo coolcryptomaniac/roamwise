@@ -38,7 +38,7 @@
 
   /* ---------- festival spotlight ---------- */
   function spotlight() {
-    const list = nextEvents(); if (!list.length) return null;
+    const list = nextEvents().slice(0, 1); if (!list.length) return null; // one, the next: the page was too busy with two
     const box = el('section', 'spot'); box.setAttribute('aria-label', 'Coming up');
     list.forEach(([d, e], i) => {
       const s = el('article', 'spot-card' + (i ? ' small' : ''));
