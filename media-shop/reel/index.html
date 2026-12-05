@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100b0d">
+<title>Reel maker · make a reel with RoamWise music</title>
+<meta name="description" content="Turn your travel photos and videos into a ready-to-post reel with RoamWise music and visuals. Free, made on your phone, nothing uploaded.">
+<link rel="canonical" href="https://roamwise.co.in/media-shop/reel/">
+<link rel="stylesheet" href="reel.css?v=20261205">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
+</head>
+<body>
+<main class="rm">
+  <header>
+    <a class="back" href="/media-shop/">← Media shop</a>
+    <span class="eyebrow">Free · made on your phone</span>
+    <h1>Make a reel with RoamWise music</h1>
+    <p class="muted">Pick your photos or clips, choose a track and a look, and download a vertical reel ready for Instagram, YouTube Shorts or WhatsApp. Your files never leave your device.</p>
+  </header>
+
+  <section class="card">
+    <h2>1. Your photos and clips</h2>
+    <label class="drop"><input id="files" type="file" accept="image/*,video/*" multiple><span>Tap to choose up to 12 photos or videos</span></label>
+    <ul id="thumbs" class="thumbs"></ul>
+  </section>
+
+  <section class="card">
+    <h2>2. Music and look</h2>
+    <label>Track<select id="track"></select></label>
+    <div class="row2">
+      <label>Length<select id="len"><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label>
+      <label>Look<select id="look"><option value="night">Night gold</option><option value="rose">Rose dusk</option><option value="teal">Glacier teal</option></select></label>
+    </div>
+    <label>Title on the reel (optional)<input id="title" maxlength="40" placeholder="e.g. Three days in Binsar"></label>
+  </section>
+
+  <section class="card">
+    <h2>3. Make it</h2>
+    <canvas id="stage" width="720" height="1280" aria-label="Reel preview"></canvas>
+    <button class="btn" id="make" type="button" disabled>Make my reel</button>
+    <p class="msg" id="msg" role="status">Choose at least one photo or clip.</p>
+    <a class="btn secondary" id="dl" hidden download>Download reel</a>
+    <p class="muted small">Music by Mohit Pandey, © RoamWise. You may post reels made here on your own social accounts with the credit shown on the last frame. Not for paid ads or resale; for that, buy a licence in the <a href="/music/store/">music store</a>.</p>
+  </section>
+</main>
+<script src="reel.js?v=20261205"></script>
+</body>
+</html>

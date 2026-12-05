@@ -44,7 +44,7 @@
   }
 
   function setPrice() {
-    $('msCoItem').textContent = (pick.kind === 'download' ? 'Download: ' : pick.tier.label + ': ') + pick.release.title + ' · ' + inr(pick.paise);
+    $('msCoItem').textContent = (pick.kind === 'download' ? 'Download: ' : pick.kind === 'watch' ? '48-hour rental: ' : pick.tier.label + ': ') + pick.release.title + ' · ' + inr(pick.paise);
     $('msUpiOpt').hidden = !cat.methods.upi || pick.paise > cat.upiMaxPaise;
     var first = cat.methods.cashfree ? 'cashfree' : 'upi';
     if ($('msUpiOpt').hidden && cat.methods.cashfree) first = 'cashfree';
@@ -114,6 +114,19 @@
     watch(b.orderId);
   }
 
+  /* Film rental (kind 'watch'): play inline until the rental ends; the link refreshes when this page is reopened. */
+  function player(s) {
+    var box = $('msStatus'), old = document.getElementById('msPlayer'); if (old) old.remove();
+    var wrap = el('div', 'ms-player'); wrap.id = 'msPlayer';
+    if (s.watch.active && s.watch.url) {
+      var v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = s.watch.url;
+      v.setAttribute('controlsList', 'nodownload'); v.style.width = '100%'; v.style.borderRadius = '12px'; v.oncontextmenu = function () { return false; };
+      wrap.appendChild(v);
+      wrap.appendChild(el('p', 'ms-muted', 'Your rental ends ' + new Date(s.watch.endsAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '. If the video stops, reopen this page.'));
+    } else wrap.appendChild(el('p', '', 'This rental has ended. Thank you for watching.'));
+    box.appendChild(wrap);
+  }
+
   function certificate(c) {
     var a = $('msCert'); a.textContent = '';
     a.appendChild(el('h3', '', 'Music Licence Certificate'));
@@ -137,6 +150,7 @@
         var n = $('msDlNote'); n.textContent = 'This link works for 15 minutes; reopen this page for a fresh one. Downloads left: ' + s.download.remaining + '.'; n.hidden = false;
       }
       if (s.certificate) certificate(s.certificate);
+      if (s.watch) player(s);
       return true;
     }
     if (s.status === 'awaiting_upi_payment') t.textContent = 'Waiting for your UPI payment to be matched (order ' + s.orderId + '). We release the file as soon as it is confirmed.';
@@ -176,7 +190,16 @@
       cat = r.body; renderTiers(); renderGrid();
       if (!cat.checkoutOpen) { var b = $('msBanner'); b.textContent = 'The store opens soon. You can see the tracks and licence prices now.'; b.hidden = false; }
     }).catch(function () { $('msGrid').textContent = 'The store could not load right now. Please try again shortly.'; });
-    var id = new URLSearchParams(location.search).get('order_id') || store('rwMusicLast');
+    var qs = new URLSearchParams(location.search), rent = qs.get('watch');
+    /* /music/store/?watch=<film id> opens checkout for a 48-hour rental (titles and prices from /screen/catalogue). */
+    if (rent) api('/screen/catalogue').then(function (r) {
+      var f = r.ok && (r.body.films || []).find(function (x) { return x.id === rent; });
+      if (!f) return;
+      if (!f.ready) { var b = $('msBanner'); b.textContent = f.title + ' is coming soon. Rentals open on release day.'; b.hidden = false; return; }
+      var go = function () { if (!cat) return setTimeout(go, 300); choose({ id: f.id, title: f.title, pricePaise: f.rentPaise }, 'watch'); };
+      go();
+    });
+    var id = qs.get('order_id') || store('rwMusicLast');
     if (id && ID_RE.test(id) && store('rwMusicOrder.' + id)) watch(id);
   }
   init();

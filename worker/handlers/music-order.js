@@ -14,6 +14,8 @@ import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/servic
 import { createDocIfAbsent, getDoc, updateDoc } from '../lib/firestore-rest.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { MUSIC_CATALOGUE } from '../lib/music-catalogue.js';
+import { RENT_HOURS } from '../lib/screening-catalogue.js';
+import { streamUrl } from './screening.js';
 import {
   CREDIT_LINE, DOWNLOAD_USE, LICENCE_TERMS, LICENCE_TIERS, LINK_TTL_SEC, MAX_DOWNLOADS, ORDER_ID_RE, TERMS_VERSION, UPI_MAX_PAISE,
   hex, linkSecretOk, newOrderId, priceItem, safeFileName, sha256Hex, signDownload, timingSafeEqualHex, upiIntent, validateBuyer, verifyDownload,
@@ -146,7 +148,10 @@ export function createMusicHandlers(overrides) {
     const buyer = validateBuyer(body.buyer, kind);
     if (buyer.error) return json({ error: buyer.error, message: buyer.message }, 422);
     if (method === 'upi' && priced.totalPaise > UPI_MAX_PAISE) return json({ error: 'upi_limit', message: 'Please pay this licence by card or netbanking.' }, 422);
-    if (!(await availableIds(env)).has(priced.item.releaseId)) return json({ error: 'track_not_ready', message: 'This track is not ready for sale yet.' }, 409);
+    if (priced.item.kind === 'watch') {
+      const film = env.MEDIA ? await env.MEDIA.head('films/' + priced.item.releaseId + '.mp4').catch(() => null) : null;
+      if (!film) return json({ error: 'film_not_ready', message: 'This film is not out yet. No payment was taken.' }, 409);
+    } else if (!(await availableIds(env)).has(priced.item.releaseId)) return json({ error: 'track_not_ready', message: 'This track is not ready for sale yet.' }, 409);
 
     const id = newOrderId(deps.randomBytes(10));
     const token = hex(deps.randomBytes(24));
@@ -205,7 +210,11 @@ export function createMusicHandlers(overrides) {
     const out = { orderId, status, kind: order.kind, label: order.label, releaseTitle: order.releaseTitle, totalPaise: order.totalPaise, method: order.method, createdAt: order.createdAt };
     if (status === 'paid') {
       out.paidAt = order.paidAt;
-      if (linkSecretOk(env.MUSIC_LINK_SECRET)) {
+      if (order.kind === 'watch') {
+        /* Film rental: a fresh 3-hour stream link until the rental ends; never a download. */
+        const endsMs = Date.parse(order.paidAt || order.updatedAt) + RENT_HOURS * 3600000, nowMs = deps.now().getTime();
+        out.watch = { endsAt: new Date(endsMs).toISOString(), active: nowMs < endsMs, url: nowMs < endsMs ? await streamUrl(env, 'film', order.releaseId, nowMs, Math.min(3 * 3600000, endsMs - nowMs)) : null };
+      } else if (linkSecretOk(env.MUSIC_LINK_SECRET)) {
         const exp = Math.floor(deps.now().getTime() / 1000) + LINK_TTL_SEC;
         out.download = { url: `${API_BASE}/music/download/${orderId}?exp=${exp}&sig=${await signDownload(env.MUSIC_LINK_SECRET, orderId, exp)}`, expiresInSec: LINK_TTL_SEC, remaining: Math.max(0, MAX_DOWNLOADS - (Number(order.downloadCount) || 0)) };
       }
@@ -231,7 +240,7 @@ export function createMusicHandlers(overrides) {
     if (ctx.error) return ctx.error;
     let order;
     try { order = await deps.getDoc(env, ctx.accessToken, ctx.projectId, `musicOrders/${orderId}`); } catch (_) { return json({ error: 'status_unavailable' }, 503); }
-    if (!order || order.status !== 'paid') return json({ error: 'not_found' }, 404);
+    if (!order || order.status !== 'paid' || order.kind === 'watch') return json({ error: 'not_found' }, 404);
     if ((Number(order.downloadCount) || 0) >= MAX_DOWNLOADS) return json({ error: 'download_limit', message: 'The download limit for this order is reached. Contact support.' }, 429);
     let key = `tracks/${order.releaseId}.mp3`; let type = 'audio/mpeg'; let ext = 'mp3';
     if (order.kind === 'licence') {

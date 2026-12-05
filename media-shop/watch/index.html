@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Screening room · RoamWise</title>
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
+<style>
+  :root{--line:#5e4448;--ink:#f6ecec;--mute:#c9b5b7;--accent:#da666b;--gold:#d9a85f}
+  *{box-sizing:border-box}[hidden]{display:none!important}
+  body{margin:0;background:#000;color:var(--ink);font:15px/1.55 "DM Sans",system-ui,sans-serif}
+  main{max-width:960px;margin:0 auto;padding:14px;display:grid;gap:12px}
+  a{color:#f2b6b8}
+  .back{color:var(--mute);text-decoration:none;font-size:13px}
+  h1{margin:4px 0;font-size:24px}
+  video,audio{width:100%;border-radius:14px;background:#111}
+  .card{border:1px solid var(--line);border-radius:16px;padding:16px;background:#120c0e;display:grid;gap:10px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:0;border-radius:12px;min-height:46px;padding:0 16px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+  .btn.ghost{background:transparent;border:1px solid var(--gold);color:#f3d7a6}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#000;color:var(--ink);padding:0 10px;font:inherit}
+  .muted{color:var(--mute)}.bad{color:#ff9a9a}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/media-shop/">← Media shop</a>
+  <h1 id="title">Screening room</h1>
+  <p class="muted" id="sub"></p>
+  <div id="player"></div>
+  <section class="card" id="gate">
+    <p id="gateText">Sign in with your RoamWise account. Every film and every song in full quality is included with any RoamWise plan.</p>
+    <div class="row" id="signBtns"><button class="btn" id="google" type="button">Continue with Google</button></div>
+    <details id="pwBox"><summary>Use email and password</summary>
+      <form id="pwForm" style="display:grid;gap:8px;margin-top:8px"><input id="pwEmail" type="email" autocomplete="email" placeholder="Email" required><input id="pwPass" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn ghost" type="submit">Sign in</button></form>
+    </details>
+    <div class="row" id="buyBtns" hidden><a class="btn" id="rent" href="#">Rent for 48 hours</a><a class="btn ghost" href="/pricing.html">See RoamWise plans</a></div>
+    <p class="bad" id="msg" role="status"></p>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/partner/config.js"></script>
+<script src="watch.js?v=20261205"></script>
+</body>
+</html>

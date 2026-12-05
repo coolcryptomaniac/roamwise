@@ -21,11 +21,17 @@
   let items = [], tab = 'all', q = '';
 
   async function load() {
-    const [rel, books, cat] = await Promise.all([
+    const [rel, books, cat, scr] = await Promise.all([
       fetch('/music/releases.json').then((r) => r.json()).catch(() => ({})),
       fetch('/books/data.json').then((r) => r.json()).catch(() => ({})),
       fetch(API + '/shop/catalogue').then((r) => r.json()).catch(() => ({ products: [] })),
+      fetch(API + '/screen/catalogue').then((r) => r.json()).catch(() => ({ films: [] })),
     ]);
+    /* Screening room (worker/handlers/screening.js): rent for 48 hours, or included with any RoamWise plan. */
+    const screenings = (scr.films || []).filter((f) => f && f.id && f.title).map((f) => ({
+      id: 'screen-' + f.id, kind: 'film', screening: true, filmId: f.id, ready: !!f.ready, title: f.title, art: f.poster || '/media/destinations/jageshwar.webp',
+      desc: f.tagline + (f.ready ? '' : ' Coming soon.'), rentPaise: f.rentPaise, rentHours: f.rentHours, sub: f.ready ? 'Rent ₹' + Math.round(f.rentPaise / 100) + ' · free with a plan' : 'Coming soon',
+    }));
     const songs = (Array.isArray(rel) ? rel : rel.releases || []).filter((s) => s && s.title && HTTPS.test(s.art || '')).map((s) => ({
       id: 'song-' + s.id, kind: 'music', title: s.title, moods: Array.isArray(s.moods) ? s.moods : [], art: s.art,
       spotify: HTTPS.test(s.spotify || '') ? s.spotify : '', yt: /^[\w-]{6,20}$/.test(s.id || '') ? 'https://www.youtube.com/watch?v=' + s.id : '', storeId: s.id,
@@ -38,14 +44,17 @@
     })).concat(live.some((p) => p.id === 'book-' + b.id || p.id.startsWith('book-' + b.id + '-')) ? [] : [{ // store links only
       id: 'link-' + b.id, kind: 'book', title: b.title, sub: 'Book · on Amazon and Flipkart', desc: b.tagline || b.blurb || '', art: '/shop/img/book-cover-generic.webp', links: b.links || {},
     }]));
-    items = [...FILMS, ...songs, ...bookList];
-    hero(songs, bookList); render();
+    items = [...screenings, ...FILMS, ...songs, ...bookList];
+    hero(songs, bookList, screenings); render();
   }
 
-  function hero(songs, books) {
+  function hero(songs, books, screenings) {
     const yuga = books.find((b) => /yuga/i.test(b.id));
     const rave = songs.find((s) => /rave/i.test(s.title));
+    const lauh = (screenings || []).find((f) => f.filmId === 'lauh-jaagar');
     const slides = [
+      lauh && { eyebrow: lauh.ready ? 'Now streaming' : 'Coming soon · our first feature', title: lauh.title, text: lauh.desc, art: lauh.art, open: lauh },
+      { eyebrow: 'New · reel maker', title: 'Your trip, our music', text: 'Turn your photos and clips into a reel with RoamWise music and visuals. Free, made on your phone.', art: '/shop/ads/reel-couple-cover.jpg', open: { kind: 'link', href: '/media-shop/reel/' } },
       { eyebrow: 'Now showing', title: 'Ghughu of old Almora', text: 'Our short film, its director\'s cut, and merch made from its frames.', art: FILMS[0].art, open: FILMS[0] },
       rave && { eyebrow: 'KumAIonyX Rave Series', title: rave.title, text: 'Himalayan cyber-pop. Stream it, or license it for your reel.', art: rave.art, open: rave },
       yuga && { eyebrow: 'Read the novel', title: 'Yuga: The Silicon Age', text: 'An ancient AI beneath Kasar Devi. Buy it here; we print and ship it to you.', art: yuga.art, open: yuga },
@@ -57,7 +66,9 @@
       const txt = el('div', 'slide-text');
       txt.append(el('p', 'eyebrow', s.eyebrow), el('h1', '', s.title), el('p', 'muted', s.text));
       const b = el('button', 'btn gold', s.open.kind === 'music' ? '▶ Play' : s.open.kind === 'book' ? 'Read more' : 'Watch & shop'); b.type = 'button';
-      b.addEventListener('click', () => open(s.open)); txt.append(b);
+      if (s.open.kind === 'link') { b.textContent = 'Make a reel'; b.addEventListener('click', () => { location.href = s.open.href; }); }
+      else { if (s.open.screening) b.textContent = s.open.ready ? '▶ Watch' : 'Find out more'; b.addEventListener('click', () => open(s.open)); }
+      txt.append(b);
       sl.append(bg, txt); box.append(sl);
       const d = el('button', '', ''); d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', 'Slide ' + (i + 1)); d.setAttribute('aria-selected', String(!i));
       d.addEventListener('click', () => show(i)); dots.append(d);
@@ -71,7 +82,7 @@
   function card(it) {
     const c = el('button', 'tile ' + it.kind); c.type = 'button'; c.setAttribute('aria-label', it.title);
     const im = el('img'); im.src = it.art; im.alt = ''; im.loading = 'lazy'; im.width = 240; im.height = it.kind === 'book' ? 360 : 240;
-    const cap = el('span', 'tile-cap'); cap.append(el('b', '', it.title), el('small', '', it.kind === 'book' ? (it.pricePaise ? money(it.pricePaise) + ' · ' : '') + it.sub.replace('Book · ', '') : it.kind === 'film' ? 'Film' : (it.moods[0] || 'Single')));
+    const cap = el('span', 'tile-cap'); cap.append(el('b', '', it.title), el('small', '', it.kind === 'book' ? (it.pricePaise ? money(it.pricePaise) + ' · ' : '') + it.sub.replace('Book · ', '') : it.kind === 'film' ? (it.sub || 'Film') : (it.moods[0] || 'Single')));
     if (it.kind === 'music') c.append(el('span', 'play', '▶'));
     c.append(im, cap); c.addEventListener('click', () => open(it));
     return c;
@@ -122,8 +133,14 @@
       if (it.spotify) link('Open in Spotify', it.spotify);
       if (it.yt) link('Watch on YouTube', it.yt);
       link('Download or license', '/music/store/?id=' + encodeURIComponent(it.storeId), 'gold');
+      link('Full quality · members', '/media-shop/watch/?song=' + encodeURIComponent(it.storeId));
+      link('Make a reel', '/media-shop/reel/');
       link('Wear it', '/shop/?q=' + encodeURIComponent(it.title.split(' ')[0]));
       $('mv-note').textContent = 'Licences for reels, films and ads are non-exclusive and cover one project.';
+    } else if (it.screening) {
+      if (it.ready) { link('▶ Watch with your plan', '/media-shop/watch/?film=' + encodeURIComponent(it.filmId), 'gold'); link('Rent for ' + it.rentHours + ' h · ' + money(it.rentPaise), '/music/store/?watch=' + encodeURIComponent(it.filmId)); }
+      else link('See RoamWise plans', '/pricing.html', 'gold');
+      $('mv-note').textContent = it.ready ? 'Included with any RoamWise plan. Rentals play for ' + it.rentHours + ' hours from payment.' : 'Coming soon. On release day: rent it for ' + it.rentHours + ' hours, or watch free with any RoamWise plan.';
     } else { link(it.cta, it.href, 'gold'); $('mv-note').textContent = ''; }
     const s = $('mv'); s.hidden = false; document.body.style.overflow = 'hidden';
   }
