@@ -172,7 +172,7 @@
     msg = el('p', 'muted small'); msg.setAttribute('role', 'status');
     form.append(field('Headline', 'head', 'HAPPY BIRTHDAY', 40), field('Name(s)', 'name', 'Riya & Arjun', 40), field('Date or number', 'date', '12 · 12 · 2026', 30), field('Small line', 'small', 'Make a wish', 60),
       photoL, el('b', 'pz-h', 'Style'), style, el('b', 'pz-h', 'Colour'), col, typeL, sizeL, membersBox, rights, addBtn, msg,
-      el('p', 'tiny', 'Prices follow the shop price list. 3 or more personalised pieces in one order get the set price (10% off). Every design is checked by us before printing.'));
+      el('p', 'tiny', 'Shop price + ₹79 personalisation fee per piece. 3 or more personalised pieces in one order get the set price (10% off). Every design is checked (automatically and by us) before printing: no nudity, hate, celebrities, brand logos or film characters.'));
     const body = el('div', 'pz-body'); body.append(prev, form);
     card.append(occ, body); sheet.append(card); document.body.append(sheet);
   }
@@ -216,16 +216,21 @@
     const t = TYPES[type];
     const pc = document.createElement('canvas'); pc.width = t[1]; pc.height = t[2]; draw(pc.getContext('2d'), t[1], t[2], d);
     const mc = document.createElement('canvas'); await preview(mc, type, d);
+    const kc = document.createElement('canvas'); const ks = 640 / Math.max(t[1], t[2]); kc.width = Math.round(t[1] * ks); kc.height = Math.round(t[2] * ks);
+    const kx = kc.getContext('2d'); kx.fillStyle = '#111'; kx.fillRect(0, 0, kc.width, kc.height); kx.drawImage(pc, 0, 0, kc.width, kc.height);
     const fd = new FormData();
     fd.append('type', type); fd.append('occasion', st.occ[0]); fd.append('title', [d.head, d.name].filter(Boolean).join(' · ').slice(0, 60));
     fd.append('text', [d.head, d.name, d.date, d.small].filter(Boolean).join(' · ').slice(0, 400)); fd.append('rights', 'yes');
-    fd.append('print', await blobOf(pc, 'image/png'), 'print.png'); fd.append('mockup', await blobOf(mc, 'image/jpeg', 0.86), 'mockup.jpg');
+    fd.append('print', await blobOf(pc, 'image/png'), 'print.png'); fd.append('mockup', await blobOf(mc, 'image/jpeg', 0.86), 'mockup.jpg'); fd.append('check', await blobOf(kc, 'image/jpeg', 0.8), 'check.jpg');
     const r = await fetch(API + '/shop/personal', { method: 'POST', body: fd }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (!r || !r.ok || !j.product) throw new Error(j.message || 'Could not save your design. Please try again.');
+    if (j.notice) notice = j.notice;
     return j.product;
   }
+  let notice = '';
   async function addToBag() {
+    notice = '';
     if (!$('pz-rights').checked) { msg.textContent = 'Please tick the box to confirm the photo and words are yours to use.'; return; }
     if (!String(st.head || st.name).trim()) { msg.textContent = 'Add a headline or a name.'; return; }
     const jobs = st.members.length ? st.members.filter((m) => m.on).map((m) => [m.type, spec(m)]) : [[st.type, spec(null)]];
@@ -240,7 +245,7 @@
         const v = p.variants.find((x) => x.id.endsWith('-' + z)) || p.variants.find((x) => /-m$/.test(x.id)) || p.variants[0];
         const err = S.bag.add(p.id, v.id, 1); if (err) throw new Error(err);
       }
-      msg.textContent = '✓ Added to your bag.';
+      msg.textContent = '✓ Added to your bag.' + (notice ? ' ' + notice : '');
       sheet.hidden = true; S.openBag();
     } catch (e) { msg.textContent = e.message || 'Something went wrong. Please try again.'; }
     addBtn.disabled = false;

@@ -19,7 +19,7 @@ import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/
 import { createFulfilment } from '../lib/shop-fulfil.js';
 import { createShopWallet } from './shop-wallet.js';
 import { issueShopDoc } from '../lib/shop-invoice.js';
-import { withPersonal, isPersonal, REVIEW_MS } from '../lib/shop-personal.js';
+import { withPersonal, isPersonal, REVIEW_MS, FLAGGED_REVIEW_MS } from '../lib/shop-personal.js';
 import { blanksFor } from '../lib/qikink-autosetup.js';
 import { SHOP_ENGINE_BLANKS } from '../lib/shop-engine-blanks.js';
 import { archive } from '../lib/records.js';
@@ -310,7 +310,7 @@ export function createShopHandlers(overrides) {
     const at = deps.now().toISOString();
     const order = {
       orderId: id, status: method === 'upi' ? 'awaiting_upi_payment' : 'awaiting_payment', method, currency: 'INR',
-      lines: priced.lines.map((l) => { const p = cat.products.find((x) => x.id === l.id) || {}; return { ...l, ...(typeof p.gstRate === 'number' ? { gstRate: p.gstRate } : {}), ...(/^https:\/\/\S+$/.test(p.image || '') ? { image: p.image } : {}) }; }),
+      lines: priced.lines.map((l) => { const p = cat.products.find((x) => x.id === l.id) || {}; return { ...l, ...(typeof p.gstRate === 'number' ? { gstRate: p.gstRate } : {}), ...(/^https:\/\/\S+$/.test(p.image || '') ? { image: p.image } : {}), ...(p.pzFlag ? { pzFlag: p.pzFlag } : {}) }; }),
       subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, totalPaise: priced.totalPaise,
       ...(priced.discountPaise ? { discountPaise: priced.discountPaise, discount: { ...priced.discount, ...(priced.code ? { code: priced.code } : {}) } } : {}),
       ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise, coinWalletKey: priced.coinWalletKey } : {}),
@@ -513,7 +513,9 @@ export function createShopHandlers(overrides) {
     try { await secretCodes(env, { sendMail: deps.sendMail }); } catch (_) { /* makes the codes / sends the founder's codes email once */ }
     try { // personalised orders whose review window has passed
       for (const o of await deps.queryEqualsString(env, ctx.accessToken, ctx.projectId, 'shopOrders', 'fulfilmentState', 'review', 20)) {
-        if (Date.parse(o.reviewUntil || 0) <= deps.now().getTime()) await releasePersonal(env, ctx, o.orderId || o.id, o);
+        if (Date.parse(o.reviewUntil || 0) > deps.now().getTime()) continue;
+        if ((o.lines || []).some((l) => l.pzFlag)) await shopWallet.refundToWallet(env, ctx, o.orderId || o.id, o, 'personal_flagged_no_answer'); // flagged: never printed unasked
+        else await releasePersonal(env, ctx, o.orderId || o.id, o);
       }
     } catch (_) { /* next hour */ }
     const fulfilment = await fulfil.runFulfilmentCron(env, ctx);
@@ -527,11 +529,12 @@ export function createShopHandlers(overrides) {
   async function personalReview(env, ctx, id, order) {
     const now = deps.now().getTime(), exp = now + 14 * 24 * 3600 * 1000;
     const link = async (a) => env.WALLET_LINK_SECRET ? API_BASE + '/shop/personal/decide?o=' + id + '&a=' + a + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'shoppz', id + ':' + a, exp)) : '';
-    const designs = (order.lines || []).filter((l) => isPersonal(l.id)).map((l) => l.qty + ' × ' + l.name + ' (' + l.variantLabel + '): ' + (l.image || ''));
+    const designs = (order.lines || []).filter((l) => isPersonal(l.id)).map((l) => l.qty + ' × ' + l.name + ' (' + l.variantLabel + '): ' + (l.image || '') + (l.pzFlag ? '\n   ⚠ AI check: possible ' + l.pzFlag.replace(/_/g, ' ') + '. It will NOT print unless you approve.' : ''));
+    const flagged = (order.lines || []).some((l) => l.pzFlag);
     try {
-      await deps.founderAlert(env, { subject: 'Check personalised order ' + id + ' before printing', short: 'Personalised design to check. Prints automatically in 2 hours.',
+      await deps.founderAlert(env, { subject: (flagged ? '⚠ Flagged: ' : '') + 'Check personalised order ' + id + ' before printing', short: flagged ? 'Flagged design: approve or it is refunded in 48 hours.' : 'Personalised design to check. Prints automatically in 2 hours.',
         text: ['A buyer made their own design. Please look before it prints:', '', ...designs, '', 'Print now: ' + await link('approve'), 'Refund (do not print): ' + await link('refund'), '',
-          'With no answer it goes to Qikink automatically ' + Math.round(REVIEW_MS / 3600000) + ' hours after payment.'].join('\n') }, ctx);
+          flagged ? 'Flagged: with no answer within 48 hours the buyer is refunded automatically.' : 'With no answer it goes to Qikink automatically ' + Math.round(REVIEW_MS / 3600000) + ' hours after payment.'].join('\n') }, ctx);
     } catch (_) { /* the timer still releases it */ }
   }
   async function releasePersonal(env, ctx, id, order) {
