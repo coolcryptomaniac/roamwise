@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDiscount, bestDiscount, bulkPct, lookupCode, memberDiscount, secretCodes, countCodeUse, BANNER_CODE, SECRET_KINDS } from '../worker/lib/shop-discount.js';
+import { applyDiscount, bestDiscount, bulkPct, lookupCode, memberDiscount, secretCodes, countCodeUse, BANNER_CODE, SECRET_KINDS, handleShopCode, codeReach } from '../worker/lib/shop-discount.js';
 
 const r2 = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? { text: async () => m.get(k) } : null; }, async put(k, v) { m.set(k, v); } }; };
 const kv = () => { const m = new Map(); return { async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); } }; };
@@ -47,4 +47,23 @@ test('member price: Pro (not expired) or a live partner; anything else gets noth
   assert.equal(await memberDiscount('ok:lapsed', deps), null);
   assert.equal(await memberDiscount('forged', deps), null);
   assert.equal(await memberDiscount('', deps), null);
+});
+
+test('codes email: one-tap on/off switches and how far each code really goes; switched-off codes are refused (5 Dec 2026)', async () => {
+  const mails = [], env = { RECORDS: r2(), RW_KV: kv(), WALLET_LINK_SECRET: 'k'.repeat(32) };
+  let n = 0; const deps = { randomBytes: (k) => Uint8Array.from({ length: k }, () => (n++ * 7) % 251), sendMail: async (_e, m) => { mails.push(m); return { ok: true }; } };
+  const codes = await secretCodes(env, deps);
+  const best = Object.entries(codes).find(([, v]) => v.kind === 'bestfriend')[0];
+  assert.match(mails[0].text, /Switch OFF: https:\/\/\S+\/shop\/code\?c=/); assert.match(mails[0].text, /Capped to keep 20% profit: .*Oversized graphic tee 33%/);
+  assert.match(mails[0].text, /Send me this list again/);
+  assert.ok(codeReach(0.5).every(([, p]) => p <= 50 && p >= 20));
+  const off = mails[0].text.split('\n').find((l) => l.includes('/shop/code?c=' + best)).split(': ').pop();
+  assert.match(await (await handleShopCode(new Request(off), env)).text(), /switched OFF/);
+  assert.equal((await lookupCode(env, best, deps)).error, 'code_off');
+  assert.equal((await handleShopCode(new Request(off.replace(/t=[^&]+/, 't=forged')), env)).status, 403);
+  /* codes made before the switches existed get the new email once */
+  const old = { RECORDS: r2(), RW_KV: kv(), WALLET_LINK_SECRET: 'k'.repeat(32) }; const m2 = [];
+  await old.RECORDS.put('shop-engine/codes.json', JSON.stringify({ codes: { RWAAAAAAAA: { pct: 0.3, kind: 'friend', maxUses: 50 } } }));
+  await secretCodes(old, { sendMail: async (_e, m) => { m2.push(m); return { ok: true }; } }); await secretCodes(old, { sendMail: async (_e, m) => { m2.push(m); return { ok: true }; } });
+  assert.equal(m2.length, 1); assert.match(m2[0].text, /RWAAAAAAAA/);
 });

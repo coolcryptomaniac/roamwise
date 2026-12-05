@@ -18,6 +18,7 @@ function harness(nowRef = { t: NOW }) {
   let n = 0;
   const h = createShopHandlers({
     context: async () => ({ accessToken: 't', projectId: 'roamwisepro' }),
+    founderAlert: async (_e, m) => { mails.push({ to: 'founder@roamwise.co.in', ...m }); return ['email']; },
     getDoc: async (_e, _t, _p, path) => docs.get(path) ?? null,
     createDocIfAbsent: async (_e, _t, _p, col, id, v) => { docs.set(`${col}/${id}`, v); return true; },
     updateDoc: async (_e, _t, _p, path, v) => { docs.set(path, { ...docs.get(path), ...v }); },
@@ -45,8 +46,8 @@ test('a paid shop order emails the founder a refund link; the link refunds the b
   await h.handleShopStatus(req('shop/order/' + o.orderId + '/status', null, { authorization: 'Bearer ' + o.token }), env, o.orderId);
   assert.equal(docs.get('shopOrders/' + o.orderId).status, 'paid');
   const founder = mails.find((m) => m.to === 'founder@roamwise.co.in');
-  assert.match(founder.subject, /Shop order paid/);
-  assert.ok(mails.some((m) => m.to === 'asha@example.com' && /Order received/.test(m.subject)));
+  assert.match(founder.subject, /New order/);
+  assert.ok(mails.some((m) => m.to === 'asha@example.com' && /Order confirmed/.test(m.subject)));
   const link = founder.text.split('\n').find((l) => l.includes('/shop/decide?')).split(': ').pop();
   const page = await (await h.handleShopDecide(new Request(link), env)).text();
   assert.match(page, /Refunded/);
@@ -112,7 +113,7 @@ test('Coins on a shop order: capped (10% and the profit floor), spent only once 
   assert.equal(W.coinBalance(await env.RW_KV.get('wallet:' + key, 'json'), NOW.getTime()), before - 34, 'spent once paid');
   await h.handleShopStatus(req('shop/order/' + o.orderId + '/status', null, { authorization: 'Bearer ' + o.token }), env, o.orderId);
   assert.equal(W.coinBalance(await env.RW_KV.get('wallet:' + key, 'json'), NOW.getTime()), before - 34, 'never spent twice');
-  const founder = mails.find((m) => m.to === 'founder@roamwise.co.in' && /Shop order paid/.test(m.subject));
+  const founder = mails.find((m) => m.to === 'founder@roamwise.co.in' && /New order/.test(m.subject));
   const link = founder.text.split('\n').find((l) => l.includes('/shop/decide?')).split(': ').pop();
   await h.handleShopDecide(new Request(link), env);
   const w = await env.RW_KV.get('wallet:' + key, 'json');

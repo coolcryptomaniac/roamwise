@@ -32,6 +32,8 @@ export function handleHealth(env){
       // Presence is NOT proof that any credential, KYC or settlement is valid.
       cashfree: !!env.CASHFREE_APP_ID && !!env.CASHFREE_SECRET_KEY && !!env.FIREBASE_SERVICE_ACCOUNT_JSON,
       partnerPayments: !!env.FIREBASE_SERVICE_ACCOUNT_JSON,
+      mail: env.AGENTMAIL_API_KEY && env.AGENTMAIL_INBOX_ID ? 'agentmail' : env.GMAIL_RELAY_URL && env.GMAIL_RELAY_SECRET ? 'gmail' : env.RESEND_API_KEY ? 'resend' : false, // same order as lib/mailer.js mailerKind /* which provider sends order / founder email (agentmail, gmail, resend) or false */
+      invoiceVault: !!env.VAULT_DRIVE_FOLDER_ID, records: !!env.RECORDS,
     },
     paymentEnvironment: String(env.CASHFREE_ENV || 'sandbox').toLowerCase() === 'live' ? 'live' : 'sandbox',
     // Public, non-secret deploy indicators only. Neither validates API keys,

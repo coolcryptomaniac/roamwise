@@ -8,6 +8,8 @@
  *   - bulk price: 10+ items 10%, 25+ items 15%, 50+ items 20%.
  * Delivery is never discounted. */
 import { sendMail } from './mailer.js';
+import { signLink, verifyLink } from './wallet-core.js';
+import { PRODUCT_TYPES, maxDiscountFor } from './shop-engine-core.js';
 
 export const BANNER_CODE = 'ROAMWISE10';
 const PUBLIC = Object.freeze({ [BANNER_CODE]: { pct: 0.10, kind: 'banner' } });
@@ -54,22 +56,75 @@ function randomCode(bytes) {
   return 'RW' + s;
 }
 
-/* Secret codes: created once (and emailed to the founder), then read from private R2. */
+/* Secret codes: created once, kept in private R2 (shop-engine/codes.json), never in the repo or the browser.
+ * 5 Dec 2026: each code can be switched off / on from one-tap signed links in the founder's codes email, and the
+ * email says how far each code really goes per product (a code never takes a product under 20% profit after
+ * printing, GST, courier and the payment fee: a 50% code gives a Rs 999 tee 33%, the deepest that stays safe). */
+const API = 'https://roamwise-api.founder-f53.workers.dev';
+const LINK_MS = 365 * 24 * 3600 * 1000;
+async function readCodes(env) {
+  try { const o = await env.RECORDS.get(CODES_KEY); if (o) { const d = JSON.parse(await o.text()); if (d && d.codes) return d; } } catch (_) { return { error: true }; }
+  return null;
+}
+const writeCodes = (env, d) => env.RECORDS.put(CODES_KEY, JSON.stringify(d), { httpMetadata: { contentType: 'application/json' } });
+
+/* How far a code of pct really goes on each product type (standard price), e.g. "tee 33%". */
+export function codeReach(pct) {
+  const out = [];
+  for (const [k, t] of Object.entries(PRODUCT_TYPES)) out.push([t.label, Math.round(Math.min(pct, maxDiscountFor(k, t.pricePaise)) * 100)]);
+  return out;
+}
+
+async function codesEmail(env, d, deps = {}) {
+  const now = (deps.now ? deps.now() : new Date()).getTime();
+  const link = async (code, a) => env.WALLET_LINK_SECRET ? API + '/shop/code?c=' + code + '&a=' + a + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'shopcode', code + ':' + a, now + LINK_MS)) : '';
+  const rows = [];
+  for (const [c, v] of Object.entries(d.codes)) {
+    const used = env.RW_KV ? Number(await env.RW_KV.get(USES(c))) || 0 : 0;
+    const reach = codeReach(v.pct), capped = reach.filter(([, p]) => p < Math.round(v.pct * 100));
+    rows.push(c + '  ' + Math.round(v.pct * 100) + '% off  · ' + (v.off ? 'OFF' : 'ON') + '  · used ' + used + ' of ' + v.maxUses + '  (' + v.kind + ')\n   When: ' + (SECRET_KINDS[v.kind] || {}).when
+      + (capped.length ? '\n   Capped to keep 20% profit: ' + capped.slice(0, 8).map(([l, p]) => l + ' ' + p + '%').join(', ') + (capped.length > 8 ? ' …' : '') : '')
+      + '\n   ' + (v.off ? 'Switch ON: ' + await link(c, 'on') : 'Switch OFF: ' + await link(c, 'off')));
+  }
+  const resend = await link('ALL', 'email');
+  const text = 'Your RoamWise shop discount codes. They live in private storage (Cloudflare R2, not the website or GitHub); this email is your copy.\n\n' + rows.join('\n\n')
+    + '\n\nPublic code for the top banner: ' + BANNER_CODE + ' (10% off, anyone).\nMember price: Pro members and live partners get 10% off automatically when signed in.\nBulk: 10+ items 10%, 25+ 15%, 50+ 20%.'
+    + '\nDiscounts never stack: the buyer gets the best one. No discount ever takes a product under 20% profit after printing, GST, courier and the payment fee; where a code is bigger than that, it is capped for that product automatically.'
+    + (resend ? '\n\nSend me this list again (with live use counts): ' + resend : '') + '\n\n— RoamWise shop';
+  return (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: 'Your RoamWise shop discount codes', text });
+}
+
 export async function secretCodes(env, deps = {}) {
   if (!env || !env.RECORDS) return {};
-  try {
-    const o = await env.RECORDS.get(CODES_KEY);
-    if (o) { const d = JSON.parse(await o.text()); if (d && d.codes) return d.codes; }
-  } catch (_) { return {}; }
-  const rnd = deps.randomBytes || ((n) => crypto.getRandomValues(new Uint8Array(n)));
-  const codes = {};
-  for (const [kind, k] of Object.entries(SECRET_KINDS)) for (let i = 0; i < k.count; i++) codes[randomCode(rnd(8))] = { pct: k.pct, kind, maxUses: k.maxUses };
-  await env.RECORDS.put(CODES_KEY, JSON.stringify({ createdAt: new Date().toISOString(), codes }), { httpMetadata: { contentType: 'application/json' } });
-  const rows = Object.entries(codes).map(([c, v]) => `${c}  ${Math.round(v.pct * 100)}% off  (${v.kind}, up to ${v.maxUses} orders)\n   When: ${SECRET_KINDS[v.kind].when}`);
-  const text = 'Your secret RoamWise shop discount codes (made once, kept private; this email is the only copy).\n\n' + rows.join('\n\n')
-    + `\n\nPublic code for the top banner: ${BANNER_CODE} (10% off, anyone).\nMember price: Pro members and live partners (artists, creators...) get 10% off automatically when signed in.\nBulk: 10+ items 10%, 25+ 15%, 50+ 20%.\n\nNo code ever takes an item below 20% profit: on products with less room, the discount on that item is smaller.\nTo replace all secret codes, delete shop-engine/codes.json from the RECORDS bucket; new ones are made and emailed.\n\n— RoamWise shop`;
-  try { await (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: 'Your secret RoamWise shop discount codes', text, html: '<pre style="font:14px/1.5 monospace">' + text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</pre>' }); } catch (_) { /* codes still work */ }
-  return codes;
+  let d = await readCodes(env);
+  if (d && d.error) return {};
+  if (!d) {
+    const rnd = deps.randomBytes || ((n) => crypto.getRandomValues(new Uint8Array(n)));
+    const codes = {};
+    for (const [kind, k] of Object.entries(SECRET_KINDS)) for (let i = 0; i < k.count; i++) codes[randomCode(rnd(8))] = { pct: k.pct, kind, maxUses: k.maxUses };
+    d = { createdAt: new Date().toISOString(), codes };
+    await writeCodes(env, d);
+  }
+  if (!d.emailedV2) { // first time, and once for codes made before the on/off links existed
+    try { const r = await codesEmail(env, d, deps); if (r && r.ok !== false) { d.emailedV2 = new Date().toISOString(); await writeCodes(env, d); } } catch (_) { /* tried again next time */ }
+  }
+  return d.codes;
+}
+
+/* GET /shop/code?c=<CODE>&a=on|off|email&t=<signed>: the founder's one-tap switches from the codes email. */
+export async function handleShopCode(request, env, deps = {}) {
+  const u = new URL(request.url), code = normCode(u.searchParams.get('c')), a = u.searchParams.get('a');
+  const page = (title, msg, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><body style="font:17px system-ui;background:#100c1c;color:#fff0dc;padding:28px;max-width:560px;margin:auto"><h1>' + title + '</h1><p>' + msg + '</p>', { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  const now = (deps.now ? deps.now() : new Date()).getTime();
+  if (!['on', 'off', 'email'].includes(a) || !code || !(await verifyLink(env.WALLET_LINK_SECRET, 'shopcode', code + ':' + a, u.searchParams.get('t') || '', now))) return page('Link not valid', 'This link has expired. Use the newest codes email.', 403);
+  if (!env.RECORDS) return page('Try again', 'Code storage is unavailable.', 503);
+  const d = await readCodes(env);
+  if (!d || d.error) return page('Try again', 'Could not read the codes. Try again shortly.', 503);
+  if (a === 'email') { const r = await codesEmail(env, d, deps); return page(r && r.ok !== false ? 'Sent' : 'Not sent', r && r.ok !== false ? 'The codes list is on its way to founder@roamwise.co.in.' : 'Email is not working right now (' + ((r && r.reason) || 'error') + ').'); }
+  if (!d.codes[code]) return page('Unknown code', 'No such code.', 404);
+  d.codes[code] = { ...d.codes[code], off: a === 'off', switchedAt: new Date(now).toISOString() };
+  await writeCodes(env, d);
+  return page(a === 'off' ? 'Code switched OFF' : 'Code switched ON', code + ' is now ' + (a === 'off' ? 'off: buyers who type it are told it is not active.' : 'on again.'));
 }
 
 /* A code the buyer typed -> { pct, kind, label, code } or { error }. */
@@ -79,6 +134,7 @@ export async function lookupCode(env, raw, deps = {}) {
   if (PUBLIC[code]) return { ...PUBLIC[code], code, label: code };
   const s = (await secretCodes(env, deps))[code];
   if (!s) return { error: 'code_invalid', message: 'That code is not valid.' };
+  if (s.off) return { error: 'code_off', message: 'That code is not active right now.' };
   if (s.expires && Date.parse(s.expires) < Date.now()) return { error: 'code_expired', message: 'That code has expired.' };
   const used = env.RW_KV ? Number(await env.RW_KV.get(USES(code))) || 0 : 0;
   if (s.maxUses && used >= s.maxUses) return { error: 'code_used_up', message: 'That code has been used up.' };

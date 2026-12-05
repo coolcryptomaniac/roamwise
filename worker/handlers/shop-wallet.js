@@ -19,24 +19,46 @@ export function createShopWallet(deps) {
   const send = (env, m) => (deps.sendMail || sendMail)(env, m);
   const patch = (env, ctx, id, v) => deps.updateDoc(env, ctx.accessToken, ctx.projectId, 'shopOrders/' + id, { ...v, updatedAt: deps.now().toISOString() });
 
-  /* Called right after an order becomes paid (Cashfree verified, or paid from the wallet). Never throws. */
+  /* Called right after an order becomes paid (Cashfree verified, or paid from the wallet). Never throws.
+   * Founder: email + app push (deps.alertFounder) with a one-tap refund link. Buyer: a Myntra-style order confirmation
+   * (what, how much, what happens next, invoice and tracking). Results are stored on the order (paidAlert, confirmMail)
+   * so a delivery problem shows up in the order report instead of disappearing (5 Dec 2026: the first live order's
+   * emails never arrived and nobody could tell why). */
   async function notifyPaid(env, id, order) {
+    const v = {};
     try {
       const refund = env.WALLET_LINK_SECRET ? API + '/shop/decide?o=' + id + '&a=refund&t=' + await signLink(env.WALLET_LINK_SECRET, 'shop', id + ':refund', deps.now().getTime() + 14 * 24 * 3600 * 1000) : '';
-      await send(env, { to: FOUNDER, subject: 'Shop order paid: ' + id + ' · ' + rs(order.totalPaise), text: [
+      const subject = 'New order ' + id + ' · ' + rs(order.totalPaise);
+      const text = [
         itemsText(order), 'Paid: ' + rs(order.totalPaise) + ' by ' + (order.method === 'wallet' ? 'wallet credit' : order.method),
         'Buyer: ' + (order.customer && order.customer.name) + ' · ' + (order.customer && order.customer.email) + ' · ' + (order.customer && order.customer.phone),
-        'Ships to PIN ' + (order.ship && order.ship.pin) + '. It goes to Qikink automatically.',
+        'Ships to PIN ' + (order.ship && order.ship.pin) + '. It goes to Qikink automatically (prepaid orders auto-process there).',
         refund ? '\nRefund to the buyer\'s wallet (cancel): ' + refund : '',
         'If Qikink cannot take the order for 24 hours, the buyer is refunded to the wallet automatically.',
-      ].join('\n') });
-      if (order.customer && order.customer.email) await send(env, { to: order.customer.email, subject: 'Order received: ' + id, text: [
-        'Thank you! We have received ' + rs(order.totalPaise) + ' for ' + itemsText(order) + '.',
-        'Your order ID: ' + id + '. It is made on demand and usually dispatched in 3 to 5 working days; we will share tracking.',
-        'If we cannot fulfil it, the full amount goes straight back to the way you paid.',
-        '', '— RoamWise',
-      ].join('\n') });
-    } catch (_) { /* email is best effort */ }
+      ].join('\n');
+      let ch = [];
+      if (deps.alertFounder) ch = await deps.alertFounder(env, { subject, text, short: itemsText(order).slice(0, 170) }).catch(() => []);
+      else { const r = await send(env, { to: FOUNDER, subject, text }); ch = r && r.ok !== false ? ['email'] : []; }
+      v.paidAlert = ch.length ? ch.join('+') : 'failed';
+    } catch (_) { v.paidAlert = 'failed'; }
+    const c = order.customer || {};
+    if (c.email) {
+      try {
+        const inv = deps.invoiceLink ? await deps.invoiceLink(env, id).catch(() => '') : '';
+        const r = await send(env, { to: c.email, subject: 'Order confirmed: RoamWise ' + id, text: [
+          'Namaste ' + (String(c.name || '').split(' ')[0] || 'there') + ',', '',
+          'Thank you for shopping with RoamWise! We have your payment of ' + rs(order.totalPaise) + ' and your order ' + id + ' is confirmed.', '',
+          'Items: ' + itemsText(order), '',
+          'What happens next:', '  1. Printing: each piece is printed just for you (usually 2 to 4 working days).',
+          '  2. Shipped: we email you the courier and tracking link the moment it leaves.', '  3. Delivered: usually 3 to 7 days after shipping.', '',
+          'Track it any time under "My orders" at https://roamwise.co.in/shop (sign in, or use your order number and mobile).',
+          inv ? 'Your invoice: ' + inv : '',
+          'If we cannot fulfil it, the full amount goes straight back to the way you paid. Questions? Just reply to this email.', '',
+          '— Mohit Pandey, Founder, RoamWise'].filter((x) => x !== '').join('\n') });
+        v.confirmMail = r && r.ok ? 'sent' : 'failed: ' + ((r && r.reason) || 'error');
+      } catch (_) { v.confirmMail = 'failed: error'; }
+    }
+    try { const ctx = deps.context ? await deps.context(env) : null; if (ctx && !ctx.error) await patch(env, ctx, id, v); } catch (_) { /* best effort */ }
   }
 
   /* Full amount to the buyer's wallet. Idempotent (wallet refId = order id). */
@@ -54,6 +76,7 @@ export function createShopWallet(deps) {
     const r = await creditWallet(env, { email, phone: order.customer.phone, refId: id, origins, note: 'Refund: shop order ' + id }, nowMs);
     const shipped = order.fulfilmentState === 'submitted';
     await patch(env, ctx, id, { status: 'refunded_to_wallet', refundReason: reason, refundedAt: new Date(nowMs).toISOString(), fulfilmentState: shipped ? 'submitted' : 'cancelled' });
+    if (deps.creditNote) { try { await deps.creditNote(env, ctx, id, { ...order, orderId: id, status: 'refunded_to_wallet' }); } catch (_) { /* the refund stands; the note is retried by hand */ } }
     const wl = await walletLinkFor(env, email, nowMs);
     await send(env, { to: email, subject: 'Refund on its way: ' + rs(order.totalPaise), text: [
       'We could not complete your shop order ' + id + '. Sorry about that.', rs(order.totalPaise) + ' '+'is on its way back to the way you paid. Card and UPI refunds usually show within 5 to 7 working days. Anything you paid with RoamWise credit is back in your wallet.',

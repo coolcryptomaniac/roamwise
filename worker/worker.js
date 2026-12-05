@@ -44,6 +44,7 @@
      POST /shop/click                  anonymous product click counter for on-site "Popular now" -> lib/shop-engine.js
      GET  /shop/order/:id/status       buyer status (order token); verifies Cashfree before marking paid
      POST /shop/orders/mine            buyer's orders: signed-in account, or order number + mobile
+     GET  /shop/invoice?o=&k=&t=       buyer's GST invoice / credit note (signed link) -> handlers/shop-order.js
      POST /shop/cashfree/webhook       signed Cashfree callback for shop orders
      POST /partner/cashfree/order      confirmed direct-stay checkout          -> handlers/partner-cashfree.js
      POST /partner/self-list           MOU-signed host auto-checks + enquiry-only listing -> handlers/partner-self-list.js
@@ -177,7 +178,8 @@ const { handleCashfreeOrder, handleCashfreeOrderStatus, handleBhaktiAccess } = c
 });
 
 // Merchandise checkout: Cashfree calls go through the same diagnostic transport; nothing else is shared.
-const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders } = createShopHandlers({
+import { handleShopCode } from './lib/shop-discount.js';
+const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
 
@@ -333,6 +335,8 @@ export default {
     if(path === 'shop/request-art' && request.method === 'GET') return handleShopRequestArt(request, env);
     if(path === 'shop/order' && request.method === 'POST') return handleShopOrder(request, env);
     if(path === 'shop/orders/mine') return handleShopMyOrders(request, env);
+    if(path === 'shop/invoice' && request.method === 'GET') return handleShopInvoice(request, env);
+    if(path === 'shop/code' && request.method === 'GET') return handleShopCode(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);
     if(shopStatus && request.method === 'GET') return handleShopStatus(request, env, shopStatus[1]);
 

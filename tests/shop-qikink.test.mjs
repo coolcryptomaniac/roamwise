@@ -43,6 +43,7 @@ function setup({ cfg, env: envX, sku = 'SKU-HOODIE-BLK-S', q = fakeQikink(), ord
   const h = createShopHandlers({
     catalogue: withSku(sku),
     context: async () => ({ accessToken: 't', projectId: 'roamwisepro' }),
+    founderAlert: async () => ['email'],
     getDoc: async (_e, _t, _p, path) => docs.get(path) ?? null,
     createDocIfAbsent: async (_e, _t, _p, col, id, v) => { docs.set(`${col}/${id}`, v); return true; },
     updateDoc: async (_e, _t, _p, path, v) => { docs.set(path, { ...docs.get(path), ...v }); },

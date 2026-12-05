@@ -30,7 +30,9 @@ export async function uploadToVault(env, meta, html, fetchImpl = fetch, tokenImp
   try {
     const token = await tokenImpl(env, DRIVE_SCOPE);
     const boundary = 'rwvault' + Math.random().toString(36).slice(2);
-    const metadata = { name: vaultFileName(meta), parents: [folder], mimeType: 'text/html', description: 'Executed partner MOU. SHA-256 ' + meta.hash + '. Role ' + meta.role + '.' };
+    /* meta.name / meta.description: other records (shop invoices and credit notes, 5 Dec 2026) name themselves */
+    const metadata = { name: meta.name ? String(meta.name).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 120) : vaultFileName(meta), parents: [folder], mimeType: 'text/html',
+      description: meta.description ? String(meta.description).slice(0, 300) : 'Executed partner MOU. SHA-256 ' + meta.hash + '. Role ' + meta.role + '.' };
     const body = '--' + boundary + '\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata) + '\r\n--' + boundary + '\r\ncontent-type: text/html; charset=UTF-8\r\n\r\n' + html + '\r\n--' + boundary + '--';
     const res = await fetchImpl(API + '/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'multipart/related; boundary=' + boundary }, body });
     if (!res.ok) return null;

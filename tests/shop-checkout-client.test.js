@@ -57,7 +57,7 @@ test('returning buyer: saved details give a one-tap "Pay ₹X securely"; UPI ord
   const {dom, d, calls, w} = setup({routes, buyer: BUYER}); await tick();
   d.getElementById('bag-open').click(); await tick(100);
   assert.equal(d.getElementById('buy-saved').hidden, false);
-  assert.match(d.getElementById('buy-saved-text').textContent, /Asha Rawat, 12 Mall Road, Almora 263601/);
+  assert.match(d.getElementById('buy-saved-text').textContent, /Asha Rawat · 12 Mall Road, Almora 263601/);
   assert.match(d.getElementById('buy-summary').textContent, /₹1,999/);
   assert.equal(d.getElementById('buy-pay').textContent, 'Pay ₹1,999 securely');
   d.querySelector('input[name="payMethod"][value="upi"]').checked = true;
@@ -91,7 +91,7 @@ test('returning from Cashfree checks the status with the stored order token and 
   await tick(100);
   const st = calls.find((c) => c.path === '/shop/order/' + ID + '/status');
   assert.equal(st.headers.Authorization, 'Bearer tok');
-  assert.match(d.getElementById('buy-status').textContent, /Payment received/);
+  assert.match(d.getElementById('buy-orders').textContent, /Order confirmed!/); assert.match(d.getElementById('buy-orders').textContent, /Total paid₹1,999/);
   assert.equal(w.localStorage.getItem('rwShopBag'), '[]');
   dom.window.close();
 });
