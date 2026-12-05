@@ -52,3 +52,15 @@ test('buyer-facing stage: confirmed -> printing -> shipped -> delivered', () => 
   assert.equal(stageOf({ status: 'paid', fulfilmentState: 'submitted', awb: '1' }), 'shipped');
   assert.equal(stageOf({ status: 'paid', fulfilmentState: 'delivered' }), 'delivered');
 });
+
+test('margin watch: Qikink cost per order is read back and a thin margin emails the founder once', async () => {
+  const { qikinkCostRs } = await import('../worker/lib/qikink-client.js');
+  const row = { status: 'Live', line_items: { 0: { price: '260', quantity: '1', designs: [{ printing_cost: '126.0000' }, { printing_cost: '126.0000' }] } } };
+  assert.equal(qikinkCostRs(row), 512);
+  const ok = harness({ ...base, trackingEmailed: true }, row);
+  await ok.f.trackSubmitted(env, ctx);
+  assert.equal(ok.patches[0].v.qikinkCostRs, 512); assert.ok(ok.patches[0].v.profitRs > 200); assert.equal(ok.mails.length, 0);
+  const thin = harness({ ...base, totalPaise: 60000, trackingEmailed: true }, row);
+  await thin.f.trackSubmitted(env, ctx);
+  assert.equal(thin.mails.length, 1); assert.match(thin.mails[0].subject, /Thin margin/);
+});

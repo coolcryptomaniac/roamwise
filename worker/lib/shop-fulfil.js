@@ -160,6 +160,18 @@ export function createFulfilment(deps) {
       out.tracked += 1;
       const id = o.orderId || o.id;
       const v = { qikinkStatus: t.status, qikinkCheckedAt: now().toISOString(), ...(t.awb ? { awb: t.awb } : {}), ...(t.courier ? { courier: t.courier } : {}), ...(t.trackingUrl ? { trackingUrl: t.trackingUrl } : {}) };
+      if (t.costRs && !o.qikinkCostRs) {
+        /* Margin watch: GST on the goods + about Rs 64 courier, against what we keep after GST and the gateway fee */
+        const landed = Math.round(t.costRs * 1.12 + 64), net = Math.round((o.totalPaise || 0) / 100 / 1.05 * (1 - 0.0236));
+        Object.assign(v, { qikinkCostRs: t.costRs, landedCostRs: landed, netRs: net, profitRs: net - landed });
+        if (net - landed < 0.1 * net && !o.marginAlerted) {
+          v.marginAlerted = true;
+          await mail(env, { to: 'founder@roamwise.co.in', subject: `Thin margin on order ${id}: ₹${net - landed}`, text: [
+            `Order ${id}: Qikink goods ₹${t.costRs} (≈ ₹${landed} with GST and courier); we keep ≈ ₹${net} after GST and the gateway fee.`,
+            'Profit ≈ ₹' + (net - landed) + '. Check the product cost in worker/lib/shop-engine-core.js (COST) so prices and discount caps follow.',
+          ].join('\n') });
+        }
+      }
       const age = now().getTime() - Date.parse(o.fulfilmentAt || o.paidAt || 0);
       if (HELD.test(t.status) && !o.holdAlerted && age > 20 * 60 * 1000) {
         out.held += 1;
