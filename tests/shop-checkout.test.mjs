@@ -62,6 +62,7 @@ function harness({ cfg, cashfree = {}, catalogue } = {}) {
   const h = createShopHandlers({
     ...(catalogue ? { catalogue } : {}),
     context: async () => ({ accessToken: 't', projectId: 'roamwisepro' }),
+    founderAlert: async () => ['email'],
     getDoc: async (_e, _t, _p, path) => docs.get(path) ?? null,
     createDocIfAbsent: async (_e, _t, _p, col, id, v) => { const k = `${col}/${id}`; if (docs.has(k)) return false; docs.set(k, v); return true; },
     updateDoc: async (_e, _t, _p, path, v) => { docs.set(path, { ...docs.get(path), ...v }); },

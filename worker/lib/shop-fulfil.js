@@ -24,44 +24,6 @@ export function createFulfilment(deps) {
     return r && r.ok !== false ? ['email'] : [];
   });
   const rs = (p) => '₹' + Math.round((Number(p) || 0) / 100).toLocaleString('en-IN');
-  const itemsOf = (o) => ((o && o.lines) || []).map((l) => `${l.qty} × ${l.name} (${l.variantLabel})`).join('; ');
-
-  /* 5 Dec 2026 (first live order): nobody was told a paid order had gone to Qikink. Now, once per order:
-   * the founder gets email + app push, and the buyer gets an order confirmation (Myntra-style: what, how much,
-   * what happens next, where to track). Results are stored on the order (newOrderAlert / confirmMail). */
-  async function announce(env, ctx, id, order) {
-    const v = {};
-    if (!order.newOrderAlerted) {
-      let ch = [];
-      try {
-        ch = await alertFounder(env, {
-          subject: `New order ${id} · ${rs(order.totalPaise)} · sent to Qikink`,
-          short: `${rs(order.totalPaise)} · ${itemsOf(order)}`.slice(0, 180),
-          text: [`Paid order ${id} (${rs(order.totalPaise)}) has been sent to Qikink for printing.`, '', 'Items: ' + itemsOf(order), '',
-            'Prepaid store orders are processed automatically at Qikink (Settings → Updates → "Automatically process prepaid',
-            'Store orders"). If it still lands "On Hold" you get another alert within the hour. The buyer gets the tracking',
-            'link by email as soon as it ships.'].join('\n'),
-        }, ctx);
-      } catch (_) { /* best effort */ }
-      Object.assign(v, { newOrderAlerted: true, newOrderAlert: ch.length ? ch.join('+') : 'failed' });
-    }
-    const c = order.customer || {};
-    if (!order.confirmEmailed && c.email) {
-      let r = null;
-      try {
-        r = await (deps.sendMail || sendMail)(env, { to: c.email, subject: `Order confirmed: RoamWise ${id}`, text: [
-          `Namaste ${String(c.name || '').split(' ')[0] || 'there'},`, '',
-          `Thank you for shopping with RoamWise. We have your payment of ${rs(order.totalPaise)} and your order ${id} is confirmed.`, '',
-          'Items: ' + itemsOf(order), '',
-          'What happens next:', '  1. Printing: each piece is printed to order (usually 2–4 working days).',
-          '  2. Shipped: we email you the courier and tracking link the moment it leaves.', '  3. Delivered: usually 3–7 days after shipping.', '',
-          'Track it any time under "My orders" at https://roamwise.co.in/shop (sign in, or use your order number and mobile).',
-          'Questions? Just reply to this email.', '', '— Mohit Pandey, Founder, RoamWise'].join('\n') });
-      } catch (_) { /* best effort */ }
-      Object.assign(v, { confirmEmailed: !!(r && r.ok), confirmMail: r && r.ok ? 'sent' : 'failed: ' + (r && r.reason) });
-    }
-    if (Object.keys(v).length) { try { await patch(env, ctx, id, v); } catch (_) { /* best effort */ } }
-  }
 
   /* My Products SKU (string) for static products; { sku, design } for engine products on a blank. */
   function skuResolver(cat) {
@@ -150,7 +112,6 @@ export function createFulfilment(deps) {
       if (r.ok) {
         await patch(env, ctx, id, { fulfilmentState: 'submitted', qikinkOrderId: r.qikinkOrderId, qikinkEnvironment: envName, qikinkOrderNumber: built.body.order_number, fulfilmentNote: '' });
         try { await onSubmitted(env, { ...order, orderId: order.orderId || id }); } catch (_) { /* stats only */ }
-        await announce(env, ctx, id, order);
         return { state: 'submitted' };
       }
       if (r.retryable && /^wallet:/.test(String(r.reason || ''))) { try { await onWalletShort(env, { ...order, orderId: order.orderId || id }, r.reason, ctx); } catch (_) { /* alert is best effort */ } }
@@ -241,8 +202,10 @@ export function createFulfilment(deps) {
           '', 'You can also see it under "My orders" on roamwise.co.in/shop on the device you ordered from.', '', '— Mohit Pandey, Founder, RoamWise',
         ].join('\n') });
         Object.assign(v, { trackingEmailed: !!(r && r.ok), trackingMail: r && r.ok ? 'sent' : 'failed: ' + (r && r.reason) });
+        if (!o.shippedAt) v.shippedAt = now().toISOString();
       }
-      if (DELIVERED.test(t.status)) { v.fulfilmentState = 'delivered'; out.delivered += 1; }
+      if ((SHIPPED.test(t.status) || t.awb) && !o.shippedAt && !v.shippedAt) v.shippedAt = now().toISOString();
+      if (DELIVERED.test(t.status)) { v.fulfilmentState = 'delivered'; v.deliveredAt = now().toISOString(); out.delivered += 1; }
       else if (CANCELLED.test(t.status)) { v.fulfilmentState = 'needs_attention'; v.fulfilmentNote = 'Qikink status: ' + t.status; await attention(env, ctx, id, o, 'Qikink status: ' + t.status); }
       try { await patch(env, ctx, id, v); } catch (_) { /* next hour */ }
     }

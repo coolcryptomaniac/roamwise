@@ -85,21 +85,48 @@
     $(id).addEventListener('change', schedule);
   });
 
-  /* ---------- saved buyer (one-tap checkout next time) ---------- */
+  /* ---------- saved addresses (5 Dec 2026): up to 5 on this device, one tap to switch ---------- */
   const FIELDS = { name: 'buy-name', phone: 'buy-phone', email: 'buy-email', line1: 'buy-line1', line2: 'buy-line2', pin: 'buy-pin', city: 'buy-city', state: 'buy-state' };
+  const ADDR_KEY = 'rwShopAddrs';
+  function addrs() {
+    let list = null; try { list = JSON.parse(store.get(ADDR_KEY) || 'null'); } catch (_) { list = null; }
+    if (!Array.isArray(list)) { // one-time move of the single saved buyer from before
+      let b = null; try { b = JSON.parse(store.get('rwShopBuyer') || 'null'); } catch (_) { b = null; }
+      list = b && typeof b === 'object' ? [b] : [];
+    }
+    return list.filter((x) => x && typeof x === 'object' && typeof x.line1 === 'string').slice(0, 5);
+  }
+  const addrKey = (x) => (String(x.line1 || '') + '|' + String(x.pin || '')).toLowerCase().replace(/\s+/g, ' ');
+  function saveAddr(cur) {
+    const list = addrs().filter((x) => addrKey(x) !== addrKey(cur));
+    store.set(ADDR_KEY, JSON.stringify([cur, ...list].slice(0, 5))); store.del('rwShopBuyer');
+  }
+  function fill(b) { Object.entries(FIELDS).forEach(([k, id]) => { $(id).value = typeof b[k] === 'string' ? b[k].slice(0, 120) : ''; }); }
   function loadSaved() {
-    let b = null; try { b = JSON.parse(store.get('rwShopBuyer') || 'null'); } catch (_) { b = null; }
-    if (!b || typeof b !== 'object') return false;
-    Object.entries(FIELDS).forEach(([k, id]) => { if (typeof b[k] === 'string' && !val(id)) $(id).value = b[k].slice(0, 120); });
-    if (!allOk(true)) return false;
-    say('buy-saved-text', 'Deliver to ' + val('buy-name') + ', ' + val('buy-line1') + ', ' + val('buy-city') + ' ' + val('buy-pin'));
+    const list = addrs();
+    if (!list.length) return false;
+    if (!val('buy-line1')) fill(list[0]);
+    if (!allOk(true)) { $('buy-saved').hidden = true; $('buy-fields').hidden = false; return false; }
+    const box = $('buy-saved-text'); box.replaceChildren();
+    const h = document.createElement('b'); h.textContent = 'Deliver to'; box.append(h);
+    list.forEach((x, i) => {
+      const lab = document.createElement('label'); lab.className = 'addr';
+      const r = document.createElement('input'); r.type = 'radio'; r.name = 'savedAddr'; r.checked = addrKey(x) === addrKey({ line1: val('buy-line1'), pin: val('buy-pin') }) || (i === 0 && !box.querySelector('input:checked'));
+      r.addEventListener('change', () => { fill(x); schedule(0); });
+      const t = document.createElement('span'); t.textContent = x.name + ' · ' + x.line1 + (x.line2 ? ', ' + x.line2 : '') + ', ' + x.city + ' ' + x.pin + ' · ' + x.phone;
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'link small'; del.textContent = 'Remove';
+      del.addEventListener('click', (e) => { e.preventDefault(); store.set(ADDR_KEY, JSON.stringify(addrs().filter((y) => addrKey(y) !== addrKey(x)))); Object.values(FIELDS).forEach((id) => { $(id).value = ''; }); if (!loadSaved()) { $('buy-fields').hidden = false; $('buy-saved').hidden = true; } schedule(0); });
+      lab.append(r, t, del); box.append(lab);
+    });
     $('buy-saved').hidden = false; $('buy-fields').hidden = true;
     return true;
   }
-  $('buy-change').addEventListener('click', () => { $('buy-fields').hidden = false; $('buy-saved').hidden = true; $('buy-name').focus(); });
+  $('buy-change').textContent = '+ Add a new address';
+  $('buy-change').addEventListener('click', () => { Object.values(FIELDS).forEach((id) => { if (!['buy-name', 'buy-phone', 'buy-email'].includes(id)) $(id).value = ''; }); $('buy-fields').hidden = false; $('buy-saved').hidden = true; $('buy-line1').focus(); resetQuote(); });
 
   /* ---------- bag lines ---------- */
   function render() {
+    if ($('buy-orders') && !$('buy-orders').hidden) return; // an order / My orders view is open
     const lines = S.bag.get(), ul = $('buy-lines'); ul.replaceChildren();
     lines.forEach((l, i) => {
       const p = S.find(l.id); if (!p) return;
@@ -192,8 +219,7 @@
     if (!quote) { await getQuote(); if (!quote) return; }
     const method = (form.querySelector('input[name="payMethod"]:checked') || {}).value;
     if (!method) return;
-    if ($('buy-remember').checked) store.set('rwShopBuyer', JSON.stringify(Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, val(id)]))));
-    else store.del('rwShopBuyer');
+    if ($('buy-remember').checked) saveAddr(Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, val(id)])));
     $('buy-pay').disabled = true; say('buy-status', 'Creating your order…');
     const r = await post('/shop/order', {
       items: cart(),
@@ -205,7 +231,7 @@
     if (!r || !r.ok) { say('buy-status', (r && r.data.message) || 'Could not create the order. No payment was taken.'); return; }
     store.set('rwShopOrder.' + r.data.orderId, r.data.token);
     if (r.data.method === 'upi') { S.bag.clear(); showUpi(r.data); return; }
-    if (r.data.method === 'wallet') { S.bag.clear(); form.hidden = true; showStatus(r.data.orderId, 0); return; }
+    if (r.data.method === 'wallet') { S.bag.clear(); showStatus(r.data.orderId, 0); return; }
     try {
       await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
       const cf = window.Cashfree({ mode: r.data.environment === 'production' ? 'production' : 'sandbox' });
@@ -218,49 +244,104 @@
 
   /* ---------- order status after returning from payment ---------- */
   const STATUS = {
-    paid: '✓ Payment received. Your order is confirmed. Track it any time under 📦 My orders at the top of the shop.',
-    refunded_to_wallet: 'This order was refunded. Check your email for details.',
-    awaiting_payment: 'We have not received confirmation of your payment yet. If money left your account, do not pay again; message us with your order ID.',
+    paid: 'Payment received. Your order is confirmed.',
+    refunded_to_wallet: 'This order was refunded. The money goes back to the way you paid (usually 5 to 7 working days).',
+    awaiting_payment: 'We have not received confirmation of your payment yet. If money left your account, do not pay again; it usually confirms within minutes.',
     awaiting_upi_payment: 'Waiting for your UPI payment to be verified in our bank record. This is not instant. Do not pay twice.',
     payment_setup_failed: 'The payment could not be started and no money was taken. Please try again.',
   };
-  async function showStatus(id, tries) {
-    const token = store.get('rwShopOrder.' + id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const day = (iso) => iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
+  const panel = () => { let p = $('buy-orders'); if (!p) { p = el('div', 'orders-panel'); p.id = 'buy-orders'; $('buy-lines').after(p); } return p; };
+  function openSheet(title) {
     root.hidden = false; document.body.style.overflow = 'hidden';
-    $('buy-title').textContent = 'Your order';
-    if (!token) { say('buy-status', 'Order ' + id + '. We cannot show its status in this browser. Message us on WhatsApp with this order ID.'); return; }
-    const r = await api('/shop/order/' + id + '/status', { headers: { Authorization: 'Bearer ' + token } }).catch(() => null);
-    if (!r || !r.ok) { say('buy-status', 'Order ' + id + ': ' + ((r && r.data.message) || 'we could not check this order right now.')); return; }
-    if (r.data.status === 'paid') S.bag.clear();
-    say('buy-status', 'Order ' + id + ' · ' + money(r.data.totalPaise) + '. ' + (STATUS[r.data.status] || 'Status: ' + r.data.status));
-    if (r.data.status === 'awaiting_payment' && tries > 0) setTimeout(() => showStatus(id, tries - 1), 3000);
+    form.hidden = true; $('buy-empty').hidden = true; $('buy-upi').hidden = true; $('buy-closed').hidden = true;
+    $('buy-lines').replaceChildren(); $('buy-lines').hidden = true; say('buy-status', '');
+    $('buy-title').textContent = title; const p = panel(); p.hidden = false; p.replaceChildren(); return p;
+  }
+  function confetti(host) {
+    if (!window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = el('div', 'confetti'); box.setAttribute('aria-hidden', 'true');
+    const colors = ['#E8BA6C', '#E5484D', '#8B5CF6', '#4ADE80', '#F2EEF7'];
+    for (let i = 0; i < 46; i++) { const c = el('i'); c.style.left = (Math.random() * 100) + '%'; c.style.background = colors[i % colors.length]; c.style.animationDelay = (Math.random() * 0.6) + 's'; c.style.transform = 'rotate(' + Math.round(Math.random() * 360) + 'deg)'; box.append(c); }
+    host.append(box); setTimeout(() => box.remove(), 4200);
   }
 
-  /* ---------- My orders (5 Dec 2026): every order placed on this device, with live progress ---------- */
-  const STAGES = [['confirmed', 'Confirmed'], ['printing', 'Being printed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
-  function orderRow(d) {
-    const li = document.createElement('li'); li.className = 'order-row';
-    const b = document.createElement('b'); b.textContent = d.orderId + ' · ' + money(d.totalPaise); li.append(b);
-    const p = document.createElement('div');
-    p.textContent = (d.items || []).map((x) => x.qty + ' × ' + x.name + (x.variant ? ' (' + x.variant + ')' : '')).join(', ');
-    li.append(p);
+  /* One order as a card: photos, progress with dates, courier, invoice, totals, buy again. */
+  const STAGES = [['confirmed', 'Confirmed', 'paidAt'], ['printing', 'Printing', 'printingAt'], ['shipped', 'Shipped', 'shippedAt'], ['delivered', 'Delivered', 'deliveredAt']];
+  const PILL = { confirmed: 'Confirmed', printing: 'Being printed', shipped: 'On the way', delivered: 'Delivered', refunded: 'Refunded', unpaid: 'Payment pending' };
+  function orderCard(d) {
+    const card = el('article', 'ocard');
+    const head = el('div', 'ocard-head');
+    const left = el('div'); left.append(el('small', 'muted', 'Order ' + d.orderId), el('b', '', d.createdAt ? 'Placed ' + new Date(d.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''));
+    head.append(left, el('span', 'pill ' + (d.stage || 'unpaid'), PILL[d.stage] || 'Status: ' + d.status));
+    card.append(head);
+    const items = el('ul', 'oitems');
+    (d.items || []).forEach((x) => {
+      const li = el('li');
+      const img = el('img'); img.alt = ''; img.width = 72; img.height = 86; img.loading = 'lazy';
+      if (x.image) img.src = x.image; else img.className = 'noimg';
+      const t = el('div'); t.append(el('b', '', String(x.name || '').split(' · ')[0]), el('small', '', [String(x.name || '').split(' · ')[1], x.variant, 'Qty ' + x.qty].filter(Boolean).join(' · ')));
+      li.append(img, t, el('span', 'oprice', x.unitPaise ? money(x.unitPaise * x.qty) : ''));
+      items.append(li);
+    });
+    card.append(items);
     if (d.status === 'paid') {
       const at = Math.max(0, STAGES.findIndex(([k]) => k === d.stage));
-      const steps = document.createElement('div'); steps.className = 'order-steps';
-      STAGES.forEach((_, n) => { const s2 = document.createElement('span'); if (n <= at) s2.className = 'on'; steps.append(s2); });
-      const lab = document.createElement('small'); lab.textContent = STAGES[at][1] + (d.createdAt ? ' · ordered ' + new Date(d.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-      li.append(steps, lab);
+      const tl = el('ol', 'otime');
+      STAGES.forEach(([, label, key], n) => { const li = el('li', n < at ? 'done' : n === at ? 'now' : ''); li.append(el('span', 'dot'), el('b', '', label), el('small', '', day(d[key]) || (n === 0 ? day(d.paidAt || d.createdAt) : n > at ? (n === 1 ? '1–2 days' : n === 2 ? '3–5 days' : '5–9 days') : ''))); tl.append(li); });
+      card.append(tl);
+      const note = { confirmed: 'We are sending it to print. You get an email at every step.', printing: 'Your piece is being printed just for you. Usually ships in 2–4 working days.', shipped: 'It is on its way!', delivered: 'Delivered. Enjoy it, and tag @mohucool when you wear it!' }[d.stage];
+      if (note) card.append(el('p', 'onote', note));
       if (d.awb || d.trackingUrl) {
-        const t = document.createElement(d.trackingUrl ? 'a' : 'small');
-        t.textContent = ' Tracking: ' + (d.courier ? d.courier + ' ' : '') + (d.awb || 'open');
-        if (d.trackingUrl) { t.href = d.trackingUrl; t.target = '_blank'; t.rel = 'noopener'; }
-        li.append(document.createElement('br'), t);
+        const tr = el('div', 'otrack');
+        tr.append(el('span', '', '🚚 ' + (d.courier || 'Courier') + (d.awb ? ' · AWB ' + d.awb : '')));
+        if (d.trackingUrl) { const a = el('a', 'btn small gold', 'Track package'); a.href = d.trackingUrl; a.target = '_blank'; a.rel = 'noopener'; tr.append(a); }
+        card.append(tr);
       }
-    } else {
-      const st = document.createElement('small'); st.textContent = STATUS[d.status] || ('Status: ' + d.status); li.append(st);
-    }
-    return li;
+    } else card.append(el('p', 'onote', STATUS[d.status] || ''));
+    const tot = el('dl', 'otot');
+    const row = (k, v) => { tot.append(el('dt', '', k), el('dd', '', v)); };
+    if (d.subtotalPaise) row('Items', money(d.subtotalPaise));
+    if (d.discountPaise) row('Discount', '−' + money(d.discountPaise));
+    if (d.coinsPaise) row('Coins', '−' + money(d.coinsPaise));
+    if (d.subtotalPaise) row('Delivery', d.shippingPaise ? money(d.shippingPaise) : 'Free');
+    row('Total paid', money(d.totalPaise)); tot.lastChild.previousSibling.className = tot.lastChild.className = 'grand';
+    card.append(tot);
+    const acts = el('div', 'oacts');
+    if (d.invoiceUrl) { const a = el('a', 'btn ghost small', '🧾 Invoice'); a.href = d.invoiceUrl; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
+    if (d.creditNoteUrl) { const a = el('a', 'btn ghost small', 'Credit note'); a.href = d.creditNoteUrl; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
+    const again = (d.items || []).filter((x) => x.id && S.find(x.id));
+    if (again.length) { const b = el('button', 'btn ghost small', '↻ Buy again'); b.type = 'button'; b.addEventListener('click', () => { again.forEach((x) => { const p = S.find(x.id); const v = p.variants.find((y) => y.label === x.variant) || p.variants[0]; S.bag.add(x.id, v.id, x.qty); }); S.openBag(); }); acts.append(b); }
+    const help = el('a', 'btn ghost small', 'Help'); help.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Namaste RoamWise, about my order ' + d.orderId + ': '); help.target = '_blank'; help.rel = 'noopener'; acts.append(help);
+    card.append(acts);
+    return card;
   }
+
+  async function showStatus(id, tries) {
+    const token = store.get('rwShopOrder.' + id);
+    const p = openSheet('Your order');
+    if (!token) { p.append(el('p', 'onote', 'Order ' + id + '. Open 📦 My orders and find it with the order number and your mobile.')); return; }
+    if (tries >= 10) p.append(el('p', 'muted', 'Confirming your payment…'));
+    const r = await api('/shop/order/' + id + '/status', { headers: { Authorization: 'Bearer ' + token } }).catch(() => null);
+    if (!r || !r.ok) { p.replaceChildren(el('p', 'onote', 'Order ' + id + ': ' + ((r && r.data.message) || 'we could not check this order right now. Try 📦 My orders in a minute.'))); return; }
+    if (r.data.status === 'awaiting_payment' && tries > 0) { setTimeout(() => showStatus(id, tries - 1), 3000); return; }
+    p.replaceChildren();
+    if (r.data.status === 'paid') {
+      S.bag.clear();
+      const hero = el('div', 'thanks');
+      hero.append(el('div', 'tick', '✓'), el('h3', '', 'Order confirmed! 🎉'), el('p', '', 'Thank you for supporting a small brand from Almora. Your piece is printed just for you, and we email you at every step: printing, shipped (with tracking) and delivered.'));
+      p.append(hero); confetti(root.querySelector('.sheet-card'));
+      try { history.replaceState(null, '', location.pathname); } catch (_) { /* keep the URL */ }
+    }
+    p.append(orderCard(r.data));
+    const more = el('div', 'oacts center');
+    const shop = el('button', 'btn gold', 'Continue shopping'); shop.type = 'button'; shop.addEventListener('click', () => { root.hidden = true; document.body.style.overflow = ''; });
+    const all = el('button', 'btn ghost', '📦 All my orders'); all.type = 'button'; all.addEventListener('click', showOrders);
+    more.append(shop, all); p.append(more);
+  }
+
+  /* ---------- My orders: this device's orders + the signed-in account's, newest first ---------- */
   async function signedInToken() {
     if (idToken) return idToken;
     try { const u = window.firebase && window.firebase.apps.length && window.firebase.auth().currentUser; if (u) idToken = await u.getIdToken(); } catch (_) { /* not signed in */ }
@@ -269,11 +350,8 @@
   async function showOrders() {
     const ids = [];
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('rwShopOrder.') && ORDER_RE.test(k.slice(12))) ids.push(k.slice(12)); } } catch (_) { /* private mode */ }
-    root.hidden = false; document.body.style.overflow = 'hidden';
-    form.hidden = true; $('buy-empty').hidden = true; $('buy-upi').hidden = true;
-    $('buy-title').textContent = 'My orders';
-    const ul = $('buy-lines'); ul.replaceChildren();
-    say('buy-status', 'Loading your orders…');
+    const p = openSheet('My orders');
+    const loading = el('div', 'oskel'); loading.append(el('i'), el('i')); p.append(loading);
     const found = new Map();
     const fromDevice = await Promise.all(ids.map((id) => api('/shop/order/' + id + '/status', { headers: { Authorization: 'Bearer ' + store.get('rwShopOrder.' + id) } }).catch(() => null)));
     fromDevice.forEach((r) => { if (r && r.ok && r.data.status !== 'payment_setup_failed') found.set(r.data.orderId, r.data); });
@@ -283,24 +361,27 @@
       if (r && r.ok) (r.data.orders || []).forEach((d) => found.set(d.orderId, d));
     }
     const list = [...found.values()].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    list.forEach((d) => ul.append(orderRow(d)));
-    /* Find an order placed elsewhere: order number + mobile, or sign in */
-    const li = document.createElement('li'); li.className = 'order-row';
-    const h = document.createElement('b'); h.textContent = list.length ? 'Looking for another order?' : 'Find your order';
-    const fid = document.createElement('input'); fid.placeholder = 'Order number (RWS-…)'; fid.maxLength = 14; fid.autocapitalize = 'characters';
-    const fph = document.createElement('input'); fph.placeholder = 'Mobile used for the order'; fph.type = 'tel'; fph.inputMode = 'tel'; fph.maxLength = 16;
-    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn'; go.textContent = 'Find order';
-    const msg = document.createElement('small');
-    go.addEventListener('click', async () => {
-      go.disabled = true; msg.textContent = 'Looking…';
+    loading.remove();
+    if (!list.length) p.append(el('p', 'onote', 'No orders on this device yet. Placed one elsewhere? Find it below.'));
+    const wrap = el('div', 'olist'); list.forEach((d) => wrap.append(orderCard(d))); p.append(wrap);
+    /* find an order placed elsewhere: order number + mobile, or sign in */
+    const find = el('form', 'ofind'); find.noValidate = true;
+    find.append(el('b', '', list.length ? 'Looking for another order?' : 'Find your order'));
+    const fid = el('input'); fid.placeholder = 'Order number (RWS-…)'; fid.maxLength = 14; fid.autocapitalize = 'characters'; fid.setAttribute('aria-label', 'Order number');
+    const fph = el('input'); fph.placeholder = 'Mobile used for the order'; fph.type = 'tel'; fph.inputMode = 'tel'; fph.maxLength = 16; fph.setAttribute('aria-label', 'Mobile number');
+    const go = el('button', 'btn gold', 'Find order'); go.type = 'submit';
+    const msg = el('small', 'muted');
+    const row = el('div', 'ofind-row'); row.append(fid, fph, go);
+    find.append(row, msg);
+    find.addEventListener('submit', async (e) => {
+      e.preventDefault(); go.disabled = true; msg.textContent = 'Looking…';
       const r = await api('/shop/orders/mine', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ orderId: fid.value.trim().toUpperCase(), phone: fph.value }) }).catch(() => null);
       go.disabled = false;
-      if (r && r.ok && r.data.orders && r.data.orders[0]) { msg.textContent = ''; li.before(orderRow(r.data.orders[0])); }
+      if (r && r.ok && r.data.orders && r.data.orders[0]) { msg.textContent = ''; wrap.prepend(orderCard(r.data.orders[0])); }
       else msg.textContent = (r && r.data && r.data.message) || 'Could not look that up right now.';
     });
-    li.append(h, fid, fph, go, msg);
     if (!tok) {
-      const si = document.createElement('button'); si.type = 'button'; si.className = 'link'; si.textContent = 'Or sign in with Google to see every order on your account';
+      const si = el('button', 'link', 'Sign in with Google to see every order on your account'); si.type = 'button';
       si.addEventListener('click', async () => {
         try {
           if (!window.firebase) { await loadScript('/vendor/firebase/10.14.1/firebase-app-compat.js'); await loadScript('/vendor/firebase/10.14.1/firebase-auth-compat.js'); }
@@ -310,18 +391,17 @@
           idToken = await u.getIdToken(); showOrders();
         } catch (_) { msg.textContent = 'Sign-in did not finish.'; }
       });
-      li.append(document.createElement('br'), si);
+      find.append(si);
     }
-    ul.append(li);
-    say('buy-status', list.length ? 'Made on demand: usually printed and shipped in 3–5 working days. You get the tracking link by email.' : 'No orders found on this device yet.');
+    p.append(find, el('p', 'tiny', 'Made on demand: usually printed and shipped in 3–5 working days. We email you the tracking link.'));
   }
   const ob = $('orders-open'); if (ob) ob.addEventListener('click', showOrders);
 
   window.addEventListener('rw-bag', () => { if (!root.hidden) render(); });
-  window.addEventListener('rw-bag-open', () => { say('buy-status', ''); $('buy-title').textContent = 'Your bag'; form.hidden = false; $('buy-upi').hidden = true; loadSaved(); render(); });
+  window.addEventListener('rw-bag-open', () => { say('buy-status', ''); $('buy-title').textContent = 'Your bag'; if ($('buy-orders')) $('buy-orders').hidden = true; $('buy-lines').hidden = false; form.hidden = false; $('buy-upi').hidden = true; loadSaved(); render(); });
   S.ready.then(() => {
     const back = new URLSearchParams(location.search).get('order_id');
-    if (back && ORDER_RE.test(back)) { form.hidden = true; $('buy-lines').replaceChildren(); showStatus(back, 10); }
+    if (back && ORDER_RE.test(back)) showStatus(back, 10);
     if (walletT) api('/wallet?t=' + encodeURIComponent(walletT)).then((w) => {
       if (!w.ok) return;
       walletPaise = (w.data.wallet.balance || 0) * 100;

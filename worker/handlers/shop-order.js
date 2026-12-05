@@ -18,7 +18,11 @@ import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/servic
 import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/firestore-rest.js';
 import { createFulfilment } from '../lib/shop-fulfil.js';
 import { createShopWallet } from './shop-wallet.js';
-import { lookupCode, memberDiscount, bestDiscount, countCodeUse } from '../lib/shop-discount.js';
+import { issueShopDoc } from '../lib/shop-invoice.js';
+import { archive } from '../lib/records.js';
+import { uploadToVault } from '../lib/drive-vault.js';
+import { signLink, verifyLink } from '../lib/wallet-core.js';
+import { lookupCode, memberDiscount, bestDiscount, countCodeUse, secretCodes } from '../lib/shop-discount.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { ROLE_IDS } from '../../onboard/roles.mjs';
 import { walletKeyFromRequest, spendWallet, loadWallet, saveWallet } from './wallet.js';
@@ -45,6 +49,7 @@ const cfHeaders = (env, extra) => Object.assign({
 }, extra || {});
 
 const DEFAULT_WEBHOOK_URL = 'https://roamwise-api.founder-f53.workers.dev/shop/cashfree/webhook';
+const API_BASE = 'https://roamwise-api.founder-f53.workers.dev';
 const RETURN_BASE = 'https://www.roamwise.co.in/shop/';
 
 async function serviceContext(env) {
@@ -94,6 +99,7 @@ export function createShopHandlers(overrides) {
     recordShipped: (env, order) => recordShippedOrder(env, order),
     walletShort: (env, order, reason, ctx) => onWalletShort(env, order, reason, { ctx }),
     founderAlert: (env, m, ctx) => alertFounder(env, m, { ctx, sendMail: deps.sendMail }),
+    archive: (...a) => archive(...a), vault: (env, meta, html) => uploadToVault(env, meta, html),
     popular: (env) => popularFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
     qikinkFetch: (...a) => fetch(...a),
     fetchImpl: (...a) => fetch(...a),
@@ -144,7 +150,42 @@ export function createShopHandlers(overrides) {
   const shopWallet = createShopWallet({
     getDoc: (...a) => deps.getDoc(...a), updateDoc: (...a) => deps.updateDoc(...a), queryEqualsString: (...a) => deps.queryEqualsString(...a),
     context: (...a) => deps.context(...a), now: () => deps.now(), sendMail: deps.sendMail,
+    alertFounder: async (env, m) => { const ctx = await deps.context(env).catch(() => null); return deps.founderAlert(env, m, ctx && !ctx.error ? ctx : undefined); },
+    invoiceLink: (env, id, order) => invoiceLink(env, id, order),
+    creditNote: (env, ctx, id, order) => issueShopDoc(env, ctx, id, order, 'credit', docDeps),
   });
+
+  /* Invoices and credit notes (lib/shop-invoice.js): issued once, stored in R2 + the Drive vault. */
+  const docDeps = { getDoc: (...a) => deps.getDoc(...a), updateDoc: (...a) => deps.updateDoc(...a), createDocIfAbsent: (...a) => deps.createDocIfAbsent(...a),
+    archive: (...a) => deps.archive(...a), vault: (...a) => deps.vault(...a), now: () => deps.now() };
+  const INVOICE_TTL_MS = 3 * 365 * 24 * 3600 * 1000;
+  async function invoiceUrlFor(env, id, kind = 'invoice') {
+    if (!env.WALLET_LINK_SECRET) return '';
+    const t = await signLink(env.WALLET_LINK_SECRET, 'shopdoc', id + ':' + kind, deps.now().getTime() + INVOICE_TTL_MS);
+    return API_BASE + '/shop/invoice?o=' + id + '&k=' + kind + '&t=' + encodeURIComponent(t);
+  }
+  async function invoiceLink(env, id, order) {
+    const ctx = await deps.context(env);
+    if (ctx.error) return '';
+    const r = await issueShopDoc(env, ctx, id, { ...order, orderId: id, status: 'paid' }, 'invoice', docDeps);
+    return r ? invoiceUrlFor(env, id) : '';
+  }
+
+  /* GET /shop/invoice?o=&k=invoice|credit&t=<signed>: the buyer's invoice / credit note (link from the email and My orders). */
+  async function handleShopInvoice(request, env) {
+    const u = new URL(request.url), id = String(u.searchParams.get('o') || ''), kind = u.searchParams.get('k') === 'credit' ? 'credit' : 'invoice';
+    const page = (title, msg, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><body style="font:16px system-ui;padding:28px;max-width:560px;margin:auto"><h1>' + title + '</h1><p>' + msg + '</p>', { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    if (!ORDER_ID_RE.test(id) || !(await verifyLink(env.WALLET_LINK_SECRET, 'shopdoc', id + ':' + kind, u.searchParams.get('t') || '', deps.now().getTime()))) return page('Link not valid', 'This invoice link has expired. Open My orders at roamwise.co.in/shop for a fresh one.', 403);
+    const ctx = await deps.context(env);
+    if (ctx.error) return page('Try again', 'Invoices are unavailable for a moment.', 503);
+    const order = await deps.getDoc(env, ctx.accessToken, ctx.projectId, 'shopOrders/' + id).catch(() => null);
+    if (!order) return page('Not found', 'No such order.', 404);
+    let key = kind === 'credit' ? order.creditNoteKey : order.invoiceKey;
+    if (!key && kind === 'invoice' && order.status === 'paid') key = ((await issueShopDoc(env, ctx, id, { ...order, orderId: id }, 'invoice', docDeps)) || {}).key;
+    const obj = key && env.RECORDS ? await env.RECORDS.get(key).catch(() => null) : null;
+    if (!obj) return page('Not ready yet', 'Your ' + (kind === 'credit' ? 'credit note' : 'invoice') + ' is being prepared. Please try again in a few minutes.', 404);
+    return new Response(await obj.text(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
+  }
 
   async function loadMethods(env, ctx) {
     let cfg;
@@ -258,7 +299,8 @@ export function createShopHandlers(overrides) {
     const at = deps.now().toISOString();
     const order = {
       orderId: id, status: method === 'upi' ? 'awaiting_upi_payment' : 'awaiting_payment', method, currency: 'INR',
-      lines: priced.lines, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, totalPaise: priced.totalPaise,
+      lines: priced.lines.map((l) => { const p = cat.products.find((x) => x.id === l.id) || {}; return { ...l, ...(typeof p.gstRate === 'number' ? { gstRate: p.gstRate } : {}), ...(/^https:\/\/\S+$/.test(p.image || '') ? { image: p.image } : {}) }; }),
+      subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, totalPaise: priced.totalPaise,
       ...(priced.discountPaise ? { discountPaise: priced.discountPaise, discount: { ...priced.discount, ...(priced.code ? { code: priced.code } : {}) } } : {}),
       ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise, coinWalletKey: priced.coinWalletKey } : {}),
       customer: customer.value, ship: ship.value, tokenHash: await sha256Hex(token),
@@ -293,7 +335,8 @@ export function createShopHandlers(overrides) {
     const notifyUrl = String(env.SHOP_WEBHOOK_URL || DEFAULT_WEBHOOK_URL);
     const cfBody = {
       order_id: id, order_amount: priced.totalPaise / 100, order_currency: 'INR',
-      customer_details: { customer_id: id, customer_name: customer.value.name.slice(0, 100), customer_phone: customer.value.phone, ...(customer.value.email ? { customer_email: customer.value.email } : {}) },
+      customer_details: { /* one stable id per mobile (5 Dec 2026): lets Cashfree offer the buyer's saved cards / UPI on repeat orders; we never see or store them */
+        customer_id: 'rw_' + (await sha256Hex(String(customer.value.phone).replace(/\D/g, '').slice(-10))).slice(0, 24), customer_name: customer.value.name.slice(0, 100), customer_phone: customer.value.phone, ...(customer.value.email ? { customer_email: customer.value.email } : {}) },
       order_meta: { return_url: `${RETURN_BASE}?order_id=${encodeURIComponent(id)}`, ...(/^https:\/\//.test(notifyUrl) ? { notify_url: notifyUrl } : {}) },
       order_note: `RoamWise shop ${id}`,
     };
@@ -313,12 +356,32 @@ export function createShopHandlers(overrides) {
 
   /* What a buyer may see about an order (no address, phone or internal notes). */
   function publicView(orderId, order, status) {
+    const imgOk = (u) => /^https:\/\/[^\s"'<>]+$/.test(String(u || ''));
     return {
       orderId, status: status || order.status, method: order.method, subtotalPaise: order.subtotalPaise, shippingPaise: order.shippingPaise, totalPaise: order.totalPaise,
-      items: (order.lines || []).map((l) => ({ name: l.name, variant: l.variantLabel, qty: l.qty })), createdAt: order.createdAt,
+      ...(order.discountPaise ? { discountPaise: order.discountPaise } : {}), ...(order.coinsPaise ? { coinsPaise: order.coinsPaise } : {}),
+      items: (order.lines || []).map((l) => ({ id: l.id, name: l.name, variant: l.variantLabel, qty: l.qty, unitPaise: l.unitPaise, ...(imgOk(l.image) ? { image: l.image } : {}) })), createdAt: order.createdAt,
       ...(order.paidAt ? { paidAt: order.paidAt } : {}), stage: stageOf({ ...order, status: status || order.status }),
+      ...(order.fulfilmentAt && (order.fulfilmentState === 'submitted' || order.fulfilmentState === 'delivered') ? { printingAt: order.fulfilmentAt } : {}),
+      ...(order.shippedAt ? { shippedAt: order.shippedAt } : {}), ...(order.deliveredAt ? { deliveredAt: order.deliveredAt } : {}), ...(order.refundedAt ? { refundedAt: order.refundedAt } : {}),
       ...(order.awb ? { awb: order.awb } : {}), ...(order.courier ? { courier: order.courier } : {}), ...(order.trackingUrl ? { trackingUrl: order.trackingUrl } : {}),
+      ...(order.ship && order.ship.city ? { shipTo: [order.ship.city, order.ship.pin].filter(Boolean).join(' ') } : {}),
     };
+  }
+  /* publicView + product photos for orders placed before lines carried their image, and signed invoice links. */
+  async function fullView(env, orderId, order, status) {
+    const v = publicView(orderId, order, status);
+    if (v.items.some((i) => !i.image)) {
+      try {
+        const cat = await deps.loadCatalogue(env, { includeRetired: true });
+        v.items = v.items.map((i) => { if (i.image) return i; const p = cat.products.find((x) => x.id === i.id); return p && /^https:\/\/\S+$/.test(p.image || '') ? { ...i, image: p.image } : i; });
+      } catch (_) { /* photos are a nicety */ }
+    }
+    try {
+      if (order.status === 'paid' || order.invoiceNo) v.invoiceUrl = await invoiceUrlFor(env, orderId, 'invoice');
+      if (order.creditNoteNo) v.creditNoteUrl = await invoiceUrlFor(env, orderId, 'credit');
+    } catch (_) { /* links are a nicety */ }
+    return v;
   }
   const digits = (v) => String(v || '').replace(/\D/g, '').slice(-10);
 
@@ -352,7 +415,7 @@ export function createShopHandlers(overrides) {
         try { for (const o of await deps.queryEqualsString(env, ctx.accessToken, ctx.projectId, 'shopOrders', 'customer.email', e, 50)) seen.set(o.orderId || o.id, o); } catch (_) { /* uid list still stands */ }
       }
       const list = [...seen.values()];
-      const orders = list.filter((o) => o.status !== 'payment_setup_failed').map((o) => publicView(o.orderId || o.id, o))
+      const orders = (await Promise.all(list.filter((o) => o.status !== 'payment_setup_failed').map((o) => fullView(env, o.orderId || o.id, o))))
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       return json({ orders });
     }
@@ -361,7 +424,7 @@ export function createShopHandlers(overrides) {
     let order;
     try { order = await deps.getDoc(env, ctx.accessToken, ctx.projectId, `shopOrders/${orderId}`); } catch (_) { return json({ error: 'status_unavailable' }, 503); }
     if (!order || digits(order.customer && order.customer.phone) !== digits(body.phone)) return json({ error: 'not_found', message: 'No order matches that number and mobile.' }, 404);
-    return json({ orders: [publicView(orderId, order)] });
+    return json({ orders: [await fullView(env, orderId, order)] });
   }
 
   /* GET /shop/order/:id/status, Authorization: Bearer <order token>. */
@@ -381,7 +444,7 @@ export function createShopHandlers(overrides) {
       if (r.state === 'paid') status = 'paid';
       if (r.state === 'integrity_failed') return json({ error: 'payment_integrity_failed', message: 'We could not match this payment to your order. Please contact support with your order ID.' }, 409);
     }
-    return json(publicView(orderId, order, status));
+    return json(await fullView(env, orderId, status === 'paid' && order.status !== 'paid' ? { ...order, status: 'paid' } : order, status));
   }
 
   /* POST /shop/cashfree/webhook: signature-checked, then the order is re-verified with Cashfree. */
@@ -436,6 +499,7 @@ export function createShopHandlers(overrides) {
         }
       }
     } catch (_) { /* next hour */ }
+    try { await secretCodes(env, { sendMail: deps.sendMail }); } catch (_) { /* makes the codes / sends the founder's codes email once */ }
     const fulfilment = await fulfil.runFulfilmentCron(env, ctx);
     let tracking = {};
     try { tracking = await fulfil.trackSubmitted(env, ctx); } catch (_) { /* next hour */ }
@@ -453,7 +517,7 @@ export function createShopHandlers(overrides) {
     return page(r.submitted ? 'Sent to Qikink' : 'Nothing sent yet', r.submitted ? r.submitted + ' order(s) sent to Qikink. ' + (r.queued ? r.queued + ' still waiting (wallet may still be low).' : 'All caught up.') : (r.queued ? r.queued + ' order(s) still waiting. If you just topped up, give Qikink a minute and tap the link again.' : 'No orders are waiting.'));
   }
 
-  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders,
+  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice,
     handleShopDecide: shopWallet.handleShopDecide, runShopRefundCron: shopWallet.runShopRefundCron };
 }
 
@@ -465,5 +529,6 @@ export const handleShopStatus = defaults.handleShopStatus;
 export const handleShopWebhook = defaults.handleShopWebhook;
 export const runShopFulfilmentCron = defaults.runShopFulfilmentCron;
 export const handleShopQikinkRetry = defaults.handleShopQikinkRetry;
+export const handleShopInvoice = defaults.handleShopInvoice;
 export const handleShopDecide = defaults.handleShopDecide;
 export const runShopRefundCron = defaults.runShopRefundCron;

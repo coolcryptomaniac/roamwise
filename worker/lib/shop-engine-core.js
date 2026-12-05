@@ -216,6 +216,7 @@ export function productFromDesign(row, blanks, opts = {}) {
     gallery: Object.freeze(String(row.extras || '').split(',').filter((t) => /^ls-[a-z]{2}$/.test(t) && (LIFESTYLE[t.slice(3)] || []).includes(typeKey))
       .map((t) => sibling(row.mockup_url, 'lifestyle-' + t.slice(3) + '.jpg'))),
     maxDiscount: maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
+    gstRate: (COST[typeKey] || [0, 0.05])[1], // server-side only: the invoice works GST out of the price at this rate
     maxQty: type.maxQty,
     fulfilment: 'qikink',
     auto: true,
