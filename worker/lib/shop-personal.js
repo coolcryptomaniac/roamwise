@@ -14,6 +14,14 @@
 import { productFromDesign, PRODUCT_TYPES, DESIGN_ID } from './shop-engine-core.js';
 
 export const REVIEW_MS = 2 * 3600 * 1000;
+export const FLAGGED_REVIEW_MS = 48 * 3600 * 1000; // flagged designs never print on their own: no answer in 48 h = refund
+/* Personalisation convenience fee (founder decision, 5 Dec 2026: Rs 50-100 on custom orders), on top of the shop price. */
+export const PERSONAL_FEE_PAISE = 7900;
+const VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
+const CHECK_PROMPT = 'You are a strict content checker for a t-shirt print shop. Look at this design and answer ONLY with JSON: '
+  + '{"nudity":bool,"sexual":bool,"gore_or_violence":bool,"hate_or_extremist_symbol":bool,"drugs_or_weapons":bool,'
+  + '"famous_person":bool,"brand_logo":bool,"cartoon_or_movie_character":bool,"movie_still_or_poster":bool}. '
+  + 'famous_person means a recognisable celebrity, film star, cricketer or politician (ordinary people in family photos are false).';
 export const PERSONAL_RE = /^auto-\d{8}-pz-[a-z2-9]{10}$/;
 export const isPersonal = (id) => PERSONAL_RE.test(String(id || ''));
 /* front-printed garments and mugs (each needs proven Qikink blanks to be sellable) */
@@ -47,7 +55,32 @@ export function personalRow(id, rec) {
 export function personalProduct(id, rec, blanks) {
   const row = personalRow(id, rec);
   const p = row && productFromDesign(row, blanks, { includeRetired: true });
-  return p ? { ...p, personal: true, collection: 'personal' } : null;
+  if (!p) return null;
+  const price = p.pricePaise + PERSONAL_FEE_PAISE;
+  /* the fee is pure margin: the discount cap is re-worked on the higher price so the profit floor still holds */
+  const maxDiscount = Math.max(0, Math.floor((1 - (1 - (p.maxDiscount || 0)) * p.pricePaise / price) * 100) / 100);
+  return { ...p, pricePaise: price, maxDiscount, personal: true, collection: 'personal', ...(rec.flag ? { pzFlag: rec.flag } : {}) };
+}
+
+/* Workers AI vision check of the design (a small JPEG of the print). Returns { block: reason } for nudity / sexual /
+ * gore / hate / drugs-weapons, { flag: reason } for possible celebrities, logos, characters or film stills (the
+ * founder decides; never auto-printed), or {} when clean or when the check cannot run (the review window still applies). */
+export async function visionCheck(env, bytes, deps = {}) {
+  const run = deps.run || (env.AI && env.AI.run ? (m, i) => env.AI.run(m, i) : null);
+  if (!run || !bytes || !bytes.length || env.SHOP_IMAGE_CHECK === 'false') return {};
+  const ask = () => run(VISION_MODEL, { messages: [{ role: 'user', content: CHECK_PROMPT }], image: [...bytes], max_tokens: 160 });
+  let r;
+  try { r = await ask(); } catch (e) {
+    if (/agree|license/i.test(String(e && e.message))) { try { await run(VISION_MODEL, { prompt: 'agree' }); r = await ask(); } catch (_) { return {}; } } else return {};
+  }
+  const txt = String((r && (r.response || r.result || r.description)) || '');
+  const m = /\{[\s\S]*\}/.exec(txt); let j = null;
+  try { j = m ? JSON.parse(m[0]) : null; } catch (_) { j = null; }
+  if (!j || typeof j !== 'object') return /can.?t|cannot|unable|inappropriate|explicit|not able/i.test(txt) ? { flag: 'checker_refused' } : {};
+  const hard = ['nudity', 'sexual', 'gore_or_violence', 'hate_or_extremist_symbol', 'drugs_or_weapons'].filter((k) => j[k] === true);
+  if (hard.length) return { block: hard.join(',') };
+  const soft = ['famous_person', 'brand_logo', 'cartoon_or_movie_character', 'movie_still_or_poster'].filter((k) => j[k] === true);
+  return soft.length ? { flag: soft.join(',') } : {};
 }
 
 /* Adds the personal products named in a cart / order's lines to a catalogue. */
@@ -92,13 +125,17 @@ export async function handleShopPersonal(request, env, deps = {}) {
   if (!dim || dim.w < 1500 || dim.w > 6000 || dim.h < 500 || dim.h > 7000) return out({ error: 'print', message: 'The print file is not right. Please try again.' }, 422);
   if (Math.abs(dim.w / dim.h - t.printW / t.printH) > 0.08) return out({ error: 'shape', message: 'The print file does not fit this product. Please try again.' }, 422);
   if (!isJpeg(mb)) return out({ error: 'preview', message: 'The preview is not right. Please try again.' }, 422);
+  const ck = form.get('check');
+  const cb = ck && typeof ck !== 'string' && ck.size <= MAX_JPG ? new Uint8Array(await ck.arrayBuffer()) : null;
+  const vision = cb && isJpeg(cb) ? await visionCheck(env, cb, deps) : {};
+  if (vision.block) return out({ error: 'image', message: 'This photo cannot be printed (it looks unsafe for a family shop). Please use a different photo.' }, 422);
   const now = deps.now ? deps.now() : new Date();
   const rnd = (deps.randomBytes || ((n) => crypto.getRandomValues(new Uint8Array(n))))(10);
   let tail = ''; for (let i = 0; i < 10; i++) tail += ALPHA[rnd[i] % ALPHA.length];
   const ymd = new Date(now.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
   const id = 'auto-' + ymd + '-pz-' + tail;
   if (!DESIGN_ID.test(id)) return out({ error: 'id' }, 500);
-  const rec = { type, occasion, title: title || 'Personalised design', tagline: 'Made just for you: ' + (text || occasion).slice(0, 120), text, createdAt: now.toISOString(), width: dim.w, height: dim.h };
+  const rec = { type, occasion, title: title || 'Personalised design', tagline: 'Made just for you: ' + (text || occasion).slice(0, 120), text, createdAt: now.toISOString(), width: dim.w, height: dim.h, ...(vision.flag ? { flag: vision.flag } : {}) };
   const base = 'shop/designs/' + id + '/';
   try {
     await env.MEDIA.put(base + (t.file || 'print.png'), pb, { httpMetadata: { contentType: 'image/png', cacheControl: 'public, max-age=31536000, immutable' } });
@@ -108,6 +145,6 @@ export async function handleShopPersonal(request, env, deps = {}) {
   const blanks = deps.blanks ? await deps.blanks(env).catch(() => null) : null;
   const p = personalProduct(id, rec, blanks || {});
   if (!p) return out({ error: 'unavailable', message: 'This product cannot be personalised right now. Pick another one.' }, 422);
-  return out({ product: { id: p.id, name: p.name, type: p.type, image: p.image, pricePaise: p.pricePaise, maxQty: p.maxQty, collection: 'personal', personal: true,
-    description: rec.tagline, variants: p.variants.map((v) => ({ id: v.id, label: v.label })) } });
+  return out({ ...(vision.flag ? { notice: 'Heads up: if your design uses a famous person, a brand logo or a film character, we cannot print it and you get a full refund.' } : {}), product: { id: p.id, name: p.name, type: p.type, image: p.image, pricePaise: p.pricePaise, maxQty: p.maxQty, collection: 'personal', personal: true,
+    description: rec.tagline + ' (includes a Rs ' + PERSONAL_FEE_PAISE / 100 + ' personalisation fee)', variants: p.variants.map((v) => ({ id: v.id, label: v.label })) } });
 }

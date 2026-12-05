@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleShopPersonal, withPersonal, textOk, pngSize, isPersonal, personalProduct } from '../worker/lib/shop-personal.js';
+import { handleShopPersonal, withPersonal, textOk, pngSize, isPersonal, personalProduct, visionCheck, PERSONAL_FEE_PAISE } from '../worker/lib/shop-personal.js';
 import { createFulfilment } from '../worker/lib/shop-fulfil.js';
 import { buildQikinkOrder } from '../worker/lib/qikink-core.js';
 
@@ -22,7 +22,7 @@ test('personal design: stored in R2, answered as a sellable product at the serve
   const j = await res.json();
   assert.equal(res.status, 200, JSON.stringify(j));
   assert.ok(isPersonal(j.product.id)); assert.match(j.product.id, /^auto-20261205-pz-/);
-  assert.equal(j.product.pricePaise, 129900); assert.equal(j.product.variants.length, 2);
+  assert.equal(j.product.pricePaise, 129900 + PERSONAL_FEE_PAISE); assert.equal(PERSONAL_FEE_PAISE, 7900); assert.equal(j.product.variants.length, 2);
   assert.ok([...env.MEDIA.m.keys()].some((k) => k.endsWith('/print.png'))); assert.ok(env.RECORDS.m.has('shop-personal/' + j.product.id + '.json'));
   assert.equal((await (await handleShopPersonal(req({ ...good, text: 'happy bday chutiya' }), { MEDIA: r2(), RECORDS: r2() }, deps)).json()).error, 'words');
   assert.equal((await (await handleShopPersonal(req({ ...good, rights: 'no' }), { MEDIA: r2(), RECORDS: r2() }, deps)).json()).error, 'rights');
@@ -57,4 +57,21 @@ test('a paid order with a personalised piece waits for the founder (review), the
   const r = await f.fulfilOrder(env, { accessToken: 'a', projectId: 'p' }, order.orderId, order);
   assert.equal(r.state, 'review'); assert.deepEqual(reviews, [order.orderId]);
   const d = docs.get('shopOrders/' + order.orderId); assert.equal(d.fulfilmentState, 'review'); assert.equal(d.reviewUntil, '2026-12-05T12:00:00.000Z');
+});
+
+test('image check: unsafe photos refused, possible celebrities / logos / characters flagged for the founder, clean ones pass', async () => {
+  const say = (o) => ({ run: async () => ({ response: 'Here you go: ' + JSON.stringify(o) }) });
+  const env = { AI: { run: async () => ({}) } };
+  assert.deepEqual(await visionCheck(env, jpg(), say({ nudity: true, sexual: false })), { block: 'nudity' });
+  assert.deepEqual(await visionCheck(env, jpg(), say({ nudity: false, famous_person: true, brand_logo: true })), { flag: 'famous_person,brand_logo' });
+  assert.deepEqual(await visionCheck(env, jpg(), say({ nudity: false, famous_person: false })), {});
+  assert.deepEqual(await visionCheck(env, jpg(), { run: async () => ({ response: "I can't help with that image." }) }), { flag: 'checker_refused' });
+  assert.deepEqual(await visionCheck(env, jpg(), { run: async () => { throw new Error('down'); } }), {}, 'checker down: the founder review still applies');
+  const deps = { blanks: async () => blanks, now: () => new Date('2026-12-05T10:00:00Z'), randomBytes: (n) => Uint8Array.from({ length: n }, (_, i) => i * 3), run: async () => ({ response: '{"sexual":true}' }) };
+  const r = await handleShopPersonal(req({ ...good, check: jpg() }), { MEDIA: r2(), RECORDS: r2() }, deps);
+  assert.equal(r.status, 422); assert.equal((await r.json()).error, 'image');
+  const env2 = { MEDIA: r2(), RECORDS: r2() };
+  const ok = await (await handleShopPersonal(req({ ...good, check: jpg() }), env2, { ...deps, run: async () => ({ response: '{"cartoon_or_movie_character":true}' }) })).json();
+  assert.match(ok.notice, /refund/); const cat = await withPersonal(env2, { products: [] }, [{ id: ok.product.id }], blanks);
+  assert.equal(cat.products[0].pzFlag, 'cartoon_or_movie_character');
 });
