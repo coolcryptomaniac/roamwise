@@ -218,7 +218,7 @@
 
   /* ---------- order status after returning from payment ---------- */
   const STATUS = {
-    paid: '✓ Payment received. Your order is confirmed; we will update you on WhatsApp and email.',
+    paid: '✓ Payment received. Your order is confirmed. Track it any time under 📦 My orders at the top of the shop.',
     refunded_to_wallet: 'This order was refunded. Check your email for details.',
     awaiting_payment: 'We have not received confirmation of your payment yet. If money left your account, do not pay again; message us with your order ID.',
     awaiting_upi_payment: 'Waiting for your UPI payment to be verified in our bank record. This is not instant. Do not pay twice.',
@@ -236,8 +236,89 @@
     if (r.data.status === 'awaiting_payment' && tries > 0) setTimeout(() => showStatus(id, tries - 1), 3000);
   }
 
+  /* ---------- My orders (5 Dec 2026): every order placed on this device, with live progress ---------- */
+  const STAGES = [['confirmed', 'Confirmed'], ['printing', 'Being printed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
+  function orderRow(d) {
+    const li = document.createElement('li'); li.className = 'order-row';
+    const b = document.createElement('b'); b.textContent = d.orderId + ' · ' + money(d.totalPaise); li.append(b);
+    const p = document.createElement('div');
+    p.textContent = (d.items || []).map((x) => x.qty + ' × ' + x.name + (x.variant ? ' (' + x.variant + ')' : '')).join(', ');
+    li.append(p);
+    if (d.status === 'paid') {
+      const at = Math.max(0, STAGES.findIndex(([k]) => k === d.stage));
+      const steps = document.createElement('div'); steps.className = 'order-steps';
+      STAGES.forEach((_, n) => { const s2 = document.createElement('span'); if (n <= at) s2.className = 'on'; steps.append(s2); });
+      const lab = document.createElement('small'); lab.textContent = STAGES[at][1] + (d.createdAt ? ' · ordered ' + new Date(d.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+      li.append(steps, lab);
+      if (d.awb || d.trackingUrl) {
+        const t = document.createElement(d.trackingUrl ? 'a' : 'small');
+        t.textContent = ' Tracking: ' + (d.courier ? d.courier + ' ' : '') + (d.awb || 'open');
+        if (d.trackingUrl) { t.href = d.trackingUrl; t.target = '_blank'; t.rel = 'noopener'; }
+        li.append(document.createElement('br'), t);
+      }
+    } else {
+      const st = document.createElement('small'); st.textContent = STATUS[d.status] || ('Status: ' + d.status); li.append(st);
+    }
+    return li;
+  }
+  async function signedInToken() {
+    if (idToken) return idToken;
+    try { const u = window.firebase && window.firebase.apps.length && window.firebase.auth().currentUser; if (u) idToken = await u.getIdToken(); } catch (_) { /* not signed in */ }
+    return idToken;
+  }
+  async function showOrders() {
+    const ids = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('rwShopOrder.') && ORDER_RE.test(k.slice(12))) ids.push(k.slice(12)); } } catch (_) { /* private mode */ }
+    root.hidden = false; document.body.style.overflow = 'hidden';
+    form.hidden = true; $('buy-empty').hidden = true; $('buy-upi').hidden = true;
+    $('buy-title').textContent = 'My orders';
+    const ul = $('buy-lines'); ul.replaceChildren();
+    say('buy-status', 'Loading your orders…');
+    const found = new Map();
+    const fromDevice = await Promise.all(ids.map((id) => api('/shop/order/' + id + '/status', { headers: { Authorization: 'Bearer ' + store.get('rwShopOrder.' + id) } }).catch(() => null)));
+    fromDevice.forEach((r) => { if (r && r.ok && r.data.status !== 'payment_setup_failed') found.set(r.data.orderId, r.data); });
+    const tok = await signedInToken();
+    if (tok) {
+      const r = await api('/shop/orders/mine', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: tok }) }).catch(() => null);
+      if (r && r.ok) (r.data.orders || []).forEach((d) => found.set(d.orderId, d));
+    }
+    const list = [...found.values()].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    list.forEach((d) => ul.append(orderRow(d)));
+    /* Find an order placed elsewhere: order number + mobile, or sign in */
+    const li = document.createElement('li'); li.className = 'order-row';
+    const h = document.createElement('b'); h.textContent = list.length ? 'Looking for another order?' : 'Find your order';
+    const fid = document.createElement('input'); fid.placeholder = 'Order number (RWS-…)'; fid.maxLength = 14; fid.autocapitalize = 'characters';
+    const fph = document.createElement('input'); fph.placeholder = 'Mobile used for the order'; fph.type = 'tel'; fph.inputMode = 'tel'; fph.maxLength = 16;
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn'; go.textContent = 'Find order';
+    const msg = document.createElement('small');
+    go.addEventListener('click', async () => {
+      go.disabled = true; msg.textContent = 'Looking…';
+      const r = await api('/shop/orders/mine', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ orderId: fid.value.trim().toUpperCase(), phone: fph.value }) }).catch(() => null);
+      go.disabled = false;
+      if (r && r.ok && r.data.orders && r.data.orders[0]) { msg.textContent = ''; li.before(orderRow(r.data.orders[0])); }
+      else msg.textContent = (r && r.data && r.data.message) || 'Could not look that up right now.';
+    });
+    li.append(h, fid, fph, go, msg);
+    if (!tok) {
+      const si = document.createElement('button'); si.type = 'button'; si.className = 'link'; si.textContent = 'Or sign in with Google to see every order on your account';
+      si.addEventListener('click', async () => {
+        try {
+          if (!window.firebase) { await loadScript('/vendor/firebase/10.14.1/firebase-app-compat.js'); await loadScript('/vendor/firebase/10.14.1/firebase-auth-compat.js'); }
+          if (!window.firebase.apps.length) window.firebase.initializeApp(FB);
+          const auth = window.firebase.auth();
+          const u = auth.currentUser || (await auth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider())).user;
+          idToken = await u.getIdToken(); showOrders();
+        } catch (_) { msg.textContent = 'Sign-in did not finish.'; }
+      });
+      li.append(document.createElement('br'), si);
+    }
+    ul.append(li);
+    say('buy-status', list.length ? 'Made on demand: usually printed and shipped in 3–5 working days. You get the tracking link by email.' : 'No orders found on this device yet.');
+  }
+  const ob = $('orders-open'); if (ob) ob.addEventListener('click', showOrders);
+
   window.addEventListener('rw-bag', () => { if (!root.hidden) render(); });
-  window.addEventListener('rw-bag-open', () => { say('buy-status', ''); $('buy-upi').hidden = true; loadSaved(); render(); });
+  window.addEventListener('rw-bag-open', () => { say('buy-status', ''); $('buy-title').textContent = 'Your bag'; form.hidden = false; $('buy-upi').hidden = true; loadSaved(); render(); });
   S.ready.then(() => {
     const back = new URLSearchParams(location.search).get('order_id');
     if (back && ORDER_RE.test(back)) { form.hidden = true; $('buy-lines').replaceChildren(); showStatus(back, 10); }

@@ -244,3 +244,10 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .ad-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:6px;justify-content:center}
 .ad-dots button{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.45);cursor:pointer}
 .ad-dots button[aria-selected="true"]{background:#E8BA6C;width:20px;border-radius:4px}
+.orders-btn{margin-right:6px}
+.order-row{list-style:none;padding:12px;border:1px solid rgba(232,186,108,.3);border-radius:12px;margin:0 0 10px}
+.order-row b{display:block}
+.order-steps{display:flex;gap:4px;margin:8px 0 4px}
+.order-steps span{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.15)}
+.order-steps span.on{background:#E8BA6C}
+.order-row input{display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit}

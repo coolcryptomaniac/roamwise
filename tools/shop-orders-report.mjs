@@ -30,6 +30,9 @@ if (process.env.QK_ID && process.env.QK_LIVE) {
     const j = await r.json().catch(() => null);
     const pick = (x) => x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => /status|awb|track|courier|ship|date|number|id|sku|quantity|price|total/i.test(k) && !/phone|mobile|email|address|zip|pin|name/i.test(k))) : x;
     const rows = Array.isArray(j) ? j : (j && (j.data || j.order || j.orders)) || j;
+    console.log('qikink fields', JSON.stringify(Object.keys(Array.isArray(j) ? (j[0] || {}) : (j || {}))));
+    const deep = (x, d = 0) => x && typeof x === 'object' && d < 3 ? Object.fromEntries(Object.entries(x).filter(([k]) => !/phone|mobile|email|address|zip|pin|name|city|province/i.test(k)).map(([k, v]) => [k, deep(v, d + 1)])) : x;
+    console.log('qikink detail', JSON.stringify(deep(Array.isArray(j) ? j[0] : j)).slice(0, 3000));
     console.log('qikink order', o.qikinkOrderId, 'http', r.status, JSON.stringify(Array.isArray(rows) ? rows.map(pick) : pick(rows)).slice(0, 1500));
     if (Array.isArray(rows) && rows[0] && rows[0].line_items) console.log('  lines', JSON.stringify(rows[0].line_items.map(pick)).slice(0, 800));
   }
