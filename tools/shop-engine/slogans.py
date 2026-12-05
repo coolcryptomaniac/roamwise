@@ -736,6 +736,9 @@ def d_sukoon_coordinates():
 AI = OUT / 'ai'  # cinematic art made in Suno (Visuals) or ChatGPT: shop/curated-src/slogans/ai/<short>.jpg, no text in it
 
 
+DARK_CUT = {'plot-twist': 52, 'sukoon-coordinates': 52, 'rave-in-the-clouds': 52, 'pahadi-gps': 52, 'monal-mode': 52, 'bedu-pako': 40, 'kafal-pako': 40, 'ghughuti-basuti': 30}
+
+
 def ai_hero(short, lines, art_h=2500):
     """Brand-grade version: the AI artwork on top, feathered into transparency so it melts into a black garment,
     with our own crisp type over its lower fade (AI image models garble Devanagari; real fonts never do)."""
@@ -747,7 +750,8 @@ def ai_hero(short, lines, art_h=2500):
     m = Image.new('L', (w, h), 0)  # rounded inset blurred hard: soft on every side, longest at the bottom
     ImageDraw.Draw(m).rounded_rectangle((170, 150, w - 170, h - 420), radius=420, fill=255)
     m = m.filter(ImageFilter.GaussianBlur(150))
-    lum = art.convert('L').point(lambda v: 255 if v > 18 else int(v * 255 / 18))  # near-black prints as no ink
+    k = DARK_CUT.get(short, 18)  # art with a dark tee mock-up baked in needs a higher cut so the tee prints as no ink
+    lum = art.convert('L').point(lambda v: 255 if v > k + 12 else 0 if v < k else int((v - k) * 255 / 12))  # near-black prints as no ink
     art.putalpha(ImageChops.multiply(m, lum))
     img.alpha_composite(art.convert('RGBA'), ((W - w) // 2, 0))
     fonts = [fit_font(fnt, t, 2800, size, lang='hi') for t, fnt, size, col, sh in lines]
@@ -804,6 +808,11 @@ DESIGNS = {
     'auto-20261203-slogan-singori-lover': (d_singori, 'Singori Lover', 'Khoya sweet in a maalu-leaf cone: Almora’s other sweet.', True),
     'auto-20261203-slogan-pichhaura-pride': (d_pichhaura, 'Pichhaura Pride', 'Saffron, red and aipan: the Kumaoni wedding drape as a print.', True),
     'auto-20261203-slogan-sukoon-coordinates': (d_sukoon_coordinates, 'Coordinates Of Sukoon', 'Almora’s latitude and longitude on a compass rose.', True),
+    # 5 Dec 2026: cinematic Suno art + hilarious pahadi truths (AI art only; the words are our own fonts)
+    'auto-20261205-slogan-just-2-km': (lambda: ai_hero('just-2-km', AI_LINES['just-2-km']), 'Bas 2 KM Aur', 'A pahadi’s “just 2 km” is 9 km, uphill, both ways. Ask anyone who trusted one.', True),
+    'auto-20261205-slogan-dhaba-noodles': (lambda: ai_hero('dhaba-noodles', AI_LINES['dhaba-noodles']), 'Noodles At 3,000 M Hit Different', 'Snow outside, a kettle on the stove and the best bowl of your life at a pass-top dhaba.', True),
+    'auto-20261205-slogan-pahadi-gps': (lambda: ai_hero('pahadi-gps', AI_LINES['pahadi-gps']), 'Pahadi GPS', '“Bas aage se left, phir seedha upar.” Every direction in the hills, in one signpost.', True),
+    'auto-20261205-slogan-rave-in-the-clouds': (lambda: ai_hero('rave-in-the-clouds', AI_LINES['rave-in-the-clouds']), 'Rave In The Clouds', 'Lasers over snow peaks, the drop at 3,000 m. The Rave Series goes high.', False),
 }
 
 
@@ -838,6 +847,10 @@ AI_LINES = {
     'singori-lover': [('SINGORI', 'bebas', 800, CREAM, (40, 110, 60)), ('lover', 'pacifico', 420, MARIGOLD, None)],
     'pichhaura-pride': [('PICHHAURA', 'abril', 520, (250, 190, 30), (196, 30, 46)), ('pride', 'pacifico', 420, CREAM, None)],
     'sukoon-coordinates': [('29.59° N  79.66° E', 'bebas', 520, CREAM, None), ('coordinates of sukoon', 'pacifico', 280, MARIGOLD, None)],
+    'just-2-km': [('BAS 2 KM AUR', 'bebas', 760, CREAM, (60, 40, 20)), ('— every pahadi, ever', 'kalam', 200, MARIGOLD, None)],
+    'dhaba-noodles': [('NOODLES AT 3,000 M', 'bebas', 600, CREAM, (40, 44, 70)), ('hit different.', 'pacifico', 360, MARIGOLD, None)],
+    'pahadi-gps': [('PAHADI GPS', 'bungee', 420, CREAM, None), ('“bas aage se left, phir seedha upar”', 'kalam', 180, MARIGOLD, None)],
+    'rave-in-the-clouds': [('RAVE IN THE CLOUDS', 'bebas', 560, (200, 170, 255), (60, 20, 110)), ('KUMAIONYX · RAVE SERIES', 'bebas', 200, GOLD, None)],
 }
 
 
