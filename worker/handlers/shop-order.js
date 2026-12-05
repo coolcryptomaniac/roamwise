@@ -12,7 +12,7 @@
  *  - Paid orders are queued (fulfilmentState: 'queued') and sent to Qikink by lib/shop-fulfil.js, but only when
  *    config/shop.qikinkEnabled is true and the Qikink Worker secrets exist; an hourly cron retries failures.
  *  - Checkout is OFF unless config/shop.enabled === true (admin-written, public-read, flags only). */
-import { onWalletShort, onWalletCleared, retryLinkOk } from '../lib/qikink-wallet-alert.js';
+import { onWalletShort, onWalletCleared, retryLinkOk, alertFounder } from '../lib/qikink-wallet-alert.js';
 import { CORS, json } from '../lib/http.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
 import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/firestore-rest.js';
@@ -93,6 +93,7 @@ export function createShopHandlers(overrides) {
     },
     recordShipped: (env, order) => recordShippedOrder(env, order),
     walletShort: (env, order, reason, ctx) => onWalletShort(env, order, reason, { ctx }),
+    founderAlert: (env, m, ctx) => alertFounder(env, m, { ctx, sendMail: deps.sendMail }),
     popular: (env) => popularFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
     qikinkFetch: (...a) => fetch(...a),
     fetchImpl: (...a) => fetch(...a),
@@ -137,6 +138,7 @@ export function createShopHandlers(overrides) {
     catalogueFor: (env) => deps.loadCatalogue(env, { includeRetired: true }),
     onSubmitted: async (env, order) => { await onWalletCleared(env, order.orderId); return deps.recordShipped(env, order); },
     onWalletShort: (env, order, reason, ctx) => deps.walletShort(env, order, reason, ctx),
+    alertFounder: (env, m, ctx) => deps.founderAlert(env, m, ctx), sendMail: deps.sendMail,
   });
 
   const shopWallet = createShopWallet({

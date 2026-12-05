@@ -17,12 +17,33 @@ test('every product type: 30% off is safe, premium and best sellers cost more, a
 });
 
 test('prices sit between the floor (no loss at the maximum discount) and the 300% ceiling', () => {
+<<<<<<< HEAD
+  /* oversized tee: cost Rs 516 (back print only, 5 Dec 2026), 5% GST, 2.36% payment fee */
+  const net = (p) => p / 100 * (1 / 1.05 - 0.0236);
+  const std = priceFor('oversized-tee'), d = maxDiscountFor('oversized-tee', std);
+  assert.ok(net(std * (1 - d)) >= 516 * 1.2 - 1, 'max discount keeps 20% profit');
+  assert.ok(net(std * (1 - d - 0.02)) < 516 * 1.2, 'and is the largest such discount (to a whole percent)');
+  assert.ok(net(priceFor('oversized-tee', 'hot')) <= 516 * 4, 'under 300% profit');
+});
+
+test('the first live order, re-costed one side only: still >= 20% profit at the deepest allowed discount', () => {
+  /* Qikink charged Rs 640.52 for RWS-N8WPX3WAK7 incl. a Rs 126 chest badge (+5% GST) that is no longer printed */
+  const realCost = 640.52 - 126 * 1.05;
+  const std = priceFor('oversized-tee');
+  assert.equal(std, 99900, 'oversized tee back to Rs 999');
+  const net = (p) => p / 100 * (1 / 1.05 - 0.0236);
+  for (const tier of ['standard', 'premium', 'hot']) {
+    const p = priceFor('oversized-tee', tier), d = maxDiscountFor('oversized-tee', p);
+    assert.ok(net(p * (1 - d)) >= realCost * 1.2, tier + ': no loss, >= 20% profit after the max discount');
+  }
+=======
   /* oversized tee: cost Rs 645 (5 Dec 2026 real order), 5% GST, 2.36% payment fee */
   const net = (p) => p / 100 * (1 / 1.05 - 0.0236);
   const std = priceFor('oversized-tee'), d = maxDiscountFor('oversized-tee', std);
   assert.ok(net(std * (1 - d)) >= 645 * 1.2 - 1, 'max discount keeps 20% profit');
   assert.ok(net(std * (1 - d - 0.02)) < 645 * 1.2, 'and is the largest such discount (to a whole percent)');
   assert.ok(net(priceFor('oversized-tee', 'hot')) <= 645 * 4, 'under 300% profit');
+>>>>>>> origin/main
 });
 
 const row = (extras = '') => ({ id: 'auto-20261203-xy', product_type: 'oversized-tee', status: 'live', extras, source: 'curated:founder-art',

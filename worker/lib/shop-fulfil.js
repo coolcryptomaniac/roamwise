@@ -17,6 +17,51 @@ export function createFulfilment(deps) {
   const catalogueFor = deps.catalogueFor || (async () => catalogue);
   const onSubmitted = deps.onSubmitted || (async () => {});
   const onWalletShort = deps.onWalletShort || (async () => {}); /* founder alert: Qikink wallet too low for a paid order */
+  /* Founder alert on every channel we have: email + a push on the RoamWise admin app (qikink-wallet-alert.js alertFounder).
+   * Returns the channels that took it, e.g. ['email', 'push']. Without the injected alert: email only. */
+  const alertFounder = deps.alertFounder || (async (env, m) => {
+    const r = await (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: m.subject, text: m.text });
+    return r && r.ok !== false ? ['email'] : [];
+  });
+  const rs = (p) => '₹' + Math.round((Number(p) || 0) / 100).toLocaleString('en-IN');
+  const itemsOf = (o) => ((o && o.lines) || []).map((l) => `${l.qty} × ${l.name} (${l.variantLabel})`).join('; ');
+
+  /* 5 Dec 2026 (first live order): nobody was told a paid order had gone to Qikink. Now, once per order:
+   * the founder gets email + app push, and the buyer gets an order confirmation (Myntra-style: what, how much,
+   * what happens next, where to track). Results are stored on the order (newOrderAlert / confirmMail). */
+  async function announce(env, ctx, id, order) {
+    const v = {};
+    if (!order.newOrderAlerted) {
+      let ch = [];
+      try {
+        ch = await alertFounder(env, {
+          subject: `New order ${id} · ${rs(order.totalPaise)} · sent to Qikink`,
+          short: `${rs(order.totalPaise)} · ${itemsOf(order)}`.slice(0, 180),
+          text: [`Paid order ${id} (${rs(order.totalPaise)}) has been sent to Qikink for printing.`, '', 'Items: ' + itemsOf(order), '',
+            'Prepaid store orders are processed automatically at Qikink (Settings → Updates → "Automatically process prepaid',
+            'Store orders"). If it still lands "On Hold" you get another alert within the hour. The buyer gets the tracking',
+            'link by email as soon as it ships.'].join('\n'),
+        }, ctx);
+      } catch (_) { /* best effort */ }
+      Object.assign(v, { newOrderAlerted: true, newOrderAlert: ch.length ? ch.join('+') : 'failed' });
+    }
+    const c = order.customer || {};
+    if (!order.confirmEmailed && c.email) {
+      let r = null;
+      try {
+        r = await (deps.sendMail || sendMail)(env, { to: c.email, subject: `Order confirmed: RoamWise ${id}`, text: [
+          `Namaste ${String(c.name || '').split(' ')[0] || 'there'},`, '',
+          `Thank you for shopping with RoamWise. We have your payment of ${rs(order.totalPaise)} and your order ${id} is confirmed.`, '',
+          'Items: ' + itemsOf(order), '',
+          'What happens next:', '  1. Printing: each piece is printed to order (usually 2–4 working days).',
+          '  2. Shipped: we email you the courier and tracking link the moment it leaves.', '  3. Delivered: usually 3–7 days after shipping.', '',
+          'Track it any time under "My orders" at https://roamwise.co.in/shop (sign in, or use your order number and mobile).',
+          'Questions? Just reply to this email.', '', '— Mohit Pandey, Founder, RoamWise'].join('\n') });
+      } catch (_) { /* best effort */ }
+      Object.assign(v, { confirmEmailed: !!(r && r.ok), confirmMail: r && r.ok ? 'sent' : 'failed: ' + (r && r.reason) });
+    }
+    if (Object.keys(v).length) { try { await patch(env, ctx, id, v); } catch (_) { /* best effort */ } }
+  }
 
   /* My Products SKU (string) for static products; { sku, design } for engine products on a blank. */
   function skuResolver(cat) {
@@ -105,6 +150,7 @@ export function createFulfilment(deps) {
       if (r.ok) {
         await patch(env, ctx, id, { fulfilmentState: 'submitted', qikinkOrderId: r.qikinkOrderId, qikinkEnvironment: envName, qikinkOrderNumber: built.body.order_number, fulfilmentNote: '' });
         try { await onSubmitted(env, { ...order, orderId: order.orderId || id }); } catch (_) { /* stats only */ }
+        await announce(env, ctx, id, order);
         return { state: 'submitted' };
       }
       if (r.retryable && /^wallet:/.test(String(r.reason || ''))) { try { await onWalletShort(env, { ...order, orderId: order.orderId || id }, r.reason, ctx); } catch (_) { /* alert is best effort */ } }
@@ -166,24 +212,24 @@ export function createFulfilment(deps) {
         Object.assign(v, { qikinkCostRs: t.costRs, landedCostRs: landed, netRs: net, profitRs: net - landed });
         if (net - landed < 0.1 * net && !o.marginAlerted) {
           v.marginAlerted = true;
-          await mail(env, { to: 'founder@roamwise.co.in', subject: `Thin margin on order ${id}: ₹${net - landed}`, text: [
+          await alertFounder(env, { subject: `Thin margin on order ${id}: ₹${net - landed}`, short: `Profit ≈ ₹${net - landed} on ${rs(o.totalPaise)}. Check COST in shop-engine-core.js.`, text: [
             `Order ${id}: Qikink goods ₹${t.costRs} (≈ ₹${landed} with GST and courier); we keep ≈ ₹${net} after GST and the gateway fee.`,
             'Profit ≈ ₹' + (net - landed) + '. Check the product cost in worker/lib/shop-engine-core.js (COST) so prices and discount caps follow.',
-          ].join('\n') });
+          ].join('\n') }, ctx);
         }
       }
       const age = now().getTime() - Date.parse(o.fulfilmentAt || o.paidAt || 0);
       if (HELD.test(t.status) && !o.holdAlerted && age > 20 * 60 * 1000) {
         out.held += 1;
-        const r = await mail(env, { to: 'founder@roamwise.co.in', subject: `Order ${id} is On Hold at Qikink`, text: [
+        const ch = await alertFounder(env, { subject: `Order ${id} is On Hold at Qikink`, short: 'Open Qikink → Orders → On Hold and move it to Live (check the wallet).', text: [
           `Paid order ${id} (Qikink order ${o.qikinkOrderId}) is "${t.status}" at Qikink, so it is not being printed yet.`, '',
           'Items: ' + (o.lines || []).map((l) => `${l.qty} × ${l.name} (${l.variantLabel})`).join('; '),
           'Customer paid: ₹' + Math.round((o.totalPaise || 0) / 100), '',
           'What to do: open dashboard.qikink.com → Orders → On Hold. The usual reason is the wallet balance: top it up and',
           'confirm the order there. If it is a design or address check, fix it there. We check again every hour and',
           'email the buyer the tracking link as soon as it ships.',
-        ].join('\n') });
-        Object.assign(v, { holdAlerted: true, holdAlertMail: r && r.ok ? 'sent' : 'failed: ' + (r && r.reason) });
+        ].join('\n') }, ctx).catch(() => []);
+        Object.assign(v, { holdAlerted: true, holdAlertMail: ch.length ? 'sent: ' + ch.join('+') : 'failed' });
       }
       if ((SHIPPED.test(t.status) || t.awb) && !o.trackingEmailed && o.customer && o.customer.email) {
         out.shipped += 1;
