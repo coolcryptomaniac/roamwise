@@ -48,13 +48,17 @@
     ['pet', '🐾', 'Pet parent', 'PROUD PET PARENT', 'My dog is my therapist', null],
     ['custom', '✍️', 'Own slogan', 'YOUR WORDS HERE', '', null],
   ];
-  const COLORS = [['Gold', '#E8BA6C'], ['Cream', '#F6EAD3'], ['Neon pink', '#FF5DA2'], ['Sky', '#7CC7FF'], ['Mint', '#7EF0C1']];
+  const COLORS = [['Gold', '#E8BA6C'], ['Cream', '#F6EAD3'], ['Neon pink', '#FF5DA2'], ['Sky', '#7CC7FF'], ['Mint', '#7EF0C1'], ['Black ink', '#151515'], ['Navy ink', '#1f2a4d'], ['Maroon ink', '#7a1f2e']];
+  /* garment colours (Qikink blanks; which ones a product really has comes back from the server) [name, hex, light] */
+  const GARMENTS = [['Black', '#141414', 0], ['Navy Blue', '#1f2a4d', 0], ['Maroon', '#6b1a2a', 0], ['Bottle Green', '#1e4d36', 0], ['White', '#f7f7f5', 1], ['Off White', '#efe9dc', 1],
+    ['Lavender', '#c9b8e8', 1], ['Baby Pink', '#f6c8d4', 1], ['Grey Melange', '#b9b9bd', 1], ['Baby Blue', '#b9d8f2', 1]];
+  const DARK_INK = new Set(['#151515', '#1f2a4d', '#7a1f2e']);
   const STYLES = [['photo', 'Photo'], ['bold', 'Bold type'], ['retro', 'Retro']];
   const $ = (id) => document.getElementById(id);
   const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
   const FONT = 'Outfit, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
   const SCRIPT = '"Brush Script MT", "Segoe Script", "Snell Roundhand", cursive';
-  const st = { occ: OCC[0], type: 'oversized-tee', style: 'photo', color: COLORS[0][1], photo: null, head: OCC[0][3], name: '', date: '', small: OCC[0][4], members: [] };
+  const st = { occ: OCC[0], type: 'oversized-tee', style: 'photo', color: COLORS[0][1], garment: GARMENTS[0], photo: null, head: OCC[0][3], name: '', date: '', small: OCC[0][4], members: [] };
   const blanks = {};
   const blank = (f) => blanks[f] || (blanks[f] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = BLANK + f; }));
 
@@ -88,7 +92,7 @@
   /* d: { head, name, date, small, photo, style, color } */
   function draw(ctx, W, H, d) {
     ctx.clearRect(0, 0, W, H);
-    const c = d.color, cream = '#F6EAD3', mug = W / H > 2;
+    const c = d.color, cream = d.alt || '#F6EAD3', mug = W / H > 2;
     if (mug) {
       const ph = d.photo ? H * 0.86 : 0;
       if (d.photo) photoIn(ctx, d.photo, W * 0.04, H * 0.07, ph, ph, d.style === 'photo' ? 'round' : 'circle', c);
@@ -140,7 +144,21 @@
     const t = TYPES[type], img = await blank(t[3]);
     const ctx = canvas.getContext('2d');
     if (!img) { canvas.width = 600; canvas.height = 700; ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 600, 700); }
-    else { canvas.width = img.width; canvas.height = img.height; ctx.drawImage(img, 0, 0); }
+    else {
+      canvas.width = img.width; canvas.height = img.height; ctx.drawImage(img, 0, 0);
+      const g = TYPES[type][1] / TYPES[type][2] > 2 ? null : st.garment;
+      if (g && g[0] !== 'Black') { // tint the black blank: dark pixels are the garment, its folds keep their shading
+        const px = ctx.getImageData(0, 0, canvas.width, canvas.height), a = px.data;
+        const [r, gg, b] = [1, 3, 5].map((i) => parseInt(g[1].slice(i, i + 2), 16));
+        for (let i = 0; i < a.length; i += 4) {
+          const L = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255;
+          if (L > 0.42) continue;
+          const k = g[2] ? 0.88 + L * 0.7 : 0.75 + L * 1.6, m = Math.min(1, (0.42 - L) / 0.08);
+          a[i] = a[i] * (1 - m) + Math.min(255, r * k) * m; a[i + 1] = a[i + 1] * (1 - m) + Math.min(255, gg * k) * m; a[i + 2] = a[i + 2] * (1 - m) + Math.min(255, b * k) * m;
+        }
+        ctx.putImageData(px, 0, 0);
+      }
+    }
     const [bx, by, bw, bh] = img ? t[4] : [60, 60, 480, 560];
     const art = document.createElement('canvas'); art.width = Math.round(t[1] / 4); art.height = Math.round(t[2] / 4);
     const a = art.getContext('2d'); a.save(); a.scale(0.25, 0.25); draw(a, t[1], t[2], d); a.restore();
@@ -164,6 +182,15 @@
     const photoL = el('label', 'pz-photo', '📷 Add a photo (optional)'); const pi = el('input'); pi.type = 'file'; pi.accept = 'image/*'; pi.addEventListener('change', () => loadPhoto(pi.files && pi.files[0])); photoL.append(pi);
     const style = el('div', 'pz-row'); STYLES.forEach(([k, l]) => { const b = el('button', 'pz-chip small', l); b.type = 'button'; b.dataset.s = k; b.setAttribute('aria-pressed', String(k === st.style)); b.addEventListener('click', () => { st.style = k; style.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', String(y === b))); redraw(); }); style.append(b); });
     const col = el('div', 'pz-row'); COLORS.forEach(([l, v]) => { const b = el('button', 'pz-dot'); b.type = 'button'; b.style.background = v; b.title = l; b.setAttribute('aria-label', l); b.setAttribute('aria-pressed', String(v === st.color)); b.addEventListener('click', () => { st.color = v; col.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', String(y === b))); redraw(); }); col.append(b); });
+    const gar = el('div', 'pz-row'); GARMENTS.forEach((g) => { const b = el('button', 'pz-dot'); b.type = 'button'; b.style.background = g[1]; b.title = g[0]; b.setAttribute('aria-label', g[0] + ' garment'); b.setAttribute('aria-pressed', String(g === st.garment));
+      b.addEventListener('click', () => {
+        st.garment = g; gar.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', String(y === b)));
+        if (g[2] !== DARK_INK.has(st.color) ? true : false) { /* light garment needs dark ink and vice versa */
+          if (g[2] && !DARK_INK.has(st.color)) st.color = '#151515'; else if (!g[2] && DARK_INK.has(st.color)) st.color = COLORS[0][1];
+          col.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', String(y.style.background && y.title && COLORS.find((cc) => cc[0] === y.title)[1] === st.color)));
+        }
+        redraw();
+      }); gar.append(b); });
     const typeL = el('label', '', 'Product'); const ts = el('select'); ts.id = 'pz-type'; Object.entries(TYPES).forEach(([k, t]) => ts.append(new Option(t[0], k))); ts.value = st.type; ts.addEventListener('change', () => { st.type = ts.value; redraw(); }); typeL.append(ts);
     const sizeL = el('label', '', 'Size (adults)'); const ss = el('select'); ss.id = 'pz-size'; ['xs', 's', 'm', 'l', 'xl', 'xxl'].forEach((z) => ss.append(new Option(z.toUpperCase(), z))); ss.value = 'm'; sizeL.append(ss);
     membersBox = el('div', 'pz-members');
@@ -171,7 +198,7 @@
     addBtn = el('button', 'btn gold big', 'Add to bag'); addBtn.type = 'button'; addBtn.addEventListener('click', addToBag);
     msg = el('p', 'muted small'); msg.setAttribute('role', 'status');
     form.append(field('Headline', 'head', 'HAPPY BIRTHDAY', 40), field('Name(s)', 'name', 'Riya & Arjun', 40), field('Date or number', 'date', '12 · 12 · 2026', 30), field('Small line', 'small', 'Make a wish', 60),
-      photoL, el('b', 'pz-h', 'Style'), style, el('b', 'pz-h', 'Colour'), col, typeL, sizeL, membersBox, rights, addBtn, msg,
+      photoL, el('b', 'pz-h', 'Style'), style, el('b', 'pz-h', 'Garment colour'), gar, el('b', 'pz-h', 'Ink colour'), col, typeL, sizeL, membersBox, rights, addBtn, msg,
       el('p', 'tiny', 'Shop price + ₹79 personalisation fee per piece. 3 or more personalised pieces in one order get the set price (10% off). Every design is checked (automatically and by us) before printing: no nudity, hate, celebrities, brand logos or film characters.'));
     const body = el('div', 'pz-body'); body.append(prev, form);
     card.append(occ, body); sheet.append(card); document.body.append(sheet);
@@ -201,7 +228,7 @@
     membersBox.append(more); count();
   }
   const count = () => { const n = st.members.filter((m) => m.on).length; addBtn.textContent = n ? 'Add ' + n + ' matching piece' + (n > 1 ? 's' : '') + ' to bag' : 'Pick at least one person'; };
-  const spec = (m) => ({ head: m ? (m.role || st.head) : st.head, name: st.name, date: st.date, small: m ? st.head + (st.small ? ' · ' + st.small : '') : st.small, photo: st.photo, style: st.style, color: st.color });
+  const spec = (m) => ({ alt: st.garment[2] ? '#2b2b2b' : '#F6EAD3', head: m ? (m.role || st.head) : st.head, name: st.name, date: st.date, small: m ? st.head + (st.small ? ' · ' + st.small : '') : st.small, photo: st.photo, style: st.style, color: st.color });
   let rt = 0;
   function redraw(m) { clearTimeout(rt); rt = setTimeout(() => preview(cv, m ? m.type : (st.members[0] && st.members[0].type) || st.type, spec(m || st.members.find((x) => x.on))), 60); }
   function loadPhoto(f) {
@@ -241,8 +268,11 @@
         msg.textContent = 'Preparing print-quality file ' + (i + 1) + ' of ' + jobs.length + '…';
         const p = await make(jobs[i][0], jobs[i][1]);
         S.addPersonal(p);
-        const z = $('pz-size').value;
-        const v = p.variants.find((x) => x.id.endsWith('-' + z)) || p.variants.find((x) => /-m$/.test(x.id)) || p.variants[0];
+        const z = $('pz-size').value, gname = st.garment[0];
+        const inColour = p.variants.filter((x) => String(x.label).split('·')[0].trim() === gname);
+        if (!inColour.length && gname !== 'Black') notice = gname + ' is not available for this product yet, so it was added in Black. You can remove it from the bag.';
+        const pool = inColour.length ? inColour : p.variants.filter((x) => /^black/i.test(x.label)).concat(p.variants);
+        const v = pool.find((x) => x.id.endsWith('-' + z)) || pool.find((x) => /-m$/.test(x.id)) || pool[0];
         const err = S.bag.add(p.id, v.id, 1); if (err) throw new Error(err);
       }
       msg.textContent = '✓ Added to your bag.' + (notice ? ' ' + notice : '');

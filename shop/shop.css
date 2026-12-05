@@ -388,3 +388,7 @@ html,body{overflow-x:clip}
 .plus-rail .rail{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 0,#000 92%,transparent)}
 .mini img{aspect-ratio:2/3;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,.9,.3,1),box-shadow .35s}
 @media(hover:hover){.mini:hover{transform:none}.mini:hover img{transform:scale(1.06);box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px var(--gold)}}
+
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 2px}
+.swatch{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer}
+.swatch[aria-checked=true]{outline:3px solid var(--gold);outline-offset:2px}

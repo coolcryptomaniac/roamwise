@@ -38,12 +38,23 @@ test('proves blanks with sandbox orders and the engine then sells on them', asyn
   let s = await runQikinkAutosetup(env, { fetchImpl: fake });
   for (let i = 0; i < 20 && s.missing && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
   assert.deepEqual(s.missing, []);
+  for (let i = 0; i < 6; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // colours: one sandbox order each
+  _test.reset();
   const pcb = (await blanksFor(env, {}))['phone-case'];
   assert.equal(pcb[0].sku, 'UiPhGlCs-Wh-iPhone 15'); assert.equal(pcb[0].label, 'Glass case · iPhone 15');
   assert.ok(pcb.some((b) => b.label === 'Glass case · iPhone 13 Pro'));
-  assert.equal(s.state, 'done');
+  assert.ok(s.state === 'done' || s.done);
   const blanks = await blanksFor(env, { 'oversized-tee': [], hoodie: [], tote: [] });
-  assert.deepEqual(blanks['oversized-tee'].map((b) => b.sku), ['UOsMRnHs-Bk-S', 'UOsMRnHs-Bk-M', 'UOsMRnHs-Bk-L', 'UOsMRnHs-Bk-XL', 'UOsMRnHs-Bk-XXL']);
+  assert.deepEqual(blanks['oversized-tee'].filter((b) => /-Bk-/.test(b.sku)).map((b) => b.sku), ['UOsMRnHs-Bk-S', 'UOsMRnHs-Bk-M', 'UOsMRnHs-Bk-L', 'UOsMRnHs-Bk-XL', 'UOsMRnHs-Bk-XXL']);
+  /* colours (5 Dec 2026): proven with one sandbox order each, then every size; light ones only for personalised designs */
+  const navy = blanks['oversized-tee'].filter((b) => b.colour === 'Nb');
+  assert.deepEqual(navy.map((b) => b.id), ['navy-blue-s', 'navy-blue-m', 'navy-blue-l', 'navy-blue-xl', 'navy-blue-xxl']); assert.equal(navy[1].label, 'Navy Blue · M'); assert.equal(navy[1].sku, 'UOsMRnHs-Nb-M');
+  assert.ok(blanks['oversized-tee'].some((b) => b.colour === 'Wh' && b.light));
+  const shopTee = productFromDesign({ id: 'auto-20261203-slogan-x', product_type: 'oversized-tee', status: 'live', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks);
+  assert.ok(shopTee.variants.some((v) => v.colour === 'Nb')); assert.ok(!shopTee.variants.some((v) => v.colour === 'Wh'), 'no white for art made for dark garments');
+  const pzTee = productFromDesign({ id: 'auto-20261205-pz-abcdefghjk', product_type: 'oversized-tee', status: 'live', placement: 'front', source: 'personal:birthday', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks);
+  assert.ok(pzTee.variants.some((v) => v.colour === 'Wh'));
+  assert.ok(sent.some((b) => b.line_items[0].sku === 'UOsMRnHs-Wh-M'), 'each colour proven by a sandbox order');
   assert.deepEqual(blanks.mug, [{ id: 'black-11-oz', label: 'Black · 11 oz', sku: 'UBCM-Bk-11 OZ', printTypeId: '23' }]);
   assert.equal(blanks['framed-poster'][0].sku, 'UFPos-Bk-A3 Frame poster');
   const mugOrder = sent.find((b) => b.line_items[0].sku === 'UBCM-Bk-11 OZ');
@@ -90,7 +101,7 @@ test('extra candidate codes from R2 are tried first; a SKU Qikink called invalid
   const sw = sent.filter((b) => /^(UH26X|USs)-/.test(b.line_items[0].sku));
   assert.equal(sw[0].line_items[0].sku, 'UH26X-Bk-S');
   const b = await blanksFor(env, {});
-  assert.equal(b.sweatshirt.length, 5);
+  assert.equal(b.sweatshirt.filter((x) => /-Bk-/.test(x.sku)).length, 5);
   /* next daily run: tee candidates already rejected as invalid SKUs are skipped */
   const before = sent.length;
   const st = JSON.parse(await (await env.RECORDS.get('shop-engine/qikink-probe.json')).text()); st.at = '2000-01-01T00:00:00Z';
@@ -124,7 +135,7 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   assert.equal(new Set(scarfTries).size, scarfTries.length, 'no print type tried twice for the same SKU');
   const crop = sent.find((b) => b.line_items[0].sku === 'FCpTp-Bk-XS').line_items[0].designs[0];
   assert.equal(crop.placement_sku, 'fr'); assert.equal(crop.width_inches, '9'); assert.equal(crop.height_inches, '10.5');
-  assert.equal(blanks['crop-top'].length, 6);
+  assert.equal(blanks['crop-top'].filter((b) => /-Bk-/.test(b.sku)).length, 6);
   assert.equal(blanks.beanie[0].sku, 'UUBneCap-Wh-Onesize');
   /* the engine lists a crop top for a tee design, printed on the front, no pocket badge */
   const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'oversized-tee', status: 'live', extras: 'pocket', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks, { type: 'crop-top' });
