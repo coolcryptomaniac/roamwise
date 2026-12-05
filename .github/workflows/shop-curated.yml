@@ -58,13 +58,16 @@ jobs:
               if d.get('status') == 'hidden':
                   sql.append(f"UPDATE shop_designs SET status = 'retired', retired_at = datetime('now'), retire_reason = 'hidden by founder' WHERE id = {q(i)};")
                   continue
-              pocket = bool(d.get('pocket'))
-              files = [('print.png', 'image/png'), ('mockup.jpg', 'image/jpeg')]
-              if pocket:
-                  files += [('pocket.png', 'image/png'), ('back.jpg', 'image/jpeg'), ('front.jpg', 'image/jpeg')]
-              # 30 Nov 2026: every other product photographed on its own blank (products.json from curated.py)
               # 3 Dec 2026: products.json lists the files and extras tokens itself (curated.py FILES/TOKEN/SHORT)
               pj = json.load(open(f'shop/curated/{i}/products.json')) if os.path.exists(f'shop/curated/{i}/products.json') else {}
+              back = bool(d.get('pocket'))           # back-print design (the pocket box marks the badge in the art)
+              pocket = back and bool(pj.get('badge'))  # 5 Dec 2026: chest badge printed only if curated.py CHEST_BADGE is on
+              files = [('print.png', 'image/png'), ('mockup.jpg', 'image/jpeg')]
+              if back:
+                  files += [('back.jpg', 'image/jpeg')]
+              if pocket:
+                  files += [('pocket.png', 'image/png'), ('front.jpg', 'image/jpeg')]
+              # 30 Nov 2026: every other product photographed on its own blank (products.json from curated.py)
               for name in pj.get('files', []):
                   files.append((name, 'image/png' if name.endswith('.png') else 'image/jpeg'))
               tokens = (['pocket'] if pocket else []) + (['premium'] if d.get('tier') == 'premium' else []) + pj.get('tokens', [])
@@ -86,7 +89,7 @@ jobs:
               vq = f'?v={ver}' if ver else ''
               pr, mk = f'{base}/shop/designs/{i}/print.png{vq}', f'{base}/shop/designs/{i}/mockup.jpg{vq}'
               # Back print + chest-pocket badge (30 Nov 2026): placement 'back', extras 'pocket' (the Worker adds pocket.png on the front).
-              place = 'back' if pocket else 'front'
+              place = 'back' if back else 'front'
               extras = ','.join(tokens)
               sql.append("INSERT INTO shop_designs (id, product_type, title, tagline, collection, print_url, mockup_url, placement, extras, print_w_in, print_h_in, status, source, qc_json, live_at) VALUES ("
                          + ', '.join(map(q, [i, d.get('type', 'oversized-tee'), d['title'], d['tagline'], d.get('collection', 'drops'), pr, mk, place, extras])) + ", 12, 14, 'live', 'curated:founder-art', '{\"passed\":true,\"curated\":true}', datetime('now'))"

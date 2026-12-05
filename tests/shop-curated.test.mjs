@@ -30,31 +30,31 @@ test('curated designs list real source art and only founder-safe entries', () =>
   assert.match(readFileSync(new URL('../worker/wrangler.toml', import.meta.url), 'utf8'), /SHOP_CURATED_ONLY = "true"/);
 });
 
-test('back print + chest-pocket badge: two Qikink designs on one line (30 Nov 2026)', async () => {
+test('back print only: the chest badge is no longer printed, one Qikink design per line (5 Dec 2026)', async () => {
   const { buildQikinkOrder } = await import('../worker/lib/qikink-core.js');
   const r = row('auto-20261130-jaagar', 'curated:founder-art', { placement: 'back', extras: 'pocket' });
   const p = productFromDesign(r, blanks, { curatedOnly: true });
   const d = p.variants[0].design;
   assert.equal(d.placement, 'back');
   assert.match(d.link, /\/print\.png$/); assert.match(d.mockup, /\/back\.jpg$/);
-  assert.match(d.pocket.link, /\/pocket\.png$/); assert.match(d.pocket.mockup, /\/front\.jpg$/);
-  assert.match(p.image, /\/mockup\.jpg$/, 'listing keeps the combined back + front image');
+  assert.equal(d.pocket, undefined, 'a legacy row still flagged "pocket" gets no second (front) print');
+  assert.match(p.image, /\/mockup\.jpg$/);
   const order = { orderId: 'RWS-ABCDEFGHJK', totalPaise: 89900, customer: { name: 'A B', email: 'a@b.in', phone: '9999999999' },
     ship: { line1: 'House 1, Mall Road', city: 'Almora', pin: '263601', state: 'Uttarakhand' },
     lines: [{ id: p.id, variant: 'm', qty: 1, unitPaise: 89900 }] };
   const built = buildQikinkOrder(order, () => ({ sku: 'UOsMRnHs-Bk-M', design: d }));
   assert.ok(built.body, JSON.stringify(built));
   const ds = built.body.line_items[0].designs;
-  assert.deepEqual(ds.map((x) => x.placement_sku), ['bk', 'fr']);
+  assert.deepEqual(ds.map((x) => x.placement_sku), ['bk'], 'one side only: Qikink bills each side as a separate print');
   assert.ok(ds.every((x) => x.design_code.length <= 20));
-  assert.notEqual(ds[0].design_code, ds[1].design_code);
+  assert.ok(ds[0].width_inches * ds[0].height_inches <= 224, 'within Qikink DTG max 14x16');
   // rows without the pocket flag keep the old single front print
   const old = productFromDesign(row('auto-20261130-rave-to-hell', 'curated:founder-art'), blanks, { curatedOnly: true });
   assert.equal(old.variants[0].design.pocket, undefined);
   assert.equal(old.variants[0].design.placement, 'front');
 });
 
-test('every curated design has a pocket badge box and the back-view blank exists', () => {
+test('every curated tee design marks its badge box (blanked from the back art) and the back-view blank exists', () => {
   const cfg = JSON.parse(readFileSync(new URL('../shop/curated-src/designs.json', import.meta.url), 'utf8'));
   for (const d of cfg.designs) {
     if (d.type && d.type !== 'oversized-tee') { assert.ok(!(d.products || []).some((t) => /tee|hoodie|sweatshirt/.test(t)), d.id + ': wall art only'); continue; }
@@ -75,7 +75,7 @@ test('curated designs sell on other products only where they were photographed o
   const hd = productFromDesign(r, blanks, { curatedOnly: true, type: 'hoodie' });
   assert.ok(hd, 'hoodie photographed -> listed');
   assert.equal(hd.image, base + 'mockup-hd.jpg');
-  assert.ok(hd.variants[0].design.pocket, 'hoodie keeps the chest badge');
+  assert.equal(hd.variants[0].design.pocket, undefined, 'one side only (5 Dec 2026): no chest badge on the hoodie either');
   assert.equal(productFromDesign(r, blanks, { curatedOnly: true, type: 'sweatshirt' }), null, 'no photo -> not listed');
   const mug = productFromDesign(r, blanks, { curatedOnly: true, type: 'mug' });
   assert.equal(mug.image, base + 'mockup-mg.jpg');
@@ -89,4 +89,11 @@ test('curated designs sell on other products only where they were photographed o
   assert.equal(productFromDesign(r, blanks, { curatedOnly: true, type: 'cap' }), null, 'cap SKU not proven -> not sold');
   const cat = mergeCatalogue({ products: [] }, [r], blanks, { curatedOnly: true });
   assert.deepEqual(cat.products.map((p) => p.id).sort(), ['auto-20261130-agni-wolf', 'auto-20261130-agni-wolf--hd', 'auto-20261130-agni-wolf--mg', 'auto-20261130-agni-wolf--pc', 'auto-20261130-agni-wolf--tb']);
+});
+
+test('one-side printing stays in step between the Worker and curated.py (5 Dec 2026)', async () => {
+  const { CHEST_BADGE } = await import('../worker/lib/shop-engine-core.js');
+  const py = readFileSync(new URL('../tools/shop-engine/curated.py', import.meta.url), 'utf8');
+  assert.equal(CHEST_BADGE, false);
+  assert.match(py, /^CHEST_BADGE = False$/m);
 });

@@ -13,19 +13,24 @@
 /* ---------- Pricing (founder decision, 3 Dec 2026) ----------
  * Every price comes from the real unit cost, so a discount can never sell at a loss:
  *   cost = (Qikink base for the largest size + print charge) x 1.05 GST + Qikink air shipping (Rs 54 + 18% per
- *          500 g of the sheet's shipping weight). Print: DTG on a dark garment Rs 0.9/sq in (min 100) + the chest
- *          badge billed by Qikink as a second full print (Rs 126 at 12x14; corrected 5 Dec 2026); DTF min 80; sublimation Rs 0.3/sq in (min 50), counted even where Qikink may include it.
+ *          500 g of the sheet's shipping weight). Print: DTG on a dark garment Rs 0.9/sq in (min 100; Qikink
+ *          charges 0.75, so this is a safety margin), one side only (5 Dec 2026); DTF min 80; sublimation Rs 0.3/sq in (min 50), counted even where Qikink may include it.
  *   net(price) = price / (1 + output GST) - 2.36% payment fee.
  *   standard price: still >= 25% profit on cost after a 30% discount (safeDiscount / minMarginAtSafe);
  *   premium designs x1.15, this week's best sellers x1.30; never above 300% profit (maxMarkup 4 = net <= 4 x cost);
  *   maxDiscountFor(): the largest discount that keeps >= 20% profit (floorMargin), for coupons and sales.
  * Costs from Qikink's SKU sheet + printing/shipping pages (Google Drive "RoamWise Shop – Qikink catalogue (keep)").
  * Change a number here in a reviewed PR; prices everywhere follow. */
+/* Founder decision (5 Dec 2026): print one side only. The chest-pocket badge was a second full-price print (Rs 126 + GST
+ * per tee) the buyer barely notices, so it is off: back-print designs are printed on the back only. Turning this back on
+ * needs the badge as a true pocket-size print (Qikink: Rs 60 on a coloured garment) and the COST above raised to match. */
+export const CHEST_BADGE = false;
 export const PRICING = Object.freeze({ safeDiscount: 0.30, minMarginAtSafe: 0.25, floorMargin: 0.20, premium: 1.15, hot: 1.30, maxMarkup: 4, paymentFee: 0.0236 });
 const COST = Object.freeze({ // unit cost in rupees (see above), output GST
-  /* oversized tee: corrected 5 Dec 2026 from the first live order (Qikink charged Rs 640.52: blank 260 + back print 126 +
-   * chest badge 126, because the badge file is a full 12x14 canvas and is billed as a full print, + GST + courier). */
-  'oversized-tee': [645, 0.05], 'hoodie': [1232, 0.05], 'sweatshirt': [801, 0.05], 'classic-tee': [590, 0.05],
+  /* oversized tee (5 Dec 2026): the first live order cost Rs 640.52 = blank 260 + back print 126 + chest badge 126 (a full
+   * 12x14 canvas, billed as a second full print) + GST + courier. The badge is no longer printed (CHEST_BADGE above), so:
+   * (260 + max(100, 168 sq in x 0.9)) x 1.05 + 63.72 courier = Rs 516, above the real Rs 508 (640.52 - 126 x 1.05). */
+  'oversized-tee': [516, 0.05], 'hoodie': [1232, 0.05], 'sweatshirt': [801, 0.05], 'classic-tee': [590, 0.05],
   'womens-tee': [342, 0.05], 'crop-top': [326, 0.05], 'crop-tank': [313, 0.05], 'baby-tee': [326, 0.05], 'cropped-hoodie': [595, 0.05],
   'mug': [299, 0.18], 'framed-poster': [722, 0.18], 'phone-case': [283, 0.18], 'cap': [447, 0.05], 'tote': [347, 0.05], 'tote-bag': [347, 0.05],
   'scarf': [418, 0.05], 'stole': [712, 0.05], 'bandana': [282, 0.05], 'headband': [163, 0.05], 'scrunchie': [156, 0.05],
@@ -175,10 +180,12 @@ export function productFromDesign(row, blanks, opts = {}) {
   /* Back print + chest-pocket badge (founder decision, 30 Nov 2026): rows with 'pocket' in extras carry a second
    * file, pocket.png, a full 12x14 in front canvas with the small badge at the pocket position, printed on the
    * front. The big art is the back print. Mockups: back.jpg / front.jpg beside mockup.jpg (the listing image). */
-  const pocket = !isExtra && !type.noPocket && placement === 'back' && String(row.extras || '').split(',').includes('pocket')
+  const pocket = CHEST_BADGE && !isExtra && !type.noPocket && placement === 'back' && String(row.extras || '').split(',').includes('pocket')
     ? Object.freeze({ link: sibling(row.print_url, 'pocket.png'), mockup: sibling(row.mockup_url, 'front.jpg'), widthIn: 12, heightIn: 14 })
     : null;
-  const designMockup = pocket && !photo ? sibling(row.mockup_url, 'back.jpg') : mockup;
+  /* a back-print curated design has back.jpg (the back view) beside its listing image: Qikink gets that as the mockup */
+  const backView = !isExtra && !photo && placement === 'back' && (pocket || isCurated(row) || String(row.extras || '').split(',').includes('pocket'));
+  const designMockup = backView ? sibling(row.mockup_url, 'back.jpg') : mockup;
   const variants = typeBlanks
     .filter((b) => b && /^[a-z0-9-]{1,24}$/.test(b.id || '') && typeof b.sku === 'string' && b.sku.length > 0 && b.sku.length <= 50)
     .map((b) => Object.freeze({

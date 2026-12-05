@@ -64,3 +64,25 @@ test('margin watch: Qikink cost per order is read back and a thin margin emails 
   await thin.f.trackSubmitted(env, ctx);
   assert.equal(thin.mails.length, 1); assert.match(thin.mails[0].subject, /Thin margin/);
 });
+
+test('order sent to Qikink: founder alert (email + app push) and a buyer confirmation, once each (5 Dec 2026)', async () => {
+  const alerts = [], mails = [], all = [];
+  const order = { ...base, fulfilmentState: 'queued', environment: 'live', ship: { line1: 'House 1, Mall Road', city: 'Almora', pin: '263601', state: 'Uttarakhand' },
+    lines: [{ id: 'p', variant: 'v', qty: 1, unitPaise: 99000, name: 'Guldaar Mode: On · Oversized graphic tee', variantLabel: 'Black · M' }] };
+  const f = createFulfilment({
+    getDoc: async () => ({ qikinkEnabled: true, qikinkEnvironment: 'live' }), updateDoc: async (_e, _t, _p, path, v) => { all.push({ path, v }); },
+    queryEqualsString: async () => [], now: () => new Date('2026-12-05T08:00:00Z'),
+    catalogue: { products: [{ id: 'p', variants: [{ id: 'v', qikinkSku: 'S-Bk-M' }] }] },
+    fetchImpl: async (u) => (u.endsWith('/api/token') ? new Response(JSON.stringify({ Accesstoken: 't', expires_in: 3600 })) : new Response(JSON.stringify({ order_id: 18478299840 }))),
+    alertFounder: async (_e, m, c) => { alerts.push({ m, c }); return ['email', 'push']; },
+    sendMail: async (_e, m) => { mails.push(m); return { ok: true }; },
+  });
+  const r = await f.fulfilOrder(env, ctx, base.orderId, order);
+  assert.equal(r.state, 'submitted');
+  assert.equal(alerts.length, 1); assert.match(alerts[0].m.subject, /New order RWS-N8WPX3WAK7 · ₹990/); assert.equal(alerts[0].c, ctx);
+  assert.ok(alerts[0].m.short.length <= 180);
+  assert.equal(mails.length, 1); assert.equal(mails[0].to, 'buyer@example.com'); assert.match(mails[0].subject, /Order confirmed/);
+  assert.match(mails[0].text, /My orders/); assert.match(mails[0].text, /Mohit Pandey, Founder/);
+  const last = all.filter((x) => x.path === 'shopOrders/' + base.orderId).pop().v;
+  assert.equal(last.newOrderAlert, 'email+push'); assert.equal(last.confirmEmailed, true);
+});
