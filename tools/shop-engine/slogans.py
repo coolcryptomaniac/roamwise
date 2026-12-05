@@ -10,6 +10,7 @@ Colours are picked for dark garments (black tees, hoodies, mugs, night-blue post
 (white mug, white beanie, steel bottle) are left off their product lists.
 
 usage: python3 tools/shop-engine/slogans.py [--only ID] [--sheet out.jpg]"""
+import re
 import argparse, math, pathlib, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
@@ -854,9 +855,42 @@ AI_LINES = {
 }
 
 
+# Founder decision (5 Dec 2026): a small brand signature (ROAMWISE · roamwise.co.in) under the back art, like a
+# streetwear label, not a logo slapped on. Free (same print area). Only on new designs (dated after SIGN_FROM) and the
+# ones being redone in high-detail art (SIGN_REDO), so live products' print files are not churned.
+SIGN_FROM = 20261206
+SIGN_REDO = {'out-of-office', 'bhatt-ki-daal', 'buransh-season', 'jhoda-squad', 'golu-devta', 'nanda-devi', 'kale-kauva',
+             'filmy-pahadi', 'hero-ki-entry', 'singori-lover', 'thand-nahi-lagti', 'bandar-chashma'}
+
+
+def signed(i):
+    short = i.split('slogan-', 1)[1]
+    m = re.match(r'auto-(\d{8})-', i)
+    return (short in SIGN_REDO and (AI / f'{short}.jpg').exists()) or bool(m and int(m.group(1)) >= SIGN_FROM)
+
+
+def signature(img, colour=CREAM):
+    """ROAMWISE wordmark + roamwise.co.in, ~0.35 in tall, centred under the art."""
+    b = img.getbbox() or (0, 0, W, H)
+    brand, url = F('bebas', 120), F('mukta', 62)
+    out = Image.new('RGBA', (W, b[3] + 260), (0, 0, 0, 0))
+    out.alpha_composite(img.crop((0, 0, W, min(H, b[3]))), (0, 0))
+    lay = Image.new('RGBA', out.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    y = b[3] + 70
+    d.line([(W // 2 - 420, y + 60), (W // 2 - 250, y + 60)], fill=colour + (200,), width=6)
+    d.line([(W // 2 + 250, y + 60), (W // 2 + 420, y + 60)], fill=colour + (200,), width=6)
+    d.text((W // 2, y), 'ROAMWISE', font=brand, fill=colour + (235,), anchor='mt')
+    d.text((W // 2, y + 128), 'roamwise.co.in', font=url, fill=colour + (200,), anchor='mt')
+    out.alpha_composite(lay)
+    return out
+
+
 def render(i):
     short = i.split('slogan-', 1)[1]
     img, _ = ai_hero(short, AI_LINES[short]) if (AI / f'{short}.jpg').exists() and short in AI_LINES else DESIGNS[i][0]()
+    if signed(i):
+        img = signature(img)
     b = img.getbbox()
     return img.crop(b) if b else img
 
