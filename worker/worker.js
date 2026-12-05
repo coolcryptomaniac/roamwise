@@ -74,6 +74,7 @@ import { sendMail } from './lib/mailer.js';
 import { handleWallet, runWalletReleases } from './handlers/wallet.js';
 import { handleCompanyLedger, runCompanyLedger } from './handlers/company-ledger.js';
 import { handleReferral, runReferralRewards } from './handlers/referrals.js';
+import { handleContests, runContests } from './handlers/contests.js';
 import { handleEarnings } from './handlers/earnings.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
@@ -284,6 +285,7 @@ export default {
     if(path === 'shop/decide' && request.method === 'GET') return handleShopDecide(request, env);
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
     if(path === 'referral/me' || path === 'referral/claim') return handleReferral(request, env, path);
+    if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);
     if(path === 'wallet/topup' && request.method === 'POST') return createTripOrder(request, env, 'topup');
@@ -450,6 +452,8 @@ export default {
     /* Company ledger: read-only daily snapshot of money held for guests and partners. */
     /* Referral rewards: bonus coins to both people once the friend's first paid stay is finished. Off unless REFERRALS_ENABLED. */
     try{ await runReferralRewards(env); }catch(e){ /* retried tomorrow */ }
+    /* Monthly contests settle by themselves in the first days of each month (contests.js). */
+    try{ await runContests(env); }catch(e){ /* retried tomorrow */ }
     /* "Near you" picks for people who switched on Suggestions near me (11:00 IST; plan sets how many a week). */
     try{ await runNearPush(env); }catch(e){ /* retried tomorrow */ }
     try{ await runCompanyLedger(env); }catch(e){ /* rebuilt tomorrow or on demand */ }

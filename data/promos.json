@@ -271,6 +271,62 @@
    "priority": 60,
    "weight": 3,
    "pinned": true
+  },
+  {
+   "id": "contest-referral-race",
+   "kind": "offer",
+   "title": "Referral race: win up to ₹3,000 stay credit",
+   "text": "Bring friends who travel. Most friends who finish a stay this month wins free stay and shop credit.",
+   "cta": "Join the race",
+   "href": "/contests/#referral-race",
+   "image": "/media/destinations/binsar.webp",
+   "badge": "Monthly contest",
+   "theme": "gold",
+   "priority": 70,
+   "weight": 4,
+   "pinned": true
+  },
+  {
+   "id": "contest-best-itinerary",
+   "kind": "offer",
+   "title": "Best itinerary challenge",
+   "text": "Plan a trip with RoamWise and share it. The most-voted plan wins ₹2,500 stay credit.",
+   "cta": "Enter free",
+   "href": "/contests/#best-itinerary",
+   "image": "/media/destinations/chopta.webp",
+   "badge": "Monthly contest",
+   "theme": "teal",
+   "priority": 69,
+   "weight": 4,
+   "pinned": true
+  },
+  {
+   "id": "contest-village-story",
+   "kind": "offer",
+   "title": "Village story contest",
+   "text": "Show us a Himalayan village in a photo or reel. Top votes win a homestay weekend in RoamWise credit.",
+   "cta": "Share your story",
+   "href": "/contests/#village-story",
+   "image": "/media/destinations/jageshwar.webp",
+   "badge": "Monthly contest",
+   "theme": "violet",
+   "priority": 68,
+   "weight": 4,
+   "pinned": true
+  },
+  {
+   "id": "contest-creator-reel",
+   "kind": "offer",
+   "title": "Creator reel challenge",
+   "text": "Film any RoamWise stay and tag @roamwise. Most-voted reel wins ₹3,000 credit for stays and the shop.",
+   "cta": "Enter your reel",
+   "href": "/contests/#creator-reel",
+   "image": "/media/destinations/almora.webp",
+   "badge": "Monthly contest",
+   "theme": "rose",
+   "priority": 67,
+   "weight": 4,
+   "pinned": true
   }
  ]
 }

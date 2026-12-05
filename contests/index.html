@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100b0d">
+<title>RoamWise contests: win free stays and shop credit</title>
+<meta name="description" content="Monthly RoamWise contests: referral race, best itinerary, village stories and creator reels. Free to enter. Win stay and shop credit.">
+<link rel="canonical" href="https://roamwise.co.in/contests/">
+<meta property="og:title" content="RoamWise contests: win free stays and shop credit">
+<meta property="og:description" content="Free to enter. Public votes pick the winners every month.">
+<meta property="og:image" content="https://roamwise.co.in/media/destinations/jageshwar.webp">
+<link rel="stylesheet" href="contests.css?v=20261205">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
+</head>
+<body>
+<main class="ct">
+  <header class="hero">
+    <a class="back" href="/">← RoamWise</a>
+    <span class="eyebrow">Every month · free to enter</span>
+    <h1>Win free stays and shop credit</h1>
+    <p>Four contests run every month. Public votes and real referrals pick the winners, never luck. Prizes are RoamWise coins you can spend on any stay or in the shop.</p>
+    <p class="ends" id="ends"></p>
+  </header>
+
+  <section class="card me" id="me">
+    <div id="meOut">
+      <p><b>Sign in to enter and vote.</b> You get 3 votes in each contest every month.</p>
+      <button class="btn" id="google" type="button">Continue with Google</button>
+      <details><summary>Use email and password</summary>
+        <form id="pwForm" class="row"><input id="pwEmail" type="email" autocomplete="email" placeholder="Email" required><input id="pwPass" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn secondary" type="submit">Sign in</button></form>
+      </details>
+    </div>
+    <p id="meIn" hidden></p>
+    <p class="msg" id="meMsg" role="status"></p>
+  </section>
+
+  <div id="list" aria-live="polite"><p class="muted">Loading this month’s contests…</p></div>
+
+  <section class="card" id="winners" hidden>
+    <h2>Last month’s winners</h2>
+    <ul class="list" id="winList"></ul>
+  </section>
+
+  <section class="card rules">
+    <h2>Rules in short</h2>
+    <ul>
+      <li>Free to enter. No purchase needed, except the referral race, which counts friends who finish a paid stay.</li>
+      <li>Winners are decided by public votes or referral counts, never by chance. Ties go to the earlier entry. Vote contests need at least 3 votes to win.</li>
+      <li>One entry per person per contest each month. You cannot vote for yourself. Each person can win one prize per contest.</li>
+      <li>Prizes are RoamWise coins: credit for stays and the RoamWise shop, valid 180 days. They are not cash and cannot be transferred or exchanged for money.</li>
+      <li>Entries must be your own work, about travel, and free of phone numbers, emails and outside links in the text. Entries that break these rules, or fake votes and referrals, are removed automatically and do not win.</li>
+      <li>Winners are announced and credited automatically in the first days of the next month, and emailed.</li>
+    </ul>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/partner/config.js"></script>
+<script src="contests.js?v=20261205"></script>
+</body>
+</html>

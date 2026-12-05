@@ -74,6 +74,9 @@ PARTNER_AUTO_APPROVE = "true"
 PARTNER_DIRECT_BOOKING = "true"
 # Referral rewards (worker/handlers/referrals.js): bonus coins only, paid after the friend's first finished stay. "false" = claims are saved, nothing is paid.
 REFERRALS_ENABLED = "true"
+# Monthly contests (worker/handlers/contests.js): prizes are RoamWise coins only (stays and shop), each under Rs 10,000. "false" = page shows "coming soon".
+CONTESTS_ENABLED = "true"
+CONTEST_MONTHLY_CAP = "20000"
 # Most new bonus coins RoamWise gives away in one month (referrals stop at this; the company ledger alerts on it).
 PROMO_MONTHLY_CAP = "50000"
 # Earnings pocket (worker/handlers/earnings.js): most a creator or artist can earn in one month, and the yearly total at which the admin page says "check tax before paying".
