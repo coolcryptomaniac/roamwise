@@ -64,7 +64,6 @@ test('margin watch: Qikink cost per order is read back and a thin margin emails 
   await thin.f.trackSubmitted(env, ctx);
   assert.equal(thin.mails.length, 1); assert.match(thin.mails[0].subject, /Thin margin/);
 });
-<<<<<<< HEAD
 
 test('order sent to Qikink: founder alert (email + app push) and a buyer confirmation, once each (5 Dec 2026)', async () => {
   const alerts = [], mails = [], all = [];
@@ -87,5 +86,3 @@ test('order sent to Qikink: founder alert (email + app push) and a buyer confirm
   const last = all.filter((x) => x.path === 'shopOrders/' + base.orderId).pop().v;
   assert.equal(last.newOrderAlert, 'email+push'); assert.equal(last.confirmEmailed, true);
 });
-=======
->>>>>>> origin/main
