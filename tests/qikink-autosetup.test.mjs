@@ -79,7 +79,7 @@ test('static blanks win over proven ones; hourly runs do not re-search SKUs', as
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
   await runQikinkAutosetup(env, { fetchImpl: qikink(['UOsHd'], sent) });
   assert.equal((await qikinkStatus(env)).state, 'partial');
-  const n = sent.length; await runQikinkAutosetup(env, { hourly: true, fetchImpl: qikink(['UOsHd'], sent) }); assert.equal(sent.length, n);
+  const n = sent.length; await runQikinkAutosetup(env, { hourly: true, fetchImpl: qikink(['UOsHd'], sent) }); assert.ok(sent.slice(n).every((b) => !/-Bk-/.test(b.line_items[0].sku)), 'hourly runs only prove colours, never re-search SKUs');
   _test.reset();
   const b = await blanksFor(env, { hoodie: [{ id: 'black-s', label: 'Black · S', sku: 'STATIC' }], 'oversized-tee': [] });
   assert.equal(b.hoodie[0].sku, 'STATIC'); assert.deepEqual(b['oversized-tee'], []);
