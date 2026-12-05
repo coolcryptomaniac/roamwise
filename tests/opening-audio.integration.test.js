@@ -75,15 +75,15 @@ test('settings and offline shell include the new audio engine', () => {
   assert.match(worker, /platform-v5\/atlas-shinobi\.js/);
 });
 
-test('repeat visits are served from cache and refreshed in the background; deploys still arrive', () => {
+test('pages and code are network-first with a cached offline fallback; deploys arrive at once', () => {
   const worker = read('sw.js');
   const freshness = read('js/runtime/freshness.js');
-  assert.match(worker, /STALE-WHILE-REVALIDATE/);
+  assert.match(worker, /NETWORK-FIRST with a short wait/);
   assert.match(worker, /var isCode =/);
   /* background revalidation uses a conditional request, never a blind full download */
   assert.match(worker, /fetch\(req, \{ cache: 'no-cache' \}\)/);
-  /* callers that ask for fresh data (news.json, live feeds) stay network-first */
-  assert.match(worker, /req\.cache === 'no-store'/);
+  /* a slow network falls back to the cached copy instead of freezing the page */
+  assert.match(worker, /NET_WAIT_MS/);
   /* the whole shell referenced by index.html is precached on install */
   assert.match(worker, /function shellUrls\(\)/);
   assert.match(freshness, /updateViaCache: 'none'/);

@@ -1,17 +1,16 @@
 /* RoamWise service worker
  * ---------------------------------------------------------------------------
- * Goal: repeat visits open in well under a second and still pick up every
- * deploy. Strategy (changed from network-first/no-store, which re-downloaded
- * ~180 files on EVERY visit):
+ * Goal: never show an old page, old shop, old CSS or old JS after a deploy, and
+ * still open fast and work offline. Strategy (Dec 2026, v177):
  *
- * 1) HTML, JS, CSS, JSON -> STALE-WHILE-REVALIDATE. The cached copy is served
- *    immediately; a conditional request (ETag, usually a 304) refreshes the
- *    cache in the background, so the NEXT open runs the newest deploy. The
- *    page and its scripts come from the same cache generation, so a visit
- *    never mixes old HTML with new scripts unless an update was cut short
- *    (the boot watchdog in index.html repairs that).
- *    Requests that ask for fresh data (fetch(..., {cache:'no-store'}), e.g.
- *    news.json, live feeds) stay NETWORK-FIRST so live data is never stale.
+ * 1) HTML, JS, CSS, JSON -> NETWORK-FIRST with a short wait. A conditional
+ *    request (cache:'no-cache', If-None-Match) goes out every time, so an
+ *    unchanged file is a tiny 304 and a changed one arrives at once. The
+ *    cached copy answers only when offline or when the network takes longer
+ *    than NET_WAIT_MS, so a slow link never freezes the page either.
+ *    (Earlier versions were stale-while-revalidate with a 5-minute code
+ *    window: the previous release was shown first and the new one only on
+ *    the visit after, which is how an old shop appeared without a refresh.)
  *
  * 2) Install precaches the shell AND every same-origin script/stylesheet that
  *    index.html references, so even the second visit is fully cached.
@@ -23,7 +22,7 @@
  *    and promo.mp4. Live data must stay live, and the video is tens of MB.
  * ------------------------------------------------------------------------- */
 
-var VERSION = 'rw-v176-signature-booking';
+var VERSION = 'rw-v177-fresh-shell';
 var HTML_CACHE = VERSION + '-html';
 var ASSET_CACHE = VERSION + '-assets';
 
@@ -134,43 +133,34 @@ self.addEventListener('fetch', function (e) {
 
   if (isHTML || isCode) {
     var cacheName = isHTML ? HTML_CACHE : ASSET_CACHE;
-    /* A caller that explicitly wants fresh bytes (no-store/reload) gets the
-       network first; the cached copy is only the offline fallback. */
-    /* Booking and payment pages must never be served stale: a cached old checkout once
-       showed the wrong property and the wrong advance. Network first, cache only offline. */
-    var mustBeFresh = isHTML && /^\/(packages|wallet|pay|checkout|credit|group)\b/.test(url.pathname);
-    if (mustBeFresh || req.cache === 'no-store' || req.cache === 'reload') {
-      e.respondWith(
-        fetch(req).then(function (res) {
-          if (res && res.ok && !res.redirected) { var copy = res.clone(); caches.open(cacheName).then(function (c) { c.put(req, copy); }); }
-          return res;
-        }).catch(function () {
-          return caches.match(req).then(function (hit) { return hit || (isHTML ? caches.match('/index.html') : Response.error()); });
-        })
-      );
-      return;
-    }
+    /* Network first for every page and every script/stylesheet. A cached copy is only used when the
+       network is offline or slower than NET_WAIT_MS, so a visitor never sees an old shop, an old home
+       page or old CSS/JS after a deploy (the earlier stale-while-revalidate and 5-minute code window
+       served the previous release first and the new one only on the next visit).
+       cache:'no-cache' sends If-None-Match, so unchanged files cost a 304, not a download. */
+    var NET_WAIT_MS = isHTML ? 4000 : 3000;
     e.respondWith(
       caches.open(cacheName).then(function (c) {
-        return c.match(req).then(function (hit) {
-          /* Navigations carry query strings (?ref=..., utm). Fall back to the
-             same page without them so a cached shell still answers. */
+        var cached = c.match(req).then(function (hit) {
           return hit || (isHTML ? c.match(url.pathname, { ignoreSearch: true }) : null);
-        }).then(function (hit) {
-          /* Code is revalidated at most every 5 minutes (HTML on every visit, it is
-             one small request). fetch(..., {cache:'no-cache'}) sends If-None-Match
-             and returns the full body from the HTTP cache on a 304, so the stored
-             copy's Date header is renewed and the next check waits again. */
-          var fresh = hit && !isHTML && (Date.now() - (Date.parse(hit.headers.get('date') || '') || 0)) < 300000;
-          if (fresh) return hit;
-          var refresh = fetch(req, { cache: 'no-cache' }).then(function (res) {
-            /* Never cache a redirected response: it cannot answer a navigation. */
-            if (res && res.ok && !res.redirected) { c.put(req, res.clone()); }
-            return res;
-          }).catch(function () { return null; });
-          if (hit) { e.waitUntil(refresh); return hit; }
-          return refresh.then(function (res) {
-            return res || caches.match('/index.html').then(function (shell) { return shell || Response.error(); });
+        });
+        var net = fetch(req, { cache: 'no-cache' }).then(function (res) {
+          /* Never cache a redirected response: it cannot answer a navigation. */
+          if (res && res.ok && !res.redirected) { c.put(req, res.clone()); }
+          return res;
+        });
+        var raced = new Promise(function (resolve) {
+          var settled = false;
+          function done(v) { if (!settled) { settled = true; resolve(v); } }
+          net.then(done, function () { done(null); });
+          setTimeout(function () { cached.then(function (hit) { if (hit) done(hit); }); }, NET_WAIT_MS);
+        });
+        e.waitUntil(net.catch(function () {}));
+        return raced.then(function (res) {
+          if (res) return res;
+          /* Network failed outright: cached copy, then the app shell for pages. */
+          return cached.then(function (hit) {
+            return hit || (isHTML ? caches.match('/index.html').then(function (shell) { return shell || Response.error(); }) : Response.error());
           });
         });
       })

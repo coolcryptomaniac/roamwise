@@ -56,6 +56,16 @@ function buildDist(opts) {
     stats.gzBefore += zlib.gzipSync(buf, { level: 9 }).length;
     stats.gzAfter += zlib.gzipSync(code, { level: 9 }).length;
   }
+  /* Per-deploy stamp: fixes the ?v= cache-buster on dynamically loaded platform scripts, so a new deploy
+     can never be paired with an old script URL that a browser or CDN still holds. */
+  const stamp = String(opts.stamp || process.env.GITHUB_SHA || Date.now()).slice(0, 12);
+  const cfg = path.join(out, 'rw-config.js');
+  if (fs.existsSync(cfg)) {
+    const c = fs.readFileSync(cfg, 'utf8'), r = c.replace(/(['"])rw-v\d+-[a-z0-9-]+\1/g, '$1' + stamp + '$1');
+    if (r !== c) fs.writeFileSync(cfg, r);
+  }
+  fs.writeFileSync(path.join(out, 'build.json'), JSON.stringify({ build: stamp, at: new Date().toISOString() }) + '\n');
+  stats.stamp = stamp;
   return stats;
 }
 

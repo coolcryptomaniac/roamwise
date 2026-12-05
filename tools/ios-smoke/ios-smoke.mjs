@@ -65,6 +65,10 @@ for (const prof of PROFILES) {
       try {
         await page.waitForFunction(() => window.__RW_BOOTED === true && !document.getElementById('rwVeil'), null, { timeout: 30000 });
       } catch (e) { errors.push('home page did not start within 30 s (window.__RW_BOOTED / loading veil)'); }
+      // first visit: the opening film must never freeze the screen. It closes by itself and no dark cover is left.
+      try {
+        await page.waitForFunction(() => !document.getElementById('rwOpening') && /rw-opening-(mounted|skip)/.test(document.documentElement.className), null, { timeout: 20000 });
+      } catch (e) { errors.push('opening screen still covering the page after 20 s (Safari freeze)'); }
     } else {
       await page.waitForTimeout(2500);
     }
