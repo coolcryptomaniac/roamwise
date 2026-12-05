@@ -1,0 +1,26 @@
+name: Shop orders report (read-only)
+
+# Prints the latest shop orders' status, payment and Qikink fulfilment state. No names, phones, emails or
+# addresses are printed (this repository and its logs are public).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['shop-diag/**']
+    paths: ['tools/shop-orders-report.mjs', '.github/workflows/shop-orders-report.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Report
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node tools/shop-orders-report.mjs
