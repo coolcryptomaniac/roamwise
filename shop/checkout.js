@@ -36,7 +36,7 @@
   const codeVal = () => String(($('buy-code') || {}).value || '').trim().toUpperCase();
   const payMethod = () => (form.querySelector('input[name="payMethod"]:checked') || {}).value || 'cashfree';
   const coinsOn = () => !!($('buy-coins') && $('buy-coins').checked && !$('buy-coins-l').hidden);
-  const offer = () => ({ ...(codeVal() ? { code: codeVal() } : {}), ...(idToken ? { idToken } : {}),
+  const offer = () => ({ ...(codeVal() ? { code: codeVal(), ...(check('buy-phone', true) ? { phone: val('buy-phone') } : {}), ...(check('buy-email', true) ? { email: val('buy-email') } : {}) } : {}), ...(idToken ? { idToken } : {}),
     ...(coinsOn() ? { useCoins: true, ...(walletT ? { wallet: walletT } : {}), method: payMethod() } : {}) });
   const FB = { apiKey: 'AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU', authDomain: 'roamwisepro.firebaseapp.com', projectId: 'roamwisepro', appId: '1:299014744987:web:d5c316743e6d7a10904f3e' };
   async function memberSignIn() {
@@ -141,6 +141,21 @@
       li.append(img, t, rm); ul.append(li);
     });
     const empty = !lines.length;
+    /* Myntra / Flipkart style: free-delivery progress and one-tap coupon */
+    let fb = $('buy-freebar');
+    if (!fb) { fb = document.createElement('div'); fb.id = 'buy-freebar'; fb.className = 'freebar'; $('buy-lines').before(fb); }
+    const sub = lines.reduce((n, l) => { const p = S.find(l.id); return n + (p ? p.pricePaise * l.qty : 0); }, 0), FREE = 100000;
+    fb.hidden = empty; fb.replaceChildren();
+    if (!empty) {
+      const t = document.createElement('span'); t.textContent = sub >= FREE ? '🎉 You get FREE delivery!' : '🚚 Add ' + money(FREE - sub) + ' more for FREE delivery';
+      const bar = document.createElement('i'); const fill = document.createElement('b'); fill.style.width = Math.min(100, Math.round(sub / FREE * 100)) + '%'; bar.append(fill);
+      fb.append(t, bar);
+      if (!codeVal() && $('buy-code')) {
+        const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'coupon-chip'; chip.textContent = '🏷 Tap to apply ROAMWISE10 · 10% off';
+        chip.addEventListener('click', () => { $('buy-code').value = 'ROAMWISE10'; chip.remove(); schedule(0); });
+        fb.append(chip);
+      }
+    }
     $('buy-empty').hidden = !empty; $('buy-title').textContent = empty ? 'Your bag' : 'Checkout';
     if (empty) { form.hidden = true; $('buy-closed').hidden = true; return; }
     if (!S.isOpen()) { showClosed(lines); return; }

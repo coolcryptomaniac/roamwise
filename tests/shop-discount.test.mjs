@@ -67,3 +67,32 @@ test('codes email: one-tap on/off switches and how far each code really goes; sw
   await secretCodes(old, { sendMail: async (_e, m) => { m2.push(m); return { ok: true }; } }); await secretCodes(old, { sendMail: async (_e, m) => { m2.push(m); return { ok: true }; } });
   assert.equal(m2.length, 1); assert.match(m2[0].text, /RWAAAAAAAA/);
 });
+
+test('codes: once per person (mobile and email), counted only when paid; gift codes for one friend with expiry, mobile lock and a WhatsApp message (5 Dec 2026)', async () => {
+  const { handleShopGift, giftLink, giftMessage } = await import('../worker/lib/shop-discount.js');
+  const env = { RECORDS: r2(), RW_KV: kv(), WALLET_LINK_SECRET: 'k'.repeat(32) };
+  let n = 0; const deps = { randomBytes: (k) => Uint8Array.from({ length: k }, () => (n++ * 11) % 251), sendMail: async () => ({ ok: true }) };
+  const codes = await secretCodes(env, deps);
+  const friend = Object.entries(codes).find(([, v]) => v.kind === 'friend')[0];
+  const asha = { phone: '98765 43210', email: 'asha@example.com' };
+  assert.equal((await lookupCode(env, friend, deps, asha)).pct, 0.3);
+  await countCodeUse(env, friend, asha);
+  assert.equal((await lookupCode(env, friend, deps, asha)).error, 'code_used_by_you');
+  assert.equal((await lookupCode(env, friend, deps, { phone: '9123456789', email: 'asha@example.com' })).error, 'code_used_by_you', 'same email, new number');
+  assert.equal((await lookupCode(env, friend, deps, { phone: '9123456789' })).pct, 0.3, 'a different person can still use it');
+  /* gift code from the signed link */
+  const link = await giftLink(env);
+  const t = new URL(link).searchParams.get('t');
+  assert.match(await (await handleShopGift(new Request(link), env, deps)).text(), /Make a gift code/);
+  const fd = new FormData(); Object.entries({ t, name: 'Riya Sharma', phone: '98123 45678', pct: '30', uses: '1', expires: '2027-01-15', occasion: 'birthday' }).forEach(([k, v]) => fd.append(k, v));
+  const page = await (await handleShopGift(new Request('https://w/shop/code/new', { method: 'POST', body: fd }), env, deps)).text();
+  const code = /letter-spacing:.08em">([A-Z0-9]+)</.exec(page)[1];
+  assert.match(code, /^RIYA30[A-Z2-9]{4}$/); assert.match(page, /wa\.me\/919812345678\?text=/); assert.match(page, /Happy birthday in advance/);
+  assert.equal((await lookupCode(env, code, deps, { phone: '9000000000' })).error, 'code_not_yours');
+  const ok = await lookupCode(env, code, deps, { phone: '9812345678' }); assert.equal(ok.pct, 0.3); assert.equal(ok.label, 'Gift for Riya Sharma');
+  assert.equal((await lookupCode(env, code, deps, null)).pct, 0.3, 'quote before the mobile is typed still shows the price');
+  await countCodeUse(env, code, { phone: '9812345678' });
+  assert.equal((await lookupCode(env, code, deps, { phone: '9812345678' })).error, 'code_used_up');
+  assert.equal((await handleShopGift(new Request('https://w/shop/code/new?t=forged'), env, deps)).status, 403);
+  assert.match(giftMessage({ name: 'Riya', pct: 30, code: 'RIYA30ABCD', expires: '2027-01-15T18:29:59Z', occasion: 'birthday' }), /RIYA30ABCD[\s\S]*Valid till 15 Jan 2027[\s\S]*personal=birthday/);
+});

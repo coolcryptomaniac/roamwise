@@ -117,7 +117,8 @@ export function createShopHandlers(overrides) {
 
   /* Code / member / bulk price, best one wins, capped per product (lib/shop-discount.js). */
   async function discounted(env, ctx, body, priced, cat) {
-    const code = body.code ? await lookupCode(env, body.code, { randomBytes: deps.randomBytes, sendMail: deps.sendMail }) : null;
+    const who = body.customer && typeof body.customer === 'object' ? { phone: body.customer.phone, email: body.customer.email } : { phone: body.phone, email: body.email };
+    const code = body.code ? await lookupCode(env, body.code, { randomBytes: deps.randomBytes, sendMail: deps.sendMail }, who) : null;
     if (code && code.error) return { error: code.error, message: code.message };
     const member = body.idToken ? await memberDiscount(body.idToken, {
       verifyIdToken: (t) => deps.verifyIdToken(t, env),
@@ -173,7 +174,7 @@ export function createShopHandlers(overrides) {
   async function invoiceUrlFor(env, id, kind = 'invoice') {
     if (!env.WALLET_LINK_SECRET) return '';
     const t = await signLink(env.WALLET_LINK_SECRET, 'shopdoc', id + ':' + kind, deps.now().getTime() + INVOICE_TTL_MS);
-    return API_BASE + '/shop/invoice?o=' + id + '&k=' + kind + '&t=' + encodeURIComponent(t);
+    return 'https://roamwise.co.in/shop/invoice.html?o=' + id + '&k=' + kind + '&t=' + encodeURIComponent(t); // our domain; the page fetches the document
   }
   async function invoiceLink(env, id, order) {
     const ctx = await deps.context(env);
@@ -185,7 +186,7 @@ export function createShopHandlers(overrides) {
   /* GET /shop/invoice?o=&k=invoice|credit&t=<signed>: the buyer's invoice / credit note (link from the email and My orders). */
   async function handleShopInvoice(request, env) {
     const u = new URL(request.url), id = String(u.searchParams.get('o') || ''), kind = u.searchParams.get('k') === 'credit' ? 'credit' : 'invoice';
-    const page = (title, msg, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><body style="font:16px system-ui;padding:28px;max-width:560px;margin:auto"><h1>' + title + '</h1><p>' + msg + '</p>', { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    const page = (title, msg, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><body style="font:16px system-ui;padding:28px;max-width:560px;margin:auto"><h1>' + title + '</h1><p>' + msg + '</p>', { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': 'https://roamwise.co.in' } });
     if (!ORDER_ID_RE.test(id) || !(await verifyLink(env.WALLET_LINK_SECRET, 'shopdoc', id + ':' + kind, u.searchParams.get('t') || '', deps.now().getTime()))) return page('Link not valid', 'This invoice link has expired. Open My orders at roamwise.co.in/shop for a fresh one.', 403);
     const ctx = await deps.context(env);
     if (ctx.error) return page('Try again', 'Invoices are unavailable for a moment.', 503);
@@ -195,7 +196,7 @@ export function createShopHandlers(overrides) {
     if (!key && kind === 'invoice' && order.status === 'paid') key = ((await issueShopDoc(env, ctx, id, { ...order, orderId: id }, 'invoice', docDeps)) || {}).key;
     const obj = key && env.RECORDS ? await env.RECORDS.get(key).catch(() => null) : null;
     if (!obj) return page('Not ready yet', 'Your ' + (kind === 'credit' ? 'credit note' : 'invoice') + ' is being prepared. Please try again in a few minutes.', 404);
-    return new Response(await obj.text(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
+    return new Response(await obj.text(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'access-control-allow-origin': 'https://roamwise.co.in' } });
   }
 
   async function loadMethods(env, ctx) {
@@ -238,6 +239,7 @@ export function createShopHandlers(overrides) {
         order = { ...order, coinsUsed: r.used };
       } catch (_) { /* the discount stays within the profit floor either way */ }
     }
+    if (order.discount && order.discount.code) await countCodeUse(env, order.discount.code, order.customer); // codes count once paid, per person
     await shopWallet.notifyPaid(env, id, { ...order, status: 'paid', paidAt: at });
     /* Never throws; when Qikink is off or fails the order simply stays queued for the hourly retry. */
     await fulfil.fulfilOrder(env, ctx, id, { ...order, status: 'paid', fulfilmentState: 'queued' });
@@ -322,7 +324,6 @@ export function createShopHandlers(overrides) {
     catch (_) { return json({ error: 'order_not_saved', message: 'Could not save your order. No payment was taken.' }, 503); }
     if (!created) return json({ error: 'order_not_saved', message: 'Please try again. No payment was taken.' }, 503);
 
-    if (priced.code && priced.discountPaise) await countCodeUse(env, priced.code);
     const summary = { orderId: id, token, method, status: order.status, subtotalPaise: priced.subtotalPaise, shippingPaise: priced.shippingPaise, ...(priced.discountPaise ? { discountPaise: priced.discountPaise } : {}), ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise } : {}), totalPaise: priced.totalPaise };
     if (method === 'upi') return json({ ...summary, upi: upiIntent(id, priced.totalPaise) });
     if (method === 'wallet') {
@@ -338,6 +339,7 @@ export function createShopHandlers(overrides) {
       const paidAt = deps.now().toISOString();
       const paid = { ...order, status: 'paid', paidAt, paymentProvider: 'wallet', paidFromLots: used, fulfilmentState: 'queued' };
       await deps.updateDoc(env, ctx.accessToken, ctx.projectId, `shopOrders/${id}`, { status: 'paid', paidAt, updatedAt: paidAt, paymentProvider: 'wallet', paidFromLots: used, fulfilmentState: 'queued' });
+      if (order.discount && order.discount.code) await countCodeUse(env, order.discount.code, order.customer);
       await shopWallet.notifyPaid(env, id, paid);
       await fulfil.fulfilOrder(env, ctx, id, paid);
       return json({ ...summary, status: 'paid' });

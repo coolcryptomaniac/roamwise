@@ -311,6 +311,19 @@
     });
     if (colours.length > 1) { const n = document.createElement('span'); n.id = 'pv-colour-name'; n.className = 'muted small'; n.textContent = pick; cbox.append(n); }
     sizesFor();
+    /* Myntra-style size chart (chest, inches; Qikink's garment sheets) for the garments we have numbers for */
+    let sc = $('pv-sizechart'); if (sc) sc.remove();
+    const chart = /oversized graphic tee|oversized tee/i.test(p.type) ? [['XS', 40], ['S', 42], ['M', 44], ['L', 46], ['XL', 48], ['XXL', 50]]
+      : /full-sleeve/i.test(p.type) ? [['S', 38], ['M', 40], ['L', 42], ['XL', 44], ['XXL', 46], ['3XL', 48]]
+      : /kids' tee/i.test(p.type) ? [['5Y', 28], ['7Y', 30], ['9Y', 32], ['11Y', 34], ['13Y', 36]] : null;
+    if (chart) {
+      sc = document.createElement('details'); sc.id = 'pv-sizechart'; sc.className = 'sizechart';
+      const sm = document.createElement('summary'); sm.textContent = '📏 Size chart' + (/oversized/i.test(p.type) ? ' · oversized fit: take your usual size' : '');
+      const tb = document.createElement('table'); const r1 = document.createElement('tr'), r2 = document.createElement('tr');
+      const h1 = document.createElement('th'); h1.textContent = 'Size'; const h2 = document.createElement('th'); h2.textContent = 'Chest (in)'; r1.append(h1); r2.append(h2);
+      chart.forEach(([z, c]) => { const a = document.createElement('td'); a.textContent = z; const b = document.createElement('td'); b.textContent = String(c); r1.append(a); r2.append(b); });
+      tb.append(r1, r2); sc.append(sm, tb); sz.after(sc);
+    }
     sameDesign(p);
     sync(); openSheet($('pv'));
   }

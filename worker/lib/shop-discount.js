@@ -15,16 +15,27 @@ export const BANNER_CODE = 'ROAMWISE10';
 const PUBLIC = Object.freeze({ [BANNER_CODE]: { pct: 0.10, kind: 'banner' } });
 /* Secret code kinds, how many of each, their percent, and the most orders each code may be used for. */
 export const SECRET_KINDS = Object.freeze({
-  bestfriend: { pct: 0.50, count: 2, maxUses: 10, when: 'Your closest people only. Never post it anywhere.' },
-  friend: { pct: 0.30, count: 2, maxUses: 50, when: 'Friends, family, collaborators and people who helped RoamWise.' },
-  general20: { pct: 0.20, count: 1, maxUses: 500, when: 'Festival sales, launches and your best Instagram / YouTube posts (time-limited).' },
-  general15: { pct: 0.15, count: 1, maxUses: 1000, when: 'Newsletter, WhatsApp groups, campus partners, events.' },
-  general10: { pct: 0.10, count: 1, maxUses: 5000, when: 'Anyone: follow-ups, a first-order nudge, customer support goodwill.' },
+  bestfriend: { pct: 0.50, count: 2, maxUses: 10, perPerson: 1, when: 'Your closest people only. Never post it anywhere.' },
+  friend: { pct: 0.30, count: 2, maxUses: 50, perPerson: 1, when: 'Friends, family, collaborators and people who helped RoamWise.' },
+  general20: { perPerson: 1, pct: 0.20, count: 1, maxUses: 500, when: 'Festival sales, launches and your best Instagram / YouTube posts (time-limited).' },
+  general15: { perPerson: 1, pct: 0.15, count: 1, maxUses: 1000, when: 'Newsletter, WhatsApp groups, campus partners, events.' },
+  general10: { perPerson: 1, pct: 0.10, count: 1, maxUses: 5000, when: 'Anyone: follow-ups, a first-order nudge, customer support goodwill.' },
 });
 export const MEMBER_PCT = 0.10;
 export const BULK = Object.freeze([[50, 0.20], [25, 0.15], [10, 0.10]]);
 const CODES_KEY = 'shop-engine/codes.json';
 const USES = (code) => 'shopcode:uses:' + code;
+/* 5 Dec 2026: every secret code is once per person (by mobile number, and by email) unless it says otherwise;
+ * gift codes (made one at a time for a named person) can also be locked to that person's mobile and expire. */
+const WHO = (code, h) => 'shopcode:who:' + code + ':' + h;
+const digits10 = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+async function whoKeys(code, who) {
+  const out = [];
+  if (who && digits10(who.phone).length === 10) out.push(WHO(code, 'p' + (await sha(digits10(who.phone))).slice(0, 24)));
+  if (who && /@/.test(who.email || '')) out.push(WHO(code, 'e' + (await sha(String(who.email).trim().toLowerCase())).slice(0, 24)));
+  return out;
+}
+async function sha(s) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const normCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 
@@ -82,14 +93,17 @@ async function codesEmail(env, d, deps = {}) {
   for (const [c, v] of Object.entries(d.codes)) {
     const used = env.RW_KV ? Number(await env.RW_KV.get(USES(c))) || 0 : 0;
     const reach = codeReach(v.pct), capped = reach.filter(([, p]) => p < Math.round(v.pct * 100));
-    rows.push(c + '  ' + Math.round(v.pct * 100) + '% off  · ' + (v.off ? 'OFF' : 'ON') + '  · used ' + used + ' of ' + v.maxUses + '  (' + v.kind + ')\n   When: ' + (SECRET_KINDS[v.kind] || {}).when
+    rows.push(c + '  ' + Math.round(v.pct * 100) + '% off  · ' + (v.off ? 'OFF' : 'ON') + '  · used ' + used + ' of ' + v.maxUses + '  (' + v.kind + (v.for ? ' for ' + v.for : '') + (v.expires ? ', till ' + String(v.expires).slice(0, 10) : '') + ')\n   When: ' + ((SECRET_KINDS[v.kind] || {}).when || 'Gift code, once per person.')
       + (capped.length ? '\n   Capped to keep 20% profit: ' + capped.slice(0, 8).map(([l, p]) => l + ' ' + p + '%').join(', ') + (capped.length > 8 ? ' …' : '') : '')
       + '\n   ' + (v.off ? 'Switch ON: ' + await link(c, 'on') : 'Switch OFF: ' + await link(c, 'off')));
   }
   const resend = await link('ALL', 'email');
+  const gift = await giftLink(env, now);
   const text = 'Your RoamWise shop discount codes. They live in private storage (Cloudflare R2, not the website or GitHub); this email is your copy.\n\n' + rows.join('\n\n')
     + '\n\nPublic code for the top banner: ' + BANNER_CODE + ' (10% off, anyone).\nMember price: Pro members and live partners get 10% off automatically when signed in.\nBulk: 10+ items 10%, 25+ 15%, 50+ 20%.'
     + '\nDiscounts never stack: the buyer gets the best one. No discount ever takes a product under 20% profit after printing, GST, courier and the payment fee; where a code is bigger than that, it is capped for that product automatically.'
+    + '\nEvery code works once per person (mobile number and email are both checked), and only when the order is paid does it count.'
+    + (gift ? '\n\nMake a personal gift code for one friend (their name, %, uses, expiry, optional mobile lock, ready WhatsApp message): ' + gift : '')
     + (resend ? '\n\nSend me this list again (with live use counts): ' + resend : '') + '\n\n— RoamWise shop';
   return (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: 'Your RoamWise shop discount codes', text });
 }
@@ -105,8 +119,8 @@ export async function secretCodes(env, deps = {}) {
     d = { createdAt: new Date().toISOString(), codes };
     await writeCodes(env, d);
   }
-  if (!d.emailedV2) { // first time, and once for codes made before the on/off links existed
-    try { const r = await codesEmail(env, d, deps); if (r && r.ok !== false) { d.emailedV2 = new Date().toISOString(); await writeCodes(env, d); } } catch (_) { /* tried again next time */ }
+  if (!d.emailedV3) { // first time, and once more when gift codes + once-per-person limits arrived (5 Dec 2026)
+    try { const r = await codesEmail(env, d, deps); if (r && r.ok !== false) { d.emailedV2 = d.emailedV3 = new Date().toISOString(); await writeCodes(env, d); } } catch (_) { /* tried again next time */ }
   }
   return d.codes;
 }
@@ -128,7 +142,7 @@ export async function handleShopCode(request, env, deps = {}) {
 }
 
 /* A code the buyer typed -> { pct, kind, label, code } or { error }. */
-export async function lookupCode(env, raw, deps = {}) {
+export async function lookupCode(env, raw, deps = {}, who = null) {
   const code = normCode(raw);
   if (!code) return null;
   if (PUBLIC[code]) return { ...PUBLIC[code], code, label: code };
@@ -138,11 +152,78 @@ export async function lookupCode(env, raw, deps = {}) {
   if (s.expires && Date.parse(s.expires) < Date.now()) return { error: 'code_expired', message: 'That code has expired.' };
   const used = env.RW_KV ? Number(await env.RW_KV.get(USES(code))) || 0 : 0;
   if (s.maxUses && used >= s.maxUses) return { error: 'code_used_up', message: 'That code has been used up.' };
-  return { pct: s.pct, kind: s.kind, code, label: 'Your code' };
+  if (s.phone && who && digits10(who.phone).length === 10 && digits10(who.phone) !== s.phone) return { error: 'code_not_yours', message: 'This code was made for someone else. Ask them to share the shop link instead!' };
+  const per = Number(s.perPerson) || (SECRET_KINDS[s.kind] && SECRET_KINDS[s.kind].perPerson) || (s.kind === 'gift' ? 1 : 0);
+  if (per && env.RW_KV) for (const k of await whoKeys(code, who)) if ((Number(await env.RW_KV.get(k)) || 0) >= per) return { error: 'code_used_by_you', message: 'You have already used this code. Thank you for coming back!' };
+  return { pct: s.pct, kind: s.kind, code, label: s.kind === 'gift' && s.for ? 'Gift for ' + s.for : 'Your code' };
 }
-export async function countCodeUse(env, code) {
+/* Counted when the order is PAID (not when it is created), against the code and against the person. */
+export async function countCodeUse(env, code, who = null) {
   if (!env.RW_KV || !code || PUBLIC[code]) return;
-  try { const k = USES(code); await env.RW_KV.put(k, String((Number(await env.RW_KV.get(k)) || 0) + 1)); } catch (_) { /* best effort */ }
+  try {
+    for (const k of [USES(code), ...(await whoKeys(code, who))]) await env.RW_KV.put(k, String((Number(await env.RW_KV.get(k)) || 0) + 1));
+  } catch (_) { /* best effort */ }
+}
+
+/* Gift codes (5 Dec 2026): the founder makes one for a named person from a signed link in the codes email:
+ * GET /shop/code/new?t= shows the form, POST makes the code (5-50%, 1-20 uses, once per person, optional mobile lock,
+ * expiry) and answers a ready-to-send, personalised WhatsApp message. */
+const GIFT_PURPOSE = 'shopgift';
+export async function giftLink(env, nowMs = Date.now()) {
+  return env.WALLET_LINK_SECRET ? API + '/shop/code/new?t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, GIFT_PURPOSE, 'new', nowMs + LINK_MS)) : '';
+}
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const OCC_WISH = { birthday: 'Happy birthday in advance! 🎂', anniversary: 'Happy anniversary! 💍', festival: 'Happy festivities! 🪔', thanks: 'Thank you for everything! 🙏', staff: 'Thank you for being part of RoamWise! 🏔', welcome: 'Welcome to the RoamWise family! ✨' };
+export function giftMessage({ name, pct, code, expires, occasion }) {
+  const first = String(name || 'friend').trim().split(/\s+/)[0];
+  const until = expires ? new Date(expires).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const link = 'https://roamwise.co.in/shop/?code=' + code + (occasion === 'birthday' ? '&personal=birthday' : '');
+  return [`Hey ${first}! ${OCC_WISH[occasion] || OCC_WISH.thanks}`, '',
+    `Here's a little gift from me: ${pct}% OFF anything on the RoamWise shop 🎁`,
+    `Your personal code: *${code}*`, ...(until ? [`Valid till ${until} · just for you, one use`] : ['Just for you, one use']), '',
+    occasion === 'birthday' ? 'Make your own birthday tee with your photo and name ✨, or pick a Pahadi slogan tee 😂' : 'Pahadi slogan tees 😂, hoodies 🧥, mugs ☕, or design your own with your photo ✨',
+    `👉 ${link}`, '', '— Mohit, RoamWise'].join('\n');
+}
+export async function handleShopGift(request, env, deps = {}) {
+  const u = new URL(request.url), t = u.searchParams.get('t') || '';
+  const page = (title, body, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>body{font:16px system-ui;background:#100c1c;color:#fff0dc;padding:22px;max-width:560px;margin:auto}input,select,textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px;border-radius:12px;border:1px solid #444;background:#1b1630;color:#fff;font:inherit}button,.btn{display:inline-block;background:#E8BA6C;color:#140f05;border:0;border-radius:999px;padding:14px 20px;font:800 16px system-ui;text-decoration:none;margin:6px 6px 6px 0}.wa{background:#25D366;color:#fff}pre{white-space:pre-wrap;background:#1b1630;padding:14px;border-radius:12px}</style><h1>' + esc(title) + '</h1>' + body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  const now = (deps.now ? deps.now() : new Date()).getTime();
+  if (request.method === 'GET' && !(await verifyLink(env.WALLET_LINK_SECRET, GIFT_PURPOSE, 'new', t, now))) return page('Link not valid', '<p>Use the newest codes email.</p>', 403);
+  if (!env.RECORDS) return page('Try again', '<p>Code storage is unavailable.</p>', 503);
+  if (request.method === 'GET') {
+    const d30 = new Date(now + 30 * 86400000).toISOString().slice(0, 10);
+    return page('Make a gift code 🎁', '<form method="post" action="/shop/code/new"><input type="hidden" name="t" value="' + esc(t) + '">'
+      + '<label>Friend\'s name<input name="name" required maxlength="40" placeholder="Riya"></label>'
+      + '<label>Their mobile (optional: locks the code to them)<input name="phone" inputmode="tel" maxlength="16" placeholder="98765 43210"></label>'
+      + '<label>Discount<select name="pct"><option>10</option><option>15</option><option>20</option><option selected>30</option><option>40</option><option>50</option></select></label>'
+      + '<label>Uses (orders)<select name="uses"><option selected>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>'
+      + '<label>Valid till<input type="date" name="expires" value="' + d30 + '"></label>'
+      + '<label>Occasion<select name="occasion"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="festival">Festival</option><option value="thanks">Thank you</option><option value="staff">Staff / team</option><option value="welcome">Welcome</option></select></label>'
+      + '<p style="opacity:.75;font-size:14px">Once per person (mobile and email). Products are never discounted below 20% profit, so a big code is capped per product automatically.</p>'
+      + '<button type="submit">Create code</button></form>');
+  }
+  let f; try { f = await request.formData(); } catch (_) { return page('Try again', '<p>Could not read the form.</p>', 400); }
+  if (!(await verifyLink(env.WALLET_LINK_SECRET, GIFT_PURPOSE, 'new', String(f.get('t') || ''), now))) return page('Link not valid', '<p>Use the newest codes email.</p>', 403);
+  const name = String(f.get('name') || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 40);
+  const pct = Math.min(50, Math.max(5, Math.round(Number(f.get('pct')) || 0)));
+  const uses = Math.min(20, Math.max(1, Math.round(Number(f.get('uses')) || 1)));
+  const phone = digits10(f.get('phone'));
+  const exp = Date.parse(String(f.get('expires') || '') + 'T23:59:59+05:30');
+  const occasion = OCC_WISH[String(f.get('occasion'))] ? String(f.get('occasion')) : 'thanks';
+  if (name.length < 2) return page('Name needed', '<p>Go back and add your friend\'s name.</p>', 422);
+  const d = await readCodes(env);
+  if (!d || d.error) return page('Try again', '<p>Could not read the codes.</p>', 503);
+  const rnd = deps.randomBytes || ((n) => crypto.getRandomValues(new Uint8Array(n)));
+  const slugName = name.split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
+  let code = '';
+  for (let i = 0; i < 5 && (!code || d.codes[code]); i++) { const b = rnd(4); let x = ''; for (let j = 0; j < 4; j++) x += ALPHA[b[j] % ALPHA.length]; code = (slugName || 'GIFT') + pct + x; }
+  d.codes[code] = { pct: pct / 100, kind: 'gift', maxUses: uses, perPerson: 1, for: name, ...(phone.length === 10 ? { phone } : {}), expires: new Date(isFinite(exp) ? exp : now + 30 * 86400000).toISOString(), occasion, createdAt: new Date(now).toISOString() };
+  await writeCodes(env, d);
+  const msg = giftMessage({ name, pct, code, expires: d.codes[code].expires, occasion });
+  const wa = 'https://wa.me/' + (phone.length === 10 ? '91' + phone : '') + '?text=' + encodeURIComponent(msg);
+  return page('Gift code ready 🎉', '<p><b style="font-size:28px;letter-spacing:.08em">' + esc(code) + '</b><br>' + pct + '% off · ' + uses + ' use' + (uses > 1 ? 's' : '') + ' · once per person · till ' + esc(d.codes[code].expires.slice(0, 10)) + (phone.length === 10 ? ' · only for their mobile' : '') + '</p>'
+    + '<a class="btn wa" href="' + esc(wa) + '">Send on WhatsApp</a><p>Message:</p><pre>' + esc(msg) + '</pre>'
+    + '<p style="opacity:.75;font-size:14px">Switch it off any time from the codes email (Send me this list again).</p>');
 }
 
 /* Member price: a Firebase ID token for a Pro member or a live RoamWise partner. */
