@@ -392,3 +392,10 @@ html,body{overflow-x:clip}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 2px}
 .swatch{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer}
 .swatch[aria-checked=true]{outline:3px solid var(--gold);outline-offset:2px}
+
+.freebar{display:grid;gap:8px;margin:4px 0 10px;padding:12px 14px;border-radius:14px;background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.25);font-weight:700;font-size:14px}
+.freebar i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.freebar i b{display:block;height:100%;background:linear-gradient(90deg,#4ADE80,#E8BA6C);border-radius:3px;transition:width .4s}
+.coupon-chip{justify-self:start;background:rgba(232,186,108,.12);color:var(--gold);border:1px dashed var(--gold);border-radius:999px;padding:8px 12px;font:800 13px Outfit,system-ui;cursor:pointer}
+
+.sizechart{margin:6px 0 4px;font-size:13px;color:var(--t2)}.sizechart summary{cursor:pointer;color:var(--gold);font-weight:700}
+.sizechart table{border-collapse:collapse;margin-top:8px;width:100%}.sizechart th,.sizechart td{border:1px solid var(--line);padding:6px;text-align:center}
