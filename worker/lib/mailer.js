@@ -23,6 +23,7 @@ export function mailerKind(env, { channel = 'automation' } = {}) {
     if (gmail) return 'gmail';
   }
   if (env && env.RESEND_API_KEY) return 'resend';
+  if (env && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) return 'brevo'; /* 5 Dec 2026: Brevo's free plan as the last resort for order mail */
   return null;
 }
 
@@ -53,6 +54,7 @@ export async function sendMail(env, { to, subject, html, text, unsubUrl, channel
   }
   const kind = mailerKind(env, { channel });
   if (!kind) return { ok: false, reason: 'not_configured' };
+  if (kind === 'brevo') return sendBrevo(env, { to, subject, html, text, unsubUrl });
   try {
     if (kind === 'gmail') {
       const res = await fetch(env.GMAIL_RELAY_URL, {
