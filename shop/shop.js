@@ -65,7 +65,15 @@
     remove(i) { const l = bag.get(); l.splice(i, 1); bag.set(l); },
     clear() { bag.set([]); },
   };
-  const find = (id) => state.products.find((p) => p.id === id);
+  /* personalised one-offs (personal.js): kept on this device, never in the public grid */
+  const PZ = /^auto-\d{8}-pz-[a-z2-9]{10}$/;
+  const personal = (() => { try { const a = JSON.parse(localStorage.getItem('rwShopPersonal') || '[]'); return Array.isArray(a) ? a.filter((p) => p && PZ.test(p.id || '')).slice(-40) : []; } catch (_) { return []; } })();
+  const find = (id) => state.products.find((p) => p.id === id) || (PZ.test(String(id)) ? (() => { const r = personal.find((p) => p.id === id); return r ? norm(r, 0, []) : undefined; })() : undefined);
+  function addPersonal(p) {
+    if (!p || !PZ.test(p.id || '')) return;
+    personal.push({ id: p.id, name: p.name, type: p.type, image: p.image, pricePaise: p.pricePaise, maxQty: p.maxQty, description: p.description, collection: 'personal', variants: p.variants });
+    try { localStorage.setItem('rwShopPersonal', JSON.stringify(personal.slice(-40))); } catch (_) { /* private mode: this visit only */ }
+  }
 
   function count(id) { // anonymous "popular now" signal, one per product per page view
     if (!ID.test(id) || count.sent.has(id)) return; count.sent.add(id);
@@ -310,7 +318,7 @@
   if ($('clear')) $('clear').addEventListener('click', clearFilters);
   if ($('clear2')) $('clear2').addEventListener('click', clearFilters);
 
-  window.RWShop = { ready, find, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
+  window.RWShop = { ready, find, addPersonal, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);

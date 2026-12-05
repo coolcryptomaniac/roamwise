@@ -179,7 +179,10 @@ const { handleCashfreeOrder, handleCashfreeOrderStatus, handleBhaktiAccess } = c
 
 // Merchandise checkout: Cashfree calls go through the same diagnostic transport; nothing else is shared.
 import { handleShopCode } from './lib/shop-discount.js';
-const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice } = createShopHandlers({
+import { handleShopPersonal } from './lib/shop-personal.js';
+import { blanksFor } from './lib/qikink-autosetup.js';
+import { SHOP_ENGINE_BLANKS } from './lib/shop-engine-blanks.js';
+const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
 
@@ -337,6 +340,8 @@ export default {
     if(path === 'shop/orders/mine') return handleShopMyOrders(request, env);
     if(path === 'shop/invoice' && request.method === 'GET') return handleShopInvoice(request, env);
     if(path === 'shop/code' && request.method === 'GET') return handleShopCode(request, env);
+    if(path === 'shop/personal' && request.method === 'POST') return handleShopPersonal(request, env, { overLimit, hash: sha256Hex, blanks: (e) => blanksFor(e, SHOP_ENGINE_BLANKS) });
+    if(path === 'shop/personal/decide' && request.method === 'GET') return handleShopPersonalDecide(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);
     if(shopStatus && request.method === 'GET') return handleShopStatus(request, env, shopStatus[1]);
 
