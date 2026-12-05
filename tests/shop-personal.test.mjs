@@ -22,7 +22,7 @@ test('personal design: stored in R2, answered as a sellable product at the serve
   const j = await res.json();
   assert.equal(res.status, 200, JSON.stringify(j));
   assert.ok(isPersonal(j.product.id)); assert.match(j.product.id, /^auto-20261205-pz-/);
-  assert.equal(j.product.pricePaise, 129900 + PERSONAL_FEE_PAISE); assert.equal(PERSONAL_FEE_PAISE, 7900); assert.equal(j.product.variants.length, 2);
+  assert.equal(j.product.pricePaise, 129900 + PERSONAL_FEE_PAISE); assert.equal(PERSONAL_FEE_PAISE, 10000); assert.equal(j.product.variants.length, 2);
   assert.ok([...env.MEDIA.m.keys()].some((k) => k.endsWith('/print.png'))); assert.ok(env.RECORDS.m.has('shop-personal/' + j.product.id + '.json'));
   assert.equal((await (await handleShopPersonal(req({ ...good, text: 'happy bday chutiya' }), { MEDIA: r2(), RECORDS: r2() }, deps)).json()).error, 'words');
   assert.equal((await (await handleShopPersonal(req({ ...good, rights: 'no' }), { MEDIA: r2(), RECORDS: r2() }, deps)).json()).error, 'rights');
@@ -74,4 +74,19 @@ test('image check: unsafe photos refused, possible celebrities / logos / charact
   const ok = await (await handleShopPersonal(req({ ...good, check: jpg() }), env2, { ...deps, run: async () => ({ response: '{"cartoon_or_movie_character":true}' }) })).json();
   assert.match(ok.notice, /refund/); const cat = await withPersonal(env2, { products: [] }, [{ id: ok.product.id }], blanks);
   assert.equal(cat.products[0].pzFlag, 'cartoon_or_movie_character');
+});
+
+test('personalised pieces keep a fat margin: >= 60% profit over the real cost even at the deepest discount (5 Dec 2026)', async () => {
+  const { PRODUCT_TYPES, modelCost, COST_MODEL } = await import('../worker/lib/shop-engine-core.js');
+  const { PERSONAL_TYPES, PERSONAL_MAX_DISCOUNT } = await import('../worker/lib/shop-personal.js');
+  const all = Object.fromEntries(PERSONAL_TYPES.map((t) => [t, [{ id: 'black-m', label: 'Black · M', sku: 'X-Bk-M' }]]));
+  for (const t of PERSONAL_TYPES) {
+    const p = personalProduct('auto-20261205-pz-abcdefghjk', { type: t }, all);
+    assert.ok(p, t); assert.match(String(p.pricePaise / 100), /(49|99)$/, t + ' price ends in 49 / 99');
+    assert.ok(p.maxDiscount <= PERSONAL_MAX_DISCOUNT, t);
+    const gst = /mug/.test(t) ? 0.18 : 0.05;
+    const cost = modelCost(t, PRODUCT_TYPES[t]) - (COST_MODEL.blanks[t][3] ? Math.ceil(126 * 1.05) : 0); // front print only, no badge
+    const net = p.pricePaise * (1 - p.maxDiscount) / 100 * (1 / (1 + gst) - 0.0236);
+    assert.ok(net >= cost * 1.6, t + ': ' + Math.round(net) + ' vs cost ' + cost);
+  }
 });

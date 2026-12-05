@@ -16,7 +16,8 @@ import { productFromDesign, PRODUCT_TYPES, DESIGN_ID } from './shop-engine-core.
 export const REVIEW_MS = 2 * 3600 * 1000;
 export const FLAGGED_REVIEW_MS = 48 * 3600 * 1000; // flagged designs never print on their own: no answer in 48 h = refund
 /* Personalisation convenience fee (founder decision, 5 Dec 2026: Rs 50-100 on custom orders), on top of the shop price. */
-export const PERSONAL_FEE_PAISE = 7900;
+export const PERSONAL_FEE_PAISE = 10000; // Rs 100: keeps prices ending in 49 / 99
+export const PERSONAL_MAX_DISCOUNT = 0.15;
 const VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 const CHECK_PROMPT = 'You are a strict content checker for a t-shirt print shop. Look at this design and answer ONLY with JSON: '
   + '{"nudity":bool,"sexual":bool,"gore_or_violence":bool,"hate_or_extremist_symbol":bool,"drugs_or_weapons":bool,'
@@ -58,7 +59,8 @@ export function personalProduct(id, rec, blanks) {
   if (!p) return null;
   const price = p.pricePaise + PERSONAL_FEE_PAISE;
   /* the fee is pure margin: the discount cap is re-worked on the higher price so the profit floor still holds */
-  const maxDiscount = Math.max(0, Math.floor((1 - (1 - (p.maxDiscount || 0)) * p.pricePaise / price) * 100) / 100);
+  /* personalised pieces keep a fat margin (founder, 5 Dec 2026): discounts and Coins stop at 15% here (the 3+ set price is 10%) */
+  const maxDiscount = Math.min(PERSONAL_MAX_DISCOUNT, Math.max(0, Math.floor((1 - (1 - (p.maxDiscount || 0)) * p.pricePaise / price) * 100) / 100));
   return { ...p, pricePaise: price, maxDiscount, personal: true, collection: 'personal', ...(rec.flag ? { pzFlag: rec.flag } : {}) };
 }
 
