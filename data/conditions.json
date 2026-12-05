@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-04",
+ "checked": "2026-12-05",
  "regions": [
   {
    "id": "almora",
@@ -358,6 +358,24 @@
     "shinkula"
    ],
    "regions": []
+  },
+  {
+   "id": "auto-20261204-online-permits-for-adi-kailash-yatra-sus",
+   "kind": "closure",
+   "official": false,
+   "auto": true,
+   "title": "Online permits for Adi Kailash yatra suspended over cold weather",
+   "detail": "The Times of India reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-04",
+   "until": "2026-12-18",
+   "source": "The Times of India",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOSlBuS2d2dW03YndLbTdyYTZIcW1ldjhSUUpITC1HN2duRTBNU0psalZjOEs0UHI1MDJESXJubXpxMEV2eUdLclpfNFhEZzZXZ0w4MkcySk9YeHNUU1hIdkxEU3dxUEx0czI5Z0JQeHFnWFdxVGptVlJET1liMkI0WTdXclgyZnVVdE1TYlBHYWMwNDY1b0VBN3pvbWk3MERtWTYtSnd1Q0pBTU85OUpkR2JWOFZWVnViRFhXUjdOYURiMXhXUnJoVXlQZzVyczVkaUF0SmtTMTV6OGJr0gHcAUFVX3lxTE5KUG5LZ3Z1bTdid0ttN3JhNkhxbWV2OFJRSkhMLUc3Z25FME1TSmxqVmM4SzRQcjUwMkRJcm5tenEwRXZ5R0tyWl80WERnNldnTDgyRzJKT1h4c1RTWEh2TERTd3FQTHRzMjlnQlB4cWdYV3FUam1WUkRPWWIyQjRZN1dyWDJmdVV0TVNiUEdhYzA0NjVvRUE3em9taTcwRG1ZNi1Kd3VDSkFNTzk5SmRHYlY4VlZWdWJEWFdSN05hRGIxeFdScmhVeVBnNXJzNWRpQXRKa1MxNXo4Yms?oc=5",
+   "match": [
+    "adi kailash"
+   ],
+   "regions": [
+    "pithoragarh"
+   ]
   }
  ]
 }
