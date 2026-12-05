@@ -311,3 +311,32 @@ html,body{overflow-x:clip}
 .offer .code input::placeholder{text-transform:none;letter-spacing:0;font-weight:400;color:var(--t3)}
 .summary{background:var(--bg3);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
 .summary:empty{display:none}
+
+/* ---- 5 Dec 2026: Make it personal ---- */
+.pz-shelf{margin:22px max(16px,calc(50% - 600px));padding:20px;border-radius:24px;background:radial-gradient(600px 200px at 0% 0%,rgba(232,186,108,.16),transparent 70%),radial-gradient(500px 200px at 100% 100%,rgba(255,93,162,.14),transparent 70%),var(--bg2);border:1px solid rgba(232,186,108,.3)}
+.pz-shelf-head h2{margin:0 0 4px;font-size:22px}.pz-shelf-head .muted{font-size:14px}
+.pz-shelf-chips{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 2px;scrollbar-width:none}
+.pz-shelf-chips::-webkit-scrollbar{display:none}
+.pz-shelf-chips button{flex:0 0 auto;background:var(--bg3);border:1px solid var(--line);color:var(--t1);border-radius:999px;padding:10px 14px;font:700 14px Outfit,system-ui;cursor:pointer;white-space:nowrap}
+.pz-shelf-chips button:hover{border-color:var(--gold)}
+@media(min-width:900px){.pz-shelf-chips{flex-wrap:wrap;overflow:visible}}
+#pz .sheet-card{width:min(980px,100%)}
+.pz-occ{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}.pz-occ::-webkit-scrollbar{display:none}
+.pz-chip{flex:0 0 auto;background:var(--bg3);border:1px solid var(--line);color:var(--t1);border-radius:999px;padding:8px 12px;font:700 13px Outfit,system-ui;cursor:pointer;white-space:nowrap}
+.pz-chip[aria-pressed=true]{border-color:var(--gold);background:rgba(232,186,108,.16);color:var(--gold)}
+.pz-body{display:grid;gap:16px}
+@media(min-width:900px){.pz-body{grid-template-columns:1fr 1fr;align-items:start}.pz-prev{position:sticky;top:0}}
+.pz-prev{background:#d9d9d9;border-radius:18px;overflow:hidden}
+.pz-cv{width:100%;height:auto;display:block}
+.pz-form{display:grid;gap:10px}
+.pz-form label{display:grid;gap:4px;font-size:12.5px;color:var(--t2)}
+.pz-form input:not([type=checkbox]):not([type=file]),.pz-form select{background:var(--bg);border:1px solid var(--line);color:var(--t1);border-radius:12px;min-height:44px;padding:0 12px;font:500 15px Outfit,system-ui;width:100%}
+.pz-photo{border:1px dashed rgba(232,186,108,.5);border-radius:14px;padding:14px;text-align:center;cursor:pointer;color:var(--gold)!important;font-weight:700}
+.pz-photo input{display:none}
+.pz-h{font-size:13px;color:var(--t2)}
+.pz-row{display:flex;gap:8px;flex-wrap:wrap}
+.pz-dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.pz-dot[aria-pressed=true]{outline:3px solid var(--t1);outline-offset:2px}
+.pz-members{display:grid;gap:8px}
+.pz-mem{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center}
+.pz-mem input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}

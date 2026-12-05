@@ -76,7 +76,14 @@ export function createFulfilment(deps) {
     try {
       if (!order || order.status !== 'paid' || order.fulfilmentState !== 'queued') return { state: 'skipped', reason: 'not_queued' };
       /* Lines fulfilled by hand (books via the publisher): email the founder once, then send only the rest to Qikink. */
-      const cat = await catalogueFor(env);
+      const cat = await catalogueFor(env, order);
+      /* a buyer-made (personalised) design waits for the founder's look, or REVIEW_MS (lib/shop-personal.js) */
+      if (!order.personalApproved && (order.lines || []).some((l) => /^auto-\d{8}-pz-/.test(String(l.id)))) {
+        const until = new Date(now().getTime() + (deps.reviewMs || 2 * 3600 * 1000)).toISOString();
+        await patch(env, ctx, id, { fulfilmentState: 'review', reviewUntil: until });
+        try { if (deps.onReview) await deps.onReview(env, ctx, id, order); } catch (_) { /* the timer still releases it */ }
+        return { state: 'review' };
+      }
       const manual = (order.lines || []).filter((l) => { const p = cat.products.find((x) => x.id === l.id); return p && p.fulfilment === 'manual'; });
       if (manual.length && !order.manualRouted) {
         await routeManual(env, id, order, manual, cat);

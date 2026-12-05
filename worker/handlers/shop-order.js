@@ -19,6 +19,9 @@ import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/
 import { createFulfilment } from '../lib/shop-fulfil.js';
 import { createShopWallet } from './shop-wallet.js';
 import { issueShopDoc } from '../lib/shop-invoice.js';
+import { withPersonal, isPersonal, REVIEW_MS } from '../lib/shop-personal.js';
+import { blanksFor } from '../lib/qikink-autosetup.js';
+import { SHOP_ENGINE_BLANKS } from '../lib/shop-engine-blanks.js';
 import { archive } from '../lib/records.js';
 import { uploadToVault } from '../lib/drive-vault.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
@@ -94,8 +97,12 @@ export function createShopHandlers(overrides) {
       let base = deps.catalogue;
       if (base === SHOP_CATALOGUE) base = mergeCatalogue(base, MEDIA_PRODUCTS); // books (media shop), fulfilled by hand via the publisher
       if (base === SHOP_CATALOGUE && env && env.DB) { try { base = mergeCatalogue(base, await liveProducts(env)); } catch (_) { /* keep books */ } }
-      return engineCatalogue(env, base, opts);
+      const cat = await engineCatalogue(env, base, opts);
+      /* personalised one-offs (lib/shop-personal.js) are added only for the cart / order that holds them */
+      if (opts && opts.items && opts.items.some((l) => l && isPersonal(l.id))) { try { return await withPersonal(env, cat, opts.items, await deps.personalBlanks(env)); } catch (_) { return cat; } }
+      return cat;
     },
+    personalBlanks: (env) => blanksFor(env, SHOP_ENGINE_BLANKS),
     recordShipped: (env, order) => recordShippedOrder(env, order),
     walletShort: (env, order, reason, ctx) => onWalletShort(env, order, reason, { ctx }),
     founderAlert: (env, m, ctx) => alertFounder(env, m, { ctx, sendMail: deps.sendMail }),
@@ -118,7 +125,10 @@ export function createShopHandlers(overrides) {
       getApp: (id) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'onboarding/' + id),
       roles: ROLE_IDS,
     }) : null;
-    const best = bestDiscount(priced, cat, body.items, [code, member]);
+    /* family / couple / squad sets: 3+ personalised pieces in one order (still capped per product at the profit floor) */
+    const pz = (body.items || []).filter((l) => l && isPersonal(l.id)).reduce((n, l) => n + (Number(l.qty) || 0), 0);
+    const combo = pz >= 3 ? { pct: 0.10, kind: 'combo', label: 'Family / squad set price' } : null;
+    const best = bestDiscount(priced, cat, body.items, [code, member, combo]);
     return body.useCoins ? withCoins(env, body, best, cat) : best;
   }
 
@@ -141,7 +151,8 @@ export function createShopHandlers(overrides) {
   const fulfil = createFulfilment({
     getDoc: (...a) => deps.getDoc(...a), updateDoc: (...a) => deps.updateDoc(...a), queryEqualsString: (...a) => deps.queryEqualsString(...a),
     fetchImpl: (...a) => deps.qikinkFetch(...a), now: () => deps.now(), catalogue: deps.catalogue,
-    catalogueFor: (env) => deps.loadCatalogue(env, { includeRetired: true }),
+    catalogueFor: (env, order) => deps.loadCatalogue(env, { includeRetired: true, ...(order && order.lines ? { items: order.lines } : {}) }),
+    onReview: (env, ctx, id, order) => personalReview(env, ctx, id, order),
     onSubmitted: async (env, order) => { await onWalletCleared(env, order.orderId); return deps.recordShipped(env, order); },
     onWalletShort: (env, order, reason, ctx) => deps.walletShort(env, order, reason, ctx),
     alertFounder: (env, m, ctx) => deps.founderAlert(env, m, ctx), sendMail: deps.sendMail,
@@ -258,7 +269,7 @@ export function createShopHandlers(overrides) {
     if (ctx.error) return ctx.error;
     const state = await loadMethods(env, ctx);
     if (state.error) return state.error;
-    const cat = await deps.loadCatalogue(env);
+    const cat = await deps.loadCatalogue(env, { items: body.items });
     const base = priceCart(body.items, body.pin, cat);
     if (base.error) return json({ error: base.error, message: base.message }, 422);
     const priced = await discounted(env, ctx, body, base, cat);
@@ -283,7 +294,7 @@ export function createShopHandlers(overrides) {
     if (customer.error) return json({ error: customer.error, message: customer.message }, 422);
     const ship = validateShipTo(body.ship);
     if (ship.error) return json({ error: ship.error, message: ship.message }, 422);
-    const cat = await deps.loadCatalogue(env);
+    const cat = await deps.loadCatalogue(env, { items: body.items });
     const base = priceCart(body.items, ship.value.pin, cat);
     if (base.error) return json({ error: base.error, message: base.message }, 422);
     const priced = await discounted(env, ctx, body, base, cat);
@@ -500,10 +511,46 @@ export function createShopHandlers(overrides) {
       }
     } catch (_) { /* next hour */ }
     try { await secretCodes(env, { sendMail: deps.sendMail }); } catch (_) { /* makes the codes / sends the founder's codes email once */ }
+    try { // personalised orders whose review window has passed
+      for (const o of await deps.queryEqualsString(env, ctx.accessToken, ctx.projectId, 'shopOrders', 'fulfilmentState', 'review', 20)) {
+        if (Date.parse(o.reviewUntil || 0) <= deps.now().getTime()) await releasePersonal(env, ctx, o.orderId || o.id, o);
+      }
+    } catch (_) { /* next hour */ }
     const fulfilment = await fulfil.runFulfilmentCron(env, ctx);
     let tracking = {};
     try { tracking = await fulfil.trackSubmitted(env, ctx); } catch (_) { /* next hour */ }
     return { reconciled, ...fulfilment, tracking };
+  }
+
+  /* Personalised orders: the founder sees the buyer's design before printing (email + app push, one-tap links).
+   * No answer within REVIEW_MS: the hourly cron sends it to Qikink anyway. */
+  async function personalReview(env, ctx, id, order) {
+    const now = deps.now().getTime(), exp = now + 14 * 24 * 3600 * 1000;
+    const link = async (a) => env.WALLET_LINK_SECRET ? API_BASE + '/shop/personal/decide?o=' + id + '&a=' + a + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'shoppz', id + ':' + a, exp)) : '';
+    const designs = (order.lines || []).filter((l) => isPersonal(l.id)).map((l) => l.qty + ' × ' + l.name + ' (' + l.variantLabel + '): ' + (l.image || ''));
+    try {
+      await deps.founderAlert(env, { subject: 'Check personalised order ' + id + ' before printing', short: 'Personalised design to check. Prints automatically in 2 hours.',
+        text: ['A buyer made their own design. Please look before it prints:', '', ...designs, '', 'Print now: ' + await link('approve'), 'Refund (do not print): ' + await link('refund'), '',
+          'With no answer it goes to Qikink automatically ' + Math.round(REVIEW_MS / 3600000) + ' hours after payment.'].join('\n') }, ctx);
+    } catch (_) { /* the timer still releases it */ }
+  }
+  async function releasePersonal(env, ctx, id, order) {
+    await deps.updateDoc(env, ctx.accessToken, ctx.projectId, 'shopOrders/' + id, { personalApproved: true, fulfilmentState: 'queued', updatedAt: deps.now().toISOString() });
+    return fulfil.fulfilOrder(env, ctx, id, { ...order, personalApproved: true, fulfilmentState: 'queued' });
+  }
+  /* GET /shop/personal/decide?o=&a=approve|refund&t= */
+  async function handleShopPersonalDecide(request, env) {
+    const u = new URL(request.url), id = String(u.searchParams.get('o') || ''), a = u.searchParams.get('a') === 'refund' ? 'refund' : 'approve';
+    const page = (title, msg) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><body style="font:17px system-ui;background:#100c1c;color:#fff0dc;padding:28px;max-width:560px;margin:auto"><h1>' + title + '</h1><p>' + msg + '</p>', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    if (!ORDER_ID_RE.test(id) || !(await verifyLink(env.WALLET_LINK_SECRET, 'shoppz', id + ':' + a, u.searchParams.get('t') || '', deps.now().getTime()))) return page('Link not valid', 'This link has expired.');
+    const ctx = await deps.context(env);
+    if (ctx.error) return page('Try again', 'The shop is busy. Try the link again shortly.');
+    const order = await deps.getDoc(env, ctx.accessToken, ctx.projectId, 'shopOrders/' + id).catch(() => null);
+    if (!order) return page('Not found', 'No such order.');
+    if (a === 'refund') { const r = await shopWallet.refundToWallet(env, ctx, id, order, 'founder_refused_personal'); return page(r.ok ? 'Refunded' : 'Not refunded', r.ok ? 'The buyer gets the full amount back and has been told.' : 'This order is ' + order.status + '.'); }
+    if (order.fulfilmentState !== 'review') return page('Already on its way', 'This order is ' + (order.fulfilmentState || order.status) + '.');
+    const r = await releasePersonal(env, ctx, id, order);
+    return page(r.state === 'submitted' ? 'Sent to print' : 'Approved', r.state === 'submitted' ? 'Sent to Qikink for printing.' : 'Approved; it goes to Qikink with the next hourly run.');
   }
 
   /* GET /shop/qikink/retry?t=<signed> — the "send now" link in the wallet alert: retries waiting orders at once. */
@@ -517,7 +564,7 @@ export function createShopHandlers(overrides) {
     return page(r.submitted ? 'Sent to Qikink' : 'Nothing sent yet', r.submitted ? r.submitted + ' order(s) sent to Qikink. ' + (r.queued ? r.queued + ' still waiting (wallet may still be low).' : 'All caught up.') : (r.queued ? r.queued + ' order(s) still waiting. If you just topped up, give Qikink a minute and tap the link again.' : 'No orders are waiting.'));
   }
 
-  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice,
+  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide,
     handleShopDecide: shopWallet.handleShopDecide, runShopRefundCron: shopWallet.runShopRefundCron };
 }
 
@@ -530,5 +577,6 @@ export const handleShopWebhook = defaults.handleShopWebhook;
 export const runShopFulfilmentCron = defaults.runShopFulfilmentCron;
 export const handleShopQikinkRetry = defaults.handleShopQikinkRetry;
 export const handleShopInvoice = defaults.handleShopInvoice;
+export const handleShopPersonalDecide = defaults.handleShopPersonalDecide;
 export const handleShopDecide = defaults.handleShopDecide;
 export const runShopRefundCron = defaults.runShopRefundCron;

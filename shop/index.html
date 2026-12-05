@@ -17,6 +17,7 @@
 <script src="shop.js" defer></script>
 <script src="checkout.js" defer></script>
 <script src="requests.js" defer></script>
+<script src="personal.js" defer></script>
 <script src="shop-plus.js" defer></script>
 </head>
 <body>
@@ -61,7 +62,19 @@
   <nav class="chips small" id="cols" aria-label="Shop by collection"></nav>
   <nav class="chips small" id="prices" aria-label="Shop by price" hidden></nav>
 
+  <section class="pz-shelf" aria-labelledby="pz-shelf-h">
+    <div class="pz-shelf-head"><h2 id="pz-shelf-h">✨ Make it personal</h2><span class="muted">Your photo, names and wishes on tees, hoodies and mugs. Matching sets for the whole family.</span></div>
+    <div class="pz-shelf-chips">
+      <button type="button" data-pz="birthday">🎂 Birthday</button><button type="button" data-pz="anniversary">💍 Anniversary</button><button type="button" data-pz="family">👨‍👩‍👧 Family set</button>
+      <button type="button" data-pz="couple">❤️ Couple</button><button type="button" data-pz="wedding">💒 Wedding &amp; squad</button><button type="button" data-pz="friendship">🤝 Best friends</button>
+      <button type="button" data-pz="trip">🏔 Trip squad</button><button type="button" data-pz="baby">👶 New baby</button><button type="button" data-pz="ghughutiya">🐦 Ghughutiya</button>
+      <button type="button" data-pz="christmas">🎄 Christmas</button><button type="button" data-pz="newyear">🎆 New Year</button><button type="button" data-pz="promotion">🚀 Promotion</button>
+      <button type="button" data-pz="farewell">🎓 Farewell</button><button type="button" data-pz="pet">🐾 Pet parent</button><button type="button" data-pz="custom">✍️ Your own slogan</button>
+    </div>
+  </section>
+
   <section class="make" aria-label="Custom designs and bulk orders">
+    <button type="button" class="make-card" data-pz="birthday"><span class="make-ico">✨</span><b>Make it personal</b><small>Photo + names + wishes for birthdays, weddings, anniversaries and festivals. Design it here in a minute.</small></button>
     <button type="button" class="make-card" data-req="custom"><span class="make-ico">🎨</span><b>Your design, our print</b><small>Upload your art; we print it on tees, hoodies, mugs, caps and more. Price and mockup within a day.</small></button>
     <button type="button" class="make-card" data-req="bulk"><span class="make-ico">📦</span><b>Bulk orders · 10+ items</b><small>Teams, colleges, events, gifting. 10% to 20% off automatically, or ask for a quote.</small></button>
   </section>
