@@ -77,7 +77,7 @@ export function createQikinkClient({ env, fetchImpl = (...a) => fetch(...a), now
       const data = await res.json().catch(() => null);
       const row = Array.isArray(data) ? data[0] : (data && (Array.isArray(data.data) ? data.data[0] : data.data || data.order)) || data;
       if (!row || typeof row !== 'object') return { ok: false, reason: 'empty' };
-      return { ok: true, ...qikinkTracking(row) };
+      return { ok: true, ...qikinkTracking(row), costRs: qikinkCostRs(row) };
     } catch (e) { return { ok: false, reason: safeText(e && e.message || 'network_error') }; }
   }
 
@@ -102,4 +102,16 @@ export function qikinkTracking(row) {
     courier: pick(/courier|carrier|shipping_?partner/),
     trackingUrl: /^https:\/\//.test(trackingUrl) ? trackingUrl : '',
   };
+}
+
+/* What Qikink charges for the goods on this order, before GST and courier: (blank + every print) x quantity. */
+export function qikinkCostRs(row) {
+  const items = row && (Array.isArray(row.line_items) ? row.line_items : row.line_items && typeof row.line_items === 'object' ? Object.values(row.line_items) : []);
+  if (!items || !items.length) return null;
+  let total = 0;
+  for (const it of items) {
+    const prints = (Array.isArray(it.designs) ? it.designs : []).reduce((a, d) => a + (Number(d.printing_cost) || 0), 0);
+    total += ((Number(it.price) || 0) + prints) * (Number(it.quantity) || 1);
+  }
+  return total > 0 ? Math.round(total * 100) / 100 : null;
 }

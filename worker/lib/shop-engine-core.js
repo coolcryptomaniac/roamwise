@@ -13,8 +13,8 @@
 /* ---------- Pricing (founder decision, 3 Dec 2026) ----------
  * Every price comes from the real unit cost, so a discount can never sell at a loss:
  *   cost = (Qikink base for the largest size + print charge) x 1.05 GST + Qikink air shipping (Rs 54 + 18% per
- *          500 g of the sheet's shipping weight). Print: DTG on a dark garment Rs 0.9/sq in (min 100) + Rs 60 pocket
- *          badge; DTF min 80; sublimation Rs 0.3/sq in (min 50), counted even where Qikink may include it.
+ *          500 g of the sheet's shipping weight). Print: DTG on a dark garment Rs 0.9/sq in (min 100) + the chest
+ *          badge billed by Qikink as a second full print (Rs 126 at 12x14; corrected 5 Dec 2026); DTF min 80; sublimation Rs 0.3/sq in (min 50), counted even where Qikink may include it.
  *   net(price) = price / (1 + output GST) - 2.36% payment fee.
  *   standard price: still >= 25% profit on cost after a 30% discount (safeDiscount / minMarginAtSafe);
  *   premium designs x1.15, this week's best sellers x1.30; never above 300% profit (maxMarkup 4 = net <= 4 x cost);
@@ -23,7 +23,9 @@
  * Change a number here in a reviewed PR; prices everywhere follow. */
 export const PRICING = Object.freeze({ safeDiscount: 0.30, minMarginAtSafe: 0.25, floorMargin: 0.20, premium: 1.15, hot: 1.30, maxMarkup: 4, paymentFee: 0.0236 });
 const COST = Object.freeze({ // unit cost in rupees (see above), output GST
-  'oversized-tee': [558, 0.05], 'hoodie': [1232, 0.05], 'sweatshirt': [801, 0.05], 'classic-tee': [590, 0.05],
+  /* oversized tee: corrected 5 Dec 2026 from the first live order (Qikink charged Rs 640.52: blank 260 + back print 126 +
+   * chest badge 126, because the badge file is a full 12x14 canvas and is billed as a full print, + GST + courier). */
+  'oversized-tee': [645, 0.05], 'hoodie': [1232, 0.05], 'sweatshirt': [801, 0.05], 'classic-tee': [590, 0.05],
   'womens-tee': [342, 0.05], 'crop-top': [326, 0.05], 'crop-tank': [313, 0.05], 'baby-tee': [326, 0.05], 'cropped-hoodie': [595, 0.05],
   'mug': [299, 0.18], 'framed-poster': [722, 0.18], 'phone-case': [283, 0.18], 'cap': [447, 0.05], 'tote': [347, 0.05], 'tote-bag': [347, 0.05],
   'scarf': [418, 0.05], 'stole': [712, 0.05], 'bandana': [282, 0.05], 'headband': [163, 0.05], 'scrunchie': [156, 0.05],

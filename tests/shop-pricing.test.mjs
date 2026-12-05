@@ -17,12 +17,12 @@ test('every product type: 30% off is safe, premium and best sellers cost more, a
 });
 
 test('prices sit between the floor (no loss at the maximum discount) and the 300% ceiling', () => {
-  /* oversized tee: cost Rs 558, 5% GST, 2.36% payment fee */
+  /* oversized tee: cost Rs 645 (5 Dec 2026 real order), 5% GST, 2.36% payment fee */
   const net = (p) => p / 100 * (1 / 1.05 - 0.0236);
   const std = priceFor('oversized-tee'), d = maxDiscountFor('oversized-tee', std);
-  assert.ok(net(std * (1 - d)) >= 558 * 1.2 - 1, 'max discount keeps 20% profit');
-  assert.ok(net(std * (1 - d - 0.02)) < 558 * 1.2, 'and is the largest such discount (to a whole percent)');
-  assert.ok(net(priceFor('oversized-tee', 'hot')) <= 558 * 4, 'under 300% profit');
+  assert.ok(net(std * (1 - d)) >= 645 * 1.2 - 1, 'max discount keeps 20% profit');
+  assert.ok(net(std * (1 - d - 0.02)) < 645 * 1.2, 'and is the largest such discount (to a whole percent)');
+  assert.ok(net(priceFor('oversized-tee', 'hot')) <= 645 * 4, 'under 300% profit');
 });
 
 const row = (extras = '') => ({ id: 'auto-20261203-xy', product_type: 'oversized-tee', status: 'live', extras, source: 'curated:founder-art',
