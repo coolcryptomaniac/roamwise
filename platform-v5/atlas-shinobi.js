@@ -460,9 +460,28 @@
     };
   }
 
+  /* Never leave the startup cover or a half-built screen behind: if anything below throws, remove the
+     opening completely and let the app show. */
   function mount(){
+    try { mountOpening(); }
+    catch (_) {
+      try { var r = document.getElementById(ROOT_ID); if (r && r.getAttribute('aria-label') === 'RoamWise cinematic opening') r.remove(); } catch (__) {}
+      try { var st = document.getElementById('rw-opening-style'); if (st) st.remove(); } catch (__) {}
+      finishBoot();
+    }
+  }
+
+  function mountOpening(){
     removeLegacy();
-    if (document.getElementById(ROOT_ID)) return;
+    var existing = document.getElementById(ROOT_ID);
+    if (existing) {
+      /* Already mounted by an earlier call: just make sure the startup cover is lifted. */
+      if (existing.getAttribute('aria-label') === 'RoamWise cinematic opening') { finishBoot(); return; }
+      /* The retired question screen got here first (it uses the same element id). The film owns first
+         launch, so take over; bailing out here used to leave the dark startup cover up for good. */
+      existing.remove();
+      try { document.body.style.overflow = ''; } catch (_) {}
+    }
 
     /* Stop the retired dream-question opener from claiming this same root id
        700ms later. The cinematic screen is the sole first-launch owner. */
@@ -503,6 +522,11 @@
 
     document.body.appendChild(root);
     finishBoot();
+    /* Hard stop: whatever happens to the film, timers or the tab, the opening is gone a few seconds after
+       its scheduled end and can never freeze the screen. */
+    var hardStop = setTimeout(function(){
+      try { if (root.parentNode) root.remove(); var st = document.getElementById('rw-opening-style'); if (st) st.remove(); } catch (_) {}
+    }, DURATION + 5000);
 
     var video = root.querySelector('.rw-film');
     /* Built via the DOM rather than as innerHTML markup so this stays a still
@@ -686,6 +710,7 @@
       try { if (typeof window.rwStopCue === 'function') window.rwStopCue(true); } catch (_) {}
       try { window.dispatchEvent(new CustomEvent('rw:opening-end')); } catch (_) {}
       setTimeout(function(){
+        clearTimeout(hardStop);
         root.remove();
         if (style.parentNode) style.remove();
       }, 620);

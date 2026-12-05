@@ -113,12 +113,12 @@ test('boot signal script is last and gated on real entry points', () => {
   assert.match(read('js/boot/boot-ok.js'), /NEEDED = \['tabGo','shareApp','rwApi'\]/);
 });
 
-test('service worker: first install does not reload the page; repeat visits are cache-first with background refresh', () => {
+test('service worker: first install does not reload the page; pages and code are network-first with an offline fallback', () => {
   const fresh = read('js/runtime/freshness.js');
   assert.match(fresh, /var hadController = !!navigator\.serviceWorker\.controller/);
   assert.match(fresh, /if \(!hadController\) \{ hadController = true; return; \}/);
   const sw = read('sw.js');
-  assert.match(sw, /STALE-WHILE-REVALIDATE/);
+  assert.match(sw, /NETWORK-FIRST with a short wait/);
   assert.doesNotMatch(sw, /cache: 'no-store' \}\)\.then\(function \(res\) \{\s*var copy/);
   assert.match(sw, /!res\.redirected/);
   assert.match(sw, /vendor\/webllm\//);

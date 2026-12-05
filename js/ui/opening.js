@@ -17,7 +17,13 @@ var RW_DREAMS=[
 /* The head script adds html.rw-first-visit so a dark cover paints before anything else; it is removed
    once the welcome screen is up (it sits above the cover) or when the visitor has already seen it. */
 function rwFirstVisitCoverOff(){ try{ document.documentElement.classList.remove('rw-first-visit'); }catch(e){} }
-function rwOpeningSeen(){ try{ return lsGet('rw_opening')==='1'; }catch(e){ return true; } }
+/* While the cinematic film owns this first launch (platform-v5/atlas-shinobi.js, flag atlasIntroV5) the
+   question screen must stay out of its way: both use the element #rwOpening, and the one that arrived second
+   used to leave the dark startup cover up forever (Safari freeze, Dec 2026). */
+function rwCinematicOwnsFirstLaunch(){
+  try{ var f=(window.RW_CONFIG&&window.RW_CONFIG.features)||{}; return window.__RW_INTRO_SHOULD_SHOW===true && f.atlasIntroV5===true; }catch(e){ return false; }
+}
+function rwOpeningSeen(){ try{ return lsGet('rw_opening')==='1' || rwCinematicOwnsFirstLaunch(); }catch(e){ return true; } }
 function rwOpeningShow(force){
   if(!force && rwOpeningSeen()){ rwFirstVisitCoverOff(); return; }
   var ov=el('rwOpening');

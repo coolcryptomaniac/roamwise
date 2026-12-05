@@ -95,8 +95,12 @@ window.rwApi = function(path){
   var boot = document.createElement('style');
   boot.id = 'rw-opening-boot-style';
   boot.textContent = '#intro,.intro{display:none!important;visibility:hidden!important;opacity:0!important}'+
-    'html:not(.rw-opening-skip):not(.rw-opening-mounted) body:before{content:"";position:fixed;inset:0;z-index:2147482999;background:linear-gradient(180deg,transparent 0 67%,rgba(8,2,14,.76) 83%,#08020e 100%),#16051e url("assets/roamwise-opening-first.webp") center/cover no-repeat;pointer-events:none}';
+    'html:not(.rw-opening-skip):not(.rw-opening-mounted) body:before{content:"";position:fixed;inset:0;z-index:2147482999;background:linear-gradient(180deg,transparent 0 67%,rgba(8,2,14,.76) 83%,#08020e 100%),#16051e url("assets/roamwise-opening-first.webp") center/cover no-repeat;pointer-events:none;animation:rwBootVeilGone .35s linear 5s forwards}'+
+    '@keyframes rwBootVeilGone{to{opacity:0;visibility:hidden}}';
   document.head.appendChild(boot);
+  /* Failsafe, so a startup problem can never leave this dark cover over the app: the CSS animation above
+     fades it out after 5 seconds even if no script runs, and this timer drops it from the layout entirely. */
+  setTimeout(function(){ try { document.documentElement.classList.add('rw-opening-mounted'); } catch (_) {} }, 6000);
 })();
 
 /* Platform modules stay individually switchable. The opening runtime is loaded
