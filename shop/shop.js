@@ -68,6 +68,8 @@
   /* personalised one-offs (personal.js): kept on this device, never in the public grid */
   const PZ = /^auto-\d{8}-pz-[a-z2-9]{10}$/;
   const personal = (() => { try { const a = JSON.parse(localStorage.getItem('rwShopPersonal') || '[]'); return Array.isArray(a) ? a.filter((p) => p && PZ.test(p.id || '')).slice(-40) : []; } catch (_) { return []; } })();
+  const SWATCH = { Black: '#111', 'Navy Blue': '#1f2a4d', Maroon: '#6b1a2a', 'Bottle Green': '#1e4d36', 'Petrol Blue': '#1d4e5f', Purple: '#5b2a86', Charcoal: '#3a3a40',
+    'Royal Blue': '#2a4fb8', Red: '#c4262e', White: '#fafafa', 'Off White': '#f1ece0', Lavender: '#c9b8e8', 'Baby Pink': '#f6c8d4', 'Grey Melange': '#b9b9bd', 'Baby Blue': '#b9d8f2', Mint: '#bfeedd', Yellow: '#f4d03f', Beige: '#e5d3b3', Pink: '#f19bb8' };
   const find = (id) => state.products.find((p) => p.id === id) || (PZ.test(String(id)) ? (() => { const r = personal.find((p) => p.id === id); return r ? norm(r, 0, []) : undefined; })() : undefined);
   function addPersonal(p) {
     if (!p || !PZ.test(p.id || '')) return;
@@ -250,13 +252,34 @@
     $('pv-type').textContent = p.type + (COLS[p.collection] ? ' · ' + COLS[p.collection] : '');
     $('pv-name').textContent = p.title; $('pv-price').textContent = money(p.pricePaise); $('pv-desc').textContent = p.description;
     const sz = $('pv-sizes'); sz.replaceChildren();
-    sz.hidden = p.variants.length < 2;
-    p.variants.forEach((v) => {
-      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.variant = v.id;
-      b.textContent = v.label.split('·').pop().trim(); b.title = v.label; b.setAttribute('aria-checked', String(v.id === size));
-      b.addEventListener('click', () => { size = v.id; sz.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); sync(); });
-      sz.append(b);
+    /* colours (5 Dec 2026): variant labels are "<Colour> · <Size>"; swatches pick the colour, buttons the size */
+    const colourOf = (v) => (v.label.includes('·') ? v.label.split('·')[0].trim() : '');
+    const colours = [...new Set(p.variants.map(colourOf))].filter(Boolean);
+    let pick = colours[0] || '';
+    let cbox = $('pv-colours');
+    if (!cbox) { cbox = document.createElement('div'); cbox.id = 'pv-colours'; cbox.className = 'swatches'; cbox.setAttribute('role', 'radiogroup'); cbox.setAttribute('aria-label', 'Choose a colour'); sz.before(cbox); }
+    cbox.replaceChildren(); cbox.hidden = colours.length < 2;
+    const sizesFor = () => {
+      sz.replaceChildren();
+      const vs = p.variants.filter((v) => colours.length < 2 || colourOf(v) === pick);
+      sz.hidden = vs.length < 2 && colours.length < 2;
+      if (!vs.some((v) => v.id === size)) size = vs.length === 1 ? vs[0].id : '';
+      vs.forEach((v) => {
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.variant = v.id;
+        b.textContent = v.label.split('·').pop().trim(); b.title = v.label; b.setAttribute('aria-checked', String(v.id === size));
+        b.addEventListener('click', () => { size = v.id; sz.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); sync(); });
+        sz.append(b);
+      });
+      sync();
+    };
+    colours.forEach((c) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.setAttribute('role', 'radio'); b.title = c; b.setAttribute('aria-label', c);
+      b.style.background = SWATCH[c] || '#888'; b.setAttribute('aria-checked', String(c === pick));
+      b.addEventListener('click', () => { pick = c; cbox.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); $('pv-colour-name').textContent = c + (c !== 'Black' ? ' (photo shows black)' : ''); sizesFor(); });
+      cbox.append(b);
     });
+    if (colours.length > 1) { const n = document.createElement('span'); n.id = 'pv-colour-name'; n.className = 'muted small'; n.textContent = pick; cbox.append(n); }
+    sizesFor();
     sameDesign(p);
     sync(); openSheet($('pv'));
   }

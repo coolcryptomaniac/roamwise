@@ -80,8 +80,37 @@ const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 /* Extra codes copied from Qikink's catalogue can be added without a deploy: R2 shop-engine/qikink-candidates.json
  * = { "<type>": [{ "code": "UH26", "label": "Black", "sizes": ["S","M"] }] }. They are tried first. */
 const EXTRA_KEY = 'shop-engine/qikink-candidates.json';
-const VERSION = 5; // bump when the probe changes, so a fixed probe re-runs without waiting a day
-const MAX_ORDERS_PER_RUN = 25;
+/* Garment colours (founder decision, 5 Dec 2026), codes from Qikink's SKU sheet (sku_descriptions.xlsx: <code>-<colour>-<size>).
+ * dark: shop designs (art made for dark garments) may be sold on them; light: personalised designs only (dark ink).
+ * Each colour is proven with one sandbox order (size M, the black blank's print type) before it is sold. */
+export const COLOURS = Object.freeze({
+  'oversized-tee': ['Nb', 'Mn', 'Gn', 'pb', 'Pu', 'Wh', 'OFw', 'Lv', 'LBp', 'Gm', 'BB', 'Mnt'],
+  'classic-tee': ['Nb', 'Mn', 'Gn', 'Cm', 'pb', 'Rb', 'Wh', 'Gm', 'Yl', 'Lv', 'LBp', 'Be', 'BB'],
+  'hoodie': ['Nb', 'Mn', 'Gn', 'Wh', 'Lv', 'LBp'],
+  'sweatshirt': ['Nb', 'Mn', 'Wh', 'Gm', 'Lv', 'LBp', 'BB'],
+  'womens-tee': ['Nb', 'Mn', 'Wh', 'Lv', 'LBp', 'Pk', 'Gm'],
+  'crop-top': ['Nb', 'Wh', 'Lv', 'LBp', 'Gm', 'Be'],
+  'kids-tee': ['Nb', 'Mn', 'Rd', 'Wh', 'Yl', 'Gm', 'Rb'],
+});
+export const COLOUR_NAMES = Object.freeze({ Bk: ['Black', 0], Nb: ['Navy Blue', 0], Mn: ['Maroon', 0], Gn: ['Bottle Green', 0], pb: ['Petrol Blue', 0], Pu: ['Purple', 0],
+  Cm: ['Charcoal', 0], Rb: ['Royal Blue', 0], Rd: ['Red', 0], Wh: ['White', 1], OFw: ['Off White', 1], Lv: ['Lavender', 1], LBp: ['Baby Pink', 1], Gm: ['Grey Melange', 1],
+  BB: ['Baby Blue', 1], Mnt: ['Mint', 1], Yl: ['Yellow', 1], Be: ['Beige', 1], Pk: ['Pink', 1] });
+const COLOURS_KEY = 'shop-engine/qikink-colours.json';
+/* black entries + every proven colour of the same blank (same sizes and print type; Qikink prices colours the same) */
+export function withColours(list, proven) {
+  if (!Array.isArray(list) || !list.length || !proven || !proven.length) return list;
+  const out = [...list];
+  for (const code of proven) {
+    const nm = COLOUR_NAMES[code]; if (!nm) continue;
+    for (const b of list) {
+      if (!/-Bk-/.test(b.sku)) continue;
+      out.push({ ...b, id: slug(nm[0]) + '-' + String(b.id).replace(/^black-/, ''), label: nm[0] + ' · ' + String(b.label).split('·').pop().trim(), sku: b.sku.replace('-Bk-', '-' + code + '-'), colour: code, ...(nm[1] ? { light: true } : {}) });
+    }
+  }
+  return out;
+}
+const VERSION = 6; // bump when the probe changes, so a fixed probe re-runs without waiting a day
+const MAX_ORDERS_PER_RUN = 45;
 
 let cache = null;
 const text = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, 160);
@@ -95,17 +124,41 @@ async function writeJson(env, key, v) {
 
 /* Blanks the engine may sell on: static ones per type when filled, else the sandbox-proven ones. */
 export async function blanksFor(env, staticBlanks, nowMs = Date.now()) {
-  let proven = {};
+  let proven = {}, colours = {};
   if (env && env.RECORDS) {
-    if (cache && nowMs - cache.at < 10 * 60 * 1000) proven = cache.v;
-    else { proven = (await readJson(env, BLANKS_KEY)) || {}; cache = { at: nowMs, v: proven }; }
+    if (cache && nowMs - cache.at < 10 * 60 * 1000) ({ proven, colours } = cache.v);
+    else { proven = (await readJson(env, BLANKS_KEY)) || {}; colours = (await readJson(env, COLOURS_KEY)) || {}; cache = { at: nowMs, v: { proven, colours } }; }
   }
   const out = {};
   for (const type of new Set([...Object.keys(staticBlanks || {}), ...Object.keys(proven)])) {
     const s = (staticBlanks || {})[type];
-    out[type] = Array.isArray(s) && s.length ? s : (Array.isArray(proven[type]) ? proven[type] : []);
+    const base = Array.isArray(s) && s.length ? s : (Array.isArray(proven[type]) ? proven[type] : []);
+    out[type] = withColours(base, Object.keys((colours[type] || {})).filter((c) => colours[type][c] && colours[type][c].ok));
   }
   return out;
+}
+
+/* Proves garment colours in the sandbox (one order per colour, size M), after the black blanks are proven. */
+async function proveColours(env, proven, place, status, setCur) {
+  const done = (await readJson(env, COLOURS_KEY)) || {};
+  for (const [type, codes] of Object.entries(COLOURS)) {
+    const list = proven[type]; if (!Array.isArray(list) || !list.length) continue;
+    const ref = list.find((b) => /-Bk-M$/i.test(b.sku)) || list.find((b) => /-Bk-/.test(b.sku)); if (!ref) continue;
+    const design = await sampleDesign(env, 'oversized-tee'); if (!design) continue;
+    const dims = APPAREL_DIMS[type];
+    setCur(type);
+    for (const code of codes) {
+      const t = done[type] && done[type][code];
+      if (t && (t.ok || (t.tries || 0) >= 2)) continue;
+      const r = await place(ref.sku.replace('-Bk-', '-' + code + '-'), dims ? { ...design, w: dims[0], h: dims[1] } : design, ref.printTypeId, CANDIDATES[type][0].placement || 'bk');
+      if (r.stop) { await writeJson(env, COLOURS_KEY, done); return false; }
+      done[type] = done[type] || {};
+      done[type][code] = { ok: !!r.ok, tries: ((t && t.tries) || 0) + 1, ...(r.ok ? {} : { error: r.err }) };
+    }
+  }
+  await writeJson(env, COLOURS_KEY, done);
+  status.colours = Object.fromEntries(Object.entries(done).map(([k, v]) => [k, Object.keys(v).filter((c) => v[c].ok).map((c) => (COLOUR_NAMES[c] || [c])[0])]));
+  return true;
 }
 
 export function testOrder(sku, design, printTypeId, n, placement = 'bk', also = []) {
@@ -141,7 +194,8 @@ export async function runQikinkAutosetup(env, deps = {}) {
   const proven = (await readJson(env, BLANKS_KEY)) || {};
   const lastTry = (t) => Math.max(0, ...(status.orders || []).filter((o) => o.type === t).map((o) => Date.parse(o.at) || 0));
   const todo = Object.keys(CANDIDATES).filter((t) => !(proven[t] && proven[t].length)).sort((a, b) => lastTry(a) - lastTry(b));
-  if (!todo.length && status.sandboxOk >= 3) return { done: true };
+  const colourDone = status.coloursV === 1 && status.coloursAt && Date.now() - Date.parse(status.coloursAt) < 20 * 3600 * 1000;
+  if (!todo.length && status.sandboxOk >= 3 && colourDone) return { done: true };
   /* Hourly runs only retry setup problems (credentials); SKU searching runs at most once a day. */
   if (deps.hourly && status.v === VERSION && status.at && ['partial', 'done'].includes(status.state) && Date.now() - Date.parse(status.at) < 20 * 3600 * 1000) return { skipped: 'daily' };
   status.at = new Date().toISOString(); status.v = VERSION;
@@ -215,6 +269,7 @@ export async function runQikinkAutosetup(env, deps = {}) {
     if (list) proven[type] = list;
   }
   await writeJson(env, BLANKS_KEY, proven);
+  try { if (await proveColours(env, proven, place, status, (t) => { cur = t; curAlso = []; })) { status.coloursV = 1; status.coloursAt = new Date().toISOString(); } } catch (_) { /* next run */ }
   cache = null;
   const left = Object.keys(CANDIDATES).filter((t) => !(proven[t] && proven[t].length));
   status.state = left.length ? 'partial' : (status.sandboxOk >= 3 ? 'done' : 'partial');
@@ -234,7 +289,7 @@ export async function qikinkStatus(env) {
     partial: 'Still finding SKUs for: ' + (s.missing || []).join(', ') + '. Retries daily.',
     done: (s.sandboxOk || 0) >= 3 ? 'Sandbox proven. In Qikink, tap "Request Live API Credentials"; when approved, add GitHub secret QIKINK_LIVE_CLIENT_SECRET and run "Deploy Worker".' : 'Done.',
   }[s.state] || '';
-  return { state: s.state, at: s.at || null, sandboxOrdersAccepted: s.sandboxOk || 0, proven: s.proven || {}, missing: s.missing || [],
+  return { state: s.state, at: s.at || null, sandboxOrdersAccepted: s.sandboxOk || 0, proven: s.proven || {}, colours: s.colours || {}, missing: s.missing || [],
     lastErrors: (s.orders || []).filter((o) => !o.ok).slice(-6).map((o) => ({ sku: o.sku, error: o.error })), next };
 }
 

@@ -11,7 +11,7 @@ test('validation: bulk needs 10+, custom needs art and a rights confirmation', (
   assert.match(validateRequest({ ...base, kind: 'custom', qty: '1' }).error, /rights/);
   assert.match(validateRequest({ ...base, kind: 'bulk', phone: '123' }).error, /mobile/);
   assert.equal(validateRequest({ ...base, kind: 'bulk' }).value.qty, 12);
-  assert.match(priceGuide('hoodie', 30), /Rs 2399 each; bulk price for 30: 2039 each \(15% off\)/);
+  assert.match(priceGuide('hoodie', 30), /Rs 2549 each; bulk price for 30: 2167 each \(15% off\)/);
 });
 
 test('custom request: art stored privately, founder and buyer emailed, art only via the signed link', async () => {

@@ -26,7 +26,8 @@
 export const CHEST_BADGE = true;
 export const PRICING = Object.freeze({ safeDiscount: 0.30, minMarginAtSafe: 0.25, floorMargin: 0.20, premium: 1.15, hot: 1.30, maxMarkup: 4, paymentFee: 0.0236 });
 /* Cost model (founder decision, 5 Dec 2026, from Qikink's Dec 2026 price sheet "New Price" column + printing / shipping pages):
- *   cost = (blank for the largest size we sell + print + chest badge) x 1.05 GST + 500 g courier slabs x Rs 63.72 (air, incl.
+ *   cost = (blank for the largest size we sell + print + chest badge) x 1.05 GST + 500 g courier slabs (heaviest size: hoodie
+ *          1,012 g = 3, varsity 1,218 g = 3, kids hoodie 873 g = 2) x Rs 63.72 (air, incl.
  *          18% GST) + Rs 40 buffer (the first live order cost Rs 39 more than the sum of its parts: packing / handling).
  *   print: DTG on a coloured garment area x Rs 0.90/sq in, min Rs 100 (Qikink bills 0.75; 0.90 is the safety margin), DTF min
  *          Rs 80; printing is included in the blank price for mugs, posters, cases, AOP and home items.
@@ -36,11 +37,11 @@ export const PRICING = Object.freeze({ safeDiscount: 0.30, minMarginAtSafe: 0.25
 export const COST_MODEL = Object.freeze({
   air: 63.72, buffer: 40, dtgRate: 0.9, dtgMin: 100, dtfMin: 80, badge: 126,
   // type: [Qikink blank price (largest size), print kind dtg|dtf|inc, courier slabs, chest badge 1/0]
-  blanks: Object.freeze({ 'oversized-tee': [260, 'dtg', 1, 1], 'hoodie': [740, 'dtg', 2, 1], 'sweatshirt': [390, 'dtg', 2, 1], 'classic-tee': [180, 'dtg', 1, 1],
+  blanks: Object.freeze({ 'oversized-tee': [260, 'dtg', 1, 1], 'hoodie': [740, 'dtg', 3, 1], 'sweatshirt': [390, 'dtg', 2, 1], 'classic-tee': [180, 'dtg', 1, 1],
     'womens-tee': [160, 'dtg', 1, 0], 'crop-top': [150, 'dtg', 1, 0], 'crop-tank': [137, 'dtg', 1, 0], 'baby-tee': [150, 'dtg', 1, 0], 'cropped-hoodie': [345, 'dtg', 2, 0],
     'mug': [174, 'inc', 1, 0], 'framed-poster': [326, 'inc', 2, 0], 'phone-case': [159, 'inc', 1, 0], 'cap': [224, 'dtf', 1, 0], 'tote': [190, 'dtg', 1, 0], 'tote-bag': [190, 'dtg', 1, 0],
     'scarf': [74, 'inc', 1, 0], 'stole': [197, 'inc', 1, 0], 'bandana': [88, 'inc', 1, 0], 'headband': [60, 'inc', 1, 0], 'scrunchie': [38, 'inc', 1, 0], 'bucket-hat': [291, 'dtf', 1, 0],
-    'beanie': [150, 'dtf', 1, 0], 'kids-tee': [150, 'dtg', 1, 0], 'kids-hoodie': [310, 'dtg', 1, 0], 'polo': [320, 'dtg', 1, 0], 'full-sleeve-tee': [270, 'dtg', 1, 1], 'varsity': [690, 'dtg', 2, 1],
+    'beanie': [150, 'dtf', 1, 0], 'kids-tee': [150, 'dtg', 1, 0], 'kids-hoodie': [310, 'dtg', 2, 0], 'polo': [320, 'dtg', 1, 0], 'full-sleeve-tee': [270, 'dtg', 1, 1], 'varsity': [690, 'dtg', 3, 1],
     'womens-tank': [160, 'dtg', 1, 0], 'dog-tee': [180, 'dtg', 1, 0], 'pet-bandana': [88, 'inc', 1, 0], 'cushion': [156, 'inc', 1, 0], 'canvas': [245, 'inc', 2, 0], 'white-mug': [115, 'inc', 1, 0],
     'steel-bottle': [213, 'inc', 1, 0], 'notebook': [162, 'inc', 1, 0] }),
 });
@@ -53,12 +54,12 @@ export function modelCost(type, dims) {
   return Math.ceil((blank + print + (badge && CHEST_BADGE ? COST_MODEL.badge : 0)) * 1.05 + slabs * COST_MODEL.air + COST_MODEL.buffer);
 }
 const COST = Object.freeze({ // unit cost in rupees (>= modelCost, see above), output GST
-  'oversized-tee': [668, 0.05], 'hoodie': [1236, 0.05], 'sweatshirt': [868, 0.05], 'classic-tee': [590, 0.05],
+  'oversized-tee': [668, 0.05], 'hoodie': [1300, 0.05], 'sweatshirt': [868, 0.05], 'classic-tee': [590, 0.05],
   'womens-tee': [383, 0.05], 'crop-top': [367, 0.05], 'crop-tank': [353, 0.05], 'baby-tee': [367, 0.05], 'cropped-hoodie': [635, 0.05],
   'mug': [299, 0.18], 'framed-poster': [722, 0.18], 'phone-case': [283, 0.18], 'cap': [447, 0.05], 'tote': [409, 0.05], 'tote-bag': [409, 0.05],
   'scarf': [418, 0.05], 'stole': [712, 0.05], 'bandana': [282, 0.05], 'headband': [167, 0.05], 'scrunchie': [156, 0.05],
   'bucket-hat': [494, 0.05], 'beanie': [346, 0.05],
-  'kids-tee': [367, 0.05], 'kids-hoodie': [558, 0.05], 'polo': [545, 0.05], 'full-sleeve-tee': [679, 0.05], 'varsity': [1183, 0.05],
+  'kids-tee': [367, 0.05], 'kids-hoodie': [598, 0.05], 'polo': [545, 0.05], 'full-sleeve-tee': [679, 0.05], 'varsity': [1247, 0.05],
   'womens-tank': [377, 0.05], 'dog-tee': [398, 0.05], 'pet-bandana': [222, 0.05],
   'cushion': [309, 0.18], 'canvas': [437, 0.18], 'white-mug': [237, 0.18], 'steel-bottle': [340, 0.18], 'notebook': [287, 0.18],
 });
@@ -211,8 +212,10 @@ export function productFromDesign(row, blanks, opts = {}) {
   const designMockup = backView ? sibling(row.mockup_url, 'back.jpg') : mockup;
   const variants = typeBlanks
     .filter((b) => b && /^[a-z0-9-]{1,24}$/.test(b.id || '') && typeof b.sku === 'string' && b.sku.length > 0 && b.sku.length <= 50)
+    /* light garments only for buyer-made (personalised) designs: shop art is made for dark garments (5 Dec 2026) */
+    .filter((b) => !b.light || /^personal:/.test(String(row.source || '')))
     .map((b) => Object.freeze({
-      id: b.id, label: String(b.label || b.id).slice(0, 60), qikinkSku: b.sku,
+      id: b.id, label: String(b.label || b.id).slice(0, 60), qikinkSku: b.sku, ...(b.colour ? { colour: b.colour } : {}),
       design: Object.freeze({
         /* the art version is part of the code: Qikink reuses a known design_code's stored file, so redrawn art must get a new code */
         code: ((isExtra ? row.id + '-' + SHORT[typeKey] : row.id) + (artVersion ? '~' + artVersion : '')).slice(0, 60), placement, link, mockup: designMockup,

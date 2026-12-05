@@ -64,6 +64,20 @@ jobs:
         run: |
           if [ -z "$TEAM" ]; then echo "no ALERT_TEAM_EMAILS / TO_EMAIL secret: digest email skipped"; exit 0; fi
           printf '%s' "$TEAM" | npx --yes wrangler@4 secret put ALERT_TEAM_EMAILS || echo "::warning::could not set ALERT_TEAM_EMAILS"
+      - name: Order and founder email via the Google account the Actions already mail from (never printed)
+        # Founder decision (5 Dec 2026): use the Gmail app password for shop email. MAIL_USERNAME + MAIL_APP_PASSWORD
+        # -> Worker secrets SMTP_USER / SMTP_PASS (worker/lib/smtp.js, SMTP over TLS on port 465).
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MU: ${{ secrets.MAIL_USERNAME }}
+          MP: ${{ secrets.MAIL_APP_PASSWORD }}
+        run: |
+          if [ -z "$MU" ] || [ -z "$MP" ]; then echo "no MAIL_USERNAME / MAIL_APP_PASSWORD: SMTP mail skipped"; exit 0; fi
+          printf '%s' "$MU" | npx --yes wrangler@4 secret put SMTP_USER >/dev/null && echo "SMTP_USER set"
+          printf '%s' "$MP" | npx --yes wrangler@4 secret put SMTP_PASS >/dev/null && echo "SMTP_PASS set"
+          exit 0
       - name: Qikink credentials from repository secrets
         # Optional. QIKINK_CLIENT_ID (same for sandbox and live), QIKINK_SANDBOX_CLIENT_SECRET (used only by the
         # daily sandbox autosetup) and QIKINK_LIVE_CLIENT_SECRET (real orders; set after Qikink approves live API).
