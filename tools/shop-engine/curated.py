@@ -130,7 +130,7 @@ BLANKS = SRC / 'blanks.json'
 SIZES = {'mug': (2700, 1050), 'framed-poster': (3508, 4961), 'phone-case': (960, 1980), 'cap': (1200, 750), 'tote-bag': (3000, 3000),
          # batch A, 3 Dec 2026 (inches in worker/lib/shop-engine-core.js): all-over printed accessories at ~150 dpi, hats at 300 dpi
          'scarf': (3248, 3248), 'stole': (1800, 6300), 'bandana': (3000, 3000), 'headband': (3000, 600), 'scrunchie': (3000, 600),
-         'bucket-hat': (1200, 750), 'beanie': (900, 600),
+         'bucket-hat': (1200, 750), 'beanie': (1500, 600),
          # batch B: inches in shop-engine-core.js
          'pet-bandana': (1500, 1500), 'cushion': (2400, 2400), 'canvas': (2400, 3600), 'white-mug': (2700, 1050), 'steel-bottle': (750, 2100), 'notebook': (1740, 2490)}
 FILES = {'mug': 'mug.png', 'framed-poster': 'poster.png', 'phone-case': 'case.png', 'cap': 'cap.png', 'tote-bag': 'tote.png',
@@ -155,6 +155,7 @@ WEAR = ('womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie', 'sc
 ADULT_B = ('polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'pet-bandana', 'cushion', 'white-mug', 'steel-bottle', 'notebook', 'canvas')
 KIDS = ('kids-tee', 'kids-hoodie')  # only on gentle designs (designs.json lists them explicitly)
 ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', *WEAR, *ADULT_B]
+ALL = [t for t in ALL if t != 'beanie']  # 5 Dec 2026: the beanie is embroidery only; just the wordmark designs (beanies.py) list it
 NIGHT = (14, 16, 30, 255)  # RoamWise night blue, behind transparent art on white-base all-over prints
 
 
@@ -307,7 +308,9 @@ def products(d, od, pr, pk, painting, badge):
             w, h = SIZES[t]
             if t in HATS:
                 # each cap carries its own design (a soft-edged patch of the painting, or the art itself), not the shared brand badge
-                f = feather(cover(painting, w, h, cx), frac=0.12) if painting is not None else on((0, 0, 0, 0), pr, w, h, margin=0.04)
+                # beanie: embroidered wordmark, so the art itself fills the cuff panel (crop to the ink, not the tee canvas)
+                art_only = pr.crop(pr.getbbox()) if t == 'beanie' and pr.getbbox() else pr
+                f = feather(cover(painting, w, h, cx), frac=0.12) if painting is not None else on((0, 0, 0, 0), art_only, w, h, margin=0.04)
             elif t in AOP:
                 f = aop(painting, pr, t, w, h, cx)
             elif painting is not None:

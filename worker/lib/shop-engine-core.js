@@ -35,13 +35,13 @@ export const PRICING = Object.freeze({ safeDiscount: 0.30, minMarginAtSafe: 0.25
  * COST below is never lower than this model (COST_MODEL / modelCost), and never lower than the hand-set figure it replaced.
  * The hourly margin watch (shop-fulfil.js) compares every real Qikink bill with this and emails the founder if profit < 10%. */
 export const COST_MODEL = Object.freeze({
-  air: 63.72, buffer: 40, dtgRate: 0.9, dtgMin: 100, dtfMin: 80, badge: 126,
+  air: 63.72, buffer: 40, dtgRate: 0.9, dtgMin: 100, dtfMin: 80, badge: 126, emb: 100, // emb: Qikink embroidery up to 5 x 2 in (UB08 beanie, Dec 2026)
   // type: [Qikink blank price (largest size), print kind dtg|dtf|inc, courier slabs, chest badge 1/0]
   blanks: Object.freeze({ 'oversized-tee': [260, 'dtg', 1, 1], 'hoodie': [740, 'dtg', 3, 1], 'sweatshirt': [390, 'dtg', 2, 1], 'classic-tee': [180, 'dtg', 1, 1],
     'womens-tee': [160, 'dtg', 1, 0], 'crop-top': [150, 'dtg', 1, 0], 'crop-tank': [137, 'dtg', 1, 0], 'baby-tee': [150, 'dtg', 1, 0], 'cropped-hoodie': [345, 'dtg', 2, 0],
     'mug': [174, 'inc', 1, 0], 'framed-poster': [326, 'inc', 2, 0], 'phone-case': [159, 'inc', 1, 0], 'cap': [224, 'dtf', 1, 0], 'tote': [190, 'dtg', 1, 0], 'tote-bag': [190, 'dtg', 1, 0],
     'scarf': [74, 'inc', 1, 0], 'stole': [197, 'inc', 1, 0], 'bandana': [88, 'inc', 1, 0], 'headband': [60, 'inc', 1, 0], 'scrunchie': [38, 'inc', 1, 0], 'bucket-hat': [291, 'dtf', 1, 0],
-    'beanie': [150, 'dtf', 1, 0], 'kids-tee': [150, 'dtg', 1, 0], 'kids-hoodie': [310, 'dtg', 2, 0], 'polo': [320, 'dtg', 1, 0], 'full-sleeve-tee': [270, 'dtg', 1, 1], 'varsity': [690, 'dtg', 3, 1],
+    'beanie': [137, 'emb', 1, 0], 'kids-tee': [150, 'dtg', 1, 0], 'kids-hoodie': [310, 'dtg', 2, 0], 'polo': [320, 'dtg', 1, 0], 'full-sleeve-tee': [270, 'dtg', 1, 1], 'varsity': [690, 'dtg', 3, 1],
     'womens-tank': [160, 'dtg', 1, 0], 'dog-tee': [180, 'dtg', 1, 0], 'pet-bandana': [88, 'inc', 1, 0], 'cushion': [156, 'inc', 1, 0], 'canvas': [245, 'inc', 2, 0], 'white-mug': [115, 'inc', 1, 0],
     'steel-bottle': [213, 'inc', 1, 0], 'notebook': [162, 'inc', 1, 0] }),
 });
@@ -50,7 +50,7 @@ export function modelCost(type, dims) {
   const m = COST_MODEL.blanks[type];
   if (!m || !dims) return 0;
   const [blank, kind, slabs, badge] = m, area = dims.printW * dims.printH;
-  const print = kind === 'dtg' ? Math.max(COST_MODEL.dtgMin, area * COST_MODEL.dtgRate) : kind === 'dtf' ? Math.max(COST_MODEL.dtfMin, area * COST_MODEL.dtgRate) : 0;
+  const print = kind === 'dtg' ? Math.max(COST_MODEL.dtgMin, area * COST_MODEL.dtgRate) : kind === 'dtf' ? Math.max(COST_MODEL.dtfMin, area * COST_MODEL.dtgRate) : kind === 'emb' ? COST_MODEL.emb : 0;
   return Math.ceil((blank + print + (badge && CHEST_BADGE ? COST_MODEL.badge : 0)) * 1.05 + slabs * COST_MODEL.air + COST_MODEL.buffer);
 }
 const COST = Object.freeze({ // unit cost in rupees (>= modelCost, see above), output GST
@@ -58,7 +58,7 @@ const COST = Object.freeze({ // unit cost in rupees (>= modelCost, see above), o
   'womens-tee': [383, 0.05], 'crop-top': [367, 0.05], 'crop-tank': [353, 0.05], 'baby-tee': [367, 0.05], 'cropped-hoodie': [635, 0.05],
   'mug': [299, 0.18], 'framed-poster': [722, 0.18], 'phone-case': [283, 0.18], 'cap': [447, 0.05], 'tote': [409, 0.05], 'tote-bag': [409, 0.05],
   'scarf': [418, 0.05], 'stole': [712, 0.05], 'bandana': [282, 0.05], 'headband': [167, 0.05], 'scrunchie': [156, 0.05],
-  'bucket-hat': [494, 0.05], 'beanie': [346, 0.05],
+  'bucket-hat': [494, 0.05], 'beanie': [360, 0.05],
   'kids-tee': [367, 0.05], 'kids-hoodie': [598, 0.05], 'polo': [545, 0.05], 'full-sleeve-tee': [679, 0.05], 'varsity': [1247, 0.05],
   'womens-tank': [377, 0.05], 'dog-tee': [398, 0.05], 'pet-bandana': [222, 0.05],
   'cushion': [309, 0.18], 'canvas': [437, 0.18], 'white-mug': [237, 0.18], 'steel-bottle': [340, 0.18], 'notebook': [287, 0.18],
@@ -131,7 +131,7 @@ const TYPE_DEFS = Object.freeze({
   'white-mug': Object.freeze({ label: 'White coffee mug (11 oz)', pricePaise: 49900, maxQty: 50, printW: 9, printH: 3.5, file: 'wmug.png', mockup: 'wmug-mockup.jpg', placement: 'front', extra: 'wmug' }),
   'steel-bottle': Object.freeze({ label: 'Steel water bottle (750 ml)', pricePaise: 74900, maxQty: 50, printW: 2.5, printH: 7, file: 'bottle.png', mockup: 'bottle-mockup.jpg', placement: 'front', extra: 'bottle' }),
   'notebook': Object.freeze({ label: 'A5 notebook', pricePaise: 59900, maxQty: 50, printW: 5.8, printH: 8.3, file: 'notebook.png', mockup: 'notebook-mockup.jpg', placement: 'front', extra: 'notebook' }),
-  'beanie': Object.freeze({ label: 'White beanie', pricePaise: 49900, maxQty: 50, printW: 3, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
+  'beanie': Object.freeze({ label: 'Embroidered beanie', pricePaise: 59900, maxQty: 50, printW: 5, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
 });
 /* Standard prices from the cost model above (premium / best-seller prices: productFromDesign). */
 export const PRODUCT_TYPES = Object.freeze(Object.fromEntries(Object.entries(TYPE_DEFS).map(([k, v]) => [k, Object.freeze({ ...v, pricePaise: priceFor(k) || v.pricePaise })])));
