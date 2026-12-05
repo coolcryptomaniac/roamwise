@@ -203,7 +203,9 @@ export async function runQikinkAutosetup(env, deps = {}) {
   const colourDone = status.coloursV === 1 && status.coloursAt && Date.now() - Date.parse(status.coloursAt) < 20 * 3600 * 1000;
   if (!todo.length && status.sandboxOk >= 3 && colourDone) return { done: true };
   /* Hourly runs only retry setup problems (credentials); SKU searching runs at most once a day. */
-  if (deps.hourly && status.v === VERSION && status.at && ['partial', 'done'].includes(status.state) && Date.now() - Date.parse(status.at) < 20 * 3600 * 1000 && status.coloursV === 1) return { skipped: 'daily' }; // colours still being proven: keep going hourly
+  const recent = deps.hourly && status.v === VERSION && status.at && ['partial', 'done'].includes(status.state) && Date.now() - Date.parse(status.at) < 20 * 3600 * 1000;
+  if (recent && status.coloursV === 1) return { skipped: 'daily' };
+  if (recent) todo.length = 0; // hourly: SKU search stays daily; only garment colours keep being proven
   status.at = new Date().toISOString(); status.v = VERSION;
   const secret = env.QIKINK_SANDBOX_CLIENT_SECRET || env.QIKINK_CLIENT_SECRET;
   if (!env.QIKINK_CLIENT_ID || !secret) { status.state = 'needs_credentials'; await writeJson(env, STATUS_KEY, status); return status; }
