@@ -103,3 +103,24 @@ test('invoice: numbered, GST worked out per line when registered, Bill of Supply
   const cn = await issueShopDoc({}, ctx, order.orderId, { ...order, invoiceNo: a.number, status: 'refunded_to_wallet' }, 'credit', deps);
   assert.equal(cn.number, 'RWS-CN-202627-00001'); assert.match(r2.get(cn.key), /Against invoice RWS-INV-202627-00001/);
 });
+
+test('SMTP mail (Google app password): full conversation, UTF-8 subject, dot-safe body; auth failure reported', async () => {
+  const { sendSmtp, buildMessage } = await import('../worker/lib/smtp.js');
+  const sent = [];
+  const fake = (codes) => () => {
+    const enc = new TextEncoder(); let q = ['220 hi\r\n'];
+    return {
+      readable: { getReader: () => ({ read: async () => (q.length ? { value: enc.encode(q.shift()), done: false } : { done: true }) }) },
+      writable: { getWriter: () => ({ write: async (b) => { const t = new TextDecoder().decode(b); sent.push(t); const c = codes.shift(); if (c) q.push(c + ' ok\r\n'); } }) },
+      close() {},
+    };
+  };
+  const env = { SMTP_USER: 'founder@roamwise.co.in', SMTP_PASS: 'app-pass' };
+  const r = await sendSmtp(env, { to: 'a@b.in', subject: 'Order confirmed ₹990', text: 'Hi\n.dot line' }, { connect: fake(['250-x\r\n250', '334', '334', '235', '250', '250', '354', '250', '221']) });
+  assert.deepEqual(r, { ok: true, provider: 'smtp' });
+  assert.match(sent[0], /^EHLO/); assert.equal(sent[2], btoa('founder@roamwise.co.in') + '\r\n'); assert.match(sent[6], /^DATA/);
+  assert.match(sent[7], /Subject: =\?UTF-8\?B\?/); assert.match(sent[7], /\r\n\.\r\n$/);
+  const bad = await sendSmtp(env, { to: 'a@b.in', subject: 's', text: 't' }, { connect: fake(['250', '334', '334', '535']) });
+  assert.equal(bad.ok, false); assert.equal(bad.reason, 'auth');
+  assert.match(buildMessage({ from: 'f@x.in', to: 'a@b.in', subject: 's', text: 't', html: '<b>t</b>' }), /multipart\/alternative/);
+});
