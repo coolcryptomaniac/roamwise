@@ -70,6 +70,37 @@
   const personal = (() => { try { const a = JSON.parse(localStorage.getItem('rwShopPersonal') || '[]'); return Array.isArray(a) ? a.filter((p) => p && PZ.test(p.id || '')).slice(-40) : []; } catch (_) { return []; } })();
   const SWATCH = { Black: '#111', 'Navy Blue': '#1f2a4d', Maroon: '#6b1a2a', 'Bottle Green': '#1e4d36', 'Petrol Blue': '#1d4e5f', Purple: '#5b2a86', Charcoal: '#3a3a40',
     'Royal Blue': '#2a4fb8', Red: '#c4262e', White: '#fafafa', 'Off White': '#f1ece0', Lavender: '#c9b8e8', 'Baby Pink': '#f6c8d4', 'Grey Melange': '#b9b9bd', 'Baby Blue': '#b9d8f2', Mint: '#bfeedd', Yellow: '#f4d03f', Beige: '#e5d3b3', Pink: '#f19bb8' };
+  /* Colour preview (5 Dec 2026): the product photo is of the black garment; for another colour the dark garment pixels
+   * are re-coloured on a canvas (the folds keep their shading, the print stays as it is). Media sends CORS *. */
+  const tinted = new Map();
+  function tint(src, hex) {
+    const key = src + '|' + hex; if (tinted.has(key)) return tinted.get(key);
+    const job = new Promise((ok) => {
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+          const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+          const px = x.getImageData(0, 0, c.width, c.height), a = px.data;
+          const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+          for (let i = 0; i < a.length; i += 4) {
+            const L = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255, sat = Math.max(a[i], a[i + 1], a[i + 2]) - Math.min(a[i], a[i + 1], a[i + 2]);
+            if (L > 0.3 || sat > 40) continue; // only the near-black, colourless garment; art and background stay
+            const k = 0.78 + L * 1.9, m = Math.min(1, (0.3 - L) / 0.07);
+            a[i] = a[i] * (1 - m) + Math.min(255, r * k) * m; a[i + 1] = a[i + 1] * (1 - m) + Math.min(255, g * k) * m; a[i + 2] = a[i + 2] * (1 - m) + Math.min(255, b * k) * m;
+          }
+          x.putImageData(px, 0, 0); ok(c.toDataURL('image/jpeg', 0.88));
+        } catch (_) { ok(src); }
+      };
+      im.onerror = () => ok(src); im.src = src;
+    });
+    tinted.set(key, job); return job;
+  }
+  function showColour(p, c) {
+    const hex = SWATCH[c];
+    if (!hex || c === 'Black') { $('pv-img').src = p.image; return; }
+    tint(p.image, hex).then((u) => { if (cur && cur.id === p.id) $('pv-img').src = u; });
+  }
   const find = (id) => state.products.find((p) => p.id === id) || (PZ.test(String(id)) ? (() => { const r = personal.find((p) => p.id === id); return r ? norm(r, 0, []) : undefined; })() : undefined);
   function addPersonal(p) {
     if (!p || !PZ.test(p.id || '')) return;
@@ -275,7 +306,7 @@
     colours.forEach((c) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.setAttribute('role', 'radio'); b.title = c; b.setAttribute('aria-label', c);
       b.style.background = SWATCH[c] || '#888'; b.setAttribute('aria-checked', String(c === pick));
-      b.addEventListener('click', () => { pick = c; cbox.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); $('pv-colour-name').textContent = c + (c !== 'Black' ? ' (photo shows black)' : ''); sizesFor(); });
+      b.addEventListener('click', () => { pick = c; cbox.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); $('pv-colour-name').textContent = c; sizesFor(); showColour(p, c); });
       cbox.append(b);
     });
     if (colours.length > 1) { const n = document.createElement('span'); n.id = 'pv-colour-name'; n.className = 'muted small'; n.textContent = pick; cbox.append(n); }
@@ -341,7 +372,7 @@
   if ($('clear')) $('clear').addEventListener('click', clearFilters);
   if ($('clear2')) $('clear2').addEventListener('click', clearFilters);
 
-  window.RWShop = { ready, find, addPersonal, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
+  window.RWShop = { ready, find, addPersonal, tint, bag, money, isOpen: () => state.open, products: () => state.products.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);

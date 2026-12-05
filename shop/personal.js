@@ -199,7 +199,7 @@
     msg = el('p', 'muted small'); msg.setAttribute('role', 'status');
     form.append(field('Headline', 'head', 'HAPPY BIRTHDAY', 40), field('Name(s)', 'name', 'Riya & Arjun', 40), field('Date or number', 'date', '12 · 12 · 2026', 30), field('Small line', 'small', 'Make a wish', 60),
       photoL, el('b', 'pz-h', 'Style'), style, el('b', 'pz-h', 'Garment colour'), gar, el('b', 'pz-h', 'Ink colour'), col, typeL, sizeL, membersBox, rights, addBtn, msg,
-      el('p', 'tiny', 'Shop price + ₹79 personalisation fee per piece. 3 or more personalised pieces in one order get the set price (10% off). Every design is checked (automatically and by us) before printing: no nudity, hate, celebrities, brand logos or film characters.'));
+      el('p', 'tiny', 'Shop price + ₹100 personalisation fee per piece. 3 or more personalised pieces in one order get the set price (10% off). Every design is checked (automatically and by us) before printing: no nudity, hate, celebrities, brand logos or film characters.'));
     const body = el('div', 'pz-body'); body.append(prev, form);
     card.append(occ, body); sheet.append(card); document.body.append(sheet);
   }
