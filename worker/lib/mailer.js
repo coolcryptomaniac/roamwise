@@ -10,6 +10,7 @@
    No retry to a second provider after a send failure (avoids duplicate mail).
    Never throws. Returns { ok:true } or { ok:false, reason } where reason is
    'cap' (daily limit reached - try again tomorrow), 'not_configured' or 'error'. */
+import { smtpReady, sendSmtp } from './smtp.js';
 const DEFAULT_FROM = 'RoamWise <hello@roamwise.co.in>';
 
 export function mailerKind(env, { channel = 'automation' } = {}) {
@@ -22,6 +23,7 @@ export function mailerKind(env, { channel = 'automation' } = {}) {
     if (agentmail) return 'agentmail';
     if (gmail) return 'gmail';
   }
+  if (smtpReady(env)) return 'smtp'; /* 5 Dec 2026: the Google account the GitHub Actions already mail from (lib/smtp.js) */
   if (env && env.RESEND_API_KEY) return 'resend';
   if (env && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) return 'brevo'; /* 5 Dec 2026: Brevo's free plan as the last resort for order mail */
   return null;
@@ -55,6 +57,7 @@ export async function sendMail(env, { to, subject, html, text, unsubUrl, channel
   const kind = mailerKind(env, { channel });
   if (!kind) return { ok: false, reason: 'not_configured' };
   if (kind === 'brevo') return sendBrevo(env, { to, subject, html, text, unsubUrl });
+  if (kind === 'smtp') return sendSmtp(env, { to, subject, html, text, unsubUrl });
   try {
     if (kind === 'gmail') {
       const res = await fetch(env.GMAIL_RELAY_URL, {

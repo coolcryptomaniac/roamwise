@@ -30,11 +30,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 SRC, OUT = ROOT / 'shop/curated-src', ROOT / 'shop/curated'
 PRINT_W, PRINT_H = 3600, 4200
-# Founder decision (5 Dec 2026): print one side only. Qikink billed the chest badge as a second full print
-# (Rs 126 + GST a tee), so the badge is no longer printed: back-print designs get the back only, and the listing
-# image shows the back (no front inset with a badge that would not be printed). The `pocket` box still blanks the
-# badge out of the back art. Keep in step with CHEST_BADGE in worker/lib/shop-engine-core.js.
-CHEST_BADGE = False
+# Founder decision (5 Dec 2026): back print + chest badge on the front (both sides). Qikink bills the badge as a
+# second full print (Rs 126 + GST); the Worker's cost table counts it. The `pocket` box blanks the badge out of the back art. Keep in step with CHEST_BADGE in worker/lib/shop-engine-core.js.
+CHEST_BADGE = True
 # Print area on the 508x680 tee template (front, oversized): x, y, w, h
 AREA = (129, 120, 250, 292)
 MOCK_SCALE = 2
