@@ -48,7 +48,7 @@ export const CANDIDATES = Object.freeze({
   'headband': [{ code: 'UAOPHdBnd', label: 'Headband', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', also: ['bk'], extra: 'headband' }], // Front + Back   // Headband
   'scrunchie': [{ code: 'UAOPScrn', label: 'Scrunchie', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'scrunchie' }], // AOP Womens Scrunchies
   'bucket-hat': [{ code: 'UBktht', label: 'Black bucket hat', sizes: ['NA'], printTypes: PT('1', '17'), placement: 'fr', extra: 'hat' }],        // Classic Bucket Hat | BH35
-  'beanie': [{ code: 'UUBneCap', label: 'White beanie', colour: 'Wh', sizes: ['Onesize'], printTypes: PT('1', '17'), placement: 'fr', extra: 'beanie' }], // Beanie Cap | UB08
+  'beanie': [{ code: 'UUBneCap', label: 'Black beanie', sizes: ['Onesize'], printTypes: ['3', '17', '1'], placement: 'fr', extra: 'beanie' }], // Beanie | UB08: embroidery only (Qikink, Dec 2026); off-white proven as a colour
   /* Batch B (3 Dec 2026), codes from the SKU sheet */
   'kids-tee': [{ code: 'BRnHs', label: 'Black', sizes: ['5Yrs', '7Yrs', '9Yrs', '11Yrs', '13Yrs'], printTypes: APPAREL_PT, placement: 'fr' }],     // Boy Classic Crew T-Shirt
   'kids-hoodie': [{ code: 'KHd', label: 'Black', sizes: ['5Yrs', '7Yrs', '9Yrs', '11Yrs', '13Yrs'], printTypes: APPAREL_PT, placement: 'fr' }],    // Kids TriLayer Comfort Hoodie
@@ -91,6 +91,7 @@ export const COLOURS = Object.freeze({
   'womens-tee': ['Nb', 'Mn', 'Wh', 'Lv', 'LBp', 'Pk', 'Gm'],
   'crop-top': ['Nb', 'Wh', 'Lv', 'LBp', 'Gm', 'Be'],
   'kids-tee': ['Nb', 'Mn', 'Rd', 'Wh', 'Yl', 'Gm', 'Rb'],
+  'beanie': ['OFw', 'Wh'],
 });
 export const COLOUR_NAMES = Object.freeze({ Bk: ['Black', 0], Nb: ['Navy Blue', 0], Mn: ['Maroon', 0], Gn: ['Bottle Green', 0], pb: ['Petrol Blue', 0], Pu: ['Purple', 0],
   Cm: ['Charcoal', 0], Rb: ['Royal Blue', 0], Rd: ['Red', 0], Wh: ['White', 1], OFw: ['Off White', 1], Lv: ['Lavender', 1], LBp: ['Baby Pink', 1], Gm: ['Grey Melange', 1],
@@ -109,7 +110,7 @@ export function withColours(list, proven, pts = {}) {
   }
   return out;
 }
-const VERSION = 6; // bump when the probe changes, so a fixed probe re-runs without waiting a day
+const VERSION = 7; // bump when the probe changes, so a fixed probe re-runs without waiting a day
 const MAX_ORDERS_PER_RUN = 45;
 
 let cache = null;

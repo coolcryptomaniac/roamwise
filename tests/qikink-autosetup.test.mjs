@@ -136,7 +136,7 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   const crop = sent.find((b) => b.line_items[0].sku === 'FCpTp-Bk-XS').line_items[0].designs[0];
   assert.equal(crop.placement_sku, 'fr'); assert.equal(crop.width_inches, '9'); assert.equal(crop.height_inches, '10.5');
   assert.equal(blanks['crop-top'].filter((b) => /-Bk-/.test(b.sku)).length, 6);
-  assert.equal(blanks.beanie[0].sku, 'UUBneCap-Wh-Onesize');
+  assert.equal(blanks.beanie[0].sku, 'UUBneCap-Bk-Onesize');
   /* the engine lists a crop top for a tee design, printed on the front, no pocket badge */
   const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'oversized-tee', status: 'live', extras: 'pocket', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks, { type: 'crop-top' });
   assert.equal(p.id, 'auto-20261128-kafal-pako--cr'); assert.equal(p.variants[0].design.placement, 'front'); assert.equal(p.variants[0].design.pocket, undefined);
