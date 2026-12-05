@@ -52,3 +52,11 @@ test('build-dist stamps every deploy and rewrites the script cache-buster', () =
   assert.match(fs.readFileSync(out + '/rw-config.js', 'utf8'), /abc123def456/);
   assert.doesNotMatch(fs.readFileSync(out + '/rw-config.js', 'utf8'), /rw-v129/);
 });
+
+test('freshness shows a dismissible new-version notice and never reloads by itself', () => {
+  const f = read('js/runtime/freshness.js');
+  assert.match(f, /build\.json/);
+  assert.match(f, /rwNewVersion/);
+  assert.match(f, /A newer version of RoamWise is ready/);
+  assert.doesNotMatch(f, /checkBuild[^;]*location\.reload/);
+});
