@@ -6,7 +6,7 @@ import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
 import {istDay} from './core.mjs';
 function fixture(){
- const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('./migrations/0001_master.sql',import.meta.url),'utf8'));
+ const sql=new DatabaseSync(':memory:');for(const migration of ['0001_master.sql','0002_workspace.sql'])sql.exec(readFileSync(new URL('./migrations/'+migration,import.meta.url),'utf8'));
  const wrap=(query,args=[])=>({
   bind(...a){return wrap(query,a);},
   async first(){return sql.prepare(query).get(...args)||null;},
@@ -45,4 +45,27 @@ test('birthday delivery is capped and only sends opted-in, never repeats',async(
  Object.assign(env,{CRM_AUTO_BIRTHDAY:'true',CRM_SEND_ENABLED:'true',CRM_DAILY_CAP:'1',BREVO_API_KEY:'fake',CRM_SENDER_EMAIL:'founder@example.com',CRM_PUBLIC_ORIGIN:'https://crm.example.com'});
  let sent=[];const original=globalThis.fetch;globalThis.fetch=async(url,opts)=>{assert.equal(url,'https://api.brevo.com/v3/smtp/email');sent.push(JSON.parse(opts.body));return new Response(JSON.stringify({messageId:'synthetic'}),{status:201});};
  try{const run=async()=>{let p;await worker.scheduled({scheduledTime:+new Date(day+'T10:00:00+05:30')},env,{waitUntil(v){p=v;}});await p;};await run();await run();assert.equal(sent.length,1);assert.equal(sql.prepare("SELECT COUNT(*) n FROM outbox WHERE status='sent'").get().n,1);assert.equal(sql.prepare('SELECT used FROM daily_budget').get().used,1);assert.equal(sql.prepare('SELECT COUNT(*) n FROM outbox').get().n,2);assert.ok(sent[0].htmlContent.includes('Unsubscribe')||sent[0].htmlContent.includes('unsubscribe'));}finally{globalThis.fetch=original;sql.close();}
+});
+
+test('workspace summary stays correct through import, edits, consent, suppression and erase',async()=>{
+ const {sql,call}=fixture(),input={name:'Sample Alpha',email:'alpha@example.com',role:'creator',source_type:'test',source_ref:'alpha'};
+ const id=(await call('/api/import',[input,{...input,name:'Sample Beta',email:'beta@example.com',source_ref:'beta'}])).items[0].id;
+ let o=await call('/api/overview');assert.equal(o.summary.total,2);assert.equal(o.summary.roles.creator,2);assert.equal(o.sendEnabled,false);
+ await call('/api/profile',{id,name:'Sample Alpha',first_name:'Sample',role:'artist',organization:'Studio',city:'Almora'});
+ const c=(await call('/api/contact?id='+id)).contact;assert.equal(c.role,'artist');assert.equal(c.city,'Almora');assert.equal(c.email,'alpha@example.com');
+ await call('/api/contact',{id,stage:'active',fit:30,verified:true,replied:true,next_action_at:istDay()});
+ await call('/api/consent',{id,category:'update',granted:true,evidence:'test consent'});
+ o=await call('/api/overview');assert.equal(o.summary.total,2);assert.equal(o.summary.roles.artist,1);assert.equal(o.summary.roles.creator,1);assert.equal(o.summary.active,1);assert.equal(o.summary.verified,1);assert.equal(o.summary.replied,1);assert.equal(o.summary.updates,1);assert.equal(o.due[0].id,id);assert.equal(o.priorities[0].id,id);
+ assert.equal((await call('/api/contacts?role=artist&stage=active')).items.length,1);
+ assert.equal((await call('/api/contacts?name=sample%20al')).items[0].id,id);
+ assert.equal((await call('/api/contacts?name=%25')).items.length,0);
+ await call('/api/suppress',{id});o=await call('/api/overview');assert.equal(o.summary.suppressed,1);assert.equal(o.summary.active,0);assert.equal(o.summary.updates,0);assert.equal(o.due.length,0);
+ await call('/api/erase',{id});o=await call('/api/overview');assert.equal(o.summary.total,1);assert.equal(o.summary.suppressed,0);sql.close();
+});
+test('workspace pages use stable bounded results, name search signals truncation',async()=>{
+ const {sql,call}=fixture();for(let i=0;i<3;i++)await call('/api/import',Array.from({length:25},(_,j)=>{const n=i*25+j;return {name:'Sample '+n,email:'sample'+n+'@example.com',role:'creator',source_type:'test',source_ref:String(n)};}));
+ const a=await call('/api/contacts?role=creator&stage=prospect');assert.equal(a.items.length,50);assert.ok(a.next);
+ const b=await call('/api/contacts?role=creator&stage=prospect&after='+a.next);assert.equal(b.items.length,25);assert.equal(b.next,null);assert.ok(b.items[0].id>a.items[49].id);
+ const names=await call('/api/contacts?name=Sample');assert.equal(names.items.length,50);assert.equal(names.truncated,true);
+ assert.equal((await call('/api/overview')).summary.total,75);sql.close();
 });
