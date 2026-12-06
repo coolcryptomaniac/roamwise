@@ -69,3 +69,19 @@ test('workspace pages use stable bounded results, name search signals truncation
  const names=await call('/api/contacts?name=Sample');assert.equal(names.items.length,50);assert.equal(names.truncated,true);
  assert.equal((await call('/api/overview')).summary.total,75);sql.close();
 });
+
+test('write-only source ingestion is opt-in, scoped, idempotent and does not grant consent',async()=>{
+ const {sql,env,call}=fixture(),secret='z'.repeat(48);
+ const event={source:'gmail',event:'reply',reference:'synthetic-message',occurred_at:'2026-01-02T00:00:00Z',contact:{name:'Synthetic Creator',email:'synthetic@example.com',role:'creator',birthday_opt_in:1,updates_opt_in:1}};
+ const request=(path,body)=>worker.fetch(new Request('https://crm.example.com'+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),env);
+ env.CRM_INGEST_TOKEN=secret;
+ assert.equal((await request('/api/ingest',[event])).status,401);
+ env.CRM_INGEST_ENABLED='true';
+ const response=await request('/api/ingest',[event,event]);assert.equal(response.status,200);
+ assert.deepEqual((await response.json()).outcomes.map(x=>x.status),['recorded','recorded']);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM contacts').get().n,1);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM interactions').get().n,1);
+ const c=(await call('/api/contacts?email=synthetic%40example.com')).items[0];assert.equal(c.replied,1);assert.equal(c.updates_opt_in,0);assert.equal(c.birthday_opt_in,0);
+ assert.equal((await request('/api/contacts')).status,401);
+ await call('/api/suppress',{id:c.id});const retry=await request('/api/ingest',[event]);assert.equal((await retry.json()).outcomes[0].status,'suppressed');sql.close();
+});
