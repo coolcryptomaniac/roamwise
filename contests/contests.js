@@ -67,7 +67,12 @@
       $('winList').innerHTML = w.winners.map(function (x) { return '<li><span>' + esc(NAMES[x.contest] || x.contest) + ' · #' + x.rank + '</span><b>' + esc(x.name) + (x.title ? ' — ' + esc(x.title) : '') + '</b><small>' + coins(x.coins) + ' credit</small></li>'; }).join('');
       $('winners').hidden = false;
     }
-    if (location.hash) { var t = document.querySelector(location.hash.replace(/[^#\w-]/g, '')); if (t) t.scrollIntoView(); }
+    // Older Spotlight links appended tracking after the fragment.
+    var target = location.hash.slice(1).split('?')[0];
+    if (/^[\w-]+$/.test(target) && Object.prototype.hasOwnProperty.call(NAMES, target)) {
+      var card = $(target);
+      if (card) card.scrollIntoView();
+    }
   }
   function load() {
     return fetch(API + '/contests').then(function (r) { return r.json(); }).then(function (j) { data = j; render(); })
