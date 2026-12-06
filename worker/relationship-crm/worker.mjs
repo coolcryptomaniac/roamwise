@@ -1,7 +1,8 @@
+import { firebaseAdmin, PORTAL } from './auth.mjs';
 import { ROLES, STAGES, clean, normalize, emailKey, birthdayKey, rank, eligible, istDay, birthdayKeys, birthdayMessage, brandedMail, escapeHtml, nextBestAction, fromSourceEvent } from './core.mjs';
 import { dashboard, script } from './dashboard.mjs';
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-const html=v=>new Response(v,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
+const html=(v,embed=false)=>new Response(v,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(embed?{}:{'X-Frame-Options':'DENY'}),'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors "+(embed?PORTAL:"'none'")+"; base-uri 'none'"}});
 const now=()=>new Date().toISOString();
 const stmt=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const one=(db,sql,...args)=>stmt(db,sql,...args).first();
@@ -47,7 +48,7 @@ async function scheduleBirthdays(env,day){
  }return planned;
 }
 async function sendDue(env,day){
- if(env.CRM_SEND_ENABLED!=='true'||!env.BREVO_API_KEY||!env.CRM_SENDER_EMAIL||!env.CRM_PUBLIC_ORIGIN)return {sent:0,mode:'disabled'};
+ if(env.CRM_AUTH_MODE==='firebase'||env.CRM_SEND_ENABLED!=='true'||!env.BREVO_API_KEY||!env.CRM_SENDER_EMAIL||!env.CRM_PUBLIC_ORIGIN)return {sent:0,mode:'disabled'};
  const origin=new URL(env.CRM_PUBLIC_ORIGIN);if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw Error('Invalid CRM origin');
  const db=env.CRM_DB,parsed=Number(env.CRM_DAILY_CAP??10),cap=Number.isFinite(parsed)?Math.max(0,Math.min(50,Math.floor(parsed))):0;let sent=0;
  if(cap===0)return {sent:0,mode:'cap_zero'};
@@ -76,7 +77,7 @@ async function suppress(db,c){const at=now();await db.batch([stmt(db,'INSERT OR 
 export default {
  async fetch(req,env){
   const u=new URL(req.url),p=u.pathname,db=env.CRM_DB,method=req.method;
-  if(p==='/'&&method==='GET')return html(dashboard);
+  if(p==='/'&&method==='GET')return html(dashboard,env.CRM_AUTH_MODE==='firebase');
   if(p==='/dashboard.js'&&method==='GET'){return new Response(script,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
   if(!db)return json({error:'CRM database not configured'},503);
   if(p==='/unsubscribe'&&(method==='GET'||method==='POST')){
@@ -92,9 +93,11 @@ export default {
     return json({outcomes});
    }catch(e){return json({error:clean(e.message,150)},400);}
   }
-  if(!await allowed(req,env))return json({error:'Unauthorized'},401);
+  const actor=env.CRM_AUTH_MODE==='firebase'?await firebaseAdmin(req):await allowed(req,env)?'local-admin':null;
+  if(!actor)return json({error:'Unauthorized — sign in through the RoamWise admin console with Firebase MFA'},401);
+  if(method==='POST'&&env.CRM_AUTH_MODE==='firebase')await run(db,'INSERT INTO crm_admin_audit(actor,action,occurred_at) VALUES(?,?,?)',actor,p,now());
   try{
-   if(p==='/api/config'&&method==='GET')return json({roles:ROLES,stages:STAGES,sendEnabled:env.CRM_SEND_ENABLED==='true',birthdayAuto:env.CRM_AUTO_BIRTHDAY==='true',ingestEnabled:env.CRM_INGEST_ENABLED==='true'});
+   if(p==='/api/config'&&method==='GET')return json({roles:ROLES,stages:STAGES,sendEnabled:env.CRM_AUTH_MODE!=='firebase'&&env.CRM_SEND_ENABLED==='true',birthdayAuto:env.CRM_AUTO_BIRTHDAY==='true',ingestEnabled:env.CRM_INGEST_ENABLED==='true'});
    if(p==='/api/overview'&&method==='GET'){
     const counts=await all(db,'SELECT * FROM crm_contact_counts WHERE n>0');
     const summary={total:0,active:0,verified:0,replied:0,suppressed:0,birthday:0,updates:0,roles:{},stages:{}};
