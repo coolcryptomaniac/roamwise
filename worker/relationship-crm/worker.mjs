@@ -1,4 +1,4 @@
-import { ROLES, STAGES, clean, normalize, emailKey, birthdayKey, rank, eligible, istDay, birthdayKeys, birthdayMessage, brandedMail, escapeHtml, nextBestAction } from './core.mjs';
+import { ROLES, STAGES, clean, normalize, emailKey, birthdayKey, rank, eligible, istDay, birthdayKeys, birthdayMessage, brandedMail, escapeHtml, nextBestAction, fromSourceEvent } from './core.mjs';
 import { dashboard, script } from './dashboard.mjs';
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const html=v=>new Response(v,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
@@ -8,8 +8,8 @@ const one=(db,sql,...args)=>stmt(db,sql,...args).first();
 const all=async(db,sql,...args)=>(await stmt(db,sql,...args).all()).results;
 const run=(db,sql,...args)=>stmt(db,sql,...args).run();
 const rows=r=>Number(r?.meta?.changes||0);
-async function allowed(req,env){
- const s=String(env.CRM_ADMIN_TOKEN||'');if(s.length<40)return false;
+async function allowed(req,env,key='CRM_ADMIN_TOKEN'){
+ const s=String(env[key]||'');if(s.length<40)return false;
  const t=req.headers.get('Authorization')||'';if(!t.startsWith('Bearer ')||t.length>512)return false;
  const bytes=v=>new TextEncoder().encode(v);
  const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',bytes(s)),crypto.subtle.digest('SHA-256',bytes(t.slice(7)))]);
@@ -85,9 +85,16 @@ export default {
    if(method==='POST'){await suppress(db,c);return html('<h1>Your email preferences have been updated.</h1><p>No more CRM marketing or birthday emails.</p>');}
    return html('<h1>RoamWise email preferences</h1><form method="post"><button>Unsubscribe from CRM birthday and update emails</button></form>');
   }
+  if(p==='/api/ingest'&&method==='POST'){
+   if(env.CRM_INGEST_ENABLED!=='true'||!await allowed(req,env,'CRM_INGEST_TOKEN'))return json({error:'Unauthorized'},401);
+   try{const events=await payload(req);if(!Array.isArray(events)||!events.length||events.length>25)throw Error('Provide 1–25 source events');
+    const outcomes=[];for(const ev of events){try{const result=await ingest(db,fromSourceEvent(ev));outcomes.push({status:result.status});}catch{outcomes.push({status:'invalid_or_failed'});}}
+    return json({outcomes});
+   }catch(e){return json({error:clean(e.message,150)},400);}
+  }
   if(!await allowed(req,env))return json({error:'Unauthorized'},401);
   try{
-   if(p==='/api/config'&&method==='GET')return json({roles:ROLES,stages:STAGES,sendEnabled:env.CRM_SEND_ENABLED==='true',birthdayAuto:env.CRM_AUTO_BIRTHDAY==='true'});
+   if(p==='/api/config'&&method==='GET')return json({roles:ROLES,stages:STAGES,sendEnabled:env.CRM_SEND_ENABLED==='true',birthdayAuto:env.CRM_AUTO_BIRTHDAY==='true',ingestEnabled:env.CRM_INGEST_ENABLED==='true'});
    if(p==='/api/overview'&&method==='GET'){
     const counts=await all(db,'SELECT * FROM crm_contact_counts WHERE n>0');
     const summary={total:0,active:0,verified:0,replied:0,suppressed:0,birthday:0,updates:0,roles:{},stages:{}};
