@@ -167,6 +167,7 @@ import { runShopEngineCron, handleShopClick, handleShopArt, catalogueFor as shop
 import { handleShopRequest, handleShopRequestArt } from './lib/shop-requests.js';
 import { runQikinkAutosetup, qikinkStatus } from './lib/qikink-autosetup.js';
 import { buildFeed, feedResponse } from './lib/shop-feed.js';
+import { openAIFeedResponse } from './lib/shop-openai-feed.js';
 import { overLimit, sha256Hex } from './lib/rate-limit.js';
 import { SHOP_CATALOGUE } from './lib/shop-catalogue.js';
 import { handleMouSigned } from './handlers/b2b-mou.js';
@@ -329,6 +330,7 @@ export default {
     if(path.startsWith('support/')) return handleSupport(request, env, path);
     if(path === 'shop/catalogue' && request.method === 'GET') return handleShopCatalogue(request, env);
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
+    if(path === 'shop/openai-feed.jsonl' && request.method === 'GET') return openAIFeedResponse(request,env,handleShopCatalogue,e=>shopCatalogueFor(e,SHOP_CATALOGUE));
     if(path === 'shop/feed.xml' && request.method === 'GET') return feedResponse(buildFeed(await shopCatalogueFor(env, SHOP_CATALOGUE)));
     if(path === 'shop/engine/art' && request.method === 'POST') return handleShopArt(request, env);
     if(path === 'shop/admin/art') return handleArtInbox(request, env,
