@@ -53,3 +53,26 @@ test('next best action uses reviewed relationship state and category, never over
  assert.match(nextBestAction({role:'property',stage:'active',next_action_at:'2026-01-01'},'2026-01-02'),/scheduled follow-up/);
  assert.match(nextBestAction({role:'creator',stage:'active',suppressed:1}),/do not contact/);
 });
+
+test('Firebase production mode rejects shared bearer token and allows only the canonical portal to frame the shell',async()=>{
+ const db={prepare(){throw Error('unauthorized request reached database');}};
+ const env={CRM_DB:db,CRM_AUTH_MODE:'firebase',CRM_ADMIN_TOKEN:'a'.repeat(48)};
+ const r=await worker.fetch(new Request('https://crm.example.com/api/contacts',{headers:{Authorization:'Bearer '+'a'.repeat(48)}}),env);
+ assert.equal(r.status,401);
+ const shell=await worker.fetch(new Request('https://crm.example.com/'),env);
+ assert.match(shell.headers.get('Content-Security-Policy'),/frame-ancestors https:\/\/roamwise\.co\.in/);
+ assert.equal(shell.headers.get('X-Frame-Options'),null);
+ assert.ok(!((await shell.text()).includes('sample@example.com')));
+});
+test('Firebase authorization requires verified email, MFA, and live matching admin document',async()=>{
+ const {firebaseAdmin}=await import('../worker/relationship-crm/auth.mjs');
+ const req=new Request('https://crm.example.com/api/contacts',{headers:{Authorization:'Bearer synthetic-token'}});
+ const claims={uid:'synthetic',email_verified:true,firebase:{sign_in_second_factor:'phone'}};
+ let reads=0;
+ const fetcher=async(url,opts)=>{reads++;assert.ok(url.endsWith('/admins/synthetic'));assert.equal(opts.headers.Authorization,'Bearer synthetic-token');return Response.json({name:'projects/roamwisepro/databases/(default)/documents/admins/synthetic'});};
+ assert.equal(await firebaseAdmin(req,{verify:async()=>({...claims,firebase:{}}),fetcher}),null);
+ assert.equal(await firebaseAdmin(req,{verify:async()=>({...claims,email_verified:false}),fetcher}),null);assert.equal(reads,0);
+ assert.equal(await firebaseAdmin(req,{verify:async()=>claims,fetcher:async()=>new Response('',{status:404})}),null);
+ assert.equal(await firebaseAdmin(req,{verify:async()=>claims,fetcher}), 'synthetic');
+ assert.equal(await firebaseAdmin(req,{verify:async()=>{throw Error('invalid signature')},fetcher}),null);
+});
