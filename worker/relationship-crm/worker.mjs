@@ -93,7 +93,7 @@ export default {
     return json({outcomes});
    }catch(e){return json({error:clean(e.message,150)},400);}
   }
-  const actor=env.CRM_AUTH_MODE==='firebase'?await firebaseAdmin(req):await allowed(req,env)?'local-admin':null;
+  const actor=env.CRM_AUTH_MODE==='firebase'?await firebaseAdmin(req,{allowView:method==='GET'}):await allowed(req,env)?'local-admin':null;
   if(!actor)return json({error:'Unauthorized — sign in through the RoamWise admin console with Firebase MFA'},401);
   if(method==='POST'&&env.CRM_AUTH_MODE==='firebase')await run(db,'INSERT INTO crm_admin_audit(actor,action,occurred_at) VALUES(?,?,?)',actor,p,now());
   try{
