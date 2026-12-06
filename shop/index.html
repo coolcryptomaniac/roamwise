@@ -23,6 +23,8 @@
 <script src="cinema.js" defer></script>
 <script src="find.js" defer></script>
 <script src="shop-plus.js" defer></script>
+<link rel="stylesheet" href="merch-editorial.css">
+<script src="merch-editorial.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#grid">Skip to products</a>
@@ -42,6 +44,11 @@
     <img src="/shop/img/kumaionyx-drop.webp" width="800" height="600" alt="RoamWise KumAIonyX collection artwork" decoding="async">
   </section>
   <nav class="chips catbar" id="cats" aria-label="Shop by category"></nav>
+  <section id="rw-hero-shelf" class="rw-merch-editorial" hidden aria-labelledby="rw-hero-title">
+    <h2>Explore our collections</h2><div id="rw-editorial-collections" class="rw-editorial-collections"></div>
+    <h2 id="rw-hero-title">The Hero 100</h2><p id="rw-hero-note" class="muted" role="status"></p><div id="rw-hero-grid" class="rw-hero-grid"></div>
+    <p class="more-wrap"><button id="rw-hero-more" class="more" type="button" hidden>Show more picks</button></p>
+  </section>
   <section class="hero" aria-roledescription="carousel" aria-label="Featured drops">
     <div class="slides" id="slides" tabindex="0"></div>
     <div class="dots" id="dots" role="tablist" aria-label="Choose a featured drop"></div>
