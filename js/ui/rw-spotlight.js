@@ -51,7 +51,11 @@
   }
   function tag(href, id) {
     if (!/^\/(?!\/)|^https:\/\/roamwise\.co\.in\//.test(href)) return href;
-    return href + (href.indexOf('?') < 0 ? '?' : '&') + 'utm_source=spotlight&utm_medium=banner&utm_content=' + encodeURIComponent(id || 'slide');
+    var hashAt = href.indexOf('#');
+    var path = hashAt < 0 ? href : href.slice(0, hashAt);
+    var hash = hashAt < 0 ? '' : href.slice(hashAt);
+    var separator = path.indexOf('?') < 0 ? '?' : /[?&]$/.test(path) ? '' : '&';
+    return path + separator + 'utm_source=spotlight&utm_medium=banner&utm_content=' + encodeURIComponent(id || 'slide') + hash;
   }
 
   function render(host, slides, interval) {
