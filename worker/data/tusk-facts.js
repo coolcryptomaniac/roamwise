@@ -17,7 +17,7 @@
    ========================================================================= */
 export const TUSK_FACTS = {
   v: 1,
-  reviewedAt: '2026-11-29',
+  reviewedAt: '2026-12-06',
   items: [
     {
       id: 'emergency-india',
@@ -42,11 +42,11 @@ export const TUSK_FACTS = {
         'Gir Jungle Safari is closed every year from 16 June to 15 October and reopens on 16 October.',
         'Safari permits are sold ONLY on the official site girlion.gujarat.gov.in; avoid other sites claiming confirmed permits.',
         'Devalia Safari Park (fenced interpretation zone) is closed every Wednesday.',
-        'One e-permit covers up to 6 people plus one child aged 3–12. Guide and vehicle are paid separately. E-permits are non-refundable and late reporting cancels them.',
+        'One e-permit covers up to 6 adults plus one child aged 3–12, for one slot on one route. Late arrival at the boarding point cancels the permit. Cancellation rules differ by safari, so read the Terms page on girlion.gujarat.gov.in before booking.',
         'Best season: November to March.'
       ],
       sources: ['https://girlion.gujarat.gov.in/AboutGir.aspx', 'https://girlion.gujarat.gov.in/TermsConditions.aspx'],
-      checkedAt: '2026-11-14',
+      checkedAt: '2026-12-06',
       validUntil: '2027-06-15'
     },
     {
@@ -61,7 +61,7 @@ export const TUSK_FACTS = {
         'Nearest railway station: Ramnagar. Kathgodam is the other common rail-head.'
       ],
       sources: ['https://corbettgov.org', 'https://corbettonline.uk.gov.in', 'https://corbettonline.uk.gov.in/crbt_junglesafari.aspx'],
-      checkedAt: '2026-11-15',
+      checkedAt: '2026-12-06',
       validUntil: '2027-06-15'
     },
     {
@@ -128,7 +128,7 @@ export const TUSK_FACTS = {
         'Multi-day trekkers must hire certified guides and porters. Open fires are banned and all non-biodegradable litter must be carried out.'
       ],
       sources: ['https://greathimalayannationalpark.org/plan-your-trip/fees-rules-and-guidelines/'],
-      checkedAt: '2026-11-15',
+      checkedAt: '2026-12-06',
       validUntil: '2027-11-15'
     },
     {
