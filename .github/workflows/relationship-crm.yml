@@ -1,0 +1,20 @@
+name: Relationship CRM checks
+on:
+  pull_request:
+    paths:
+      - 'worker/relationship-crm/**'
+      - 'tests/relationship-crm.test.mjs'
+      - '.github/workflows/relationship-crm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  crm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/relationship-crm.test.mjs worker/relationship-crm/integration.test.mjs
