@@ -17,7 +17,7 @@ async function check(){
  $('message').textContent='Verified session found. Google sessions allow viewing; MFA is required for changes. Admin membership is checked server-side.';$('unlock').hidden=false;
  }catch{if(generation===authGeneration)lock('Unable to verify session. Sign in again through the admin console.');}
 }
-$('google').onclick=async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(e){$('message').textContent=e.code==='auth/multi-factor-auth-required'?'Complete second-factor sign-in in the admin console.':String(e.message||e);}};
+$('google').onclick=async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(e){$('message').textContent=e.code==='auth/multi-factor-auth-required'?'Complete authenticator sign-in via Unlock editing above.':String(e.message||e);}};
 $('unlock').onclick=()=>{unlocked=true;$('gate').hidden=true;frame.hidden=false;frame.src=ORIGIN+'/';};
 auth.onAuthStateChanged(()=>{lock('Checking admin session…');void check();});
 window.addEventListener('message',async e=>{

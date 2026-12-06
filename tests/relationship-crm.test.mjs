@@ -87,3 +87,14 @@ test('Google admin viewing is limited to explicit read authorization; writes req
  assert.equal(await firebaseAdmin(req,{...opts,allowView:true,fetcher:async()=>new Response('',{status:403})}),null);
  assert.equal(await firebaseAdmin(req,{...opts,allowView:true,verify:async()=>({...claims,firebase:{sign_in_provider:'password'}})}),null);
 });
+
+test('authenticator setup uses modular Firebase and admin links, not compat TOTP',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const js=read('admin/atlas-authenticator.js'),html=read('admin/atlas-authenticator.html'),admin=read('admin/index.html');
+ assert.match(js,/firebase-auth\.js/);assert.match(js,/TotpMultiFactorGenerator\.generateSecret/);
+ assert.match(js,/TotpMultiFactorGenerator\.assertionForEnrollment/);assert.match(js,/TotpMultiFactorGenerator\.assertionForSignIn/);
+ assert.ok(!js.includes('verifyPhoneNumber'));assert.ok(html.includes('atlas-authenticator.js'));
+ assert.ok(admin.includes('href="atlas-authenticator.html"'));assert.ok(!admin.includes('firebase.auth.TotpMultiFactorGenerator'));
+ assert.ok(dashboard.includes('Relationship Atlas'));assert.ok(script.includes('Your CRM is ready for its first contacts'));
+});
