@@ -103,6 +103,21 @@ export async function popularFor(env, nowMs = Date.now()) {
   } catch (_) { return []; }
 }
 
+/* Hero merchandising uses supplier-accepted order lines only, not clicks or the price tier.
+ * Only ranked IDs leave the server; no customer information, revenue or quantities. */
+export async function heroOrdersFor(env, nowMs = Date.now()) {
+  if (!enabled(env)) return [];
+  const hit = cache.heroOrders;
+  if (hit && nowMs - hit.at < 5 * 60 * 1000) return hit.ids;
+  try {
+    const since = istDay(nowMs - 30 * 86400000);
+    const r = await env.DB.prepare('SELECT product_id, SUM(units) AS units FROM shop_sales_lines WHERE day >= ? GROUP BY product_id HAVING SUM(units) > 0 ORDER BY units DESC, product_id ASC LIMIT 300').bind(since).all();
+    const ids = ((r && r.results) || []).map(x => x.product_id).filter(x => typeof x === 'string' && /^[a-z0-9-]{1,80}$/.test(x));
+    cache.heroOrders = { at: nowMs, ids };
+    return ids;
+  } catch (_) { return []; }
+}
+
 const PRODUCT_ID = /^[a-z0-9-]{1,60}$/;
 /* POST /shop/click {id}: one anonymous click on a product card / Buy now. Counts only real catalogue ids;
  * a per-visitor speed bump stops floods. Stores nothing about the visitor. Always 204. */
