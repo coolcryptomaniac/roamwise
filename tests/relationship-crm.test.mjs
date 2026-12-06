@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize,emailKey,birthdayKey,rank,eligible,istDay,birthdayKeys,birthdayMessage,brandedMail} from '../worker/relationship-crm/core.mjs';
+import {normalize,emailKey,birthdayKey,rank,eligible,istDay,birthdayKeys,birthdayMessage,brandedMail,nextBestAction} from '../worker/relationship-crm/core.mjs';
 import worker from '../worker/relationship-crm/worker.mjs';
 import {dashboard,script} from '../worker/relationship-crm/dashboard.mjs';
 test('imports require provenance, valid role and never inherit consent',()=>{
@@ -45,4 +45,11 @@ test('private endpoints fail closed and dashboard is only shell',async()=>{
 });
 test('disabled cron does not call the database or send',async()=>{
  await worker.scheduled({scheduledTime:Date.now()},{CRM_DB:{prepare(){throw Error('should not query');}}},{waitUntil(){throw Error('should not run');}});
+});
+
+test('next best action uses reviewed relationship state and category, never overrides suppression',()=>{
+ assert.match(nextBestAction({role:'athlete',stage:'active'}),/fitness/);
+ assert.match(nextBestAction({role:'investor',stage:'prospect'}),/Verify/);
+ assert.match(nextBestAction({role:'property',stage:'active',next_action_at:'2026-01-01'},'2026-01-02'),/scheduled follow-up/);
+ assert.match(nextBestAction({role:'creator',stage:'active',suppressed:1}),/do not contact/);
 });
