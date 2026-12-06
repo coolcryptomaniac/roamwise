@@ -34,7 +34,7 @@ import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-ver
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
 import { liveProducts, mergeCatalogue } from '../lib/shop-d1-catalogue.js';
 import { MEDIA_PRODUCTS } from '../lib/media-catalogue.js';
-import { catalogueFor as engineCatalogue, recordShippedOrder, popularFor } from '../lib/shop-engine.js';
+import { catalogueFor as engineCatalogue, recordShippedOrder, popularFor, heroOrdersFor } from '../lib/shop-engine.js';
 import {
   ORDER_ID_RE, hex, newOrderId, priceCart, sha256Hex, timingSafeEqualHex, upiIntent,
   validateCustomer, validateShipTo,
@@ -107,7 +107,7 @@ export function createShopHandlers(overrides) {
     walletShort: (env, order, reason, ctx) => onWalletShort(env, order, reason, { ctx }),
     founderAlert: (env, m, ctx) => alertFounder(env, m, { ctx, sendMail: deps.sendMail }),
     archive: (...a) => archive(...a), vault: (env, meta, html) => uploadToVault(env, meta, html),
-    popular: (env) => popularFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
+    popular: (env) => popularFor(env), heroOrders: (env) => heroOrdersFor(env), getDoc, createDocIfAbsent, updateDoc, queryEqualsString,
     qikinkFetch: (...a) => fetch(...a),
     fetchImpl: (...a) => fetch(...a),
     now: () => new Date(),
@@ -257,8 +257,9 @@ export function createShopHandlers(overrides) {
         checkoutOpen = m.cashfree || m.upi;
       }
     } catch (_) { checkoutOpen = false; }
-    const popular = await deps.popular(env).catch(() => []);
-    return new Response(JSON.stringify({ ...publicCatalogue(await deps.loadCatalogue(env)), popular, checkoutOpen }), {
+    const [popular, heroOrders, catalogue] = await Promise.all([deps.popular(env).catch(() => []), deps.heroOrders(env).catch(() => []), deps.loadCatalogue(env)]);
+    const liveIds = new Set(catalogue.products.map(p => p.id));
+    return new Response(JSON.stringify({ ...publicCatalogue(catalogue), popular, heroOrders: heroOrders.filter(id => liveIds.has(id)), checkoutOpen }), {
       status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', ...CORS },
     });
   }
