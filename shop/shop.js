@@ -284,6 +284,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.sheet:not([hidden])').forEach(closeSheet); });
   function openProduct(id) {
     const p = find(id); if (!p) return;
+    ++colourRequest; // cancel pending previews, including reopening the same product
     cur = p; qty = 1; size = p.variants.length === 1 ? p.variants[0].id : '';
     count(p.id);
     $('pv-img').src = p.image; $('pv-img').alt = p.full;
@@ -293,7 +294,7 @@
       [p.image, ...p.gallery].forEach((src, i) => {
         const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', i ? 'Worn photo ' + i : 'Product photo'); b.setAttribute('aria-pressed', String(!i));
         const im = document.createElement('img'); im.src = src; im.alt = ''; im.loading = 'lazy'; im.width = 64; im.height = 80; b.append(im);
-        b.addEventListener('click', () => { $('pv-img').src = src; thumbs.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+        b.addEventListener('click', () => { ++colourRequest; $('pv-img').src = src; thumbs.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
         thumbs.append(b);
       });
     }
