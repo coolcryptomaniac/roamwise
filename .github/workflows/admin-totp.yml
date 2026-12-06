@@ -1,0 +1,27 @@
+name: Configure optional admin TOTP
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/identity/enable-admin-totp.mjs'
+      - '.github/workflows/admin-totp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: admin-totp-config
+  cancel-in-progress: false
+jobs:
+  configure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Enable optional TOTP only if Identity Platform already active
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node tools/identity/enable-admin-totp.mjs
