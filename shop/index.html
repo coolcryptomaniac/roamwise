@@ -13,6 +13,8 @@
 <meta name="theme-color" content="#080B18">
 <link rel="stylesheet" href="/assets/brand/rw-brand.css">
 <link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js" defer></script>
 <script src="catalog.js" defer></script>
 <script src="shop.js" defer></script>
 <script src="checkout.js" defer></script>
@@ -30,10 +32,15 @@
   <a class="media-link" href="/media-shop/" title="Music, films and books" aria-label="Media shop">🎬 <span>Media</span></a>
   <button class="bag-btn lang-btn" id="lang-open" type="button" aria-label="Language / भाषा" title="Language" data-rw-more-langs data-rw-no-site-picker>🌐</button>
   <button class="bag-btn orders-btn" id="orders-open" type="button" aria-label="My orders" title="My orders">📦</button>
+  <select id="rw-shop-theme" aria-label="Shop appearance" title="Choose shop appearance"><option value="original">Original</option><option value="editorial">Editorial</option></select>
   <button class="bag-btn" id="bag-open" type="button" aria-label="Open your bag">🛍<b id="bag-count" hidden>0</b></button>
 </header>
 
 <main>
+  <section class="rw-editorial" aria-label="Himalayan Editorial collection">
+    <div class="rw-editorial-copy"><p class="eyebrow">ROAMWISE ORIGINALS · KUMAON</p><p class="rw-headline">MADE IN THE HILLS.<br><span>WORN EVERYWHERE.</span></p><p>Mountain culture, original graphics and everyday streetwear. Discover your next favourite.</p><a class="btn gold" href="#all-h">Explore the collection</a></div>
+    <img src="/shop/img/kumaionyx-drop.webp" width="800" height="600" alt="RoamWise KumAIonyX collection artwork" decoding="async">
+  </section>
   <nav class="chips catbar" id="cats" aria-label="Shop by category"></nav>
   <section class="hero" aria-roledescription="carousel" aria-label="Featured drops">
     <div class="slides" id="slides" tabindex="0"></div>
