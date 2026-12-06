@@ -7,7 +7,7 @@ name: Shop — curated designs
 on:
   push:
     branches: [main]
-    paths: ['shop/curated-src/**', 'tools/shop-engine/curated.py', '.github/workflows/shop-curated.yml']
+    paths: ['shop/curated-src/**', 'tools/shop-engine/curated.py', 'tools/shop-engine/slogan-drop.py', '.github/workflows/shop-curated.yml']
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,7 @@ jobs:
         run: |
           mkdir -p build/fonts
           wrangler r2 object get roamwise-media/shop/curated-manifest.json --remote --file build/curated-manifest.json >/dev/null 2>&1 || cp shop/curated-src/published-seed.json build/curated-manifest.json
+          python tools/shop-engine/slogan-drop.py
           python tools/shop-engine/curated.py --manifest build/curated-manifest.json --built build/curated-built.json
       - name: Upload to R2 and list in D1
         run: |
