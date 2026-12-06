@@ -114,12 +114,10 @@ test('the compat fills behave like the real APIs', () => {
   assert.deepEqual({ ...r }, { at: 3, atOut: undefined, sat: 'c', fl: 3, fli: -1, ho: true, ric: 'function', ast: 'function', sc: '{"a":[1,{"b":2}]}' });
 });
 
-test('Android push pictures load fast: no redirecting URLs, small fallback banner', () => {
+test('Android push uses brand icon and only meaningful content pictures', () => {
   const push = fs.readFileSync(path.join(root, 'worker/handlers/push.js'), 'utf8');
-  const brand = push.slice(push.indexOf('RW_PUSH_BRAND'), push.indexOf('});', push.indexOf('RW_PUSH_BRAND')));
-  assert.doesNotMatch(brand, /https:\/\/www\.roamwise\.co\.in/, 'www. redirects (301); Android allows a push picture ~5 s to download');
-  const m = brand.match(/androidLogo:\s*'https:\/\/roamwise\.co\.in\/([^']+)'/);
-  assert.ok(m, 'androidLogo must be a roamwise.co.in URL');
-  const size = fs.statSync(path.join(root, m[1])).size;
-  assert.ok(size < 120 * 1024, `push fallback picture is ${size} bytes; keep it under 120 KB so it downloads in time`);
+  assert.match(push, /androidIcon: 'ic_stat_roamwise'/);
+  assert.doesNotMatch(push, /androidLogo:/, 'do not use a large image just for branding');
+  assert.match(push, /visibility:'PRIVATE'/);
+  assert.match(push, /\.\.\.\(image\?\{image\}:\{\}\)/);
 });
