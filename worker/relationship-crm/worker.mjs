@@ -95,6 +95,7 @@ export default {
     const list=role?await all(db,'SELECT '+fields+' FROM contacts WHERE role=? AND id>? ORDER BY id LIMIT 51',role,after):await all(db,'SELECT '+fields+' FROM contacts WHERE id>? ORDER BY id LIMIT 51',after);
     return json({items:list.slice(0,50),next:list.length>50?list[49].id:null});
    }
+   if(p==='/api/followups'&&method==='GET')return json({items:await all(db,"SELECT "+fields+" FROM contacts WHERE next_action_at!='' AND next_action_at<=? AND suppressed=0 AND stage!='declined' ORDER BY next_action_at,id LIMIT 50",istDay())});
    if(p==='/api/priority'&&method==='GET')return json({items:await all(db,"SELECT "+fields+" FROM contacts WHERE suppressed=0 AND score>0 AND stage!='declined' ORDER BY score DESC,id LIMIT 50")});
    if(p==='/api/import'&&method==='POST'){const input=await payload(req);if(!Array.isArray(input)||input.length>25)throw Error('Import 1–25 records per request');const out=[];for(const r of input){try{out.push(await ingest(db,r));}catch(e){out.push({email:clean(r?.email),error:'Invalid record: '+clean(e.message,140)});}}return json({items:out});}
    if(p==='/api/contact'&&method==='POST'){
