@@ -1,4 +1,4 @@
-import { ROLES, STAGES, clean, normalize, emailKey, birthdayKey, rank, eligible, istDay, birthdayKeys, birthdayMessage, brandedMail, escapeHtml } from './core.mjs';
+import { ROLES, STAGES, clean, normalize, emailKey, birthdayKey, rank, eligible, istDay, birthdayKeys, birthdayMessage, brandedMail, escapeHtml, nextBestAction } from './core.mjs';
 import { dashboard, script } from './dashboard.mjs';
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const html=v=>new Response(v,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
@@ -108,7 +108,7 @@ export default {
     const list=await all(db,'SELECT '+fields+' FROM contacts WHERE '+clauses.join(' AND ')+' ORDER BY id LIMIT 51',...args);
     return json({items:list.slice(0,50),next:list.length>50?list[49].id:null});
    }
-   if(p==='/api/contact'&&method==='GET'){const c=await one(db,'SELECT '+fields+' FROM contacts WHERE id=?',idOf(u.searchParams.get('id')));return c?json({contact:c}):json({error:'Not found'},404);}
+   if(p==='/api/contact'&&method==='GET'){const c=await one(db,'SELECT '+fields+' FROM contacts WHERE id=?',idOf(u.searchParams.get('id')));return c?json({contact:{...c,next_action:nextBestAction(c)}}):json({error:'Not found'},404);}
    if(p==='/api/profile'&&method==='POST'){
     const v=await payload(req),id=idOf(v.id),c=await one(db,'SELECT * FROM contacts WHERE id=?',id);if(!c)return json({error:'Not found'},404);
     const profile=normalize({...v,email:c.email,stage:c.stage,source_type:'manual',source_ref:'profile-edit'});
