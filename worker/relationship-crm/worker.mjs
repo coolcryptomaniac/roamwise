@@ -1,5 +1,5 @@
 import { ROLES, STAGES, clean, normalize, emailKey, birthdayKey, rank, eligible, istDay, birthdayKeys, birthdayMessage, brandedMail, escapeHtml } from './core.mjs';
-import { dashboard } from './dashboard.mjs';
+import { dashboard, script } from './dashboard.mjs';
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const html=v=>new Response(v,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
 const now=()=>new Date().toISOString();
@@ -26,6 +26,14 @@ async function ingest(db,raw){
  if(c&&c.name.toLowerCase()!==p.name.toLowerCase())return {email:p.email,status:'identity_conflict',id:c.id};
  if(!c){await run(db,'INSERT OR IGNORE INTO contacts(email,name,first_name,role,organization,city,country,website,social,interests,notes,stage,owner,unsub_token,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',p.email,p.name,p.first_name,p.role,p.organization,p.city,p.country,p.website,p.social,p.interests,p.notes,p.stage,p.owner,crypto.randomUUID()+crypto.randomUUID(),at,at);c=await one(db,'SELECT id,name FROM contacts WHERE email=?',p.email);if(!c||c.name.toLowerCase()!==p.name.toLowerCase())return {email:p.email,status:'identity_conflict'};}
  await run(db,'INSERT OR IGNORE INTO sources(contact_id,source_type,source_ref,observed_at) VALUES(?,?,?,?)',c.id,p.source_type,p.source_ref,at);
+ // Import historical sends only as evidence, never as consent or an instruction to send.
+ const history=Array.isArray(raw.history)?raw.history.slice(0,10):[];
+ for(const h of history){
+  const kind=clean(h.kind,40),ref=clean(h.source_ref,500),occurred=clean(h.occurred_at,30);
+  if(!['sent','reply','meeting','purchase','booking','gift','note'].includes(kind)||!ref||!Number.isFinite(Date.parse(occurred)))continue;
+  const at2=new Date(occurred).toISOString();
+  await db.batch([stmt(db,'INSERT OR IGNORE INTO interactions(contact_id,kind,detail,source_ref,occurred_at) VALUES(?,?,?,?,?)',c.id,kind,clean(h.detail,800),ref,at2),stmt(db,"UPDATE contacts SET last_contact_at=MAX(last_contact_at,?),replied=CASE WHEN ?='reply' THEN 1 ELSE replied END WHERE id=?",at2,kind,c.id)]);
+ }
  await updateScore(db,c.id);return {email:p.email,status:'recorded',id:c.id};
 }
 async function scheduleBirthdays(env,day){
@@ -41,8 +49,12 @@ async function scheduleBirthdays(env,day){
 async function sendDue(env,day){
  if(env.CRM_SEND_ENABLED!=='true'||!env.BREVO_API_KEY||!env.CRM_SENDER_EMAIL||!env.CRM_PUBLIC_ORIGIN)return {sent:0,mode:'disabled'};
  const origin=new URL(env.CRM_PUBLIC_ORIGIN);if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw Error('Invalid CRM origin');
- const db=env.CRM_DB,cap=Math.max(0,Math.min(50,Number(env.CRM_DAILY_CAP)||10));let sent=0;
- const list=await all(db,"SELECT id FROM outbox WHERE status='approved' AND due_at<=? ORDER BY due_at,id LIMIT 20",now());
+ const db=env.CRM_DB,parsed=Number(env.CRM_DAILY_CAP??10),cap=Number.isFinite(parsed)?Math.max(0,Math.min(50,Math.floor(parsed))):0;let sent=0;
+ if(cap===0)return {sent:0,mode:'cap_zero'};
+  // Cancel expired birthday approvals/drafts; they must not be delivered on a different day.
+ await run(db,"UPDATE outbox SET status='cancelled',updated_at=? WHERE kind='birthday' AND status IN ('draft','approved') AND due_at<?",now(),new Date(day+'T00:00:00+05:30').toISOString());
+
+ const list=await all(db,"SELECT o.id FROM outbox o JOIN contacts c ON c.id=o.contact_id WHERE o.status='approved' AND o.due_at<=? AND c.suppressed=0 AND c.stage!='declined' AND c.last_attempt_day!=? AND ((o.kind='birthday' AND c.birthday_opt_in=1) OR (o.kind='update' AND c.updates_opt_in=1)) ORDER BY o.due_at,o.id LIMIT 20",now(),day);
  for(const item of list){const claim=crypto.randomUUID(),at=now();
   const result=await db.batch([
    stmt(db,'INSERT OR IGNORE INTO daily_budget(day,used) VALUES(?,0)',day),
@@ -65,7 +77,7 @@ export default {
  async fetch(req,env){
   const u=new URL(req.url),p=u.pathname,db=env.CRM_DB,method=req.method;
   if(p==='/'&&method==='GET')return html(dashboard);
-  if(p==='/dashboard.js'&&method==='GET'){const {script}=await import('./dashboard.mjs');return new Response(script,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
+  if(p==='/dashboard.js'&&method==='GET'){return new Response(script,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
   if(!db)return json({error:'CRM database not configured'},503);
   if(p==='/unsubscribe'&&(method==='GET'||method==='POST')){
    const token=u.searchParams.get('token')||'';if(!/^[a-f0-9-]{72}$/.test(token))return html('<h1>Invalid preference link</h1>');
