@@ -51,3 +51,23 @@ export function nextBestAction(p,day=istDay()){
  if(p.stage==='dormant')return 'Review whether a respectful reconnection makes sense';
  return NEXT_ACTIONS[p.role]||NEXT_ACTIONS.other;
 }
+
+const SOURCE_EVENTS=Object.freeze({
+ 'gmail:sent':{kind:'sent',stage:'contacted'},'gmail:reply':{kind:'reply',stage:'contacted'},
+ 'website:registered':{role:'customer'},'creators:applied':{role:'creator'},
+ 'partners:applied':{role:'property'},'bookings:completed':{role:'customer',kind:'booking'},
+ 'shop:completed':{role:'customer',kind:'purchase'}
+});
+// This adapter accepts only selected contact metadata from trusted, authorized
+// connectors. It never accepts raw email bodies, birthday/consent or financial fields.
+export function fromSourceEvent(event){
+ if(!event||typeof event!=='object')throw Error('Event required');
+ const source=clean(event.source,40),type=clean(event.event,40),policy=SOURCE_EVENTS[source+':'+type],ref=clean(event.reference,350);
+ if(!policy||!ref)throw Error('Supported source event and stable reference required');
+ const at=clean(event.occurred_at,30);if(!Number.isFinite(Date.parse(at)))throw Error('Event timestamp required');
+ const c=event.contact||{},role=policy.role||c.role||'other';
+ const out=normalize({name:c.name,email:c.email,first_name:c.first_name,role,organization:c.organization,city:c.city,country:c.country,website:c.website,social:c.social,stage:policy.stage||'prospect',source_type:source,source_ref:type+':'+ref});
+ const occurred_at=new Date(at).toISOString();
+ if(policy.kind)out.history=[{kind:policy.kind,source_ref:source+':'+type+':'+ref,occurred_at,detail:'Imported '+source+' '+type+' event; review source for context.'}];
+ return out;
+}
