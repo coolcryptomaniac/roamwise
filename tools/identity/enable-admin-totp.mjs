@@ -13,6 +13,7 @@ try{
  const mfa=cfg.mfa||{},providers=Array.isArray(mfa.providerConfigs)?mfa.providerConfigs:[];
  if(mfa.state==='ENABLED'&&providers.some(p=>p.totpProviderConfig&&p.state==='ENABLED')){console.log('TOTP already enabled. No changes.');process.exit(0);}
  // Preserve phone and every other provider. Enable only optional TOTP; do not enroll any user.
+ if(mfa.state!=='ENABLED'&&(mfa.enabledProviders?.length||providers.some(p=>!p.totpProviderConfig&&p.state==='ENABLED'))){console.log('TOTP setup requires owner review: enabling MFA would reactivate another configured provider. No changes.');process.exit(0);}
  const next={...mfa,state:'ENABLED',providerConfigs:[...providers.filter(p=>!p.totpProviderConfig),{state:'ENABLED',totpProviderConfig:{adjacentIntervals:1}}]};
  const r=await fetch(endpoint+'?updateMask=mfa',{method:'PATCH',headers,body:JSON.stringify({mfa:next}),signal:AbortSignal.timeout(15000)});
  if(!r.ok)throw Error('TOTP config update HTTP '+r.status);
