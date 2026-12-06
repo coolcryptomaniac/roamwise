@@ -70,7 +70,7 @@ function open(raw){const url=allowedUrl(raw);if(!url)return;send('ui/open-link',
 function tool(name,args){return new Promise((resolve,reject)=>{const id=++serial;requests.set(id,{resolve,reject});send('tools/call',{name,arguments:args},id);setTimeout(()=>{if(requests.has(id)){requests.delete(id);reject(Error('Chat host did not return a quote. Please continue on RoamWise.'))}},14000)})}
 function money(paise){return '₹'+(Number(paise)/100).toLocaleString('en-IN',{maximumFractionDigits:2})}
 function kind(i){return i.category==='product'?'Merchandise':i.category==='artist'?'Featured creator':i.category==='stay'?'Handpicked stay':i.category==='package'?'Curated experience':i.category==='itinerary'?'Shareable itinerary':'Travel copilot'}
-function eligibleImage(url){try{const u=new URL(url);return u.protocol==='https:'&&HOSTS.has(u.hostname)}catch{return false}}
+function eligibleImage(url){try{const u=new URL(url);return u.protocol==='https:'&&(HOSTS.has(u.hostname)||(u.hostname==='roamwise-api.founder-f53.workers.dev'&&u.pathname.startsWith('/media/r2/shop/')))}catch{return false}}
 function showPanel(){panel.classList.add('open');panel.replaceChildren()}
 function titleLine(t,sub){panel.append(el('h3','',t),el('p','',sub))}
 function field(name,type,placeholder,required){const label=el('label','',name),control=el('input');control.type=type;control.placeholder=placeholder||'';control.required=!!required;label.append(control);return {label,control}}
@@ -81,7 +81,7 @@ function drawQuote(data,pageUrl){
  if(data.listingId){const v=data.quote||{};outcome.textContent='Payment amount: '+money(v.payNowPaise)+'\n'+(v.totalPaise===null?'Final stay total: to be confirmed':'Total quoted: '+money(v.totalPaise))+'\nAvailability: supplier confirmation pending.\nNo room has been held and no payment has been made.'}
  else {outcome.textContent='Merchandise total: '+money(data.quote.totalPaise)+'\nIncluding delivery: '+money(data.quote.shippingPaise)+'\nNo order has been created.'}
  panel.append(outcome);
- const btn=el('button','primary','View on RoamWise');
+ const btn=el('button','primary',data.listingId?'View on RoamWise':'Continue to RoamWise checkout');
  btn.style.width='100%';btn.style.marginTop='9px';btn.onclick=()=>open(data.pageUrl||pageUrl);panel.append(btn);
 }
 function stayQuote(i){
