@@ -108,11 +108,6 @@ export const RW_PUSH_BRAND = Object.freeze({
      only ~5 s to download before showing the notification without it. */
   webIcon: 'https://roamwise.co.in/icons/icon-192.png',
   webBadge: 'https://roamwise.co.in/icons/favicon-32.png',
-  /* Full-colour logo banner (2:1, ~50 KB JPEG, logo centred) shown as the notification picture on Android
-     when a push has no picture of its own: the collapsed notification shows the real blue-and-gold logo as
-     a thumbnail, the expanded one shows the banner. The status-bar/header icon cannot be colour (Android
-     draws it as a one-colour silhouette), so that stays the gold ic_stat_roamwise. */
-  androidLogo: 'https://roamwise.co.in/icons/notification-banner.jpg',
 });
 /* An optional big picture (a shop product, a stay photo): https JPEG/PNG only. */
 export function pushImageOk(url) {
@@ -120,24 +115,39 @@ export function pushImageOk(url) {
   catch (_) { return false; }
 }
 
+/* Native FCM renderer supports standard/big-text/big-picture, not custom
+   actions, conversation style or native group summaries. Keep the original
+   channels to preserve existing device choices. Safety is the only urgent
+   category by default; an individual OS channel can still override behavior. */
+export const ANDROID_PRESENTATION=Object.freeze({
+ booking:{channel:'rw_booking',priority:'PRIORITY_DEFAULT',ttl:86400},
+ account:{channel:'rw_account',priority:'PRIORITY_DEFAULT',ttl:86400},
+ safety:{channel:'rw_safety',priority:'PRIORITY_HIGH',ttl:3600},
+ partner:{channel:'rw_partner',priority:'PRIORITY_DEFAULT',ttl:86400},
+ travel:{channel:'rw_travel',priority:'PRIORITY_LOW',ttl:86400},
+ offers:{channel:'rw_offers',priority:'PRIORITY_MIN',ttl:43200},
+ shop:{channel:'rw_shop',priority:'PRIORITY_MIN',ttl:86400},
+ operations:{channel:'rw_operations',priority:'PRIORITY_LOW',ttl:43200}
+});
+function ownPushLink(value){
+ try{const u=new URL(String(value||''),'https://roamwise.co.in');return u.protocol==='https:'&&['roamwise.co.in','www.roamwise.co.in'].includes(u.hostname)&&!u.username&&!u.password&&!u.port?u.href:'';}catch{return '';}
+}
+export function buildPushMessage(token,notification,data,url){
+ const raw=data||{},category=Object.hasOwn(ANDROID_PRESENTATION,raw.rw_category)?raw.rw_category:'account',policy=ANDROID_PRESENTATION[category];
+ const cleanTitle=String(notification?.title||'Update').trim().replace(/^RoamWise\s*[:·—–-]\s*/i,'')||'Update';
+ const image=pushImageOk(notification?.image)&&ownPushLink(notification.image)&&/^https:\/\/roamwise\.co\.in\//.test(notification.image)&&['shop','travel','offers'].includes(category)?String(notification.image):'';
+ const note={title:cleanTitle,body:String(notification?.body||''),...(image?{image}:{})};
+ const link=ownPushLink(url||raw.rw_url||raw.url);
+ const payload=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,String(v)]));delete payload.url;delete payload.rw_url;
+ payload.rw_category=category;if(link)payload.rw_url=link;
+ const tag=String(raw.rw_tag||'').trim();
+ const urgent=category==='safety';
+ const androidNote={icon:RW_PUSH_BRAND.androidIcon,color:RW_PUSH_BRAND.color,channel_id:policy.channel,visibility:'PRIVATE',notification_priority:policy.priority,default_sound:urgent||policy.priority==='PRIORITY_DEFAULT',default_vibrate_timings:urgent,sticky:false,
+ ...(tag&&/^[a-zA-Z0-9:_-]{1,100}$/.test(tag)?{tag:'rw:'+category+':'+tag}:{}),...(image?{image}:{})};
+ return {token,notification:note,data:payload,android:{priority:urgent?'HIGH':'NORMAL',ttl:policy.ttl+'s',notification:androidNote},webpush:{notification:{icon:RW_PUSH_BRAND.webIcon,badge:RW_PUSH_BRAND.webBadge,...(image?{image}:{})},...(link?{fcm_options:{link}}:{})}};
+}
 export async function sendOne(accessToken, projectId, token, notification, data, url) {
-  const category = data && data.rw_category;
-  const channels = { booking:'rw_booking', account:'rw_account', safety:'rw_safety', partner:'rw_partner',
-    travel:'rw_travel', offers:'rw_offers', shop:'rw_shop', operations:'rw_operations' };
-  const image = notification && pushImageOk(notification.image) ? String(notification.image) : '';
-  const note = { title: notification && notification.title, body: notification && notification.body, ...(image ? { image } : {}) };
-  const androidNote = { icon: RW_PUSH_BRAND.androidIcon, color: RW_PUSH_BRAND.color, image: image || RW_PUSH_BRAND.androidLogo,
-    ...(channels[category] ? { channel_id: channels[category] } : {}) };
-  const message = {
-    token,
-    notification: note,
-    ...(data ? { data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])) } : {}),
-    android: { notification: androidNote },
-    webpush: {
-      notification: { icon: RW_PUSH_BRAND.webIcon, badge: RW_PUSH_BRAND.webBadge, ...(image ? { image } : {}) },
-      ...(url ? { fcm_options: { link: url } } : {}),
-    },
-  };
+  const message=buildPushMessage(token,notification,data,url);
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
     method: 'POST',
     headers: {
