@@ -44,12 +44,16 @@
     return (window.RWShopCatalog || []).map((p, i) => norm({ id: p.id, name: p.name, type: p.type, image: p.image, description: p.description,
       pricePaise: Number(String(p.price || '').replace(/[^\d]/g, '')) * 100, variants: [{ id: 'standard', label: 'Standard' }], maxQty: 5, collection: p.category }, i, []));
   }
-  const ready = fetch(API + '/shop/catalogue').then((r) => (r.ok ? r.json() : Promise.reject(new Error('catalogue ' + r.status)))).then((d) => {
+  const catalogueController = typeof AbortController === 'function' ? new AbortController() : null;
+  let catalogueTimer;
+  const catalogueRequest = fetch(API + '/shop/catalogue', catalogueController ? { signal: catalogueController.signal } : {}).then((r) => (r.ok ? r.json() : Promise.reject(new Error('catalogue ' + r.status))));
+  const catalogueDeadline = new Promise((_, reject) => { catalogueTimer = setTimeout(() => { if (catalogueController) catalogueController.abort(); reject(new Error('catalogue timeout')); }, 8000); });
+  const ready = Promise.race([catalogueRequest, catalogueDeadline]).then((d) => {
     state.popular = (Array.isArray(d.popular) ? d.popular : []).filter((x) => ID.test(x));
     state.products = (d.products || []).filter((p) => p && ID.test(p.id || '') && IMG.test(p.image || '') && Number(p.pricePaise) > 0).map((p, i) => norm(p, i, state.popular));
     state.open = !!d.checkoutOpen && state.products.length > 0;
     if (!state.products.length) throw new Error('empty catalogue');
-  }).catch(() => { state.products = fromStatic(); state.open = false; });
+  }).catch(() => { state.products = fromStatic(); state.open = false; }).finally(() => clearTimeout(catalogueTimer));
 
   /* ---------- bag (this device only) ---------- */
   const bag = {
@@ -59,7 +63,7 @@
       const p = find(id); if (!p) return 'This item is not available.';
       const lines = bag.get(), hit = lines.find((l) => l.id === id && l.variant === variant);
       if (hit) hit.qty = Math.min(p.maxQty, hit.qty + qty);
-      else { if (lines.length >= MAX_LINES) return 'Your bag holds 5 different items. Check out first, then shop more.'; lines.push({ id, variant, qty: Math.min(p.maxQty, qty) }); }
+      else { if (lines.length >= MAX_LINES) return 'Your bag holds 20 different items. Check out first, then shop more.'; lines.push({ id, variant, qty: Math.min(p.maxQty, qty) }); }
       bag.set(lines); return '';
     },
     remove(i) { const l = bag.get(); l.splice(i, 1); bag.set(l); },
@@ -96,10 +100,12 @@
     });
     tinted.set(key, job); return job;
   }
+  let colourRequest = 0;
   function showColour(p, c) {
+    const request = ++colourRequest;
     const hex = SWATCH[c];
     if (!hex || c === 'Black') { $('pv-img').src = p.image; return; }
-    tint(p.image, hex).then((u) => { if (cur && cur.id === p.id) $('pv-img').src = u; });
+    tint(p.image, hex).then((u) => { if (request === colourRequest && cur && cur.id === p.id) $('pv-img').src = u; });
   }
   const find = (id) => state.products.find((p) => p.id === id) || (PZ.test(String(id)) ? (() => { const r = personal.find((p) => p.id === id); return r ? norm(r, 0, []) : undefined; })() : undefined);
   function addPersonal(p) {
@@ -372,6 +378,7 @@
     count(id);
     const lines = bag.get(); const hit = lines.find((l) => l.id === id && l.variant === variant);
     if (!hit) { const err = bag.add(id, variant, n); if (err) { alertBag(err); return; } }
+    else if (hit.qty < n) { hit.qty = Math.min(p.maxQty, n); bag.set(lines); }
     closeSheet($('pv')); openBag();
   }
   function alertBag(msg) { openBag(); $('buy-status').textContent = msg; }
