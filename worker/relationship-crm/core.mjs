@@ -27,3 +27,27 @@ export function birthdayKeys(day){const md=day.slice(5);const y=Number(day.slice
 export const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function birthdayMessage(p){return {subject:'Happy birthday, '+p.first_name+' — warm wishes from RoamWise',body:'Dear '+p.first_name+',\n\nWishing you a joyful birthday, good health and a wonderful year ahead. May it bring meaningful journeys and moments that make you smile.\n\nWith warm wishes from the Himalayas,\nMohit Pandey · RoamWise'};}
 export function brandedMail(subject,body,unsub){const text=body+'\n\nManage email preferences: '+unsub;return {subject,text,html:'<!doctype html><html><body style="background:#f2ece3;font:16px Arial;color:#222;padding:16px"><div style="max-width:600px;margin:auto;background:white;border-radius:14px;overflow:hidden"><header style="background:#14101c;color:#e8ba6c;padding:28px;text-align:center;font:28px Georgia">RoamWise · From the Himalayas</header><main style="padding:26px;line-height:1.65;white-space:pre-wrap">'+escapeHtml(body)+'</main><footer style="padding:20px;background:#f2ece3;font-size:12px"><a href="'+escapeHtml(unsub)+'">Manage email preferences / unsubscribe</a></footer></div></body></html>'};}
+
+const NEXT_ACTIONS=Object.freeze({
+ customer:'Ask what would make their next trip or shop experience better',
+ creator:'Discuss an authentic story, Reel or useful destination guide',
+ artist:'Explore a gallery, artwork or merchandise collaboration',
+ athlete:'Explore an authentic fitness or lifestyle collaboration',
+ property:'Review booking readiness, availability and guest experience',
+ trek:'Review safe, verified departures and booking opportunities',
+ wellness:'Explore a suitable retreat venue or wellness experience',
+ investor:'Prepare a relevant founder update or specific introduction request',
+ mentor:'Ask a focused question or request feedback',
+ team:'Check workload, support needs and next milestone',
+ vendor:'Review fulfilment quality, reliability and current terms',
+ community:'Explore a useful local initiative or mutual introduction',
+ media:'Offer a relevant, factual story idea',
+ other:'Clarify their interests and mutual opportunities'
+});
+export function nextBestAction(p,day=istDay()){
+ if(p.suppressed||p.stage==='declined')return 'Respect communication preferences; do not contact';
+ if(!p.verified&&p.stage==='prospect')return 'Verify the source and relevance before outreach';
+ if(p.next_action_at&&p.next_action_at<=day)return 'Review scheduled follow-up: '+(NEXT_ACTIONS[p.role]||NEXT_ACTIONS.other);
+ if(p.stage==='dormant')return 'Review whether a respectful reconnection makes sense';
+ return NEXT_ACTIONS[p.role]||NEXT_ACTIONS.other;
+}
