@@ -8,15 +8,16 @@ const auth=firebase.auth();
 function lock(message){unlocked=false;frame.hidden=true;frame.removeAttribute('src');$('gate').hidden=false;$('message').textContent=message;$('unlock').hidden=true;}
 async function verifiedToken(){
  const user=auth.currentUser;if(!user)return null;const result=await user.getIdTokenResult();
- if(!result.claims.email_verified||!result.claims.firebase?.sign_in_second_factor)return null;
+ if(!result.claims.email_verified||!(result.claims.firebase?.sign_in_second_factor||result.claims.firebase?.sign_in_provider==='google.com'))return null;
  return result.token;
 }
 async function check(){
  const generation=++authGeneration;try{const token=await verifiedToken();if(generation!==authGeneration)return;
- if(!token){lock('Sign in with a verified email and Firebase second-factor authentication in the admin console.');return;}
- $('message').textContent='Existing MFA session found. The CRM will verify admin membership on every API request.';$('unlock').hidden=false;
+ if(!token){lock('Sign in with your existing verified Google administrator account for viewing, or use an enrolled authenticator for editing.');return;}
+ $('message').textContent='Verified session found. Google sessions allow viewing; MFA is required for changes. Admin membership is checked server-side.';$('unlock').hidden=false;
  }catch{if(generation===authGeneration)lock('Unable to verify session. Sign in again through the admin console.');}
 }
+$('google').onclick=async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(e){$('message').textContent=e.code==='auth/multi-factor-auth-required'?'Complete second-factor sign-in in the admin console.':String(e.message||e);}};
 $('unlock').onclick=()=>{unlocked=true;$('gate').hidden=true;frame.hidden=false;frame.src=ORIGIN+'/';};
 auth.onAuthStateChanged(()=>{lock('Checking admin session…');void check();});
 window.addEventListener('message',async e=>{

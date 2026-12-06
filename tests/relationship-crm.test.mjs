@@ -76,3 +76,14 @@ test('Firebase authorization requires verified email, MFA, and live matching adm
  assert.equal(await firebaseAdmin(req,{verify:async()=>claims,fetcher}), 'synthetic');
  assert.equal(await firebaseAdmin(req,{verify:async()=>{throw Error('invalid signature')},fetcher}),null);
 });
+
+test('Google admin viewing is limited to explicit read authorization; writes require MFA',async()=>{
+ const {firebaseAdmin}=await import('../worker/relationship-crm/auth.mjs');
+ const req=new Request('https://crm.example.com/api/contacts',{headers:{Authorization:'Bearer synthetic'}});
+ const claims={uid:'synthetic',email_verified:true,firebase:{sign_in_provider:'google.com'}};
+ const opts={verify:async()=>claims,fetcher:async()=>Response.json({name:'projects/roamwisepro/databases/(default)/documents/admins/synthetic'})};
+ assert.equal(await firebaseAdmin(req,opts),null);
+ assert.equal(await firebaseAdmin(req,{...opts,allowView:true}),'synthetic');
+ assert.equal(await firebaseAdmin(req,{...opts,allowView:true,fetcher:async()=>new Response('',{status:403})}),null);
+ assert.equal(await firebaseAdmin(req,{...opts,allowView:true,verify:async()=>({...claims,firebase:{sign_in_provider:'password'}})}),null);
+});
