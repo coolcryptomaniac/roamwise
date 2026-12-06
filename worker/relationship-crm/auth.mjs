@@ -4,7 +4,7 @@ export const PORTAL='https://roamwise.co.in';
 // Only signed, second-factor-authenticated Firebase admins. A Firestore lookup
 // using the caller's ID token reads only their own admins/{uid} doc under rules.
 // No copied service-account credential, shared admin password or browser pin.
-export async function firebaseAdmin(request,{verify=verifyFirebaseIdToken,fetcher=fetch,allowView=false}={}){
+export async function firebaseAdmin(request,{verify=verifyFirebaseIdToken,fetcher=fetch,allowView=false,includeAccess=false}={}){
  const header=request.headers.get('Authorization')||'';
  if(!header.startsWith('Bearer ')||header.length>8192)return null;
  const token=header.slice(7);
@@ -16,6 +16,7 @@ export async function firebaseAdmin(request,{verify=verifyFirebaseIdToken,fetche
   const r=await fetcher('https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/admins/'+encodeURIComponent(c.uid),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(8000)});
   if(!r.ok)return null;
   const d=await r.json();
-  return d.name==='projects/'+PROJECT+'/databases/(default)/documents/admins/'+c.uid?c.uid:null;
+  if(d.name!=='projects/'+PROJECT+'/databases/(default)/documents/admins/'+c.uid)return null;
+  return includeAccess?{uid:c.uid,write:mfa}:c.uid;
  }catch{return null;}
 }
