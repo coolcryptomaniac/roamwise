@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-05",
+ "checked": "2026-12-06",
  "regions": [
   {
    "id": "almora",
@@ -358,6 +358,44 @@
     "shinkula"
    ],
    "regions": []
+  },
+  {
+   "id": "auto-20261205-uttarakhand-snowfall-at-kedarnath-as-col",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Uttarakhand: Snowfall At Kedarnath As Cold Wave Grips Rudraprayag, Bonfires Arranged |…",
+   "detail": "Hindustan Times reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-05",
+   "until": "2026-12-08",
+   "source": "Hindustan Times",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxNdHc2QjJjZm85dkpOdG1XZUFveXFhRnB0VGFzX2xSMWNMTGFSOTBWNGhFZWdQOG5ranBmS21DY1dDdHBXT29LZE96VVhObEJDR0kwb2k3MDlfUEttS1JaX0c1MHJ4RnZJVEYtbGVJTC0xRHZaQnFjd0tqWXJRekFOM0UtM2tKZ1ZlYVZ5OE9iRnpTcmcwTk9Fc3FqUXRPOE5oN3BraGhCWXlZd3dRUV9GNW5iN2RucXdBbDU2S1FxalRIWERQTFRvQ3d0cjhGcjBXSndzLWk5RDBtWVE2RVHSAd4BQVVfeXFMTXR3NkIyY2ZvOXZKTnRtV2VBb3lxYUZwdFRhc19sUjFjTExhUjkwVjRoRWVnUDhua2pwZkttQ2NXQ3RwV09vS2RPelVYTmxCQ0dJMG9pNzA5X1BLbUtSWl9HNTByeEZ2SVRGLWxlSUwtMUR2WkJxY3dLallyUXpBTjNFLTNrSmdWZWFWeThPYkZ6U3JnME5PRXNxalF0TzhOaDdwa2hoQll5WXd3UVFfRjVuYjdkbnF3QWw1NktRcWpUSFhEUExUb0N3dHI4RnIwV0p3cy1pOUQwbVlRNkVR?oc=5",
+   "match": [
+    "kedarnath",
+    "rudraprayag"
+   ],
+   "regions": [
+    "rudraprayag"
+   ]
+  },
+  {
+   "id": "auto-20261205-diesel-tanker-breakdown-on-pithoragarh-d",
+   "kind": "crowd",
+   "official": false,
+   "auto": true,
+   "title": "Diesel Tanker Breakdown On Pithoragarh-Dharchula Highway Leaves Travelers Stranded For…",
+   "detail": "ETV Bharat reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-05",
+   "until": "2026-12-08",
+   "source": "ETV Bharat",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNT3hBMC04TnNCRkN3YWJ1QmdzbFlGUW4taExuZjVFckNVWmxPY1R6b0lodVZDZ3gyX2RmTThtaUplTXFhVTVXb0tCY09TVGJoNGFCOVJuTUFwdzA0ZUJ0eXNMazJkUVV6Vk84WU1VWGFUMzlSTGYxWk1HQlVoZHBOM3F4TXVVOUxwS1AzTHlIVGVCQndGbDNaMjk4QTlyRFRNb1Y4X3FHSU5JLUlkTDhTWF9hUVN6M3d6Wm5xUmh1MW0xdW01YUx3Z0JDRTdrbGJQSGtGNExqd2tnYU51SDJFSV9RUWdXZ9IB6wFBVV95cUxOVmFxQzZueTI4NTZhMHJmRGl2VjRRNlVzVWp2OFhtbEhBUmJCaXVIU2w3S2VzdnZlaHZjbGlRaEhON0FCTkplNHo0b2tYTkFGS2I4cnd4WTBIclVrbnVUNjFhTmM4MGJLY1pSU2I3QkllMVp4dkZZTmFxSDh5X3NuTmtpbTFsUzRoX0hONjJHSFlfWWliZ0EyRW8xQWdfak4yYlU0Q3lOeThFTEJheFh3Q0h4UTZUcHBoRElpb28yN0gyWmUtTjFDVmRMSWpmeS1NamF2eTMtclI1R3JzT0drNUxNa3BNVWFuZVhr?oc=5",
+   "match": [
+    "pithoragarh",
+    "dharchula"
+   ],
+   "regions": [
+    "pithoragarh"
+   ]
   },
   {
    "id": "auto-20261204-online-permits-for-adi-kailash-yatra-sus",
