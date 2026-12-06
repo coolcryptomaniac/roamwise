@@ -5264,6 +5264,492 @@
     370,
     255
    ]
+  },
+  {
+   "id": "auto-20261206-drop-bro-stole-my-shades",
+   "title": "Bro stole my shades.",
+   "tagline": "The hill-station bandit with better style than you.",
+   "collection": "slogans",
+   "src": "slogans/ai/bandar-chashma.jpg",
+   "sloganLines": [
+    "BRO STOLE",
+    "MY SHADES."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-bass-above-sea-level",
+   "title": "Bass above sea level.",
+   "tagline": "Himalayan nights and an ultraviolet rhythm.",
+   "collection": "rave",
+   "src": "slogans/ai/rave-in-the-clouds.jpg",
+   "sloganLines": [
+    "BASS ABOVE",
+    "SEA LEVEL."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-pahadi-by-birth",
+   "title": "Pahadi by birth. Savage by altitude.",
+   "tagline": "Mountain-born main-character energy.",
+   "collection": "slogans",
+   "src": "slogans/ai/hero-ki-entry.jpg",
+   "sloganLines": [
+    "PAHADI BY BIRTH.",
+    "SAVAGE BY ALTITUDE."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-wifi-peace",
+   "title": "My Wi-Fi is weak. My peace is strong.",
+   "tagline": "A digital detox with a Himalayan view.",
+   "collection": "slogans",
+   "src": "slogans/ai/out-of-office.jpg",
+   "sloganLines": [
+    "MY WI-FI IS WEAK.",
+    "MY PEACE IS STRONG."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-altitude-over-attitude",
+   "title": "Altitude over attitude.",
+   "tagline": "A reminder to keep your feet grounded and your dreams high.",
+   "collection": "slogans",
+   "src": "slogans/ai/nanda-devi.jpg",
+   "sloganLines": [
+    "ALTITUDE OVER",
+    "ATTITUDE."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-chai-high",
+   "title": "Chai high. Stress low.",
+   "tagline": "The pahadi recipe for a better morning.",
+   "collection": "slogans",
+   "src": "slogans/ai/chai-chill-chotiyan.jpg",
+   "sloganLines": [
+    "CHAI HIGH.",
+    "STRESS LOW."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-born-to-roam",
+   "title": "Born to roam. Forced to work.",
+   "tagline": "For the traveller with too many calendar invites.",
+   "collection": "slogans",
+   "src": "slogans/ai/out-of-office.jpg",
+   "sloganLines": [
+    "BORN TO ROAM.",
+    "FORCED TO WORK."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-bhatt-protein",
+   "title": "Bhatt is my protein powder.",
+   "tagline": "An ode to Kumaoni black soybeans.",
+   "collection": "slogans",
+   "src": "slogans/ai/bhatt-ki-daal.jpg",
+   "sloganLines": [
+    "BHATT IS MY",
+    "PROTEIN POWDER."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-zero-chill",
+   "title": "Zero chill. Literally.",
+   "tagline": "A snowfall joke for mountain souls.",
+   "collection": "slogans",
+   "src": "slogans/ai/thand-nahi-lagti.jpg",
+   "sloganLines": [
+    "ZERO CHILL.",
+    "LITERALLY."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-main-character",
+   "title": "Main character. Mountain edition.",
+   "tagline": "A cinematic mountain entrance.",
+   "collection": "slogans",
+   "src": "slogans/ai/hero-ki-entry.jpg",
+   "sloganLines": [
+    "MAIN CHARACTER.",
+    "MOUNTAIN EDITION."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-almora-made-me",
+   "title": "Almora made me. The world awaits.",
+   "tagline": "Carry your hometown wherever you go.",
+   "collection": "slogans",
+   "src": "slogans/ai/out-of-office.jpg",
+   "sloganLines": [
+    "ALMORA MADE ME.",
+    "THE WORLD AWAITS."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-buransh-hits-different",
+   "title": "Buransh season hits different.",
+   "tagline": "Crimson Himalayan spring.",
+   "collection": "slogans",
+   "src": "slogans/ai/buransh-season.jpg",
+   "sloganLines": [
+    "BURANSH SEASON",
+    "HITS DIFFERENT."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-too-pahadi",
+   "title": "Too Pahadi to panic.",
+   "tagline": "Mountain calm with a little swagger.",
+   "collection": "slogans",
+   "src": "slogans/ai/hero-ki-entry.jpg",
+   "sloganLines": [
+    "TOO PAHADI",
+    "TO PANIC."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-less-traffic",
+   "title": "Less traffic. More Trishul.",
+   "tagline": "Trade city noise for the Himalayan skyline.",
+   "collection": "slogans",
+   "src": "slogans/ai/nanda-devi.jpg",
+   "sloganLines": [
+    "LESS TRAFFIC.",
+    "MORE TRISHUL."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-emotionally-unavailable",
+   "title": "Emotionally unavailable below 2,000m.",
+   "tagline": "A tongue-in-cheek declaration of mountain loyalty.",
+   "collection": "slogans",
+   "src": "slogans/ai/out-of-office.jpg",
+   "sloganLines": [
+    "EMOTIONALLY UNAVAILABLE",
+    "BELOW 2,000M."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-singori-love-language",
+   "title": "Singori is my love language.",
+   "tagline": "Almora's favourite little sweet cone.",
+   "collection": "slogans",
+   "src": "slogans/ai/singori-lover.jpg",
+   "sloganLines": [
+    "SINGORI IS MY",
+    "LOVE LANGUAGE."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-hills-before-bills",
+   "title": "Hills before bills.",
+   "tagline": "Weekend priorities, mountain edition.",
+   "collection": "slogans",
+   "src": "slogans/ai/out-of-office.jpg",
+   "sloganLines": [
+    "HILLS BEFORE",
+    "BILLS."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
+  },
+  {
+   "id": "auto-20261206-drop-no-signal-full-vibe",
+   "title": "No signal. Full vibe.",
+   "tagline": "Switch off and find your own frequency.",
+   "collection": "slogans",
+   "src": "slogans/ai/rave-in-the-clouds.jpg",
+   "sloganLines": [
+    "NO SIGNAL.",
+    "FULL VIBE."
+   ],
+   "keep": "all",
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ],
+   "products": [
+    "hoodie",
+    "classic-tee",
+    "sweatshirt",
+    "framed-poster",
+    "tote-bag",
+    "mug"
+   ]
   }
  ]
 }
