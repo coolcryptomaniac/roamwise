@@ -88,12 +88,32 @@ export default {
   if(!await allowed(req,env))return json({error:'Unauthorized'},401);
   try{
    if(p==='/api/config'&&method==='GET')return json({roles:ROLES,stages:STAGES,sendEnabled:env.CRM_SEND_ENABLED==='true',birthdayAuto:env.CRM_AUTO_BIRTHDAY==='true'});
+   if(p==='/api/overview'&&method==='GET'){
+    const counts=await all(db,'SELECT * FROM crm_contact_counts WHERE n>0');
+    const summary={total:0,active:0,verified:0,replied:0,suppressed:0,birthday:0,updates:0,roles:{},stages:{}};
+    for(const c of counts){const n=Number(c.n);summary.total+=n;summary.roles[c.role]=(summary.roles[c.role]||0)+n;summary.stages[c.stage]=(summary.stages[c.stage]||0)+n;summary.active+=c.stage==='active'&&!c.suppressed?n:0;summary.verified+=c.verified?n:0;summary.replied+=c.replied?n:0;summary.suppressed+=c.suppressed?n:0;summary.birthday+=c.birthday_opt_in&&!c.suppressed?n:0;summary.updates+=c.updates_opt_in&&!c.suppressed?n:0;}
+    const today=istDay(),due=await all(db,"SELECT id,name,role,next_action_at FROM contacts WHERE next_action_at!='' AND next_action_at<=? AND suppressed=0 AND stage!='declined' ORDER BY next_action_at,id LIMIT 6",today);
+    const upcoming=[];for(let i=0;i<7;i++){const day=istDay(new Date(Date.now()+i*86400000));for(const md of birthdayKeys(day)){const list=await all(db,"SELECT id,name,role,birthday_md FROM contacts WHERE birthday_md=? AND birthday_opt_in=1 AND suppressed=0 AND stage!='declined' LIMIT 6",md);upcoming.push(...list.map(c=>({...c,day})));}}
+    const queue=await all(db,"SELECT id,kind,status,subject FROM outbox WHERE status='draft' ORDER BY due_at,id LIMIT 6");
+    const priorities=await all(db,"SELECT id,name,role,score,score_reason FROM contacts WHERE suppressed=0 AND score>0 AND stage!='declined' ORDER BY score DESC,id LIMIT 6");
+    const budget=await one(db,'SELECT used FROM daily_budget WHERE day=?',today);
+    return json({summary,due,upcoming:upcoming.slice(0,20),queue,priorities,today,used:budget?.used||0,cap:Math.max(0,Math.min(50,Math.floor(Number(env.CRM_DAILY_CAP??10)||0))),cronEnabled:env.CRM_CRON_ENABLED==='true',sendEnabled:env.CRM_SEND_ENABLED==='true',birthdayAuto:env.CRM_AUTO_BIRTHDAY==='true'});
+   }
    if(p==='/api/contacts'&&method==='GET'){
-    const after=Math.max(0,Number(u.searchParams.get('after'))||0),role=u.searchParams.get('role')||'',q=clean(u.searchParams.get('email'),254).toLowerCase();
-    if(role&&!ROLES.includes(role))throw Error('Invalid role');
+    const after=Math.max(0,Math.floor(Number(u.searchParams.get('after'))||0)),role=u.searchParams.get('role')||'',stage=u.searchParams.get('stage')||'',q=clean(u.searchParams.get('email'),254).toLowerCase(),name=clean(u.searchParams.get('name'),120);
+    if(role&&!ROLES.includes(role))throw Error('Invalid role');if(stage&&!STAGES.includes(stage))throw Error('Invalid stage');
     if(q){const c=await one(db,'SELECT '+fields+' FROM contacts WHERE email=?',emailKey(q));return json({items:c?[c]:[],next:null});}
-    const list=role?await all(db,'SELECT '+fields+' FROM contacts WHERE role=? AND id>? ORDER BY id LIMIT 51',role,after):await all(db,'SELECT '+fields+' FROM contacts WHERE id>? ORDER BY id LIMIT 51',after);
+    if(name){const prefix=name.replace(/[!%_]/g,c=>'!'+c)+'%';const items=await all(db,"SELECT "+fields+" FROM contacts WHERE name LIKE ? ESCAPE '!' ORDER BY name COLLATE NOCASE,id LIMIT 51",prefix);return json({items:items.slice(0,50),next:null,truncated:items.length>50});}
+    const clauses=['id>?'],args=[after];if(role){clauses.push('role=?');args.push(role);}if(stage){clauses.push('stage=?');args.push(stage);}
+    const list=await all(db,'SELECT '+fields+' FROM contacts WHERE '+clauses.join(' AND ')+' ORDER BY id LIMIT 51',...args);
     return json({items:list.slice(0,50),next:list.length>50?list[49].id:null});
+   }
+   if(p==='/api/contact'&&method==='GET'){const c=await one(db,'SELECT '+fields+' FROM contacts WHERE id=?',idOf(u.searchParams.get('id')));return c?json({contact:c}):json({error:'Not found'},404);}
+   if(p==='/api/profile'&&method==='POST'){
+    const v=await payload(req),id=idOf(v.id),c=await one(db,'SELECT * FROM contacts WHERE id=?',id);if(!c)return json({error:'Not found'},404);
+    const profile=normalize({...v,email:c.email,stage:c.stage,source_type:'manual',source_ref:'profile-edit'});
+    await run(db,'UPDATE contacts SET name=?,first_name=?,role=?,organization=?,city=?,country=?,website=?,social=?,interests=?,updated_at=? WHERE id=?',profile.name,profile.first_name,profile.role,profile.organization,profile.city,profile.country,profile.website,profile.social,profile.interests,now(),id);
+    return json({ok:true});
    }
    if(p==='/api/followups'&&method==='GET')return json({items:await all(db,"SELECT "+fields+" FROM contacts WHERE next_action_at!='' AND next_action_at<=? AND suppressed=0 AND stage!='declined' ORDER BY next_action_at,id LIMIT 50",istDay())});
    if(p==='/api/priority'&&method==='GET')return json({items:await all(db,"SELECT "+fields+" FROM contacts WHERE suppressed=0 AND score>0 AND stage!='declined' ORDER BY score DESC,id LIMIT 50")});
