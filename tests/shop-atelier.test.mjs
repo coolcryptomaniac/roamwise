@@ -94,9 +94,31 @@ test('Atelier and shop never share artwork: own files, own titles, and the page 
   }
   const src = readFileSync(new URL('worker/lib/shop-atelier.js', root), 'utf8');
   assert.ok(!/curated-src/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'the Atelier never points at shop artwork');
-  assert.equal(DIFFERENCE.length, 6);
+  assert.equal(DIFFERENCE.length, 7);
   assert.ok(DIFFERENCE.every((r) => r.length === 3 && r.every((x) => x.length > 3)));
   assert.match(DIFFERENCE[0][2], /never printed on any shop product/i);
   const d = await (await call(env(), 'shop/atelier/pieces', {}, deps([]))).json();
-  assert.equal(d.difference.length, 6); assert.ok(d.pieces.every((x) => /\/shop\/atelier\/art\//.test(x.image)));
+  assert.equal(d.difference.length, 7); assert.ok(d.pieces.every((x) => /\/shop\/atelier\/art\//.test(x.image)));
+  assert.ok(d.pieces.every((x) => /^[0-9a-f]{64}$/.test(x.fingerprint)), 'every piece shows the fingerprint of its master painting');
+  assert.equal(new Set(d.pieces.map((x) => x.fingerprint)).size, PIECES.length, 'one master per piece');
+});
+
+test('the master painting is sealed into the certificate: its fingerprint is in the signed statement and the chain', async () => {
+  const { statementOf } = await import('../worker/lib/shop-atelier.js');
+  const { createHash } = await import('node:crypto');
+  const e = env(), alerts = [];
+  await call(e, 'shop/atelier/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ piece: 'alpenglow', name: 'Asha Bisht', phone: '9876543210' }) }, deps(alerts));
+  const t = new URL(alerts[0].link).searchParams.get('t');
+  const f = new FormData(); f.set('p', 'alpenglow'); f.set('t', t); f.set('owner', 'Asha Bisht'); f.set('city', 'Almora');
+  const done = await call(e, 'shop/atelier/issue', { method: 'POST', body: f }, deps(alerts));
+  const cert = /RW-ALPENGLOW-1-[0-9A-F]{20}/.exec(await done.text())[0];
+  const v = await (await call(e, 'shop/atelier/verify?c=' + cert, {}, deps(alerts))).json();
+  const p = PIECES.find((x) => x.id === 'alpenglow');
+  assert.equal(v.artwork, p.fp); assert.match(v.statement, new RegExp('artwork sha256 ' + p.fp));
+  assert.equal(createHash('sha256').update(v.statement).digest('hex'), v.sha256, 'the public fingerprint is the SHA-256 of the statement, artwork included');
+  assert.equal(v.inChain, true);
+  assert.ok(!/artwork/.test(statementOf(p, { n: 1, issuedAt: 'x' })), 'older certificates without an artwork line still verify as they were signed');
+  /* the master itself is never in the public repository: only the small marked preview is */
+  const { statSync } = await import('node:fs');
+  for (const x of PIECES) assert.ok(statSync(new URL('../shop/atelier/art/' + x.art, import.meta.url)).size < 600 * 1024, x.id + ' preview is small');
 });
