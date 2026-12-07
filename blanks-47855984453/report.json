@@ -1,0 +1,36 @@
+{
+ "images": 6,
+ "stopped": null,
+ "results": [
+  {
+   "key": "art-chhota-pahadi",
+   "model": "lucid-origin",
+   "file": "art-chhota-pahadi.png"
+  },
+  {
+   "key": "art-aama-favourite",
+   "model": "lucid-origin",
+   "file": "art-aama-favourite.png"
+  },
+  {
+   "key": "art-little-explorer",
+   "model": "lucid-origin",
+   "file": "art-little-explorer.png"
+  },
+  {
+   "key": "art-bas-2-km-aur",
+   "model": "lucid-origin",
+   "file": "art-bas-2-km-aur.png"
+  },
+  {
+   "key": "art-ghar-ka-superstar",
+   "model": "lucid-origin",
+   "file": "art-ghar-ka-superstar.png"
+  },
+  {
+   "key": "art-phool-dei",
+   "model": "lucid-origin",
+   "file": "art-phool-dei.png"
+  }
+ ]
+}
