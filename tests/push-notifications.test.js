@@ -251,15 +251,14 @@ function webCtx(extra = {}) {
   return Object.assign(made, { calls: () => registerCalls });
 }
 
-test('rwPushInit(): DEFAULT ON for a never-asked user, but the browser prompt waits for a user gesture', async () => {
-  const { context, document, calls } = webCtx();
+test('rwPushInit(): undecided users are not prompted on boot or generic gestures', async () => {
+  const {context,document,calls}=webCtx();
   context.rwPushInit();
-  assert.equal(context.lsGet('rw_push_optin'), '1', 'never-asked users are opted in by default');
-  await tick();
-  assert.equal(calls(), 0, 'no permission prompt before a tap/click/keypress');
-  (document._docListeners.pointerdown || []).forEach((fn) => fn());
-  await tick();
-  assert.equal(calls(), 1, 'first gesture triggers registration (and the browser prompt)');
+  assert.equal(context.lsGet('rw_push_optin'),'');
+  (document._docListeners.pointerdown||[]).forEach(fn=>fn());
+  await tick();assert.equal(calls(),0);
+  context.rwPushSetOptIn(true);
+  await tick();assert.equal(calls(),1);
 });
 
 test('rwPushInit(): a user who switched push OFF (stored 0) is never opted back in or prompted', async () => {
@@ -316,4 +315,9 @@ test('rwPushMountToggle(): only mounts once even if called repeatedly', () => {
   // mock node, so a second real DOM append would show up as 2 children with
   // the same id — the mount function itself guards on document.getElementById.
   assert.ok(document.getElementById('rwPushConsent'));
+});
+
+test('native channel defaults distinguish urgent safety from quiet optional content', async()=>{
+ const {context}=makeContext();const list=[];await context.rwPushNativeChannels({createChannel(c){list.push(c);return Promise.resolve();}});
+ const byId=Object.fromEntries(list.map(c=>[c.id,c.importance]));assert.equal(byId.rw_safety,4);assert.equal(byId.rw_booking,3);assert.equal(byId.rw_account,3);assert.equal(byId.rw_partner,3);assert.equal(byId.rw_travel,2);assert.equal(byId.rw_offers,1);assert.equal(byId.rw_shop,1);
 });
