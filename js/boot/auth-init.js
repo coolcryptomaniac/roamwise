@@ -124,8 +124,13 @@ if (AUTH_READY && typeof firebase !== 'undefined') try {
           ua:navigator.userAgent.slice(0,180), last:firebase.firestore.FieldValue.serverTimestamp()
         },{merge:true});
         ref.collection('devices').orderBy('last','desc').get().then(function(qs){
-          if(qs.size>3){
-            var extras=qs.docs.slice(3); /* keep 3 most-recent, sign out the rest */
+          /* Only devices used in the last 60 days count toward the cap. Before, every browser ever used (and every
+             cleared-storage or private window, which gets a new device id) counted forever, so testers using several
+             browsers were signed out on an older one "while navigating" (Issue Tracker, 1 Dec 2026). */
+          var since=Date.now()-60*864e5;
+          var recent=qs.docs.filter(function(x){ var l=x.data().last; var ms=l&&l.toMillis?l.toMillis():Date.parse(l||0); return x.id===devId || !(ms<since); });
+          if(recent.length>3){
+            var extras=recent.slice(3); /* keep 3 most-recent, sign out the rest */
             if(extras.some(function(x){return x.id===devId;})){
               showToast('This account is signed in on too many devices \u2014 signing out here. Max 3 devices.');
               setTimeout(function(){ firebase.auth().signOut(); }, 2600);
