@@ -1,0 +1,56 @@
+{
+ "images": 10,
+ "stopped": null,
+ "results": [
+  {
+   "key": "joggers",
+   "model": "lucid-origin",
+   "file": "joggers.png"
+  },
+  {
+   "key": "sweatpants",
+   "model": "lucid-origin",
+   "file": "sweatpants.png"
+  },
+  {
+   "key": "terry-shorts",
+   "model": "lucid-origin",
+   "file": "terry-shorts.png"
+  },
+  {
+   "key": "romper",
+   "model": "lucid-origin",
+   "file": "romper.png"
+  },
+  {
+   "key": "girls-tee",
+   "model": "lucid-origin",
+   "file": "girls-tee.png"
+  },
+  {
+   "key": "acid-wash-tee-back",
+   "model": "lucid-origin",
+   "file": "acid-wash-tee-back.png"
+  },
+  {
+   "key": "trucker-cap",
+   "model": "lucid-origin",
+   "file": "trucker-cap.png"
+  },
+  {
+   "key": "tumbler",
+   "model": "lucid-origin",
+   "file": "tumbler.png"
+  },
+  {
+   "key": "sipper",
+   "model": "lucid-origin",
+   "file": "sipper.png"
+  },
+  {
+   "key": "enamel-mug",
+   "model": "lucid-origin",
+   "file": "enamel-mug.png"
+  }
+ ]
+}
