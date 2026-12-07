@@ -44,7 +44,7 @@
     box.replaceChildren(el('p', 'eyebrow', 'Certificate of authenticity'), el('h1', '', d.piece), el('p', 'sub', d.sub),
       el('p', 'num', d.number + ' / ' + d.edition), el('p', 'who', d.owner), el('p', '', (d.city ? d.city + ' · ' : '') + date),
       ...(d.earned ? [el('p', 'earned', 'Earned, not bought · ' + d.earned)] : []),
-      el('p', '', 'This piece is one of ' + d.edition + ' that will ever be made. No further pieces of this artwork will be issued by RoamWise.'),
+      el('p', '', (d.edition === 1 ? 'This is the only piece of this artwork that will ever be made.' : 'This piece is one of ' + d.edition + ' that will ever be made.') + ' No further pieces of this artwork will be issued by RoamWise.'),
       sign, el('p', 'code', d.certificate), proof);
   }).catch(() => bad('Could not check this certificate just now. Please try again.'));
 })();

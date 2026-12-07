@@ -24,7 +24,7 @@ import { json } from './http.js';
 import { signLink, verifyLink } from './wallet-core.js';
 import { alertFounder } from './qikink-wallet-alert.js';
 import { overLimit, clientIp } from './rate-limit.js';
-import { questOf, earnedCount, publicQuests, handleQuest, EARN_PURPOSE } from './shop-atelier-quests.js';
+import { questOf, earnedCount, publicQuests, handleQuest, handleTrail, EARN_PURPOSE } from './shop-atelier-quests.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const SITE = 'https://roamwise.co.in';
@@ -182,6 +182,7 @@ export async function handleAtelier(request, env, path, deps = {}) {
     return json({ algorithm: 'SHA-256 hash chain', count: chain.length, head: chain.length ? chain[chain.length - 1].hash : 'genesis', chain });
   }
 
+  if (path === 'shop/atelier/trail' && request.method === 'GET') return handleTrail(request, env, deps, { now });
   if (path === 'shop/atelier/quest' && request.method === 'POST') return handleQuest(request, env, deps, { now, readLedger, pieces: publicPieces });
 
   if (path === 'shop/atelier/request' && request.method === 'POST') {

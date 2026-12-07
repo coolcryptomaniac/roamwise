@@ -13,6 +13,7 @@
  *    config/shop.qikinkEnabled is true and the Qikink Worker secrets exist; an hourly cron retries failures.
  *  - Checkout is OFF unless config/shop.enabled === true (admin-written, public-read, flags only). */
 import { creatorSale } from '../lib/shop-creators.js';
+import { trailSale } from '../lib/shop-atelier-quests.js';
 import { pendingClaimFor } from './referrals.js';
 const REFERRAL_WELCOME_PCT = 0.10; // a referred friend's welcome price on shop orders (capped per product by maxDiscount)
 import { onWalletShort, onWalletCleared, retryLinkOk, alertFounder } from '../lib/qikink-wallet-alert.js';
@@ -255,6 +256,7 @@ export function createShopHandlers(overrides) {
     }
     if (order.discount && order.discount.code) await countCodeUse(env, order.discount.code, order.customer); // codes count once paid, per person
     if (order.discount && order.discount.code) await creatorSale(env, { ...order, id }); // Creator Circle: tallied for the monthly credit
+    await trailSale(env, { ...order, id }); // Atelier trails: a walker's own spend and friends' orders on their code (never throws)
     await shopWallet.notifyPaid(env, id, { ...order, status: 'paid', paidAt: at });
     /* Never throws; when Qikink is off or fails the order simply stays queued for the hourly retry. */
     await fulfil.fulfilOrder(env, ctx, id, { ...order, status: 'paid', fulfilmentState: 'queued' });
@@ -357,6 +359,7 @@ export function createShopHandlers(overrides) {
       await deps.updateDoc(env, ctx.accessToken, ctx.projectId, `shopOrders/${id}`, { status: 'paid', paidAt, updatedAt: paidAt, paymentProvider: 'wallet', paidFromLots: used, fulfilmentState: 'queued' });
       if (order.discount && order.discount.code) await countCodeUse(env, order.discount.code, order.customer);
       if (order.discount && order.discount.code) await creatorSale(env, { ...order, id });
+      await trailSale(env, { ...order, id });
       await shopWallet.notifyPaid(env, id, paid);
       await fulfil.fulfilOrder(env, ctx, id, paid);
       return json({ ...summary, status: 'paid' });

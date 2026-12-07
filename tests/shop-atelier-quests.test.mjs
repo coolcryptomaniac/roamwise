@@ -95,3 +95,53 @@ test('places run out: when a trail\'s slots are earned, or the edition is placed
   assert.equal(view.quests.find((x) => x.id === 'open-door').left, 0, 'a fully placed edition leaves nothing to earn');
   assert.equal(view.roll.length, 0, 'bought pieces are not on the roll of honour');
 });
+
+test('progress counts itself: a walker gets a code and a private link; own orders add to spend, friends\' orders on the code add to friends, never the walker\'s own', async () => {
+  const { trailSale, progressOf, FRIEND_PCT } = await import('../worker/lib/shop-atelier-quests.js');
+  const e = env(), alerts = [], codes = [];
+  const d = { ...deps(alerts), addTrailCode: async (_e, a) => { codes.push(a); return 'ASHATRAIL'; } };
+  const start = (b) => call(e, 'shop/atelier/quest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }, d);
+  const r = await (await start({ quest: 'pahadi-regular', name: 'Asha Bisht', phone: '98765 43210', email: 'Asha@Example.in', city: 'Delhi' })).json();
+  assert.equal(r.code, 'ASHATRAIL'); assert.equal(r.friendPct, 5); assert.equal(codes[0].pct, FRIEND_PCT);
+  assert.match(r.desk, /^https:\/\/roamwise\.co\.in\/shop\/atelier\/\?trail=[0-9a-f]{16}\..+#earn$/);
+  assert.match(alerts[0].text, /ASHATRAIL/); assert.match(alerts[0].text, /progress link/);
+  const stored = e.store.get('shop-atelier/walkers.json');
+  assert.ok(!/9876543210|example\.in/i.test(stored), 'the progress file keeps contacts as hashes only');
+  /* starting again reveals nothing: no code, no link */
+  const again = await (await start({ quest: 'pahadi-regular', name: 'Someone Else', phone: '9876543210' })).json();
+  assert.ok(!again.code && !again.desk); assert.match(again.message, /already on this trail/);
+  /* partner trails have no order milestones, so no code */
+  const host = await (await start({ quest: 'open-door', name: 'Hill Stay', phone: '9123456789' })).json();
+  assert.ok(!host.code && !host.desk);
+
+  const now = () => NOW;
+  const order = (id, rupees, cust, code) => ({ id, totalPaise: rupees * 100, customer: cust, ...(code ? { discount: { code } } : {}) });
+  assert.equal(await trailSale(e, order('RWS-1', 1299, { phone: '+91 98765 43210', email: 'x@y.in' }), { now }), true, 'own order by phone');
+  assert.equal(await trailSale(e, order('RWS-1', 1299, { phone: '9876543210' }), { now }), false, 'the same order is never counted twice');
+  assert.equal(await trailSale(e, order('RWS-2', 2000, { phone: '9000000001', email: 'asha@example.in' }, 'ASHATRAIL'), { now }), true, 'own order by email');
+  assert.equal(await trailSale(e, order('RWS-3', 899, { phone: '9000000002', email: 'friend@a.in' }, 'ashatrail'), { now }), true, 'a friend on the code');
+  assert.equal(await trailSale(e, order('RWS-4', 899, { phone: '9000000003', email: 'other@a.in' }, 'ROAMWISE10'), { now }), false, 'another code is nobody\'s friend');
+  assert.equal(await trailSale(e, order('RWS-5', 999, { phone: '9000000004' }, 'ASHATRAIL'), { now: () => new Date(NOW.getTime() + 400 * 86400000) }), false, 'after the window nothing counts');
+  assert.equal(await trailSale({}, order('RWS-6', 1, {})), false); assert.equal(await trailSale(e, null), false, 'never throws');
+
+  const u = new URL(r.desk), [w, t] = [u.searchParams.get('trail').slice(0, 16), u.searchParams.get('trail').slice(17)];
+  const p = (await (await call(e, 'shop/atelier/trail?w=' + w + '&t=' + encodeURIComponent(t), {}, d)).json()).progress;
+  assert.deepEqual(p.spend, { done: 3299, target: 25000 }); assert.deepEqual(p.friends, { done: 1, target: 3 });
+  assert.equal(p.code, 'ASHATRAIL'); assert.equal(p.daysLeft, 365); assert.equal(p.trail, 'The Regular');
+  assert.equal((await call(e, 'shop/atelier/trail?w=' + w + '&t=forged', {}, d)).status, 403);
+  assert.equal((await call(e, 'shop/atelier/trail?w=0000000000000000&t=' + encodeURIComponent(t), {}, d)).status, 403, 'a link opens one walker only');
+  assert.equal(progressOf({ quest: 'gone' }, 0), null);
+});
+
+test('trail codes: 5% for friends, once per person, never stacked above the public code', async () => {
+  const { addTrailCode, lookupCode } = await import('../worker/lib/shop-discount.js');
+  const store = new Map(), kv = new Map();
+  const e = { RECORDS: { get: async (k) => (store.has(k) ? { text: async () => store.get(k), json: async () => JSON.parse(store.get(k)) } : null), put: async (k, v) => { store.set(k, String(v)); } },
+    RW_KV: { get: async (k) => kv.get(k) || null, put: async (k, v) => { kv.set(k, v); } } };
+  const mail = { sendMail: async () => ({ ok: true }) };
+  await lookupCode(e, 'X', mail); // creates the code store
+  const a = await addTrailCode(e, { name: 'Asha Bisht', walker: 'w1' }), b = await addTrailCode(e, { name: 'asha', walker: 'w2' });
+  assert.equal(a, 'ASHATRAIL'); assert.equal(b, 'ASHATRAIL2');
+  const got = await lookupCode(e, 'ashatrail', mail, { phone: '9000000001', email: 'f@a.in' });
+  assert.equal(got.pct, 0.05); assert.equal(got.kind, 'trail');
+});
