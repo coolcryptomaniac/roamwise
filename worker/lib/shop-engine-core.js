@@ -46,7 +46,9 @@ export const COST_MODEL = Object.freeze({
     'steel-bottle': [213, 'inc', 1, 0], 'notebook': [162, 'inc', 1, 0],
     // 7 Dec 2026 batch C (Qikink sku_descriptions.xlsx base prices): girls' tee, baby romper, acid-wash tee, trucker cap, tumbler, sipper, enamel mug
     'girls-tee': [100, 'dtg', 1, 0], 'romper': [105, 'dtg', 1, 0], 'acid-wash-tee': [430, 'dtg', 1, 1], 'trucker-cap': [224, 'dtf', 1, 0],
-    'tumbler': [408, 'inc', 1, 0], 'sipper': [216, 'inc', 1, 0], 'enamel-mug': [254, 'inc', 1, 0] }),
+    'tumbler': [408, 'inc', 1, 0], 'sipper': [216, 'inc', 1, 0], 'enamel-mug': [254, 'inc', 1, 0],
+    // 7 Dec 2026 bottomwear (Qikink prints these on the pocket only: one small print, billed at the DTG minimum)
+    'joggers': [440, 'dtg', 2, 0], 'sweatpants': [480, 'dtg', 2, 0], 'terry-shorts': [360, 'dtg', 1, 0] }),
 });
 /* printW x printH come from PRODUCT_TYPES (defined below); called lazily. */
 export function modelCost(type, dims) {
@@ -67,6 +69,7 @@ const COST = Object.freeze({ // unit cost in rupees (>= modelCost, see above), o
   'cushion': [309, 0.18], 'canvas': [437, 0.18], 'white-mug': [237, 0.18], 'steel-bottle': [340, 0.18], 'notebook': [287, 0.18],
   'girls-tee': [320, 0.05], 'romper': [325, 0.05], 'acid-wash-tee': [860, 0.05], 'trucker-cap': [447, 0.05],
   'tumbler': [545, 0.18], 'sipper': [343, 0.18], 'enamel-mug': [383, 0.18],
+  'joggers': [735, 0.05], 'sweatpants': [777, 0.05], 'terry-shorts': [587, 0.05],
 });
 export const costOf = (type) => (COST[type] ? COST[type][0] : null);
 const netOf = (rupees, gst) => rupees * (1 / (1 + gst) - PRICING.paymentFee);
@@ -143,13 +146,20 @@ const TYPE_DEFS = Object.freeze({
   'trucker-cap': Object.freeze({ label: 'Trucker cap', pricePaise: 69900, maxQty: 50, printW: 4, printH: 2.5, file: 'tcap.png', mockup: 'tcap-mockup.jpg', placement: 'front', extra: 'tcap' }),
   'tumbler': Object.freeze({ label: 'Insulated tumbler (20 oz)', pricePaise: 109900, maxQty: 50, printW: 2.5, printH: 7, file: 'tumbler.png', mockup: 'tumbler-mockup.jpg', placement: 'front', extra: 'tumbler' }),
   'sipper': Object.freeze({ label: 'Sipper bottle (750 ml)', pricePaise: 74900, maxQty: 50, printW: 2.5, printH: 7, file: 'sipper.png', mockup: 'sipper-mockup.jpg', placement: 'front', extra: 'sipper' }),
+  /* Bottomwear (7 Dec 2026, founder: "if it only prints in the pocket then create pocket friendly designs"). Qikink prints
+   * joggers, sweatpants and shorts on the pocket only, so these carry their own small emblem (legpocket.png, 3.5 in) and are
+   * listed only on the pocket designs (tools/shop-engine/pockets.py). placementSku is whichever pocket code Qikink's sandbox accepts. */
+  'joggers': Object.freeze({ label: 'Joggers (pocket print)', pricePaise: 139900, maxQty: 50, printW: 3.5, printH: 3.5, file: 'legpocket.png', mockup: 'legpocket-mockup.jpg', placement: 'front', extra: 'legpocket' }),
+  'sweatpants': Object.freeze({ label: 'Sweatpants (pocket print)', pricePaise: 149900, maxQty: 50, printW: 3.5, printH: 3.5, file: 'legpocket.png', mockup: 'legpocket-mockup.jpg', placement: 'front', extra: 'legpocket' }),
+  'terry-shorts': Object.freeze({ label: 'Terry shorts (pocket print)', pricePaise: 109900, maxQty: 50, printW: 3.5, printH: 3.5, file: 'legpocket.png', mockup: 'legpocket-mockup.jpg', placement: 'front', extra: 'legpocket' }),
   'enamel-mug': Object.freeze({ label: 'Enamel camping mug', pricePaise: 69900, maxQty: 50, printW: 9, printH: 3.5, file: 'emug.png', mockup: 'emug-mockup.jpg', placement: 'front', extra: 'emug' }),
   'beanie': Object.freeze({ label: 'Embroidered beanie', pricePaise: 59900, maxQty: 50, printW: 5, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
 });
 /* Standard prices from the cost model above (premium / best-seller prices: productFromDesign). */
 export const PRODUCT_TYPES = Object.freeze(Object.fromEntries(Object.entries(TYPE_DEFS).map(([k, v]) => [k, Object.freeze({ ...v, pricePaise: priceFor(k) || v.pricePaise })])));
 export const EXTRAS = Object.freeze(['mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie',
-  'pet-bandana', 'cushion', 'canvas', 'white-mug', 'steel-bottle', 'notebook', 'trucker-cap', 'tumbler', 'sipper', 'enamel-mug']);
+  'pet-bandana', 'cushion', 'canvas', 'white-mug', 'steel-bottle', 'notebook', 'trucker-cap', 'tumbler', 'sipper', 'enamel-mug',
+  'joggers', 'sweatpants', 'terry-shorts']);
 
 /* One apparel design is offered on every apparel blank that has proven SKUs (same print file), so each
  * design becomes up to 4 products. Companion product id = <design id>--<short>. Totes keep their own art. */
@@ -159,7 +169,8 @@ const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt
   'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st', 'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn',
   'kids-tee': 'kt', 'kids-hoodie': 'kh', 'polo': 'po', 'full-sleeve-tee': 'fs', 'varsity': 'vj', 'womens-tank': 'tk', 'dog-tee': 'dg', 'pet-bandana': 'pb',
   'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb',
-  'girls-tee': 'gt', 'romper': 'rp', 'acid-wash-tee': 'aw', 'trucker-cap': 'tc', 'tumbler': 'tu', 'sipper': 'sp', 'enamel-mug': 'em' });
+  'girls-tee': 'gt', 'romper': 'rp', 'acid-wash-tee': 'aw', 'trucker-cap': 'tc', 'tumbler': 'tu', 'sipper': 'sp', 'enamel-mug': 'em',
+  'joggers': 'jg', 'sweatpants': 'pt', 'terry-shorts': 'ts' });
 export const shortOf = (type) => SHORT[type] || '';
 /* Lifestyle photos (curated.py + shop/curated-src/lifestyle.json): key -> product types it shows. */
 const LIFESTYLE = Object.freeze({ tm: ['oversized-tee', 'classic-tee'], tf: ['oversized-tee', 'womens-tee'], hd: ['hoodie', 'sweatshirt'],
@@ -237,6 +248,8 @@ export function productFromDesign(row, blanks, opts = {}) {
         widthIn: (companion ? type.printW : Number(row.print_w_in)) || type.printW, heightIn: (companion ? type.printH : Number(row.print_h_in)) || type.printH,
         ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
         ...(type.also ? { also: type.also } : {}),
+        /* pocket-only garments: the panel code the sandbox proved for this blank (qikink-autosetup.js), e.g. a pocket */
+        ...(/^[a-z]{2,5}$/.test(String(b.placementSku || '')) ? { placementSku: b.placementSku } : {}),
       }),
     }));
   if (!variants.length) return null;

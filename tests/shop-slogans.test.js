@@ -12,7 +12,7 @@ const slogans = designs.filter((d) => /^auto-\d{8}-slogan-/.test(d.id));
 test('slogan collection is listed with art on disk', () => {
   assert.ok(slogans.length >= 25);
   for (const d of slogans) {
-    assert.strictEqual(d.collection, 'slogans');
+    assert.ok(['slogans', 'wedding'].includes(d.collection), d.id + ' is in the slogans shelf or the wedding and honeymoon shelf (7 Dec 2026)');
     assert.strictEqual(d.keep, 'all', d.id + ' keeps every letter, not just the largest shape');
     assert.ok(fs.existsSync(path.join(root, 'shop/curated-src', d.src)), d.src);
   }

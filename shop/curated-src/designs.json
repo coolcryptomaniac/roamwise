@@ -6654,6 +6654,392 @@
     370,
     255
    ]
+  },
+  {
+   "id": "auto-20261208-slogan-shaadi-pahadon-mein",
+   "src": "slogans/auto-20261208-slogan-shaadi-pahadon-mein.png",
+   "title": "Shaadi Pahadon Mein",
+   "tagline": "Mandap in a meadow, marigolds on every pillar and snow peaks on the guest list. The destination wedding, pahadi style.",
+   "collection": "wedding",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "womens-tee",
+    "baby-tee",
+    "mug",
+    "enamel-mug",
+    "cap",
+    "tote-bag",
+    "cushion",
+    "canvas",
+    "framed-poster",
+    "notebook",
+    "tumbler"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-pichhaura-bride",
+   "src": "slogans/auto-20261208-slogan-pichhaura-bride.png",
+   "title": "Rangwali Pichhaura",
+   "tagline": "Saffron, red dots and a gold border: the drape every Kumaoni bride waits for.",
+   "collection": "wedding",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "womens-tee",
+    "baby-tee",
+    "mug",
+    "enamel-mug",
+    "cap",
+    "tote-bag",
+    "cushion",
+    "canvas",
+    "framed-poster",
+    "notebook",
+    "tumbler"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-team-bride",
+   "src": "slogans/auto-20261208-slogan-team-bride.png",
+   "title": "Team Bride",
+   "tagline": "Bangles, mehndi and marigolds. Here for her, the photos and the dance floor.",
+   "collection": "wedding",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "womens-tee",
+    "baby-tee",
+    "mug",
+    "enamel-mug",
+    "cap",
+    "tote-bag",
+    "cushion",
+    "canvas",
+    "framed-poster",
+    "notebook",
+    "tumbler"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-team-groom",
+   "src": "slogans/auto-20261208-slogan-team-groom.png",
+   "title": "Team Groom",
+   "tagline": "Safa tied, garland ready. Here for him, the baraat and second helpings.",
+   "collection": "wedding",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "womens-tee",
+    "baby-tee",
+    "mug",
+    "enamel-mug",
+    "cap",
+    "tote-bag",
+    "cushion",
+    "canvas",
+    "framed-poster",
+    "notebook",
+    "tumbler"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-honeymoon-mode",
+   "src": "slogans/auto-20261208-slogan-honeymoon-mode.png",
+   "title": "Honeymoon Mode: On",
+   "tagline": "Two cups of chai, one blanket, one valley at sunrise. Phones on silent.",
+   "collection": "wedding",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "womens-tee",
+    "baby-tee",
+    "mug",
+    "enamel-mug",
+    "cap",
+    "tote-bag",
+    "cushion",
+    "canvas",
+    "framed-poster",
+    "notebook",
+    "tumbler"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-just-married",
+   "src": "slogans/auto-20261208-slogan-just-married.png",
+   "title": "Just Married",
+   "tagline": "A scooter in marigolds, two helmets and a hill road at sunset. First trip as two.",
+   "collection": "wedding",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "womens-tee",
+    "baby-tee",
+    "mug",
+    "enamel-mug",
+    "cap",
+    "tote-bag",
+    "cushion",
+    "canvas",
+    "framed-poster",
+    "notebook",
+    "tumbler"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-pahadi",
+   "src": "pockets/auto-20261208-pocket-pahadi.png",
+   "title": "Pahadi Roundel",
+   "tagline": "Sun, three peaks and one word. A small badge for the pocket, a large claim.",
+   "collection": "kumaon",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-pahadi-hindi",
+   "src": "pockets/auto-20261208-pocket-pahadi-hindi.png",
+   "title": "पहाड़ी Roundel",
+   "tagline": "Pahadi in Devanagari under the range, sized for a pocket.",
+   "collection": "kumaon",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-chai-break",
+   "src": "pockets/auto-20261208-pocket-chai-break.png",
+   "title": "Chai Break",
+   "tagline": "A steel glass, three lines of steam and the only schedule that matters on a hill road.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-thand-nahi-lagti",
+   "src": "pockets/auto-20261208-pocket-thand-nahi-lagti.png",
+   "title": "Thand Nahi Lagti",
+   "tagline": "Says the pahadi, in joggers, in December.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-bas-2-km",
+   "src": "pockets/auto-20261208-pocket-bas-2-km.png",
+   "title": "Bas 2 Km Aur",
+   "tagline": "What every pahadi says about every distance. Walk-tested.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-out-of-office",
+   "src": "pockets/auto-20261208-pocket-out-of-office.png",
+   "title": "Out Of Office",
+   "tagline": "Auto-reply, worn on the pocket. Back when the network is.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-north",
+   "src": "pockets/auto-20261208-pocket-north.png",
+   "title": "North Is Home",
+   "tagline": "A compass needle that only points one way: up, to the hills.",
+   "collection": "kumaon",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-pocket-roamwise",
+   "src": "pockets/auto-20261208-pocket-roamwise.png",
+   "title": "RoamWise Roundel",
+   "tagline": "Our own label on the pocket, for the road and the ridge.",
+   "collection": "kumaon",
+   "keep": "all",
+   "products": [
+    "joggers",
+    "sweatpants",
+    "terry-shorts",
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "cap",
+    "trucker-cap"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
   }
  ]
 }

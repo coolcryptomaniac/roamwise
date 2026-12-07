@@ -20,7 +20,7 @@ const rs = (paise) => Math.round((Number(paise) || 0) / 100);
 /* Product type key from a catalogue product type label or a line name ("Almora After Dark · Oversized hoodie"). */
 const TYPE_HINTS = [
   [/cropped hoodie/i, 'cropped-hoodie'], [/kids? hoodie/i, 'kids-hoodie'], [/hoodie/i, 'hoodie'], [/sweatshirt/i, 'sweatshirt'],
-  [/varsity/i, 'varsity'], [/polo/i, 'polo'], [/full[- ]sleeve/i, 'full-sleeve-tee'], [/kids? tee/i, 'kids-tee'], [/girls'? tee/i, 'girls-tee'], [/romper/i, 'romper'], [/acid[- ]wash/i, 'acid-wash-tee'], [/trucker/i, 'trucker-cap'], [/enamel/i, 'enamel-mug'], [/dog tee/i, 'dog-tee'],
+  [/varsity/i, 'varsity'], [/polo/i, 'polo'], [/full[- ]sleeve/i, 'full-sleeve-tee'], [/kids? tee/i, 'kids-tee'], [/girls'? tee/i, 'girls-tee'], [/romper/i, 'romper'], [/joggers/i, 'joggers'], [/sweatpants/i, 'sweatpants'], [/terry shorts/i, 'terry-shorts'], [/acid[- ]wash/i, 'acid-wash-tee'], [/trucker/i, 'trucker-cap'], [/enamel/i, 'enamel-mug'], [/dog tee/i, 'dog-tee'],
   [/baby tee/i, 'baby-tee'], [/crop tank/i, 'crop-tank'], [/crop top/i, 'crop-top'], [/women'?s tank/i, 'womens-tank'], [/women'?s tee/i, 'womens-tee'],
   [/oversized/i, 'oversized-tee'], [/round[- ]neck|classic tee/i, 'classic-tee'], [/\btee\b|t-shirt/i, 'oversized-tee'],
   [/white mug/i, 'white-mug'], [/mug/i, 'mug'], [/poster/i, 'framed-poster'], [/phone case/i, 'phone-case'], [/bucket hat/i, 'bucket-hat'],

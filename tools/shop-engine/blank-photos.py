@@ -99,6 +99,15 @@ ART = {
     'art-ghar-ka-superstar': 'An adorable snow leopard cub wearing star-shaped sunglasses, sitting proudly on a little red carpet under a warm golden spotlight, soft glitter in the air, playful film-premiere mood.',
     'art-phool-dei': 'A small woven bamboo basket overflowing with red rhododendron and yellow spring flowers placed on an old stone doorstep decorated with white-on-red traditional aipan patterns, a carved wooden Kumaoni door behind, soft spring morning light.',
 }
+# 7 Dec 2026: wedding and honeymoon range (same pipeline as the kids' range)
+ART.update({
+    'art-shaadi-pahadon-mein': 'A festive mountain wedding mandap of marigold garlands and red cloth on a Himalayan meadow at golden hour, brass lamps glowing, snow peaks behind, flower petals in the air.',
+    'art-pichhaura-bride': 'A traditional Kumaoni rang-wali pichhaura veil in saffron yellow with red dots and gold border, draped and flowing in the wind beside a brass kalash with mango leaves and marigolds, soft morning light, mountains behind.',
+    'art-team-bride': 'A joyful arrangement of red and gold wedding bangles, mehndi cones, marigold flowers and a pair of embroidered juttis on a carved wooden floor, sparkling fairy lights, celebratory mood.',
+    'art-team-groom': 'A cream wedding safa turban with a jewelled kalgi brooch resting beside a decorated ceremonial sword handle and a garland of marigolds on carved dark wood, warm lamp light, regal mood.',
+    'art-honeymoon-mode': 'Two steaming cups of chai on a wooden balcony rail with a cosy blanket and two pairs of woollen slippers, a misty Himalayan valley at sunrise beyond, romantic and peaceful.',
+    'art-just-married': 'A vintage scooter decorated with marigold garlands and trailing ribbons, two helmets on the seat, parked on a winding Himalayan road at sunset with snow peaks ahead, joyful road-trip mood.',
+})
 BLANKS.update({k: v + ART_END for k, v in ART.items()})
 SIZES_POSES = {'pose-couple-back': (1280, 1024), 'pose-couple-hoodies': (1280, 1024), 'pose-squad-back': (1280, 1024), 'pose-banner-duo': (1280, 768)}
 SIZES = {'white-mug': (1280, 1024), 'cushion': (1024, 1024), 'pet-bandana': (1024, 1024), 'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}
