@@ -1,5 +1,5 @@
 /* RoamWise Atelier (7 Dec 2026): quiet luxury. Near-black, ivory, one thin gold line; serif display, lots of air. */
-:root{--bg:#0b0a08;--ink:#f3ead8;--mute:#a89c84;--gold:#c9a55a;--line:rgba(201,165,90,.28);--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--crimson:#7a1322;--royal:#13235c;--bg:#0b0a08;--ink:#f3ead8;--mute:#a89c84;--gold:#c9a55a;--line:rgba(201,165,90,.28);--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
@@ -33,7 +33,7 @@ h1{font:400 clamp(44px,8.4vw,96px)/1.02 var(--serif);letter-spacing:-.015em;marg
 .piece:nth-child(odd) .art{order:2}
 .art{position:relative;aspect-ratio:1;background:#000 center/cover no-repeat;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .art::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px var(--line),inset 0 0 90px 30px rgba(0,0,0,.55)}
-.art::after{content:"ROAMWISE ATELIER · PREVIEW";position:absolute;left:0;right:0;bottom:16px;text-align:center;font:600 10px var(--sans);letter-spacing:.42em;color:rgba(243,234,216,.6)}
+
 .no{font:italic 400 15px var(--serif);color:var(--gold);margin:0 0 6px}
 .piece h3{font:400 clamp(32px,4.4vw,52px)/1.05 var(--serif);margin:0}
 .sub{font:500 12.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:10px 0 18px}
@@ -82,6 +82,19 @@ label input,label textarea{display:block;margin-top:7px;letter-spacing:0;text-tr
 .differ-t tbody th{font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);width:16%;white-space:nowrap}
 .differ-t td:nth-child(2){color:var(--mute);width:34%}
 @media(max-width:640px){.differ-t,.differ-t tbody,.differ-t tr,.differ-t td,.differ-t tbody th{display:block;width:auto}.differ-t thead{display:none}.differ-t tr{padding:14px 0;border-bottom:1px solid rgba(243,234,216,.08)}.differ-t th,.differ-t td{border:0;padding:3px 0}.differ-t td:nth-child(2),.differ-t tbody th{width:auto}.differ-t td:nth-child(2)::before{content:"Shop: ";color:var(--mute);font-weight:600}.differ-t td:nth-child(3)::before{content:"Atelier: ";color:var(--gold);font-weight:600}}
+/* Royal dress (founder, 7 Dec 2026: gold, red, crimson and blue to mark its royalty) */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:linear-gradient(90deg,var(--crimson),#c9a55a 30%,#f0d28c 50%,#c9a55a 70%,var(--royal))}
+body{background:radial-gradient(900px 700px at 8% 160px,rgba(122,19,34,.42),transparent 70%) no-repeat,radial-gradient(1000px 760px at 92% 260px,rgba(19,35,92,.5),transparent 72%) no-repeat,var(--bg)}
+.hero h1{background:linear-gradient(180deg,#fff3d6 10%,#e2bd6e 60%,#b98d3c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tier-h{position:relative}
+.tier-h::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:2px;background:linear-gradient(90deg,var(--crimson),#e2bd6e,var(--royal))}
+.piece .art{box-shadow:0 0 0 1px rgba(226,189,110,.5),0 0 0 7px #0b0a08,0 0 0 8px rgba(122,19,34,.7),0 30px 80px -30px rgba(19,35,92,.9)}
+.cta{position:relative}
+.piece .cta:not(.ghost):not([disabled]){background:linear-gradient(180deg,#f0d28c,#c9a252);color:#1a1005;border-color:#f0d28c}
+.piece .cta:not(.ghost):not([disabled]):hover{filter:brightness(1.08)}
+.fp{font:11.5px var(--sans);color:var(--mute);margin:14px 0 0;letter-spacing:.04em}
+.fp code{font:11.5px ui-monospace,Menlo,monospace;color:var(--gold)}
+.verify{background:linear-gradient(135deg,rgba(122,19,34,.22),rgba(19,35,92,.28))}
 /* Trails: earn a limited piece instead of buying it */
 .cta.ghost{border-color:var(--line);color:var(--ink);margin-left:10px}
 .trails{margin:clamp(70px,12vh,130px) 0 0;padding-top:clamp(40px,7vh,70px);border-top:1px solid var(--line)}

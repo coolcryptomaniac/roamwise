@@ -23,6 +23,7 @@
     body.append(el('p', 'only', 'Atelier artwork · not on any shop product'));
     body.append(list('What you receive', p.includes), list('With this piece', p.perks), list('And, in Kumaon', p.experiences));
     if (p.note) body.append(el('p', 'note', p.note));
+    if (p.fingerprint) { const fp = el('p', 'fp'); fp.append(el('span', '', 'Master painting · SHA-256 '), el('code', '', p.fingerprint.slice(0, 16) + '…' + p.fingerprint.slice(-8))); fp.title = p.fingerprint; body.append(fp); }
     const buy = el('div', 'buy'), left = el('div'), pr = el('div', 'price');
     if (p.left) {
       pr.textContent = inr(p.price);

@@ -38,8 +38,9 @@
       el('p', ok && d.inChain ? 'okline' : 'bad', ok && d.inChain ? '✓ Checked in your browser just now: the fingerprint matches this certificate and is recorded in the public chain.' : 'The fingerprint could not be confirmed in this browser.'),
       el('p', 'plabel', 'Signed statement'), el('p', 'mono', d.statement || ''),
       el('p', 'plabel', 'SHA-256 fingerprint'), el('p', 'mono', d.sha256 || ''),
+      ...(d.artwork ? [el('p', 'plabel', 'Fingerprint of the master painting'), el('p', 'mono', d.artwork)] : []),
       el('p', 'plabel', 'Previous certificate in the chain'), el('p', 'mono', d.previous || 'genesis'),
-      el('p', 'pnote', 'Each certificate is sealed with the fingerprint of the one before it, so none can be added, changed or removed later without breaking the chain. This kind of hash-based proof is not known to be breakable by quantum computers. The full chain is public and contains no names.'));
+      el('p', 'pnote', 'Each certificate is sealed with the fingerprint of the one before it, so none can be added, changed or removed later without breaking the chain. This kind of hash-based proof is not known to be breakable by quantum computers. The full chain is public and contains no names. The master painting itself is held privately by RoamWise: its fingerprint is part of the signed statement above, so the original can always be told from any copy.'));
     box.replaceChildren(el('p', 'eyebrow', 'Certificate of authenticity'), el('h1', '', d.piece), el('p', 'sub', d.sub),
       el('p', 'num', d.number + ' / ' + d.edition), el('p', 'who', d.owner), el('p', '', (d.city ? d.city + ' · ' : '') + date),
       ...(d.earned ? [el('p', 'earned', 'Earned, not bought · ' + d.earned)] : []),

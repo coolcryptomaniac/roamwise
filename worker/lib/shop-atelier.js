@@ -45,6 +45,22 @@ const EXPERIENCES = Object.freeze([
 ]);
 const AGREED = 'Dates, guests, duration and delivery are set out in a signed agreement before any payment.';
 
+/* The master painting of each piece is kept privately (never in this public repository, never on the site). What is
+ * public is its SHA-256 fingerprint: it is shown with the piece and sealed into every certificate, so the original can
+ * always be told from a copy, and nobody, including us, can quietly swap the artwork later. The site shows a small
+ * marked preview only. */
+const MASTER = Object.freeze({
+  'buransh-collector': 'a8eee9cd309cc0de06c1e05ad2020a41063c3edf11e3584767a5a4384350f68f',
+  'kale-kauva-family': '12ce7c53604e2ca4b7c74f16def8903e28e8739126f852d099c2264269b4b614',
+  'out-of-office-studio': 'a36d701e9cb644e10a7fdc232b23a248fd5af6f0378d3ce526d46e5b530fbac7',
+  'founders-box': '0410d94cd347c385a0c2e8fe9850a07aecfd53e59a8026f476974264ec8e3d7f',
+  'jhoda-circle': '6aa8d51bec47fd5bdaf8853452ad79dbbbbd5dedcccb73ff220b852d693b83c7',
+  'singori-reserve': '9309e33a1f56baaa0c2616fd7ed98e0d983edf7ef4f7c773b674fb91ee6cfc67',
+  'hero-entry': '7c575b7ad53845bc06d644bc5144328b5df951fa821c14b9357e19a29faeb4bb',
+  'alpenglow': '244b5f30e5111f3971d87ae1454353543e835c7403ea6944b171b276d21dc343',
+  'kumaon-patron': 'deb14edf0763ae6c1e33d0489a9613d3057e34afddd080e8af95adcd43237061',
+  'himalaya': 'b75eaf8efdc6dc3ead63c74ff2b47beb4648db164f88d1f95ed07fdac6c78e57',
+});
 /* price in whole rupees. step: each piece sold raises the next price by this fraction. */
 export const PIECES = Object.freeze([
   { id: 'buransh-collector', tier: 'limited', title: 'Buransh, First Light', sub: 'Collector hoodie', art: 'buransh-first-light.jpg', edition: 25, price: 4999, step: 0.02,
@@ -82,12 +98,13 @@ export const PIECES = Object.freeze([
     line: 'The only one. Priced like the mountains: out of reach for almost everyone, on purpose.',
     includes: ['A wardrobe designed with you and never sold to anyone else', CERT],
     perks: ['Founding patron of RoamWise, credited as you wish', 'First look at every future Atelier piece, for life'], experiences: EXPERIENCES },
-].map((p) => Object.freeze({ perks: Object.freeze([]), experiences: Object.freeze([]), ...p, includes: Object.freeze([...p.includes.slice(0, -1), HAND, ...p.includes.slice(-1)]) })));
+].map((p) => Object.freeze({ perks: Object.freeze([]), experiences: Object.freeze([]), fp: MASTER[p.id] || '', ...p, includes: Object.freeze([...p.includes.slice(0, -1), HAND, ...p.includes.slice(-1)]) })));
 /* Shop and Atelier side by side, shown on the page so nobody has to guess what the higher price is for. */
 export const DIFFERENCE = Object.freeze([
   ['Artwork', 'Open designs, printed as often as they are ordered', 'Painted for the Atelier alone. Never printed on any shop product, at any price'],
   ['How many', 'No limit', 'A fixed number, from twenty-five down to one. Then the artwork is retired'],
   ['Finish', 'Printed to order and sent straight to you', 'Numbered by hand and signed by the founder in Almora, in a presentation box'],
+  ['The original', 'A print file, used for every order', 'One master painting, held privately. Its fingerprint is sealed into your certificate'],
   ['Proof', 'An invoice', 'A signed certificate with a number anyone can verify, today or in twenty years'],
   ['Price', 'Fixed. Codes and offers apply', 'Rises with every piece placed. No codes, no sales, ever'],
   ['How you get it', 'Checkout in a minute', 'By request, agreed in writing with the founder. Or earned on a trail'],
@@ -113,14 +130,15 @@ const certText = (e, pid) => [pid, e.n, e.issuedAt, e.owner || '', e.city || '']
  * (/shop/atelier/proof, no names) shows no certificate was added, changed or removed afterwards. Hash chains are
  * the kind of proof that is not known to be breakable by quantum computers. */
 const sha256 = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-export const statementOf = (p, e) => ['RoamWise Atelier', p.title + ' · ' + p.sub, e.n + ' of ' + p.edition, e.owner || '', e.city || '', 'signed ' + e.issuedAt, 'by Mohit Pandey, Founder', 'previous ' + (e.prev || 'genesis')].join(' | ');
+export const statementOf = (p, e) => ['RoamWise Atelier', p.title + ' · ' + p.sub, e.n + ' of ' + p.edition, e.owner || '', e.city || '', 'signed ' + e.issuedAt, 'by Mohit Pandey, Founder',
+  ...(e.art ? ['artwork sha256 ' + e.art] : []), 'previous ' + (e.prev || 'genesis')].join(' | ');
 export async function certId(secret, pid, e) { return 'RW-' + pid.toUpperCase() + '-' + e.n + '-' + (await sign(secret, certText(e, pid))); }
 
 export function publicPieces(ledger) {
   return PIECES.map((p) => {
     const sold = ((ledger && ledger.sold[p.id]) || []).length, left = Math.max(0, p.edition - sold);
-    return { id: p.id, tier: p.tier, title: p.title, sub: p.sub, line: p.line, image: ART + p.art, edition: p.edition, sold, left, price: left ? priceNow(p, sold) : null,
-      nextPrice: left > 1 && p.step ? priceNow(p, sold + 1) : null, includes: p.includes, perks: p.perks, experiences: p.experiences,
+    return { id: p.id, tier: p.tier, title: p.title, sub: p.sub, line: p.line, image: ART + p.art + '?v=2', edition: p.edition, sold, left, price: left ? priceNow(p, sold) : null,
+      nextPrice: left > 1 && p.step ? priceNow(p, sold + 1) : null, fingerprint: p.fp, includes: p.includes, perks: p.perks, experiences: p.experiences,
       note: p.experiences.length || p.price >= PERK_FROM ? AGREED : '' };
   });
 }
@@ -153,8 +171,8 @@ export async function handleAtelier(request, env, path, deps = {}) {
     const p = m && pieceOf(m[1].toLowerCase());
     const e = l && p ? (l.sold[p.id] || []).find((x) => x.n === Number(m[2])) : null;
     if (!e || (await certId(env.WALLET_LINK_SECRET, p.id, e)) !== c) return json({ genuine: false });
-    return json({ genuine: true, certificate: c, piece: p.title, sub: p.sub, number: e.n, edition: p.edition, issued: e.issuedAt.slice(0, 10), signedAt: e.issuedAt, owner: e.owner || '', city: e.city || '', image: ART + p.art, earned: (e.earned && (questOf(e.earned) || {}).title) || '',
-      statement: statementOf(p, e), sha256: e.hash || '', previous: e.prev || 'genesis', inChain: !!(e.hash && (l.chain || []).some((x) => x.hash === e.hash)) });
+    return json({ genuine: true, certificate: c, piece: p.title, sub: p.sub, number: e.n, edition: p.edition, issued: e.issuedAt.slice(0, 10), signedAt: e.issuedAt, owner: e.owner || '', city: e.city || '', image: ART + p.art + '?v=2', earned: (e.earned && (questOf(e.earned) || {}).title) || '',
+      artwork: e.art || '', statement: statementOf(p, e), sha256: e.hash || '', previous: e.prev || 'genesis', inChain: !!(e.hash && (l.chain || []).some((x) => x.hash === e.hash)) });
   }
 
   if (path === 'shop/atelier/proof' && request.method === 'GET') {
@@ -209,7 +227,7 @@ export async function handleAtelier(request, env, path, deps = {}) {
     const owner = clean(f.get('owner'), 60), city = clean(f.get('city'), 60);
     if (owner.length < 2) return page('Name needed', '<p>Go back and add the name for the certificate.</p>', 422);
     const chain = l.chain || (l.chain = []);
-    const e = { n: list.length + 1, issuedAt: now.toISOString(), owner, city, price: q ? 0 : priceNow(p, list.length), ...(q ? { earned: q.id } : {}), prev: chain.length ? chain[chain.length - 1].hash : 'genesis' };
+    const e = { n: list.length + 1, issuedAt: now.toISOString(), owner, city, price: q ? 0 : priceNow(p, list.length), ...(q ? { earned: q.id } : {}), ...(p.fp ? { art: p.fp } : {}), prev: chain.length ? chain[chain.length - 1].hash : 'genesis' };
     e.hash = await sha256(statementOf(p, e));
     list.push(e);
     chain.push({ certificate: await certId(env.WALLET_LINK_SECRET, p.id, e), hash: e.hash, previous: e.prev, signedAt: e.issuedAt });
