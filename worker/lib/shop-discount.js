@@ -157,6 +157,27 @@ export async function lookupCode(env, raw, deps = {}, who = null) {
   if (per && env.RW_KV) for (const k of await whoKeys(code, who)) if ((Number(await env.RW_KV.get(k)) || 0) >= per) return { error: 'code_used_by_you', message: 'You have already used this code. Thank you for coming back!' };
   return { pct: s.pct, kind: s.kind, code, label: s.kind === 'gift' && s.for ? 'Gift for ' + s.for : 'Your code' };
 }
+/* Creator codes (7 Dec 2026): one personal code per approved creator; followers get pct off (once per person). */
+export async function addCreatorCode(env, { name, creatorId, pct = 0.10 }) {
+  const d = (await readCodes(env)) || { codes: {} };
+  if (d.error) throw new Error('codes unavailable');
+  const base = (String(name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10) || 'CREATOR') + Math.round(pct * 100);
+  let code = base;
+  for (let i = 2; d.codes[code] || PUBLIC[code]; i++) code = base + i;
+  d.codes[code] = { pct, kind: 'creator', creator: creatorId, perPerson: 1, createdAt: new Date().toISOString() };
+  await writeCodes(env, d);
+  return code;
+}
+export async function setCodeOff(env, code, off) {
+  const d = await readCodes(env);
+  if (!d || d.error || !d.codes[code]) return false;
+  d.codes[code].off = !!off; await writeCodes(env, d); return true;
+}
+export async function creatorOfCode(env, code) {
+  const d = await readCodes(env), c = d && !d.error && d.codes[normCode(code)];
+  return c && c.kind === 'creator' ? c.creator : null;
+}
+
 /* Counted when the order is PAID (not when it is created), against the code and against the person. */
 export async function countCodeUse(env, code, who = null) {
   if (!env.RW_KV || !code || PUBLIC[code]) return;

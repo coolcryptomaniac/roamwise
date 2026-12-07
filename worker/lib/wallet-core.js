@@ -111,7 +111,8 @@ export const TOPUP_MIN = 500, TOPUP_MAX_BALANCE = 50000;
 export const VOUCHER_DENOMS = Object.freeze([500, 1000, 2000, 5000, 10000]);
 const isCoin = (l) => l.source === 'bonus' && !l.paidLot;
 const spendable = (l, product, nowMs) => lotOpen(l) && !(isCoin(l) && l.expiresAt && Date.parse(l.expiresAt) <= nowMs)
-  && (l.scope !== 'roamwise' || PRINCIPAL_PRODUCTS[product] === true);
+  && (l.scope !== 'roamwise' || PRINCIPAL_PRODUCTS[product] === true)
+  && (l.scope !== 'shop' || (product === 'shop' && !(l.expiresAt && Date.parse(l.expiresAt) <= nowMs))); // creator credit (7 Dec 2026): merch only, never stays, gone at expiry
 /* What a checkout for `product` could take from this wallet for `amount` (coins capped at COIN_CAP_PCT). */
 export function spendableFor(w, amount, product = 'stay', nowMs = Date.now()) {
   const open = (w && w.lots || []).filter((l) => spendable(l, product, nowMs));
@@ -207,6 +208,18 @@ export function creditPrepaid(w, { refId, orderId, paid, bonus, phone, note, sco
   const next = { ...w, phones: p && !(w.phones || []).includes(p) ? [...(w.phones || []), p] : (w.phones || []), lots: [...(w.lots || []), ...lots],
     log: [...(w.log || []), { at, kind: kind || 'pack', amount: paid + bonus, refId }].slice(-100) };
   return { wallet: next, lots, duplicate: false, expiresAt };
+}
+/* Creator credit (7 Dec 2026, founder): RoamWise Cash a creator earns for monthly content and for orders on
+   their code. RoamWise's own gift, so it is bonus credit: never cashed, lapses at expiry (expireCredit), spent
+   after paid credit. Not a coin (no 10% cap) and usable in the shop only (scope 'shop'). Idempotent per refId. */
+export const CREATOR_CREDIT_DAYS = 60;
+export function creditCreator(w, { refId, amount, note, days }, nowMs) {
+  if (!(amount > 0) || amount > 50000 || !Number.isInteger(amount)) throw new Error('bad creator credit');
+  if ((w.lots || []).some((l) => l.refId === refId)) return { wallet: w, lot: null, duplicate: true };
+  const at = new Date(nowMs).toISOString(), expiresAt = new Date(nowMs + (days || CREATOR_CREDIT_DAYS) * DAY_MS).toISOString();
+  const lot = { lotId: String(refId).replace(/[^a-z0-9]/gi, '').slice(-24) + 'c', refId, orderId: null, method: 'bonus', amount, remaining: amount, source: 'bonus',
+    state: 'kept', createdAt: at, expiresAt, paidLot: 'creator', scope: 'shop', note: String(note || 'Creator credit').slice(0, 120) };
+  return { wallet: { ...w, lots: [...(w.lots || []), lot], log: [...(w.log || []), { at, kind: 'creator', amount, refId }].slice(-100) }, lot, duplicate: false, expiresAt };
 }
 /* Daily: pack credit past its expiry. Paid credit is queued for a real bank refund now; bonus credit lapses. */
 export function expireCredit(w, nowMs) {
