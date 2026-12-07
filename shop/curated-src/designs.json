@@ -6480,6 +6480,180 @@
     370,
     255
    ]
+  },
+  {
+   "id": "auto-20261208-slogan-chhota-pahadi",
+   "src": "slogans/auto-20261208-slogan-chhota-pahadi.png",
+   "title": "Chhota Pahadi",
+   "tagline": "Small size, full mountain. For the littlest pahadi in the house.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "kids-tee",
+    "girls-tee",
+    "kids-hoodie",
+    "romper",
+    "hoodie",
+    "classic-tee",
+    "mug",
+    "cap",
+    "trucker-cap",
+    "tote-bag",
+    "cushion",
+    "notebook"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-aama-favourite",
+   "src": "slogans/auto-20261208-slogan-aama-favourite.png",
+   "title": "Aama's Favourite",
+   "tagline": "Every grandmother has one. This one is wearing it.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "kids-tee",
+    "girls-tee",
+    "kids-hoodie",
+    "romper",
+    "hoodie",
+    "classic-tee",
+    "mug",
+    "cap",
+    "trucker-cap",
+    "tote-bag",
+    "cushion",
+    "notebook"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-little-explorer",
+   "src": "slogans/auto-20261208-slogan-little-explorer.png",
+   "title": "Little Explorer",
+   "tagline": "Backpack, binoculars, a map and somewhere to be. Next stop: Kumaon.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "kids-tee",
+    "girls-tee",
+    "kids-hoodie",
+    "romper",
+    "hoodie",
+    "classic-tee",
+    "mug",
+    "cap",
+    "trucker-cap",
+    "tote-bag",
+    "cushion",
+    "notebook"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-bas-2-km-aur",
+   "src": "slogans/auto-20261208-slogan-bas-2-km-aur.png",
+   "title": "Are We There Yet?",
+   "tagline": "Every hill road trip, every five minutes. The answer never changes: bas 2 km aur.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "kids-tee",
+    "girls-tee",
+    "kids-hoodie",
+    "romper",
+    "hoodie",
+    "classic-tee",
+    "mug",
+    "cap",
+    "trucker-cap",
+    "tote-bag",
+    "cushion",
+    "notebook"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-ghar-ka-superstar",
+   "src": "slogans/auto-20261208-slogan-ghar-ka-superstar.png",
+   "title": "Ghar Ka Superstar",
+   "tagline": "The star of every family function. Makes an entry only after nap time.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "kids-tee",
+    "girls-tee",
+    "kids-hoodie",
+    "romper",
+    "hoodie",
+    "classic-tee",
+    "mug",
+    "cap",
+    "trucker-cap",
+    "tote-bag",
+    "cushion",
+    "notebook"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
+  },
+  {
+   "id": "auto-20261208-slogan-phool-dei",
+   "src": "slogans/auto-20261208-slogan-phool-dei.png",
+   "title": "Phool Dei",
+   "tagline": "Spring morning, a basket of flowers and a blessing for every doorstep.",
+   "collection": "slogans",
+   "keep": "all",
+   "products": [
+    "kids-tee",
+    "girls-tee",
+    "kids-hoodie",
+    "romper",
+    "hoodie",
+    "classic-tee",
+    "mug",
+    "cap",
+    "trucker-cap",
+    "tote-bag",
+    "cushion",
+    "notebook"
+   ],
+   "pocketFrom": "jaagar.png",
+   "pocket": [
+    20,
+    45,
+    370,
+    255
+   ]
   }
  ]
 }
