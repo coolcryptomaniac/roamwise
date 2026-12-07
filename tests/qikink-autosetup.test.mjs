@@ -34,7 +34,7 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
+  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'GRnHs', 'KRp', 'UAOsMrnhs', 'UTrkCap', 'UTumb', 'USSBl', 'UWECM', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
   let s = await runQikinkAutosetup(env, { fetchImpl: fake });
   for (let i = 0; i < 20 && s.missing && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
   assert.deepEqual(s.missing, []);
@@ -121,7 +121,7 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
   /* the scarf takes only print type 23 (sublimation); others are rejected */
-  const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
+  const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'GRnHs', 'KRp', 'UAOsMrnhs', 'UTrkCap', 'UTumb', 'USSBl', 'UWECM', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
   const fake = async (url, init) => {
     if (!url.endsWith('/api/token')) { const li = JSON.parse(init.body).line_items[0];
       if (li.sku.startsWith('UScarf') && li.print_type_id !== '23') { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ error: 'Invalid Print Type ID for This SKU' }), { status: 400 }); } }

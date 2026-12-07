@@ -121,28 +121,33 @@ SIZES = {'mug': (2700, 1050), 'framed-poster': (3508, 4961), 'phone-case': (960,
          'scarf': (3248, 3248), 'stole': (1800, 6300), 'bandana': (3000, 3000), 'headband': (3000, 600), 'scrunchie': (3000, 600),
          'bucket-hat': (1200, 750), 'beanie': (1500, 600),
          # batch B: inches in shop-engine-core.js
-         'pet-bandana': (1500, 1500), 'cushion': (2400, 2400), 'canvas': (2400, 3600), 'white-mug': (2700, 1050), 'steel-bottle': (750, 2100), 'notebook': (1740, 2490)}
+         'pet-bandana': (1500, 1500), 'cushion': (2400, 2400), 'canvas': (2400, 3600), 'white-mug': (2700, 1050), 'steel-bottle': (750, 2100), 'notebook': (1740, 2490),
+         'trucker-cap': (1200, 750), 'tumbler': (750, 2100), 'sipper': (750, 2100), 'enamel-mug': (2700, 1050)}
 FILES = {'mug': 'mug.png', 'framed-poster': 'poster.png', 'phone-case': 'case.png', 'cap': 'cap.png', 'tote-bag': 'tote.png',
          'scarf': 'scarf.png', 'stole': 'stole.png', 'bandana': 'bandana.png', 'headband': 'headband.png', 'scrunchie': 'scrunchie.png',
          'bucket-hat': 'hat.png', 'beanie': 'beanie.png',
-         'pet-bandana': 'petbandana.png', 'cushion': 'cushion.png', 'canvas': 'canvas.png', 'white-mug': 'wmug.png', 'steel-bottle': 'bottle.png', 'notebook': 'notebook.png'}
+         'pet-bandana': 'petbandana.png', 'cushion': 'cushion.png', 'canvas': 'canvas.png', 'white-mug': 'wmug.png', 'steel-bottle': 'bottle.png', 'notebook': 'notebook.png',
+         'trucker-cap': 'tcap.png', 'tumbler': 'tumbler.png', 'sipper': 'sipper.png', 'enamel-mug': 'emug.png'}
 # extras token the Worker checks (PRODUCT_TYPES[type].extra)
 TOKEN = {'mug': 'mug', 'framed-poster': 'poster', 'phone-case': 'case', 'cap': 'cap', 'tote-bag': 'tote', 'scarf': 'scarf', 'stole': 'stole',
          'bandana': 'bandana', 'headband': 'headband', 'scrunchie': 'scrunchie', 'bucket-hat': 'hat', 'beanie': 'beanie',
-         'pet-bandana': 'petbandana', 'cushion': 'cushion', 'canvas': 'canvas', 'white-mug': 'wmug', 'steel-bottle': 'bottle', 'notebook': 'notebook'}
+         'pet-bandana': 'petbandana', 'cushion': 'cushion', 'canvas': 'canvas', 'white-mug': 'wmug', 'steel-bottle': 'bottle', 'notebook': 'notebook',
+         'trucker-cap': 'tcap', 'tumbler': 'tumbler', 'sipper': 'sipper', 'enamel-mug': 'emug'}
 SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb',
          'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st',
          'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn',
          'kids-tee': 'kt', 'kids-hoodie': 'kh', 'polo': 'po', 'full-sleeve-tee': 'fs', 'varsity': 'vj', 'womens-tank': 'tk', 'dog-tee': 'dg', 'pet-bandana': 'pb',
-         'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb'}
+         'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb',
+         'girls-tee': 'gt', 'romper': 'rp', 'acid-wash-tee': 'aw', 'trucker-cap': 'tc', 'tumbler': 'tu', 'sipper': 'sp', 'enamel-mug': 'em'}
 # garments that print the design's big art (print.png) as it is: shown by placing it in the photo's print area
 GARMENTS = ('hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie',
-            'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee')
+            'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'girls-tee', 'romper', 'acid-wash-tee')
 AOP = ('scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'pet-bandana', 'cushion')  # white-base sublimation: the print covers the whole item
-HATS = ('cap', 'bucket-hat', 'beanie')
+HATS = ('cap', 'bucket-hat', 'beanie', 'trucker-cap')
 WEAR = ('womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie')
-ADULT_B = ('polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'pet-bandana', 'cushion', 'white-mug', 'steel-bottle', 'notebook', 'canvas')
-KIDS = ('kids-tee', 'kids-hoodie')  # only on gentle designs (designs.json lists them explicitly)
+ADULT_B = ('polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'pet-bandana', 'cushion', 'white-mug', 'steel-bottle', 'notebook', 'canvas',
+           'acid-wash-tee', 'trucker-cap', 'tumbler', 'sipper', 'enamel-mug')  # batch C, 7 Dec 2026
+KIDS = ('kids-tee', 'kids-hoodie', 'girls-tee', 'romper')  # only on gentle designs (designs.json lists them explicitly)
 ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', *WEAR, *ADULT_B]
 ALL = [t for t in ALL if t != 'beanie']  # 5 Dec 2026: the beanie is embroidery only; just the wordmark designs (beanies.py) list it
 NIGHT = (14, 16, 30, 255)  # RoamWise night blue, behind transparent art on white-base all-over prints
@@ -354,9 +359,10 @@ def products(d, od, pr, pk, painting, badge):
             elif t == 'tote-bag':
                 f = on((0, 0, 0, 0), pr, w, h, margin=0.04)
             else:
-                bg = {'framed-poster': NIGHT, 'canvas': NIGHT, 'notebook': NIGHT, 'white-mug': (255, 255, 255, 255), 'steel-bottle': (0, 0, 0, 0)}.get(t, (0, 0, 0, 255))
-                f = on(bg, pr, w, h, margin=0.06 if t not in ('phone-case', 'steel-bottle') else 0.03)
-            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', 'canvas', 'white-mug', 'notebook', *AOP) else f).save(od / FILES[t], optimize=True)
+                bg = {'framed-poster': NIGHT, 'canvas': NIGHT, 'notebook': NIGHT, 'white-mug': (255, 255, 255, 255), 'steel-bottle': (0, 0, 0, 0),
+                      'tumbler': NIGHT, 'sipper': NIGHT, 'enamel-mug': NIGHT}.get(t, (0, 0, 0, 255))
+                f = on(bg, pr, w, h, margin=0.06 if t not in ('phone-case', 'steel-bottle', 'tumbler', 'sipper') else 0.03)
+            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', 'canvas', 'white-mug', 'notebook', 'tumbler', 'sipper', 'enamel-mug', *AOP) else f).save(od / FILES[t], optimize=True)
             view = place_on_fabric(photo, f, b['box'], b.get('holes', ()), b.get('convex', False), b.get('poly')) if t in AOP else place(photo, f, b['box'], cover_fit=t not in HATS)
             for kx, ky, kw, kh in b.get('keep', []):  # parts of the blank that sit above the print (camera module)
                 view.paste(photo.crop((kx, ky, kx + kw, ky + kh)), (kx, ky))

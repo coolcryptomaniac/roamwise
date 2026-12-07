@@ -20,13 +20,13 @@ const rs = (paise) => Math.round((Number(paise) || 0) / 100);
 /* Product type key from a catalogue product type label or a line name ("Almora After Dark · Oversized hoodie"). */
 const TYPE_HINTS = [
   [/cropped hoodie/i, 'cropped-hoodie'], [/kids? hoodie/i, 'kids-hoodie'], [/hoodie/i, 'hoodie'], [/sweatshirt/i, 'sweatshirt'],
-  [/varsity/i, 'varsity'], [/polo/i, 'polo'], [/full[- ]sleeve/i, 'full-sleeve-tee'], [/kids? tee/i, 'kids-tee'], [/dog tee/i, 'dog-tee'],
+  [/varsity/i, 'varsity'], [/polo/i, 'polo'], [/full[- ]sleeve/i, 'full-sleeve-tee'], [/kids? tee/i, 'kids-tee'], [/girls'? tee/i, 'girls-tee'], [/romper/i, 'romper'], [/acid[- ]wash/i, 'acid-wash-tee'], [/trucker/i, 'trucker-cap'], [/enamel/i, 'enamel-mug'], [/dog tee/i, 'dog-tee'],
   [/baby tee/i, 'baby-tee'], [/crop tank/i, 'crop-tank'], [/crop top/i, 'crop-top'], [/women'?s tank/i, 'womens-tank'], [/women'?s tee/i, 'womens-tee'],
   [/oversized/i, 'oversized-tee'], [/round[- ]neck|classic tee/i, 'classic-tee'], [/\btee\b|t-shirt/i, 'oversized-tee'],
   [/white mug/i, 'white-mug'], [/mug/i, 'mug'], [/poster/i, 'framed-poster'], [/phone case/i, 'phone-case'], [/bucket hat/i, 'bucket-hat'],
   [/\bcap\b/i, 'cap'], [/beanie/i, 'beanie'], [/tote/i, 'tote-bag'], [/pet bandana/i, 'pet-bandana'], [/bandana/i, 'bandana'],
   [/headband/i, 'headband'], [/scrunchie/i, 'scrunchie'], [/stole/i, 'stole'], [/scarf/i, 'scarf'], [/cushion/i, 'cushion'],
-  [/canvas/i, 'canvas'], [/bottle/i, 'steel-bottle'], [/notebook/i, 'notebook'],
+  [/canvas/i, 'canvas'], [/sipper/i, 'sipper'], [/tumbler/i, 'tumbler'], [/bottle/i, 'steel-bottle'], [/notebook/i, 'notebook'],
 ];
 export function typeKeyOf(text) {
   const t = String(text || '');
