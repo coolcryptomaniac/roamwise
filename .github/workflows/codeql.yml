@@ -1,0 +1,42 @@
+name: CodeQL security scan
+
+# Free static security analysis for the public repo (GitHub Advanced Security is free for public repositories).
+# Scans the web app, Worker and tools for injection, XSS, unsafe redirects and similar issues.
+# Weekly, and on every push to main that touches code. Findings appear under Security -> Code scanning.
+
+on:
+  push:
+    branches: [main]
+    paths: ['**.js', '**.mjs', '**.cjs', '**.html', '.github/workflows/codeql.yml']
+  schedule:
+    - cron: '17 20 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: codeql
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - vendor
+              - node_modules
+              - '**/*.min.js'
+              - tests
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:javascript-typescript'
