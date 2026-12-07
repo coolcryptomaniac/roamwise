@@ -109,6 +109,7 @@
       if (/^RW[A-Z2-7]{8}$/.test(c)) localStorage.setItem('rw_ref_code', c);
     } catch (e) { /* storage best-effort */ }
   }
+  /** @type {any} */ (window).rwRefClaimer = true; /* js/social/invite-loop.js leaves claiming to this file on pages that load it */
   function claimRef(token) {
     var code = '', device = '';
     try { code = localStorage.getItem('rw_ref_code') || ''; device = localStorage.getItem('rw_devid') || ''; } catch (e) { return; }
