@@ -88,6 +88,14 @@ async function sign(secret, text) {
   return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('atelier-cert|' + text))).slice(0, 20).toUpperCase();
 }
 const certText = (e, pid) => [pid, e.n, e.issuedAt, e.owner || '', e.city || ''].join('|');
+/* Public proof (7 Dec 2026, founder: seal, dated digital signature, cryptographic proof). Besides the keyed
+ * signature in the certificate number, every certificate is a link in a SHA-256 hash chain: its statement names
+ * the piece, number, owner, city, time of signing and the fingerprint of the certificate issued before it.
+ * Anyone can recompute the fingerprint from the statement printed on the certificate, and the chain
+ * (/shop/atelier/proof, no names) shows no certificate was added, changed or removed afterwards. Hash chains are
+ * the kind of proof that is not known to be breakable by quantum computers. */
+const sha256 = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+export const statementOf = (p, e) => ['RoamWise Atelier', p.title + ' · ' + p.sub, e.n + ' of ' + p.edition, e.owner || '', e.city || '', 'signed ' + e.issuedAt, 'by Mohit Pandey, Founder', 'previous ' + (e.prev || 'genesis')].join(' | ');
 export async function certId(secret, pid, e) { return 'RW-' + pid.toUpperCase() + '-' + e.n + '-' + (await sign(secret, certText(e, pid))); }
 
 export function publicPieces(ledger) {
@@ -124,7 +132,15 @@ export async function handleAtelier(request, env, path, deps = {}) {
     const p = m && pieceOf(m[1].toLowerCase());
     const e = l && p ? (l.sold[p.id] || []).find((x) => x.n === Number(m[2])) : null;
     if (!e || (await certId(env.WALLET_LINK_SECRET, p.id, e)) !== c) return json({ genuine: false });
-    return json({ genuine: true, certificate: c, piece: p.title, sub: p.sub, number: e.n, edition: p.edition, issued: e.issuedAt.slice(0, 10), owner: e.owner || '', city: e.city || '', image: ART + p.art });
+    return json({ genuine: true, certificate: c, piece: p.title, sub: p.sub, number: e.n, edition: p.edition, issued: e.issuedAt.slice(0, 10), signedAt: e.issuedAt, owner: e.owner || '', city: e.city || '', image: ART + p.art,
+      statement: statementOf(p, e), sha256: e.hash || '', previous: e.prev || 'genesis', inChain: !!(e.hash && (l.chain || []).some((x) => x.hash === e.hash)) });
+  }
+
+  if (path === 'shop/atelier/proof' && request.method === 'GET') {
+    const l = await readLedger(env);
+    if (!l) return json({ error: 'unavailable' }, 503);
+    const chain = l.chain || [];
+    return json({ algorithm: 'SHA-256 hash chain', count: chain.length, head: chain.length ? chain[chain.length - 1].hash : 'genesis', chain });
   }
 
   if (path === 'shop/atelier/request' && request.method === 'POST') {
@@ -164,8 +180,11 @@ export async function handleAtelier(request, env, path, deps = {}) {
       + '<label>Name on the certificate<input name="owner" required maxlength="60"></label><label>City (optional)<input name="city" maxlength="60"></label><button type="submit">Issue certificate</button></form>');
     const owner = clean(f.get('owner'), 60), city = clean(f.get('city'), 60);
     if (owner.length < 2) return page('Name needed', '<p>Go back and add the name for the certificate.</p>', 422);
-    const e = { n: list.length + 1, issuedAt: now.toISOString(), owner, city, price: priceNow(p, list.length) };
+    const chain = l.chain || (l.chain = []);
+    const e = { n: list.length + 1, issuedAt: now.toISOString(), owner, city, price: priceNow(p, list.length), prev: chain.length ? chain[chain.length - 1].hash : 'genesis' };
+    e.hash = await sha256(statementOf(p, e));
     list.push(e);
+    chain.push({ certificate: await certId(env.WALLET_LINK_SECRET, p.id, e), hash: e.hash, previous: e.prev, signedAt: e.issuedAt });
     await env.RECORDS.put(LEDGER, JSON.stringify(l), { httpMetadata: { contentType: 'application/json' } });
     const c = await certId(env.WALLET_LINK_SECRET, p.id, e), link = SITE + '/shop/atelier/certificate.html?c=' + encodeURIComponent(c);
     return page('Certificate issued', '<p><b>' + esc(c) + '</b><br>' + esc(p.title) + ', number ' + e.n + ' of ' + p.edition + ', for ' + esc(owner) + '.</p><p><a class="btn" href="' + esc(link) + '">Open the certificate</a></p><p>Send this link to the collector. Print it on heavy paper and sign it for the box.</p>');

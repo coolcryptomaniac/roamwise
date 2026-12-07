@@ -48,6 +48,12 @@ test('certificates: only a signed founder link issues; number is checked against
   const c = await certId(e.WALLET_LINK_SECRET, 'singori-reserve', entry);
   const v = await (await call(e, 'shop/atelier/verify?c=' + c, {}, d)).json();
   assert.equal(v.genuine, true); assert.equal(v.number, 1); assert.equal(v.edition, 2); assert.equal(v.owner, 'Asha Rawat');
+  // public proof: the fingerprint is the SHA-256 of the statement on the certificate, and it is in the chain
+  const fp = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v.statement)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  assert.equal(v.sha256, fp); assert.equal(v.inChain, true); assert.equal(v.previous, 'genesis');
+  assert.match(v.statement, /Asha Rawat \| Delhi \| signed 2026-12-08T06:00:00.000Z \| by Mohit Pandey, Founder/);
+  const proof = await (await call(e, 'shop/atelier/proof', {}, d)).json();
+  assert.equal(proof.head, fp); assert.equal(proof.count, 1); assert.ok(!JSON.stringify(proof).includes('Asha'));
   const forged = c.slice(0, -1) + (c.endsWith('0') ? '1' : '0');
   assert.equal((await (await call(e, 'shop/atelier/verify?c=' + forged, {}, d)).json()).genuine, false);
   assert.equal((await (await call(e, 'shop/atelier/verify?c=RW-SINGORI-RESERVE-2-' + '0'.repeat(20), {}, d)).json()).genuine, false);
@@ -56,6 +62,8 @@ test('certificates: only a signed founder link issues; number is checked against
   assert.equal(pub.left, 1); assert.equal(pub.price, 330000);
   assert.equal((await form('Second Collector')).status, 200);
   assert.equal((await form('Third')).status, 409);
+  const p2 = await (await call(e, 'shop/atelier/proof', {}, d)).json();
+  assert.equal(p2.count, 2); assert.equal(p2.chain[1].previous, p2.chain[0].hash);
   const after = await (await call(e, 'shop/atelier/pieces', {}, d)).json();
   assert.equal(after.pieces.find((p) => p.id === 'singori-reserve').price, null);
   const gone = await call(e, 'shop/atelier/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ piece: 'singori-reserve', name: 'Late', phone: '9876543210' }) }, d);
