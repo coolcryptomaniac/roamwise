@@ -34,7 +34,7 @@ test('needs credentials, then sandbox secret, before doing anything', async () =
 test('proves blanks with sandbox orders and the engine then sells on them', async () => {
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
-  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'GRnHs', 'KRp', 'UAOsMrnhs', 'UTrkCap', 'UTumb', 'USSBl', 'UWECM', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
+  const fake = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'GRnHs', 'KRp', 'UJog', 'USwtpt', 'UTShorts', 'UAOsMrnhs', 'UTrkCap', 'UTumb', 'USSBl', 'UWECM', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
   let s = await runQikinkAutosetup(env, { fetchImpl: fake });
   for (let i = 0; i < 20 && s.missing && s.missing.length; i++) s = await runQikinkAutosetup(env, { fetchImpl: fake }); // at most 25 sandbox orders per run
   assert.deepEqual(s.missing, []);
@@ -121,7 +121,7 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   _test.reset();
   const sent = [], env = { RECORDS: r2(), DB: db(), QIKINK_CLIENT_ID: 'id', QIKINK_SANDBOX_CLIENT_SECRET: 's' };
   /* the scarf takes only print type 23 (sublimation); others are rejected */
-  const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'GRnHs', 'KRp', 'UAOsMrnhs', 'UTrkCap', 'UTumb', 'USSBl', 'UWECM', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
+  const base = qikink(['UOsMRnHs', 'UOsHd', 'ULargeTb', 'MRnHs', 'USs-', 'UBCM', 'UFPos', 'UiPhGlCs', 'USbcap', 'FRnHs', 'FCpTp', 'FFCpTnk', 'FBbyTrnHs', 'FCpHd', 'UScarf', 'UStole', 'UFcBndna', 'UAOPHdBnd', 'UAOPScrn', 'UBktht', 'UUBneCap', 'GRnHs', 'KRp', 'UJog', 'USwtpt', 'UTShorts', 'UAOsMrnhs', 'UTrkCap', 'UTumb', 'USSBl', 'UWECM', 'BRnHs', 'KHd', 'MPHs', 'MRnFs', 'UVarJac', 'FTt-', 'UDogtnk', 'UPtBndna', 'UAopCuCvr', 'UCanvas', 'UWCM', 'UWtrbtl', 'UNotebook'], sent);
   const fake = async (url, init) => {
     if (!url.endsWith('/api/token')) { const li = JSON.parse(init.body).line_items[0];
       if (li.sku.startsWith('UScarf') && li.print_type_id !== '23') { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ error: 'Invalid Print Type ID for This SKU' }), { status: 400 }); } }
@@ -137,6 +137,11 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   assert.equal(crop.placement_sku, 'fr'); assert.equal(crop.width_inches, '9'); assert.equal(crop.height_inches, '10.5');
   assert.equal(blanks['crop-top'].filter((b) => /-Bk-/.test(b.sku)).length, 6);
   assert.equal(blanks.beanie[0].sku, 'UUBneCap-Bk-Onesize');
+  /* bottomwear prints on the pocket only: the first pocket code the sandbox accepts is saved with every size */
+  const jog = sent.find((b) => b.line_items[0].sku === 'UJog-Bk-S').line_items[0].designs[0];
+  assert.equal(jog.placement_sku, 'lp'); assert.equal(jog.width_inches, '3.5'); assert.match(jog.design_link, /legpocket\.png$/);
+  assert.equal(blanks.joggers.length, 5); assert.ok(blanks.joggers.every((b) => b.placementSku === 'lp'));
+  assert.ok(!('placementSku' in blanks['crop-top'][0]), 'ordinary front and back prints carry no extra code');
   /* the engine lists a crop top for a tee design, printed on the front, no pocket badge */
   const p = productFromDesign({ id: 'auto-20261128-kafal-pako', product_type: 'oversized-tee', status: 'live', extras: 'pocket', print_url: 'https://x/d/print.png', mockup_url: 'https://x/d/mockup.jpg' }, blanks, { type: 'crop-top' });
   assert.equal(p.id, 'auto-20261128-kafal-pako--cr'); assert.equal(p.variants[0].design.placement, 'front'); assert.equal(p.variants[0].design.pocket, undefined);

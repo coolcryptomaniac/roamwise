@@ -1,5 +1,5 @@
 /* RoamWise Atelier page: pieces from the Worker (prices and numbers left are live), request-to-buy form,
- * certificate check. Drawn with textContent only; nothing is bought here. */
+ * certificate check, and the trails (earn a piece instead of buying it). Drawn with textContent only; nothing is bought here. */
 (function () {
   'use strict';
   const API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -69,5 +69,57 @@
       else { out.className = 'no'; out.textContent = 'This number is not in our record. It is not a RoamWise Atelier certificate.'; }
     } catch (_) { out.textContent = 'Could not check just now. Please try again.'; }
   });
-  fetch(API + '/shop/atelier/pieces').then((r) => r.json()).then((d) => draw(d.pieces || [])).catch(() => { $('pieces').replaceChildren(el('p', 'loading', 'The Atelier could not be opened just now. Please try again in a moment.')); });
+  /* Trails: earn a limited piece instead of buying it. */
+  const TRACKS = [['traveller', 'For travellers'], ['creator', 'For creators'], ['partner', 'For hosts and partners']];
+  let trail = null, stage = 'start';
+  function trailCard(q) {
+    const a = el('article', 'trail'), art = el('div', 'trail-art'), body = el('div');
+    if (q.image) art.style.backgroundImage = 'url("' + q.image + '")';
+    art.setAttribute('role', 'img'); art.setAttribute('aria-label', q.pieceTitle);
+    body.append(el('h4', '', q.title), el('p', 'line', q.line), el('p', 'prize', 'Earns: ' + q.pieceTitle + (q.worth ? ' · ' + inr(q.worth) + ' to buy today' : '')));
+    const ol = el('ol'); q.steps.forEach((t) => ol.append(el('li', '', t))); body.append(ol);
+    (q.rules || []).forEach((t) => body.append(el('p', 'rule', t)));
+    const d = el('div', 'dots'); d.setAttribute('aria-hidden', 'true'); for (let k = 0; k < q.slots; k++) d.append(el('i', k < q.earned ? 's' : '')); body.append(d);
+    body.append(el('p', 'left', q.left ? q.left + ' of ' + q.slots + ' places left · ' + q.days + ' days from the day you start' + (q.walking ? ' · ' + q.walking + ' on this trail now' : '') : 'Every place on this trail has been earned.'));
+    const row = el('div', 'trail-cta'), b1 = el('button', 'cta', 'Start this trail'), b2 = el('button', 'cta ghost', 'I have finished');
+    b1.type = b2.type = 'button'; b1.disabled = b2.disabled = !q.left;
+    b1.addEventListener('click', () => openTrail(q, 'start')); b2.addEventListener('click', () => openTrail(q, 'claim'));
+    row.append(b1, b2); body.append(row); a.append(art, body); return a;
+  }
+  function drawTrails(quests, roll) {
+    const root = $('trails'); root.replaceChildren();
+    for (const [key, name] of TRACKS) {
+      const qs = quests.filter((q) => q.track === key); if (!qs.length) continue;
+      root.append(el('h3', 'track', name)); qs.forEach((q) => root.append(trailCard(q)));
+    }
+    if (!quests.length) $('earn').hidden = true;
+    if (roll && roll.length) {
+      const ul = $('roll-list'); ul.replaceChildren();
+      roll.forEach((r) => ul.append(el('li', '', r.name + (r.city ? ', ' + r.city : '') + ' · ' + r.trail + ' · ' + r.piece + ' ' + r.number + '/' + r.edition)));
+      $('roll').hidden = false;
+    }
+  }
+  function openTrail(q, st) {
+    trail = q; stage = st; const claim = st === 'claim';
+    $('trail-eyebrow').textContent = claim ? 'Send your proof' : 'Start this trail'; $('trail-h').textContent = q.title; $('trail-sub').textContent = 'Earns ' + q.pieceTitle;
+    $('trail-proof-l').hidden = !claim; $('trail-send').textContent = claim ? 'Send my proof' : 'Start the trail';
+    $('trail-fine').textContent = claim ? 'Mohit checks every milestone by hand and writes to you within a week.' : 'Free to start. Use the same mobile or email when you send your proof.';
+    $('trail-out').textContent = ''; $('trail-send').disabled = false; $('trail').showModal();
+  }
+  $('trail-x').addEventListener('click', () => $('trail').close());
+  $('trail-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!trail) return;
+    const f = new FormData($('trail-form')), out = $('trail-out'), body = { quest: trail.id, stage };
+    for (const k of ['name', 'phone', 'email', 'city', 'handle', 'invitedBy', 'proof']) body[k] = String(f.get(k) || '').trim();
+    if (body.phone.replace(/\D/g, '').length < 10 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) { out.textContent = 'Please add a mobile number or an email so we can reach you.'; return; }
+    if (stage === 'claim' && body.proof.length < 20) { out.textContent = 'Please add the order numbers and links that show each milestone.'; return; }
+    $('trail-send').disabled = true; out.textContent = 'Sending…';
+    try {
+      const r = await fetch(API + '/shop/atelier/quest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      out.textContent = d.message || (r.ok ? 'Thank you.' : 'That did not go through. Please try again.');
+      if (!r.ok) $('trail-send').disabled = false; else $('trail-form').reset();
+    } catch (_) { out.textContent = 'No connection. Please try again.'; $('trail-send').disabled = false; }
+  });
+  fetch(API + '/shop/atelier/pieces').then((r) => r.json()).then((d) => { draw(d.pieces || []); drawTrails(d.quests || [], d.roll || []); }).catch(() => { $('pieces').replaceChildren(el('p', 'loading', 'The Atelier could not be opened just now. Please try again in a moment.')); });
 })();

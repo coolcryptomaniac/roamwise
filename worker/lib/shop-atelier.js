@@ -13,11 +13,14 @@
  *   - Certificate of authenticity: issued by the founder from a signed link, recorded in a private ledger and
  *     signed with HMAC-SHA256. Anyone can check a certificate number at /shop/atelier/verify; a number that is
  *     not in the ledger or whose signature does not match is reported as not genuine.
+ *   - Trails (shop-atelier-quests.js): a set number of each limited piece can be earned instead of bought. An earned
+ *     piece takes an edition number and is marked 'earned' in the ledger and on its certificate.
  * Storage: R2 RECORDS shop-atelier/ledger.json and shop-atelier/requests/<id>.json (private). */
 import { json } from './http.js';
 import { signLink, verifyLink } from './wallet-core.js';
 import { alertFounder } from './qikink-wallet-alert.js';
 import { overLimit, clientIp } from './rate-limit.js';
+import { questOf, earnedCount, publicQuests, handleQuest, EARN_PURPOSE } from './shop-atelier-quests.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const SITE = 'https://roamwise.co.in';
@@ -120,7 +123,10 @@ export async function handleAtelier(request, env, path, deps = {}) {
   if (path === 'shop/atelier/pieces' && request.method === 'GET') {
     const l = await readLedger(env);
     if (!l) return json({ error: 'unavailable' }, 503);
-    const r = json({ pieces: publicPieces(l), perkFrom: PERK_FROM, experienceFrom: EXPERIENCE_FROM });
+    let counts = { on: {} };
+    try { const o = await env.RECORDS.get('shop-atelier/quests.json'); const c = o ? JSON.parse(await o.text()) : null; if (c && c.on) counts = c; } catch (_) { /* counts are decoration */ }
+    const pieces = publicPieces(l);
+    const r = json({ pieces, perkFrom: PERK_FROM, experienceFrom: EXPERIENCE_FROM, ...publicQuests(l, counts, pieces) });
     r.headers.set('cache-control', 'public, max-age=120');
     return r;
   }
@@ -132,7 +138,7 @@ export async function handleAtelier(request, env, path, deps = {}) {
     const p = m && pieceOf(m[1].toLowerCase());
     const e = l && p ? (l.sold[p.id] || []).find((x) => x.n === Number(m[2])) : null;
     if (!e || (await certId(env.WALLET_LINK_SECRET, p.id, e)) !== c) return json({ genuine: false });
-    return json({ genuine: true, certificate: c, piece: p.title, sub: p.sub, number: e.n, edition: p.edition, issued: e.issuedAt.slice(0, 10), signedAt: e.issuedAt, owner: e.owner || '', city: e.city || '', image: ART + p.art,
+    return json({ genuine: true, certificate: c, piece: p.title, sub: p.sub, number: e.n, edition: p.edition, issued: e.issuedAt.slice(0, 10), signedAt: e.issuedAt, owner: e.owner || '', city: e.city || '', image: ART + p.art, earned: (e.earned && (questOf(e.earned) || {}).title) || '',
       statement: statementOf(p, e), sha256: e.hash || '', previous: e.prev || 'genesis', inChain: !!(e.hash && (l.chain || []).some((x) => x.hash === e.hash)) });
   }
 
@@ -142,6 +148,8 @@ export async function handleAtelier(request, env, path, deps = {}) {
     const chain = l.chain || [];
     return json({ algorithm: 'SHA-256 hash chain', count: chain.length, head: chain.length ? chain[chain.length - 1].hash : 'genesis', chain });
   }
+
+  if (path === 'shop/atelier/quest' && request.method === 'POST') return handleQuest(request, env, deps, { now, readLedger, pieces: publicPieces });
 
   if (path === 'shop/atelier/request' && request.method === 'POST') {
     if (await (deps.overLimit || overLimit)('atelier-req', clientIp(request), 5, 3600)) return json({ error: 'slow', message: 'Please try again in a little while.' }, 429);
@@ -170,18 +178,23 @@ export async function handleAtelier(request, env, path, deps = {}) {
     if (request.method === 'POST') { try { f = await request.formData(); } catch (_) { return page('Try again', '<p>Could not read the form.</p>', 400); } }
     const pid = clean(f ? f.get('p') : u.searchParams.get('p'), 40), t = String((f ? f.get('t') : u.searchParams.get('t')) || '');
     const p = pieceOf(pid);
-    if (!p || !env.WALLET_LINK_SECRET || !(await verifyLink(env.WALLET_LINK_SECRET, ISSUE_PURPOSE, p.id, t, nowMs))) return page('Link not valid', '<p>Use the link from the newest Atelier request email.</p>', 403);
+    /* an earned piece (a finished trail) is issued from its own signed link, which names the trail */
+    const qid = clean(f ? f.get('q') : u.searchParams.get('q'), 40), q = qid ? questOf(qid) : null;
+    if (qid && (!q || !p || q.piece !== p.id)) return page('Link not valid', '<p>Use the link from the trail email.</p>', 403);
+    if (!p || !env.WALLET_LINK_SECRET || !(await verifyLink(env.WALLET_LINK_SECRET, q ? EARN_PURPOSE : ISSUE_PURPOSE, q ? p.id + ':' + q.id : p.id, t, nowMs))) return page('Link not valid', '<p>Use the link from the newest Atelier request email.</p>', 403);
     const l = await readLedger(env);
     if (!l) return page('Try again', '<p>The ledger is unavailable.</p>', 503);
     const list = l.sold[p.id] || (l.sold[p.id] = []);
     if (list.length >= p.edition) return page('Edition complete', '<p>All ' + p.edition + ' of ' + esc(p.title) + ' are placed. Nothing more can be issued.</p>', 409);
-    if (!f) return page('Issue certificate', '<p>' + esc(p.title) + ' · ' + esc(p.sub) + '<br>This will be number <b>' + (list.length + 1) + ' of ' + p.edition + '</b> at ' + inr(priceNow(p, list.length)) + '. Issue only after payment has arrived. It cannot be undone.</p>'
-      + '<form method="post" action="/shop/atelier/issue"><input type="hidden" name="p" value="' + esc(p.id) + '"><input type="hidden" name="t" value="' + esc(t) + '">'
+    if (q && earnedCount(l, q.id) >= q.slots) return page('Trail complete', '<p>Every place on ' + esc(q.title) + ' has been earned.</p>', 409);
+    if (!f) return page('Issue certificate', '<p>' + esc(p.title) + ' · ' + esc(p.sub) + '<br>This will be number <b>' + (list.length + 1) + ' of ' + p.edition + '</b>'
+      + (q ? ', earned on the trail <b>' + esc(q.title) + '</b>. Issue only after you have checked every milestone.' : ' at ' + inr(priceNow(p, list.length)) + '. Issue only after payment has arrived.') + ' It cannot be undone.</p>'
+      + '<form method="post" action="/shop/atelier/issue"><input type="hidden" name="p" value="' + esc(p.id) + '"><input type="hidden" name="t" value="' + esc(t) + '">' + (q ? '<input type="hidden" name="q" value="' + esc(q.id) + '">' : '')
       + '<label>Name on the certificate<input name="owner" required maxlength="60"></label><label>City (optional)<input name="city" maxlength="60"></label><button type="submit">Issue certificate</button></form>');
     const owner = clean(f.get('owner'), 60), city = clean(f.get('city'), 60);
     if (owner.length < 2) return page('Name needed', '<p>Go back and add the name for the certificate.</p>', 422);
     const chain = l.chain || (l.chain = []);
-    const e = { n: list.length + 1, issuedAt: now.toISOString(), owner, city, price: priceNow(p, list.length), prev: chain.length ? chain[chain.length - 1].hash : 'genesis' };
+    const e = { n: list.length + 1, issuedAt: now.toISOString(), owner, city, price: q ? 0 : priceNow(p, list.length), ...(q ? { earned: q.id } : {}), prev: chain.length ? chain[chain.length - 1].hash : 'genesis' };
     e.hash = await sha256(statementOf(p, e));
     list.push(e);
     chain.push({ certificate: await certId(env.WALLET_LINK_SECRET, p.id, e), hash: e.hash, previous: e.prev, signedAt: e.issuedAt });

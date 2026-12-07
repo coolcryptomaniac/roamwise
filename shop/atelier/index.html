@@ -24,6 +24,7 @@
     <h1>Numbered.<br>Certified.<br>Never repeated.</h1>
     <p class="lede">Most of what we make is for everyone. These few pieces are not. Each has a fixed number that will ever exist. When the last one is placed, the artwork is retired.</p>
     <a class="cta" href="#pieces">See the pieces</a>
+    <a class="cta ghost" href="#earn">Or earn one</a>
   </section>
 
   <section class="rules" aria-label="How the Atelier works">
@@ -34,6 +35,19 @@
   </section>
 
   <div id="pieces" class="pieces" aria-live="polite"><p class="loading">Opening the Atelier…</p></div>
+
+  <section class="trails" id="earn" aria-labelledby="earn-h">
+    <p class="eyebrow">Earned, not bought</p>
+    <h2 id="earn-h">Walk a trail. Earn a piece.</h2>
+    <p class="lede">A few of each limited piece are kept aside for people who build RoamWise with us: travellers who keep coming back, creators who tell the story, hosts who open their doors. Finish every milestone on a trail and the piece is yours, numbered and certified like any other. Nothing is drawn by lot. First to finish, while places remain.</p>
+    <div class="trail-how">
+      <div><b>1</b><p>Choose a trail and start it. Your days begin that day.</p></div>
+      <div><b>2</b><p>Complete every milestone. One of them always brings someone new in.</p></div>
+      <div><b>3</b><p>Send your proof. Mohit checks it by hand and signs your certificate.</p></div>
+    </div>
+    <div id="trails" class="trail-list" aria-live="polite"></div>
+    <div id="roll" class="roll" hidden><h3>Roll of honour</h3><ul id="roll-list"></ul></div>
+  </section>
 
   <section class="verify" id="verify">
     <p class="eyebrow">Authenticity</p>
@@ -63,6 +77,24 @@
     <p class="fine">No payment is taken here. Mohit will contact you personally within two days.</p>
     <button type="submit" class="cta" id="req-send">Send my request</button>
     <p id="req-out" role="status"></p>
+  </form>
+</dialog>
+<dialog id="trail" aria-labelledby="trail-h">
+  <form id="trail-form" method="dialog">
+    <button type="button" class="x" id="trail-x" aria-label="Close">×</button>
+    <p class="eyebrow" id="trail-eyebrow">Start this trail</p>
+    <h2 id="trail-h">—</h2>
+    <p id="trail-sub" class="req-sub"></p>
+    <label>Your name<input name="name" required maxlength="60" autocomplete="name"></label>
+    <label>Mobile<input name="phone" inputmode="tel" maxlength="16" autocomplete="tel"></label>
+    <label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>
+    <label>City<input name="city" maxlength="60" autocomplete="address-level2"></label>
+    <label>Instagram or YouTube handle, or your property's name (optional)<input name="handle" maxlength="80"></label>
+    <label>Who told you about the trails? (optional)<input name="invitedBy" maxlength="80"></label>
+    <label id="trail-proof-l" hidden>Your proof: order numbers, your code, links to reels and trip stories<textarea name="proof" maxlength="1500" rows="5"></textarea></label>
+    <p class="fine" id="trail-fine">Free to start. Use the same mobile or email when you send your proof.</p>
+    <button type="submit" class="cta" id="trail-send">Start the trail</button>
+    <p id="trail-out" role="status"></p>
   </form>
 </dialog>
 <script src="atelier.js" defer></script>

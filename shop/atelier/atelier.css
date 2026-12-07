@@ -62,20 +62,48 @@ input:focus,textarea:focus{outline:1px solid var(--gold)}
 .foot{padding:60px 0 70px;color:var(--mute);font:13px/1.7 var(--sans);text-align:center}
 dialog{background:#12100b;color:var(--ink);border:1px solid var(--line);padding:0;max-width:520px;width:calc(100% - 28px)}
 dialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(3px)}
-#req-form{padding:34px clamp(20px,5vw,40px) 30px;position:relative}
-#req-form h2{font:400 32px/1.1 var(--serif);margin:0 0 6px}
+#req-form,#trail-form{padding:34px clamp(20px,5vw,40px) 30px;position:relative}
+#req-form h2,#trail-form h2{font:400 32px/1.1 var(--serif);margin:0 0 6px}
 .req-sub{color:var(--mute);margin:0 0 20px;font-size:15px}
 label{display:block;font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:0 0 14px}
 label input,label textarea{display:block;margin-top:7px;letter-spacing:0;text-transform:none}
 .fine{font:13px var(--sans);color:var(--mute);margin:4px 0 18px}
 .x{position:absolute;top:10px;right:14px;background:none;border:0;color:var(--mute);font-size:30px;cursor:pointer;line-height:1}
-#req-out{margin:14px 0 0;font:15px var(--sans);min-height:1.4em}
+#req-out,#trail-out{margin:14px 0 0;font:15px var(--sans);min-height:1.4em}
+/* Trails: earn a limited piece instead of buying it */
+.cta.ghost{border-color:var(--line);color:var(--ink);margin-left:10px}
+.trails{margin:clamp(70px,12vh,130px) 0 0;padding-top:clamp(40px,7vh,70px);border-top:1px solid var(--line)}
+.trails>h2{font:400 clamp(32px,5vw,56px)/1.05 var(--serif);margin:0 0 16px}
+.trails .lede{max-width:760px;color:var(--mute)}
+.trail-how{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:34px 0 10px}
+.trail-how div{border-top:1px solid var(--line);padding-top:14px}
+.trail-how b{font:italic 400 22px var(--serif);color:var(--gold)}
+.trail-how p{margin:6px 0 0;font-size:15.5px}
+.track{font:600 11.5px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin:54px 0 6px}
+.trail{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:clamp(18px,3vw,40px);padding:30px 0;border-bottom:1px solid rgba(201,165,90,.12);align-items:start}
+.trail-art{aspect-ratio:1;background:#000 center/cover no-repeat;border:1px solid var(--line)}
+.trail h4{font:400 clamp(26px,3.4vw,36px)/1.1 var(--serif);margin:0 0 6px}
+.trail .line{font-style:italic;color:var(--mute);margin:0 0 10px}
+.trail .prize{font:600 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
+.trail ol{margin:0 0 12px;padding-left:22px}
+.trail ol li{padding:5px 0;font-size:15.5px}
+.trail ol li::marker{color:var(--gold);font-style:italic}
+.trail .rule{font:13px var(--sans);color:var(--mute);margin:2px 0}
+.trail .left{font:13px var(--sans);color:var(--mute);margin:10px 0 0}
+.trail-cta{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+.trail-cta .cta{padding:12px 22px;margin:0}
+.roll{margin-top:50px;padding:26px clamp(18px,4vw,40px);border:1px solid var(--line)}
+.roll h3{font:400 26px var(--serif);margin:0 0 10px}
+.roll ul{margin:0;padding:0;list-style:none}
+.roll li{padding:8px 0;border-bottom:1px solid rgba(243,234,216,.06);font-size:15.5px}
+@media(max-width:860px){.trail-how{grid-template-columns:1fr}.trail{grid-template-columns:1fr}.trail-art{max-width:220px}.cta.ghost{margin:10px 0 0}}
 @media(max-width:860px){.rules{grid-template-columns:1fr 1fr}.rules div{border-left:0;padding-left:0;border-top:1px solid var(--line)}.rules div:nth-child(-n+2){border-top:0}.piece{grid-template-columns:1fr}.piece:nth-child(odd) .art{order:0}.mark{letter-spacing:.2em;font-size:12px}.top .back:last-child{display:none}}
 @media(max-width:520px){.rules{grid-template-columns:1fr}.rules div:nth-child(2){border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta{transition:none}}
 /* certificate page */
 .cert{max-width:760px;margin:clamp(30px,7vh,70px) auto;padding:clamp(34px,7vw,70px);border:1px solid var(--gold);outline:1px solid var(--line);outline-offset:8px;text-align:center;background:linear-gradient(180deg,#14110b,#0d0b08)}
 .cert h1{font-size:clamp(30px,6vw,52px);margin:0 0 6px}
+.cert .earned{font:600 11.5px var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin:10px 0}
 .cert .who{font:italic 400 clamp(24px,4vw,34px) var(--serif);margin:26px 0 4px}
 .cert .num{font:400 clamp(40px,8vw,72px) var(--serif);color:var(--gold);margin:22px 0 0;line-height:1}
 .cert .code{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--mute);margin:26px 0 0;word-break:break-all}

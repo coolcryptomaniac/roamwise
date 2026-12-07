@@ -66,3 +66,9 @@ singori-lover, plus new: thand-nahi-lagti (pahadi in a t-shirt in the snow), ban
 
 
 All 12 redone with ChatGPT Plus image generation on 5 Dec 2026 (designs dated after 6 Dec and these redos carry the ROAMWISE signature).
+| ✅ `shaadi-pahadon-mein` | Done on the free cloud bridge (7 Dec 2026, wedding and honeymoon range): a marigold wedding mandap on a Himalayan meadow at dusk, lamps lit, a peak behind. |
+| ✅ `pichhaura-bride` | Done on the free cloud bridge (7 Dec 2026, wedding and honeymoon range): a saffron rangwali pichhaura draped over a brass kalash with mango leaves and marigolds. |
+| ✅ `team-bride` | Done on the free cloud bridge (7 Dec 2026, wedding and honeymoon range): red and gold wedding bangles, mehndi cones and marigolds on a wooden floor under fairy lights. |
+| ✅ `team-groom` | Done on the free cloud bridge (7 Dec 2026, wedding and honeymoon range): a cream wedding safa with a jewelled brooch, a marigold garland and a brass lamp on carved wood. |
+| ✅ `honeymoon-mode` | Done on the free cloud bridge (7 Dec 2026, wedding and honeymoon range): two steaming cups of chai on a wooden balcony rail above a misty valley at sunrise. |
+| ✅ `just-married` | Done on the free cloud bridge (7 Dec 2026, wedding and honeymoon range): a marigold-decked scooter with two helmets on a Himalayan road at sunset. |
