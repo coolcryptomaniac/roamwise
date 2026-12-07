@@ -10,6 +10,7 @@ Use **Cloudflare Worker Secret** bindings for credentials an already-authorized 
 | --- | --- | --- |
 | Firebase server-side reads and verified payments | `FIREBASE_SERVICE_ACCOUNT_JSON` | Dedicated service account, least-privilege Firestore/FCM scopes; protect key; never client-side |
 | Cashfree live checkout | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` | Merchant checkout API only; no autonomous refunds/payouts |
+| Cashfree Payouts (monthly payouts, stay payouts) | `CF_PAYOUT_CLIENT_ID`, `CF_PAYOUT_CLIENT_SECRET`, `CF_PAYOUT_PUBLIC_KEY`, `PAYOUTS_AUTO` | Transfers only while the admin switch is on, up to the automatic limits in `docs/MONTHLY-PAYOUTS.md`; larger ones need a founder click |
 | Qikink verified paid shop orders | `QIKINK_CLIENT_ID`, `QIKINK_CLIENT_SECRET` | Order creation only after verified payment, SKU/pricing approval and idempotency |
 | AgentMail outreach/delivery | `AGENTMAIL_API_KEY`, `AGENTMAIL_ADMIN_TOKEN` | Sender and admin access separated; human-approved, consent-aware initial outreach |
 | Optional AI services | `GROQ_API_KEY`, `SARVAM_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | Provider-specific limited-budget key; keep unfunded routes disabled |
