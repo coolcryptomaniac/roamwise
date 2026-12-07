@@ -4,7 +4,9 @@
      node tools/outreach/mail-guard.mjs outreach message.json <campaign-id>
      node tools/outreach/mail-guard.mjs team message.json
 
-   message.json = { "to": ["a@b.com"], "cc": [], "bcc": [], "subject": "...", "body": "..." }
+   message.json = { "to": ["a@b.com"], "cc": [], "bcc": [], "subject": "...", "body": "...", "html": "<optional HTML version>" }
+   The team update may carry an HTML version ("html"): it is checked with the same rules as the plain-text body (its visible
+   text, links and images), and it may not contain scripts, forms or images from outside roamwise.co.in.
 
    It is a last line of defence, not a substitute for judgement: it blocks what it can recognise (money and funding talk,
    people's salaries, secrets, stray phone numbers, extra recipients, wrong subject or signature). A blocked message is never
@@ -24,6 +26,14 @@ const SECRET_PATTERNS = [
   ['api key', /\bAIza[0-9A-Za-z_-]{20,}\b/], ['api key', /\bsk-[A-Za-z0-9_-]{16,}\b/], ['github token', /\bgh[pousr]_[A-Za-z0-9]{20,}\b/], ['slack token', /\bxox[abprs]-[A-Za-z0-9-]{10,}\b/],
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/], ['aadhaar-like number', /\b\d{4}\s?\d{4}\s?\d{4}\b/], ['gstin', /\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/], ['pan', /\b[A-Z]{5}\d{4}[A-Z]\b/],
 ];
+/* Extra words only the team update blocks: unit economics, supplier and pricing internals, dashboard metrics and the
+   automation behind the update. Staff get tasks and public facts, not the founder's numbers or tooling. */
+const TEAM_ONLY_WORDS = ['margin', 'margins', 'markup', 'net rate', 'net rates', 'cost price', 'supplier rate', 'supplier rates', 'unit economics',
+  'mrr', 'arr', 'ebitda', 'gmv', 'cac', 'ltv', 'qikink', 'incubation fee', 'programme fee', 'program fee', 'success fee', 'scheduled task',
+  'autopilot', 'claude', 'chatgpt', 'admin console', 'admin dashboard', 'reference letter', 'performance review', 'attendance'];
+export const htmlText = (h) => String(h || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])>/gi, '\n')
+  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/[ \t]+/g, ' ');
+const htmlRefs = (h) => (String(h || '').match(/\b(?:href|src)\s*=\s*["']([^"']+)["']/gi) || []).map((x) => x.replace(/^[^=]+=\s*["']|["']$/g, ''));
 const MONEY = /(?:₹|\brs\.?\s?|\binr\s?|\$|\busd\s?)\s?\d|\b\d[\d,.]*\s?(?:k|l|lakh|lakhs|cr|crore|crores|million|mn)\b(?=\s|[.,;:)]|$)/i;
 const PROMISE = /\b(?:free|complimentary|paid|payment|commission|discount|stipend|barter|guarantee|guaranteed)\b/i;
 const PHONE = /(?:\+?91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/g;
@@ -92,8 +102,18 @@ export function checkTeamUpdate(m) {
   if (!/Internal/i.test(tail)) p.push({ rule: 'footer', match: 'confidentiality footer missing' });
   const all = subject + '\n' + body;
   p.push(...scan(all, { phones: [], emails: [SUPPORT] }), ...urlProblems(all));
-  if (MONEY.test(all)) p.push({ rule: 'money', match: 'no rupee, dollar or lakh/crore amounts in the team update' });
-  return result(p);
+  const html = typeof m.html === 'string' ? m.html : '';
+  const text = html ? htmlText(html) : '';
+  if (html) {
+    if (/<(script|form|iframe|object|embed)\b/i.test(html) || /\son[a-z]+\s*=/i.test(html)) p.push({ rule: 'html-active-content', match: 'no scripts, forms, frames or event handlers in the HTML' });
+    p.push(...scan(text, { phones: [], emails: [SUPPORT] }));
+    htmlRefs(html).forEach((u) => { if (/^mailto:/i.test(u)) { if (lower(u.slice(7).split('?')[0]) !== SUPPORT) p.push({ rule: 'email-address', match: u }); return; } if (/^#/.test(u)) return; try { if (!SITE_HOSTS.includes(new URL(u).hostname)) p.push({ rule: 'external-link', match: u }); } catch (_) { p.push({ rule: 'external-link', match: u }); } });
+    if (!/On behalf of Mohit Pandey, Founder/.test(text) || !/Internal/i.test(text)) p.push({ rule: 'signature', match: 'the HTML version needs the same signature and confidentiality footer' });
+  }
+  const both = all + '\n' + text;
+  TEAM_ONLY_WORDS.forEach((w) => { if (wordHit(both, w)) p.push({ rule: 'team-confidential-word', match: w }); });
+  if (MONEY.test(both)) p.push({ rule: 'money', match: 'no rupee, dollar or lakh/crore amounts in the team update' });
+  return result(p.filter((x, i, a) => a.findIndex((y) => y.rule === x.rule && y.match === x.match) === i));
 }
 
 /* CLI */
