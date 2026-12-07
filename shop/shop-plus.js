@@ -66,7 +66,7 @@
 
   /* ---------- wishlist + compare on cards, promo cards in the grid ---------- */
   const PROMOS = [
-    ...(Date.now() < Date.parse('2027-01-15') ? [{ ad: '/shop/ads/ad-ghughutiya.webp', href: '/shop/?q=kauva', alt: 'Ghughutiya drop: order by 5 January' }] : []),
+    ...(Date.now() < Date.parse('2027-01-17') ? [{ ad: '/shop/ads/ad-ghughutiya.webp', href: '/shop/?q=kauva', alt: 'Ghughutiya drop: order by 5 January' }] : []),
     { ad: '/shop/ads/ad-slogans.webp', href: '/shop/?col=slogans', alt: 'New drop: Pahadi slogans, 27 designs. 10% off with code ROAMWISE10' },
     { ad: '/shop/ads/ad-rave-hoodie.webp', href: '/shop/?col=rave', alt: 'Rave to Passion KumAIonyX hoodie' },
     { ad: '/shop/ads/ad-couple.webp', href: '/shop/?col=slogans', alt: 'Couple goals: matching sets for two' },

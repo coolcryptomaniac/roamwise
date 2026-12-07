@@ -5,6 +5,8 @@
   reel-pahadi-vs-plains.mp4  meme format: "Plains wale" vs "Pahadi" in four quick beats
   carousel-which-one-*.jpg Instagram carousel: "Which one are you?" (cover + 6 designs + call to action)
   banner-ghughutiya.webp, ad-ghughutiya.webp, reel-ghughutiya.mp4   the Ghughutiya / Uttarayani festival drop
+    (15 Jan 2027: the sun enters Makar at 21:17 IST on 14 Jan, after sunset, so the festival is the 15th;
+     the drop stays up to 17 Jan for the across-the-Saryu day and late shoppers)
   carousel-saal-ka-hisaab-*.jpg, reel-saal-ka-hisaab.mp4   (7 Dec 2026) year-end recap, built from the slogan art alone
 
 Needs curated.py builds of the designs below (shop/curated/<id>/lifestyle-*.jpg); outputs go to shop/ads/.
@@ -159,14 +161,14 @@ def carousel():
 
 def ghughutiya():
     kk = L('kale-kauva', 'cs')
-    image_ad(CUR / (S + 'kale-kauva') / 'lifestyle-ms.jpg', 'GHUGHUTIYA · UTTARAYANI', ['Kale kauva', 'kale!'], 'Festival drop · order by 5 Jan to wear it on 14 Jan',
+    image_ad(CUR / (S + 'kale-kauva') / 'lifestyle-ms.jpg', 'GHUGHUTIYA · UTTARAYANI', ['Kale kauva', 'kale!'], 'Festival drop · order by 5 Jan to wear it on 15 Jan',
              cy=0.2).save(OUT / 'ad-ghughutiya.webp', quality=82)
-    ads.fashion_banner(CUR / (S + 'kale-kauva') / 'lifestyle-bd.jpg', 'GHUGHUTIYA DROP', 'Kale kauva', 'kale!', 'ORDER BY 5 JAN · 14 JAN', cy=0.25).save(OUT / 'banner-ghughutiya.webp', quality=82)
-    scenes = [card(L('kale-kauva', 'ms'), [('Ghughutiya', 'abril', 120, CREAM), ('is coming.', 'pacifico', 120, MARIGOLD)], kicker='UTTARAYANI · 14 JAN'),
+    ads.fashion_banner(CUR / (S + 'kale-kauva') / 'lifestyle-bd.jpg', 'GHUGHUTIYA DROP', 'Kale kauva', 'kale!', 'ORDER BY 5 JAN · 15 JAN', cy=0.25).save(OUT / 'banner-ghughutiya.webp', quality=82)
+    scenes = [card(L('kale-kauva', 'ms'), [('Ghughutiya', 'abril', 120, CREAM), ('is coming.', 'pacifico', 120, MARIGOLD)], kicker='UTTARAYANI · 15 JAN'),
               card(L('ghughuti-basuti', 'fs'), [('Ghughuti', 'abril', 120, CREAM), ('basuti', 'pacifico', 120, MARIGOLD)], kicker='FESTIVAL DROP'),
               card(L('kale-kauva', 'cb'), [('Matching sets', 'abril', 110, CREAM), ('for the mela', 'pacifico', 110, MARIGOLD)], kicker='COUPLE GOALS', cy=0.3),
               card(kk, [('Kids, crop tops,', 'abril', 104, CREAM), ('hoodies & mugs', 'pacifico', 104, MARIGOLD)], kicker='FOR THE WHOLE FAMILY'),
-              card(L('kale-kauva', 'sq'), [('Order by 5 Jan', 'abril', 110, CREAM), ('wear it on 14 Jan', 'pacifico', 100, MARIGOLD), ('roamwise.co.in/shop', 'bebas', 96, GOLD)], kicker='GHUGHUTIYA DROP', cy=0.3, code=True)]
+              card(L('kale-kauva', 'sq'), [('Order by 5 Jan', 'abril', 110, CREAM), ('wear it on 15 Jan', 'pacifico', 100, MARIGOLD), ('roamwise.co.in/shop', 'bebas', 96, GOLD)], kicker='GHUGHUTIYA DROP', cy=0.3, code=True)]
     render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-ghughutiya.mp4', dur=2.6)
 
 

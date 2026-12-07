@@ -74,7 +74,7 @@ test('viral pieces: couple pan, pahadi vs plains, which-one carousel, Ghughutiya
     const st = fs.statSync(path.join(root, 'shop/ads', f));
     assert.ok(st.size > 10000 && st.size < (f.endsWith('.mp4') ? 5e6 : 4e5), f);
   }
-  assert.match(read('shop/index.html'), /data-until="2027-01-15"><img src="\/shop\/ads\/banner-ghughutiya\.webp"/);
+  assert.match(read('shop/index.html'), /data-until="2027-01-17"><img src="\/shop\/ads\/banner-ghughutiya\.webp"/);
   assert.match(read('shop/shop-plus.js'), /a\[data-until\]/);
 });
 

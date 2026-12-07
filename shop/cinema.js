@@ -16,7 +16,7 @@
   const EVENTS = [
     ['2026-12-25', '🎄', 'Christmas', 'Matching elf tees for the whole family', 'christmas', 'hoodie'],
     ['2027-01-01', '🎆', 'New Year 2027', 'Hello 2027: squad tees for the countdown', 'newyear', ''],
-    ['2027-01-14', '🐦', 'Ghughutiya · Uttarayani', 'Kale kauva kale: family tees for Makar Sankranti', 'ghughutiya', 'kauva'],
+    ['2027-01-15', '🐦', 'Ghughutiya · Uttarayani', 'Kale kauva kale: family tees for Makar Sankranti', 'ghughutiya', 'kauva'],
     ['2027-02-14', '❤️', "Valentine's Day", 'King & Queen couple sets with your photo', 'couple', ''],
     ['2027-03-10', '🌙', 'Eid', 'Eid Mubarak: family sets and gift mugs', 'eid', 'mug'],
     ['2027-03-22', '🎨', 'Holi', 'Holi hai! White tees made for colour', 'holi', ''],
