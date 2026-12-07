@@ -37,6 +37,14 @@ test('devotional designs stay off playful accessories; edgy lines stay off kids 
   }
 });
 
+test('7 Dec 2026 trend-run designs: listed, on disk, romantic line kept off kids items', () => {
+  for (const s of ['le-kauva-bado', 'bukhari-season', 'pahadi-perks', 'saal-naya-pahad-wahi', 'myar-pahadi']) {
+    assert.ok(slogans.some((d) => d.id === 'auto-20261207-slogan-' + s), s);
+  }
+  const myar = slogans.find((d) => d.id.endsWith('slogan-myar-pahadi'));
+  assert.ok(!myar.products.some((p) => p.startsWith('kids-')), 'couple hard-launch line stays off kids items');
+});
+
 test('shop shows the collection chip and rail', () => {
   assert.match(fs.readFileSync(path.join(root, 'shop/shop.js'), 'utf8'), /slogans: '😂 Pahadi slogans'/);
   assert.match(fs.readFileSync(path.join(root, 'shop/shop-plus.js'), 'utf8'), /rail-slogans/);

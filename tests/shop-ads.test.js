@@ -77,3 +77,15 @@ test('viral pieces: couple pan, pahadi vs plains, which-one carousel, Ghughutiya
   assert.match(read('shop/index.html'), /data-until="2027-01-15"><img src="\/shop\/ads\/banner-ghughutiya\.webp"/);
   assert.match(read('shop/shop-plus.js'), /a\[data-until\]/);
 });
+
+test('Saal Ka Hisaab year-end recap: 9-slide carousel and a mobile-sized reel, built from slogan art on disk', () => {
+  for (const f of ['reel-saal-ka-hisaab.mp4', 'reel-saal-ka-hisaab-cover.jpg', ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'carousel-saal-ka-hisaab-' + n + '.jpg')]) {
+    const st = fs.statSync(path.join(root, 'shop/ads', f));
+    assert.ok(st.size > 10000 && st.size < (f.endsWith('.mp4') ? 5e6 : 4e5), f);
+  }
+  const py = read('tools/shop-engine/viral.py');
+  for (const m of py.matchAll(/\('(auto-\d{8}-slogan-[a-z0-9-]+)'/g)) {
+    assert.ok(fs.existsSync(path.join(root, 'shop/curated-src/slogans', m[1] + '.png')), m[1]);
+  }
+  assert.doesNotMatch(py.split('Saal Ka Hisaab')[1], /spotify|wrapped/i, 'own name and look, no streaming-app branding');
+});

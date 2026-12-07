@@ -5,9 +5,11 @@
   reel-pahadi-vs-plains.mp4  meme format: "Plains wale" vs "Pahadi" in four quick beats
   carousel-which-one-*.jpg Instagram carousel: "Which one are you?" (cover + 6 designs + call to action)
   banner-ghughutiya.webp, ad-ghughutiya.webp, reel-ghughutiya.mp4   the Ghughutiya / Uttarayani festival drop
+  carousel-saal-ka-hisaab-*.jpg, reel-saal-ka-hisaab.mp4   (7 Dec 2026) year-end recap, built from the slogan art alone
 
 Needs curated.py builds of the designs below (shop/curated/<id>/lifestyle-*.jpg); outputs go to shop/ads/.
-usage: python3 tools/shop-engine/viral.py"""
+usage: python3 tools/shop-engine/viral.py            (carousel + pahadi vs plains)
+       python3 tools/shop-engine/viral.py hisaab     (Saal Ka Hisaab only; needs no curated build)"""
 import math, os, pathlib, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFilter
 import ads  # same folder: fonts, colours, card(), cover(), pill(), txt(), render_reel()
@@ -168,8 +170,100 @@ def ghughutiya():
     render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-ghughutiya.mp4', dur=2.6)
 
 
+# ---------------------------------------------------------------- 5. "Saal Ka Hisaab 2026" year-end recap (7 Dec 2026)
+# Rides December's year-in-review / "audio twin" season with our own name and look (no streaming-app branding).
+# Built straight from the slogan art (shop/curated-src/slogans/*.png), so it needs no curated.py build or model photos.
+SRC_ART = ROOT / 'shop/curated-src/slogans'
+HISAAB = [  # slogan id, the stat label, the number, the small print
+    ('auto-20261205-slogan-just-2-km', 'Km walked after "bas 2 km aur"', '412', 'every pahadi said it. None of them meant it.'),
+    ('auto-20261203-slogan-chai-chill-chotiyan', 'Cups of chai', '1,095', 'three a day, minimum. Four if it snowed.'),
+    ('auto-20261203-slogan-pahadi-wifi', 'Days the network worked', '11', 'and sukoon was full on all 365.'),
+    ('auto-20261206-slogan-bandar-chashma', 'Villain of the year', 'BANDAR', 'took two chashmas and one aloo paratha.'),
+    ('auto-20261206-slogan-thand-nahi-lagti', 'Jackets worn at -5°C', '0', '"thand nahi lagti." (It did.)'),
+    ('auto-20261203-slogan-kumaon-is-heaven', 'Your pahadi twin lives in', 'ALMORA', 'tag them. They already know.'),
+    ('auto-20261207-slogan-saal-naya-pahad-wahi', 'Plan for 2027', 'PAHAD', 'saal naya, pahad wahi.'),
+]
+
+
+def _margin(w, h):
+    """Top/bottom safe margin: the reel's slow push-in crops ~5 % off each edge of the 9:16 frames."""
+    return int(46 * w / 1080) if h / w < 1.5 else int(h * 0.075)
+
+
+def _art(i, box_w, box_h):
+    a = Image.open(SRC_ART / f'{i}.png').convert('RGBA')
+    a.thumbnail((box_w, box_h), Image.LANCZOS)
+    return a
+
+
+def hisaab_slide(k, w=1080, h=1350):
+    i, label, big, small = HISAAB[k]
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    pill(d, w // 2, m, f'SAAL KA HISAAB 2026  ·  {k + 1}/{len(HISAAB)}', F('bebas', int(48 * s)))
+    top, bot = m + int(110 * s), int(h - 560 * s - m + 40 * s)
+    a = _art(i, int(w * 0.8), bot - top)
+    img.paste(a, ((w - a.width) // 2, top + (bot - top - a.height) // 2), a)
+    y = int(h - 440 * s - m + 40 * s)
+    txt(d, (w // 2, y), label, F('abril', int(70 * s)), CREAM)
+    big_f = F('bungee', int(150 * s))
+    while d.textbbox((0, 0), big, font=big_f)[2] > w * 0.9:
+        big_f = F('bungee', int(big_f.size * 0.92))
+    txt(d, (w // 2, y + int(180 * s)), big, big_f, MARIGOLD)
+    txt(d, (w // 2, y + int(270 * s)), small, F('mukta', int(44 * s)), GOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def hisaab_cover(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    s = w / 1080
+    picks = [HISAAB[n][0] for n in (0, 1, 3, 4)]
+    tw, th = w // 2, int(h * 0.56) // 2
+    for n, i in enumerate(picks):
+        a = _art(i, tw - int(130 * s), th - int(40 * s))  # side room: the reel push-in trims the edges
+        img.paste(a, ((n % 2) * tw + (tw - a.width) // 2, _margin(w, h) + (n // 2) * th + (th - a.height) // 2), a)
+    d = ImageDraw.Draw(img)
+    y = int(h * 0.66)
+    txt(d, (w // 2, y), 'Saal ka hisaab', F('abril', int(124 * s)), CREAM)
+    txt(d, (w // 2, y + int(150 * s)), '2026, pahadi edition', F('pacifico', int(96 * s)), MARIGOLD)
+    pill(d, w // 2, y + int(210 * s), 'SWIPE  >>', F('bebas', int(56 * s)))
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def hisaab_end(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    y = int(h * 0.3)
+    txt(d, (w // 2, y), 'Your turn.', F('abril', int(120 * s)), CREAM)
+    txt(d, (w // 2, y + int(150 * s)), 'Post your hisaab.', F('pacifico', int(100 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(290 * s)), 'Comment: how many km was your "bas 2 km"?', F('mukta', int(46 * s)), CREAM)
+    txt(d, (w // 2, y + int(360 * s)), 'Tag your pahadi twin.', F('mukta', int(46 * s)), CREAM)
+    pill(d, w // 2, y + int(430 * s), '10% OFF · CODE ROAMWISE10', F('bebas', int(64 * s)), RED, CREAM)
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(56 * s)), GOLD)
+    return img
+
+
+def saal_ka_hisaab():
+    """Instagram carousel (1080x1350, 9 slides) + a 9:16 reel of the same beats."""
+    slides = [hisaab_cover()] + [hisaab_slide(k) for k in range(len(HISAAB))] + [hisaab_end()]
+    for n, im in enumerate(slides):
+        im.save(OUT / f'carousel-saal-ka-hisaab-{n}.jpg', quality=88)
+    RW, RH = int(1080 * 1.12), int(1920 * 1.12)  # render_reel pushes in from 1.12x, like card()
+    scenes = [hisaab_cover(RW, RH)] + [hisaab_slide(k, RW, RH) for k in range(len(HISAAB))] + [hisaab_end(RW, RH)]
+    render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-saal-ka-hisaab.mp4', dur=2.4)
+
+
 if __name__ == '__main__':
     import sys
+    only = sys.argv[1:]
     sys.argv = [sys.argv[0]]
-    carousel(); pahadi_vs_plains()
+    if only == ['hisaab']:
+        saal_ka_hisaab()
+    else:
+        carousel(); pahadi_vs_plains()
     print('viral pieces written')
