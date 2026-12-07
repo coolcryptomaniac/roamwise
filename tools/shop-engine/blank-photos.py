@@ -52,6 +52,17 @@ BLANKS = {
     'white-mug': 'A plain glossy white ceramic 11 oz coffee mug, side view with the handle on the right, the large smooth blank side facing the camera.',
     'steel-bottle': 'A plain matte black stainless steel 750 ml water bottle standing upright, front view, smooth blank body, silver cap.',
     'notebook': 'A plain A5 notebook with a blank matte white cover, lying flat, seen from directly above.',
+    # 7 Dec 2026, batch C (founder: carry Qikink's bottomwear, drinkware and the full kids range)
+    'joggers': 'A pair of plain black cotton jogger pants with ribbed ankle cuffs and a drawstring waist, laid flat and symmetrical, FRONT view, both side pockets visible.',
+    'sweatpants': 'A pair of plain black heavyweight straight-leg cotton sweatpants with an elastic drawstring waist, laid flat and symmetrical, FRONT view.',
+    'terry-shorts': 'A pair of plain black cotton terry shorts with an elastic drawstring waist, laid flat and symmetrical, FRONT view.',
+    'romper': 'A plain white short-sleeve cotton baby bodysuit romper with snap buttons at the bottom, laid flat and symmetrical, FRONT view, infant size.',
+    'girls-tee': "A plain black short-sleeve crew-neck children's cotton T-shirt with a slightly fitted girls cut, FRONT view, laid flat and symmetrical, kid size.",
+    'acid-wash-tee-back': 'A black acid-wash vintage faded oversized cotton T-shirt with drop shoulders seen from the BACK, laid flat and symmetrical, mottled stone-washed texture.',
+    'trucker-cap': 'A plain black trucker cap with a foam front panel and black mesh back, front view, curved brim, large blank smooth front panel.',
+    'tumbler': 'A plain white 20 oz stainless steel insulated travel tumbler with a clear lid, standing upright, front view, smooth blank body.',
+    'sipper': 'A plain white 750 ml aluminium sipper water bottle with a silver screw cap and carabiner loop, standing upright, front view, smooth blank body.',
+    'enamel-mug': 'A plain white enamel camping mug with a thin dark-blue rim, side view with the handle on the right, the large smooth blank side facing the camera.',
     'dog-tee': 'A plain black small dog T-shirt laid flat, seen from directly above, back panel facing the camera, symmetrical.',
     'pet-bandana': 'A plain pure white triangular pet bandana laid flat, seen from directly above, point facing down.',
 }
