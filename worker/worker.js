@@ -297,7 +297,7 @@ export default {
     if(path === 'stays/decide' && request.method === 'GET') return handleStayDecide(request, env);
     if(path === 'shop/decide' && request.method === 'GET') return handleShopDecide(request, env);
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
-    if(path === 'referral/me' || path === 'referral/claim') return handleReferral(request, env, path);
+    if(path === 'referral/me' || path === 'referral/claim' || path === 'referral/welcome') return handleReferral(request, env, path);
     if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);

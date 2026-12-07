@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rewardFor, nextStep, canonEmail, isDisposable, checkClaim, decideClaim, addBonusCoins } from '../worker/lib/referral-core.js';
+import { rewardFor, nextStep, canonEmail, isDisposable, checkClaim, decideClaim, addBonusCoins, coinsFor, settledAt, milestoneAt, nextMilestone } from '../worker/lib/referral-core.js';
 import { handleReferral, runReferralRewards } from '../worker/handlers/referrals.js';
 import { walletKey } from '../worker/lib/wallet-core.js';
 
@@ -33,11 +33,11 @@ test('claims are refused for self-referral, unverified, repeat and same-device a
 
 test('coins are granted only after a first paid stay is finished, with every duplicate check', () => {
   const d = (x) => decideClaim({ claim, orders: [order()], nowMs: NOW, granted: 0, ...x });
-  assert.deepEqual(d(), { action: 'grant', coins: 300, orderId: 'rwstay_1', phone: '9876543210' });
-  assert.equal(d({ orders: [] }).reason, 'no_paid_stay');
+  assert.deepEqual(d(), { action: 'grant', coins: 300, orderId: 'rwstay_1', phone: '9876543210', kind: 'stay' });
+  assert.equal(d({ orders: [] }).reason, 'no_paid_order');
   assert.equal(d({ orders: [order({ checkout: '2026-12-19' })] }).reason, 'stay_not_finished');
-  assert.equal(d({ orders: [order({ status: 'refunded_to_wallet' })] }).reason, 'no_paid_stay');
-  assert.equal(d({ orders: [order({ amount: 500 })] }).reason, 'below_minimum');
+  assert.equal(d({ orders: [order({ status: 'refunded_to_wallet' })] }).reason, 'no_paid_order');
+  assert.equal(d({ orders: [order({ amount: 500 })] }).reason, 'no_paid_order');
   assert.equal(d({ orders: [order({ createdAt: '2026-10-01T00:00:00Z' })] }).reason, 'existing_customer');
   assert.equal(d({ referrerPhones: ['+91 98765 43210'] }).reason, 'same_phone_as_referrer');
   assert.equal(d({ usedPhones: ['9876543210'] }).reason, 'phone_already_rewarded');
@@ -89,4 +89,41 @@ test('nothing is paid while referrals are switched off, and anonymous calls are 
   const env = fakeEnv({ REFERRALS_ENABLED: 'false' });
   assert.equal((await runReferralRewards(env, { nowMs: NOW })).skipped, true);
   assert.equal((await handleReferral(new Request('https://x/referral/me'), env, 'referral/me', NOW)).status, 401);
+});
+
+test('growth loop: rewards are capped at 10% of what the friend paid, and shop orders qualify once final', () => {
+  assert.equal(coinsFor(0, 5000), 300);   // tier cap
+  assert.equal(coinsFor(0, 999), 99);     // 10% of a tee
+  assert.equal(coinsFor(600, 5000), 100); // later tier
+  const shop = (o) => ({ kind: 'shop', id: 'RWS-1', status: 'paid', amount: 999, createdAt: '2026-11-25T00:00:00Z', paidAt: '2026-11-25T00:00:00Z', phone: '9876500000', ...o });
+  const d = (o, x) => decideClaim({ claim, orders: [shop(o)], nowMs: NOW, granted: 0, ...x });
+  assert.equal(d({}, { nowMs: Date.parse('2026-12-10T00:00:00Z') }).reason, 'order_not_settled'); // paid 25 Nov, untracked: final 16 Dec
+  assert.deepEqual(d({}, { nowMs: Date.parse('2026-12-17T00:00:00Z') }), { action: 'grant', coins: 99, orderId: 'RWS-1', phone: '9876500000', kind: 'shop' });
+  assert.equal(d({ deliveredAt: '2026-11-28T00:00:00Z' }, { nowMs: Date.parse('2026-12-13T00:00:00Z') }).action, 'grant'); // delivered 28 Nov + 14 days
+  assert.equal(d({ amount: 300 }, { nowMs: Date.parse('2026-12-30T00:00:00Z') }).reason, 'no_paid_order');
+  assert.equal(d({ refunded: true }, { nowMs: Date.parse('2026-12-30T00:00:00Z') }).reason, 'no_paid_order');
+  assert.equal(settledAt(shop({ deliveredAt: '2026-12-01T00:00:00Z' })), Date.parse('2026-12-15T00:00:00Z'));
+});
+
+test('milestones pay once at 3, 10 and 25 friends', () => {
+  assert.equal(milestoneAt(2), null);
+  assert.equal(milestoneAt(3).coins, 150);
+  assert.equal(milestoneAt(10).coins, 500);
+  assert.deepEqual([nextMilestone(0).at, nextMilestone(0).left], [3, 3]);
+  assert.equal(nextMilestone(30), null);
+});
+
+test('end to end: a first shop order rewards both sides, the third friend pays the milestone', async () => {
+  const env = fakeEnv({}), T0 = Date.parse('2026-11-01T00:00:00Z'), LATER = Date.parse('2026-12-30T00:00:00Z');
+  const me = await (await handleReferral(req('referral/me', 'GET'), env, 'referral/me', T0, as('ref@gmail.com'))).json();
+  assert.deepEqual([me.rewarded, me.nextMilestone.at, me.welcomePct], [0, 3, 10]);
+  const friends = ['a1@gmail.com', 'b2@gmail.com', 'c3@gmail.com'];
+  for (const [i, f] of friends.entries()) assert.equal((await handleReferral(req('referral/claim', 'POST', { code: me.code, device: 'device-f' + i + '-xyz' }), env, 'referral/claim', T0, as(f))).status, 200);
+  const orders = friends.map((f, i) => ({ orderId: 'RWS-' + i, status: 'paid', environment: 'live', totalPaise: 149900, paidAt: '2026-11-10T00:00:00Z', createdAt: '2026-11-10T00:00:00Z', customer: { email: f, phone: '98765000' + (10 + i) } }));
+  const run = await runReferralRewards(env, { nowMs: LATER, deps: { listShopOrders: async () => orders } });
+  assert.deepEqual([run.granted, run.milestones], [3, 1]);
+  const w = JSON.parse(env.m.get('wallet:' + await walletKey('ref@gmail.com')));
+  assert.deepEqual(w.lots.map((l) => l.amount), [149, 149, 149, 150]);
+  const welcome = await (await handleReferral(new Request('https://x/referral/welcome?code=' + me.code), env, 'referral/welcome', LATER)).json();
+  assert.equal(welcome.live, true);
 });

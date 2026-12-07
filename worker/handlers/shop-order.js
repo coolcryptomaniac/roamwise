@@ -12,6 +12,8 @@
  *  - Paid orders are queued (fulfilmentState: 'queued') and sent to Qikink by lib/shop-fulfil.js, but only when
  *    config/shop.qikinkEnabled is true and the Qikink Worker secrets exist; an hourly cron retries failures.
  *  - Checkout is OFF unless config/shop.enabled === true (admin-written, public-read, flags only). */
+import { pendingClaimFor } from './referrals.js';
+const REFERRAL_WELCOME_PCT = 0.10; // a referred friend's welcome price on shop orders (capped per product by maxDiscount)
 import { onWalletShort, onWalletCleared, retryLinkOk, alertFounder } from '../lib/qikink-wallet-alert.js';
 import { CORS, json } from '../lib/http.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
@@ -129,8 +131,19 @@ export function createShopHandlers(overrides) {
     /* family / couple / squad sets: 3+ personalised pieces in one order (still capped per product at the profit floor) */
     const pz = (body.items || []).filter((l) => l && isPersonal(l.id)).reduce((n, l) => n + (Number(l.qty) || 0), 0);
     const combo = pz >= 3 ? { pct: 0.10, kind: 'combo', label: 'Family / squad set price' } : null;
-    const best = bestDiscount(priced, cat, body.items, [code, member, combo]);
+    /* referred friend (pending claim, signed in with that email): welcome price, still capped per product at the profit floor */
+    const friend = body.idToken ? await referralWelcome(env, body.idToken) : null;
+    const best = bestDiscount(priced, cat, body.items, [code, member, combo, friend]);
     return body.useCoins ? withCoins(env, body, best, cat) : best;
+  }
+
+  async function referralWelcome(env, idToken) {
+    try {
+      const t = await deps.verifyIdToken(String(idToken).slice(0, 4096), env);
+      if (!t || !t.email || t.email_verified !== true) return null;
+      const claim = await (deps.pendingReferral || pendingClaimFor)(env, t.email);
+      return claim ? { pct: REFERRAL_WELCOME_PCT, kind: 'referral', label: "Friend's welcome price" } : null;
+    } catch (_) { return null; }
   }
 
   /* RoamWise Coins (free reward credit) as a discount on Cashfree orders: at most 10% of the order (wallet-core

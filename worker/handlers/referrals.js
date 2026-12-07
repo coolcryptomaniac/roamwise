@@ -1,20 +1,25 @@
 /* Referral rewards: endpoints and the daily reward job. Rules are in lib/referral-core.js.
  *   GET  /referral/me      your code, link, current reward and counts (sign-in or wallet link)
  *   POST /referral/claim   {code, device} a signed-in friend with a verified email claims a code
- * Daily job: pays bonus coins to both people once the friend's first paid stay is finished.
+ *   GET  /referral/welcome?code=  public: is this a live invite code (for the friend's welcome banner)
+ * Daily job: pays bonus coins to both people once the friend's first paid stay or shop order is final, plus a
+ * one-time milestone bonus to the referrer at 3, 10 and 25 rewarded friends.
  * Off unless REFERRALS_ENABLED = "true". New coins stop at PROMO_MONTHLY_CAP for the month.
  *
  * KV: refcode:<CODE> = {email}        refuser:<hash> = {code, devices[]}
  *     refclaim:<friend hash> = {code, referrer, friend, device, at, status, reason}
  *     refstats = {granted, months:{YYYY-MM: coins}}   refmonth:<hash>:<YYYY-MM> = count
  *     refphone:<10 digits>, refdev:<device> = '1' once rewarded
+ *     refuser:<hash>.rewarded = lifetime rewarded friends, .milestones = [3, 10, ...] already paid
  * Hashes are of the canonical email; no raw device or IP data is kept beyond the device id the app already uses. */
 import { json } from '../lib/http.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 import { sha256Hex, walletKey, emptyWallet, readWalletLinkToken } from '../lib/wallet-core.js';
 import { istMonth, PROMO_CAP_DEFAULT } from '../lib/company-ledger.js';
-import { canonEmail, checkClaim, decideClaim, addBonusCoins, rewardFor, nextStep, validCode, validDevice, MIN_ORDER, REFERRER_MONTHLY_MAX } from '../lib/referral-core.js';
+import { canonEmail, checkClaim, decideClaim, addBonusCoins, rewardFor, nextStep, validCode, validDevice, MIN_ORDER, MIN_SHOP_ORDER, VALUE_SHARE, REFERRER_MONTHLY_MAX, MILESTONES, milestoneAt, nextMilestone } from '../lib/referral-core.js';
+import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
+import { listDocs } from '../lib/firestore-rest.js';
 
 const SITE = 'https://roamwise.co.in';
 const FIREBASE_PROJECT = 'roamwisepro';
@@ -59,8 +64,20 @@ async function ensureUser(env, email, device) {
   return { h, code, user: u };
 }
 
+/* A friend's referral claim that has not been rewarded or rejected yet (used for the shop welcome price). */
+export async function pendingClaimFor(env, email) {
+  if (!env || !env.RW_KV || !enabled(env) || !canonEmail(email)) return null;
+  const c = await getJ(env, 'refclaim:' + await hashOf(email));
+  return c && c.status === 'pending' ? c : null;
+}
+
 export async function handleReferral(request, env, path, nowMs = Date.now(), deps = {}) {
   if (!env.RW_KV) return json({ error: 'referrals_unavailable' }, 503);
+  if (path === 'referral/welcome' && request.method === 'GET') {
+    const code = String(new URL(request.url).searchParams.get('code') || '').toUpperCase();
+    const live = enabled(env) && validCode(code) && !!(await getJ(env, 'refcode:' + code));
+    return json({ ok: true, live, welcomePct: live ? 10 : 0, minOrder: MIN_ORDER, minShopOrder: MIN_SHOP_ORDER });
+  }
   let b = {};
   if (request.method === 'POST') { try { b = await request.json(); } catch (_) { b = {}; } }
   const t = b.t || new URL(request.url).searchParams.get('t') || '';
@@ -70,11 +87,13 @@ export async function handleReferral(request, env, path, nowMs = Date.now(), dep
 
   if (path === 'referral/me' && request.method === 'GET') {
     if (!who.verified) return json({ error: 'verify_email', message: 'Verify your email to get a referral link.' }, 403);
-    const { h, code } = await ensureUser(env, who.email, '');
+    const { h, code, user } = await ensureUser(env, who.email, '');
     const stats = (await getJ(env, 'refstats')) || { granted: 0 };
-    const month = istMonth(nowMs);
+    const month = istMonth(nowMs), rewarded = Number(user.rewarded) || 0;
     return json({ ok: true, enabled: enabled(env), code, link: SITE + '/?ref=' + code, coinsEach: rewardFor(stats.granted), next: nextStep(stats.granted),
-      minOrder: MIN_ORDER, monthlyMax: REFERRER_MONTHLY_MAX, rewardedThisMonth: Number(await env.RW_KV.get('refmonth:' + h + ':' + month)) || 0 });
+      minOrder: MIN_ORDER, minShopOrder: MIN_SHOP_ORDER, valueSharePct: Math.round(VALUE_SHARE * 100), welcomePct: 10, monthlyMax: REFERRER_MONTHLY_MAX,
+      rewardedThisMonth: Number(await env.RW_KV.get('refmonth:' + h + ':' + month)) || 0,
+      rewarded, milestones: MILESTONES, nextMilestone: nextMilestone(rewarded) });
   }
 
   if (path === 'referral/claim' && request.method === 'POST') {
@@ -105,6 +124,19 @@ async function listAll(env, prefix, max) {
   return out;
 }
 
+/* Live, paid shop orders in the shape decideClaim reads. Empty when the service account is not configured. */
+async function shopOrders(env, deps) {
+  try {
+    let rows;
+    if (deps.listShopOrders) rows = await deps.listShopOrders(env);
+    else { const sa = parseServiceAccount(env); rows = await listDocs(env, await getServiceAccountAccessToken(env), sa.project_id, 'shopOrders', MAX_ORDERS); }
+    return (rows || []).filter((o) => o && o.environment !== 'sandbox' && o.customer && o.customer.email).map((o) => ({
+      kind: 'shop', id: o.orderId || o.id, email: o.customer.email, phone: (o.customer && o.customer.phone) || (o.ship && o.ship.phone) || '',
+      status: o.status === 'paid' || o.paidAt ? 'paid' : String(o.status || ''), refunded: /refund|cancel/i.test(String(o.status || '')) || !!o.refundedAt,
+      amount: Math.floor((Number(o.totalPaise) || 0) / 100), createdAt: o.createdAt, paidAt: o.paidAt, deliveredAt: o.deliveredAt }));
+  } catch (_) { return []; }
+}
+
 async function credit(env, email, refId, coins, note, nowMs) {
   const key = await walletKey(email);
   const w = (await getJ(env, 'wallet:' + key)) || emptyWallet(email);
@@ -114,7 +146,7 @@ async function credit(env, email, refId, coins, note, nowMs) {
 }
 
 /* Daily: pay finished referrals. Never touches cash lots, orders or payouts. */
-export async function runReferralRewards(env, { nowMs = Date.now() } = {}) {
+export async function runReferralRewards(env, { nowMs = Date.now(), deps = {} } = {}) {
   const sum = { checked: 0, granted: 0, rejected: 0, waiting: 0, coins: 0 };
   if (!env.RW_KV || !enabled(env)) return { ...sum, skipped: true };
   const claimKeys = await listAll(env, 'refclaim:', MAX_CLAIMS);
@@ -122,10 +154,12 @@ export async function runReferralRewards(env, { nowMs = Date.now() } = {}) {
   for (const k of claimKeys) { const c = await getJ(env, k); if (c && c.status === 'pending') pending.push([k, c]); }
   if (!pending.length) return sum;
   const byEmail = new Map();
+  const add = (e, o) => { if (e) byEmail.set(e, [...(byEmail.get(e) || []), o]); };
   for (const k of await listAll(env, 'stayorder:', MAX_ORDERS)) {
-    const o = await getJ(env, k); const e = o && canonEmail(o.email);
-    if (e) byEmail.set(e, [...(byEmail.get(e) || []), o]);
+    const o = await getJ(env, k); add(o && canonEmail(o.email), o);
   }
+  /* First paid shop orders qualify too (live orders only; refunds never do). */
+  for (const o of await shopOrders(env, deps)) add(canonEmail(o.email), o);
   const month = istMonth(nowMs);
   const stats = (await getJ(env, 'refstats')) || { granted: 0, months: {} };
   stats.months = stats.months || {};
@@ -146,8 +180,17 @@ export async function runReferralRewards(env, { nowMs = Date.now() } = {}) {
     if (d.action === 'reject') { sum.rejected++; await putJ(env, k, { ...claim, status: 'rejected', reason: d.reason, decidedAt: new Date(nowMs).toISOString() }); continue; }
     const id = k.slice(9, 33);
     await credit(env, claim.friendEmail || claim.friend, 'ref:' + id + ':friend', d.coins, 'Welcome reward: referred by a friend', nowMs);
-    await credit(env, claim.referrer, 'ref:' + id + ':referrer', d.coins, 'Referral reward: your friend completed a stay', nowMs);
+    await credit(env, claim.referrer, 'ref:' + id + ':referrer', d.coins, d.kind === 'shop' ? 'Referral reward: your friend placed their first order' : 'Referral reward: your friend completed a stay', nowMs);
     stats.granted++; stats.months[month] = (stats.months[month] || 0) + d.coins * 2;
+    /* milestone bonus for the referrer, once each, inside the same monthly promo cap */
+    const ru = (await getJ(env, 'refuser:' + rh)) || { devices: [] };
+    ru.rewarded = (Number(ru.rewarded) || 0) + 1;
+    const ms = milestoneAt(ru.rewarded);
+    if (ms && !(ru.milestones || []).includes(ms.at) && cap(env) - stats.months[month] >= ms.coins) {
+      await credit(env, claim.referrer, 'refms:' + rh.slice(0, 16) + ':' + ms.at, ms.coins, ms.name + ' bonus: ' + ms.at + ' friends joined through you', nowMs);
+      ru.milestones = [...(ru.milestones || []), ms.at]; stats.months[month] += ms.coins; sum.milestones = (sum.milestones || 0) + 1; sum.coins += ms.coins;
+    }
+    await putJ(env, 'refuser:' + rh, ru);
     await putJ(env, 'refstats', stats);
     await env.RW_KV.put(monthKey, String((Number(await env.RW_KV.get(monthKey)) || 0) + 1), { expirationTtl: 70 * 24 * 3600 });
     if (d.phone) await env.RW_KV.put('refphone:' + d.phone, '1');
