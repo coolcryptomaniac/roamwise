@@ -82,3 +82,18 @@ label input,label textarea{display:block;margin-top:7px;letter-spacing:0;text-tr
 .cert .sig{margin:40px auto 0;padding-top:12px;border-top:1px solid var(--line);max-width:260px;font:500 12px var(--sans);letter-spacing:.14em;color:var(--mute)}
 .cert .bad{color:#e8a09a}
 @media print{.top,.foot,.noprint{display:none}body{background:#fff;color:#000}.cert{background:#fff;border-color:#000;outline:0}.cert .num,.eyebrow{color:#000}}
+/* seal, signature and proof (7 Dec 2026) */
+.signrow{display:flex;align-items:center;justify-content:center;gap:clamp(20px,6vw,60px);margin:38px 0 0;flex-wrap:wrap}
+.signed{text-align:center}
+.autograph{font:400 clamp(34px,6vw,48px)/1 "Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive;color:var(--ink);margin:0 0 4px;transform:rotate(-3deg)}
+.cert .sig{margin:0 auto;padding-top:10px}
+.signedat{font:500 11.5px var(--sans);letter-spacing:.06em;color:var(--mute);margin:8px 0 0}
+.seal{width:clamp(120px,22vw,160px);height:auto;color:var(--gold);transform:rotate(-8deg);flex:0 0 auto}
+.proof{margin:30px 0 0;text-align:left;border-top:1px solid var(--line);padding-top:14px}
+.proof summary{cursor:pointer;font:600 11px var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--gold);text-align:center}
+.plabel{font:600 10.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
+.mono{font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;margin:0;color:var(--ink)}
+.okline{color:#9fd8a4;font:14px var(--sans);margin:14px 0 0}
+.pnote{font:13px/1.6 var(--sans);color:var(--mute);margin:16px 0 0}
+@media print{.seal,.autograph{color:#000}.proof{display:block}.proof summary{display:none}.mono,.plabel,.pnote,.okline,.signedat{color:#000}}
+.rwb-bar~.top{position:static}
