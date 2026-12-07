@@ -55,6 +55,7 @@ async function loadLive() {
   S.accounts = accts ? accts.docs.map((d) => ({ id: d.id })) : [];
   S.partners = parts ? parts.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
   S.bookings = books ? books.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+  S.shop = await safe('Shop orders', async () => { const u = firebase.auth().currentUser; if (!u) throw Error('sign in'); const r = await fetch('https://roamwise-api.founder-f53.workers.dev/admin/shop/kpis', { headers: { Authorization: 'Bearer ' + await u.getIdToken() }, cache: 'no-store' }); const j = await r.json(); if (!r.ok || !j.ok) throw Error(j.message || 'HTTP ' + r.status); return j.shop; });
   S.outreach = await safe('Outreach tracker file', async () => { const r = await fetch('../outreach/creators.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); });
   const override = pol && pol.exists && Array.isArray((pol.data() || {}).list) ? pol.data().list : [];
   const fromPartners = S.partners.filter((p) => p.creatorMatching && p.creatorMatching.enabled).map((p) => policyFromPartner(p.id, p));
@@ -97,6 +98,8 @@ function overview() {
     ${kpi(num(S.sales.done), 'Completed bookings', '#sales', S.sales.open ? num(S.sales.open) + ' not completed' : '')}
     ${kpi(inr(S.sales.gross), 'Booking value', '#sales')}
     ${kpi(inr(S.sales.comm), 'Commission earned', '#sales')}
+    ${S.shop ? kpi(inr(S.shop.total.revenue), 'Shop revenue', '/admin/#kpis', num(S.shop.total.orders) + ' paid orders · ' + inr(S.shop.thisMonth.revenue) + ' this month') : ''}
+    ${S.shop ? kpi(inr(S.shop.total.profit), 'Shop profit', '/admin/#kpis', (S.shop.total.marginPct == null ? '—' : S.shop.total.marginPct + '%') + ' margin' + (S.shop.total.estimated ? ' · part estimate' : '')) : ''}
   </div>
   <div class="hb-grid2">
     <div class="hb-card"><h2>Creator pipeline</h2>${bars(stage)}</div>
