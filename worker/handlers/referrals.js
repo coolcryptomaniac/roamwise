@@ -64,6 +64,16 @@ async function ensureUser(env, email, device) {
   return { h, code, user: u };
 }
 
+/* One line for customer emails: the buyer's own invite link (registers the code so a friend can claim it).
+   Empty when referrals are off or anything fails, so an email is never blocked by this. */
+export async function inviteLineFor(env, email) {
+  try {
+    if (!env || !env.RW_KV || !enabled(env) || !canonEmail(email)) return '';
+    const { code } = await ensureUser(env, email, '');
+    return 'Gift a friend 10% off their first RoamWise shop order with your link: ' + SITE + '/?ref=' + code + ' (you both get bonus coins after their first trip or order).';
+  } catch (_) { return ''; }
+}
+
 /* A friend's referral claim that has not been rewarded or rejected yet (used for the shop welcome price). */
 export async function pendingClaimFor(env, email) {
   if (!env || !env.RW_KV || !enabled(env) || !canonEmail(email)) return null;

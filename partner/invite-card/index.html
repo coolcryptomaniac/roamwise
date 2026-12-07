@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoamWise guest invite card</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.ico">
+<!-- Printable QR card for partner homestays and hotels: guests scan it at check-out, get 10% off their first
+     RoamWise shop order, and the partner (the signed-in account) earns referral coins. The code is the
+     partner's own referral code from GET /referral/me; nothing else about the partner is printed. -->
+<style>
+body{margin:0;background:#100c1c;color:#fff0dc;font:15px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:20px auto;padding:16px}
+a{color:#f8c985}.muted{color:#cdbfa8;font-size:13px}
+input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #6b5a85;background:#1d152a;color:#fff0dc;font-size:15px;margin:6px 0 10px}
+button{background:#E8BA6C;color:#14141C;border:0;border-radius:11px;padding:11px 16px;font-weight:800;cursor:pointer;margin:4px 6px 4px 0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.card{background:#FAF7F0;color:#14141C;border-radius:14px;padding:16px 14px;text-align:center;border:2px solid #E8BA6C;break-inside:avoid}
+.card h2{margin:0 0 2px;font-size:18px}.card .p{font-size:12px;color:#6a5a40;margin:0 0 8px}
+.card .q{display:flex;justify-content:center;margin:8px 0}.card .q img,.card .q canvas{width:150px;height:150px}
+.card .o{font-size:13px;font-weight:700;margin:6px 0 2px}.card .s{font-size:10.5px;color:#5a5040}
+.card .c{font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.08em;margin-top:6px}
+@media print{body{background:#fff}main{max-width:none;margin:0;padding:0}.np{display:none}.cards{gap:8mm}.card{border-color:#c9a25b}}
+</style></head>
+<body><main>
+<div class="np"><a href="/partner/">← Partner desk</a>
+<h1 style="color:#f8c985;margin:.3em 0">Guest invite card</h1>
+<p>Print this and keep it at reception or in the room. Guests who scan it get <b>10% off their first RoamWise shop order</b>. When their first stay or order is complete, <b>you and the guest both get RoamWise coins</b>, plus bonus coins at 3, 10 and 25 guests.</p>
+<label>Name on the card (your property)<input id="prop" maxlength="40" placeholder="e.g. Pine View Homestay"></label>
+<button id="mk" type="button">Make my cards</button><button id="pr" type="button" hidden>Print</button>
+<p id="msg" class="muted" role="status"></p></div>
+<div class="cards" id="cards"></div>
+<p class="muted np">Coins are RoamWise credit, valid 180 days, never cash. Your own bookings and accounts do not count.</p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/partner/config.js"></script><script src="/vendor/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+var API='https://roamwise-api.founder-f53.workers.dev',$=function(id){return document.getElementById(id)},link='',code='';
+function say(t){$('msg').textContent=t}
+function cards(){
+  var name=($('prop').value||'').trim().slice(0,40)||'Thank you for staying with us';
+  var box=$('cards');box.replaceChildren();
+  for(var i=0;i<4;i++){
+    var c=document.createElement('div');c.className='card';
+    var h=document.createElement('h2');h.textContent=name;
+    var p=document.createElement('p');p.className='p';p.textContent='Plan your next Himalayan trip on RoamWise';
+    var q=document.createElement('div');q.className='q';
+    var o=document.createElement('div');o.className='o';o.textContent='Scan for 10% off your first RoamWise order';
+    var s=document.createElement('div');s.className='s';s.textContent='AI trip planner · verified stays · Pahadi merch';
+    var k=document.createElement('div');k.className='c';k.textContent='roamwise.co.in · code '+code;
+    c.append(h,p,q,o,s,k);box.append(c);
+    try{new window.QRCode(q,{text:link+'&utm_source=qrcard&utm_medium=print',width:150,height:150,correctLevel:window.QRCode.CorrectLevel.M})}catch(e){q.textContent=link}
+  }
+  $('pr').hidden=false;
+}
+$('pr').onclick=function(){window.print()};
+$('mk').onclick=function(){if(code)cards();else say('Sign in to RoamWise with your partner account first, then open this page again.')};
+var cfg=window.RW_PARTNER_CONFIG&&RW_PARTNER_CONFIG.firebase;
+try{firebase.initializeApp(cfg);firebase.auth().onAuthStateChanged(function(u){
+  if(!u){say('Sign in to RoamWise with your partner account first (for example on the wallet page), then open this page again.');return}
+  say('Getting your invite code…');
+  u.getIdToken().then(function(t){return fetch(API+'/referral/me',{headers:{authorization:'Bearer '+t}})}).then(function(r){return r.json()}).then(function(d){
+    if(!d||!d.ok||!d.enabled||!/^RW[A-Z2-7]{8}$/.test(d.code||'')){say((d&&d.message)||'Invites are not available on this account yet. Verify your email and try again.');return}
+    code=d.code;link=d.link;say('Ready. Add your property name and make your cards.');
+  }).catch(function(){say('Could not reach RoamWise. Please try again.')});
+})}catch(e){say('Sign-in is not available right now.')}
+})();
+</script>
+</body></html>
