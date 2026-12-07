@@ -7,6 +7,9 @@ on:
       - 'tests/emulator/package.json'
       - '.github/workflows/booking-firestore-emulator.yml'
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   booking-emulator:
     runs-on: ubuntu-latest

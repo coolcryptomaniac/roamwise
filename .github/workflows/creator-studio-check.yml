@@ -10,6 +10,9 @@ on:
       - 'creators/**'
       - '.github/workflows/creator-studio-check.yml'
 
+permissions:
+  contents: read
+
 jobs:
   creator-studio:
     runs-on: ubuntu-latest
