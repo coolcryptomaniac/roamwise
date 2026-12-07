@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoamWise Atelier · Numbered pieces from Almora</title>
+<meta name="description" content="Limited, reserve and one-of-one pieces from RoamWise, made in Almora. Every piece is numbered, certified and never repeated.">
+<meta name="robots" content="index, follow, noai, noimageai">
+<meta property="og:title" content="RoamWise Atelier · Numbered. Certified. Never repeated.">
+<meta property="og:description" content="From an edition of 25 to a single piece priced at ₹100 crore. Made in Almora.">
+<meta property="og:image" content="https://roamwise.co.in/shop/curated-src/slogans/ai/nanda-devi.jpg">
+<link rel="canonical" href="https://roamwise.co.in/shop/atelier/">
+<link rel="stylesheet" href="atelier.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/shop/">← RoamWise Shop</a>
+  <span class="mark">ROAMWISE <i>Atelier</i></span>
+  <a class="back" href="#verify">Verify a certificate</a>
+</header>
+<main>
+  <section class="hero">
+    <p class="eyebrow">Almora · Kumaon Himalaya</p>
+    <h1>Numbered.<br>Certified.<br>Never repeated.</h1>
+    <p class="lede">Most of what we make is for everyone. These few pieces are not. Each has a fixed number that will ever exist. When the last one is placed, the artwork is retired.</p>
+    <a class="cta" href="#pieces">See the pieces</a>
+  </section>
+
+  <section class="rules" aria-label="How the Atelier works">
+    <div><b>I</b><h2>A fixed number</h2><p>Twenty-five, five, two or one. The number is set before the first piece is placed and is never raised.</p></div>
+    <div><b>II</b><h2>The price only climbs</h2><p>Each piece placed raises the price of the next. The first collector always pays the least. There are no sales and no codes here.</p></div>
+    <div><b>III</b><h2>A certificate you can check</h2><p>Every piece carries a signed certificate with its own number. Anyone can verify it on this page, today or in twenty years.</p></div>
+    <div><b>IV</b><h2>By request</h2><p>Nothing here is bought with a tap. You write to us, Mohit calls you, and everything is agreed in writing before you pay.</p></div>
+  </section>
+
+  <div id="pieces" class="pieces" aria-live="polite"><p class="loading">Opening the Atelier…</p></div>
+
+  <section class="verify" id="verify">
+    <p class="eyebrow">Authenticity</p>
+    <h2>Verify a certificate</h2>
+    <p>Enter the number printed on the certificate. It begins with RW.</p>
+    <form id="verify-form"><input id="verify-in" autocomplete="off" spellcheck="false" placeholder="RW-ALPENGLOW-1-…" aria-label="Certificate number" maxlength="80"><button type="submit">Verify</button></form>
+    <p id="verify-out" role="status"></p>
+  </section>
+
+  <footer class="foot">
+    <p>Artwork on this page is shown as a preview and is protected. It may not be copied, reproduced or used to train AI systems.</p>
+    <p>RoamWise · Almora, Uttarakhand · <a href="/shop/">Back to the shop</a></p>
+  </footer>
+</main>
+
+<dialog id="req" aria-labelledby="req-h">
+  <form id="req-form" method="dialog">
+    <button type="button" class="x" id="req-x" aria-label="Close">×</button>
+    <p class="eyebrow">Request to buy</p>
+    <h2 id="req-h">—</h2>
+    <p id="req-sub" class="req-sub"></p>
+    <label>Your name<input name="name" required maxlength="60" autocomplete="name"></label>
+    <label>Mobile<input name="phone" inputmode="tel" maxlength="16" autocomplete="tel"></label>
+    <label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>
+    <label>City<input name="city" maxlength="60" autocomplete="address-level2"></label>
+    <label>Anything we should know (optional)<textarea name="note" maxlength="600" rows="3"></textarea></label>
+    <p class="fine">No payment is taken here. Mohit will contact you personally within two days.</p>
+    <button type="submit" class="cta" id="req-send">Send my request</button>
+    <p id="req-out" role="status"></p>
+  </form>
+</dialog>
+<script src="atelier.js" defer></script>
+</body>
+</html>

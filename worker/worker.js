@@ -67,6 +67,7 @@
    decides whether the app talks to the Worker at all.
    ========================================================================= */
 
+import { handleAtelier } from './lib/shop-atelier.js';
 import { handleArtInbox as handleArtDrop } from './handlers/art-inbox.js';
 import { CORS, json } from './lib/http.js';
 import { handleDesignCatalogue } from './handlers/design-catalogue.js';
@@ -344,6 +345,7 @@ export default {
     if(path === 'shop/invoice' && request.method === 'GET') return handleShopInvoice(request, env);
     if(path === 'shop/code' && request.method === 'GET') return handleShopCode(request, env);
     if(path === 'shop/code/new' && (request.method === 'GET' || request.method === 'POST')) return handleShopGift(request, env);
+    if(path.startsWith('shop/atelier/')) return handleAtelier(request, env, path);
     if(path === 'shop/personal' && request.method === 'POST') return handleShopPersonal(request, env, { overLimit, hash: sha256Hex, blanks: (e) => blanksFor(e, SHOP_ENGINE_BLANKS) });
     if(path === 'shop/personal/decide' && request.method === 'GET') return handleShopPersonalDecide(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);

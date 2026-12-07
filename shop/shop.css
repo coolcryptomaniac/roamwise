@@ -429,3 +429,12 @@ html,body{overflow-x:clip}
 #popular-shelf{display:none!important} /* the Top 10 rail covers it */
 .browse-h{font:800 22px Outfit,system-ui;margin:34px 0 4px}
 @media(max-width:720px){.slide{padding:16px 16px 34px;gap:10px}.slide .art img{max-height:170px}.slide h2,.slide h1{font-size:24px}.spot-card{padding:16px}}
+
+/* Atelier entry points (7 Dec 2026): a thin ivory-and-gold strip under the category bar, and a card lower down */
+.atelier-strip{display:flex;align-items:center;gap:14px;margin:10px 0 0;padding:11px 16px;border:1px solid rgba(201,165,90,.45);background:linear-gradient(90deg,#0b0a08,#17130b);color:#f3ead8;text-decoration:none;border-radius:4px}
+.atelier-strip span{font:600 12px Outfit,system-ui;letter-spacing:.3em;white-space:nowrap}
+.atelier-strip i{font:italic 400 17px Georgia,serif;letter-spacing:0;color:#c9a55a}
+.atelier-strip em{flex:1;font:400 13px Georgia,serif;color:#a89c84;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atelier-strip b{font:600 11.5px Outfit,system-ui;letter-spacing:.18em;color:#c9a55a;white-space:nowrap}
+.atelier-card{text-decoration:none;color:inherit;border-color:rgba(201,165,90,.5)!important}
+@media(max-width:560px){.atelier-strip em{display:none}.atelier-strip{justify-content:space-between}}
