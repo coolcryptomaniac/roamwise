@@ -1,0 +1,56 @@
+{
+ "images": 10,
+ "stopped": null,
+ "results": [
+  {
+   "key": "art-atelier-buransh-first-light",
+   "model": "lucid-origin",
+   "file": "art-atelier-buransh-first-light.png"
+  },
+  {
+   "key": "art-atelier-ghughutiya-morning",
+   "model": "lucid-origin",
+   "file": "art-atelier-ghughutiya-morning.png"
+  },
+  {
+   "key": "art-atelier-chai-above-clouds",
+   "model": "lucid-origin",
+   "file": "art-atelier-chai-above-clouds.png"
+  },
+  {
+   "key": "art-atelier-founders-box",
+   "model": "lucid-origin",
+   "file": "art-atelier-founders-box.png"
+  },
+  {
+   "key": "art-atelier-jhoda",
+   "model": "lucid-origin",
+   "file": "art-atelier-jhoda.png"
+  },
+  {
+   "key": "art-atelier-lala-bazaar",
+   "model": "lucid-origin",
+   "file": "art-atelier-lala-bazaar.png"
+  },
+  {
+   "key": "art-atelier-long-way-home",
+   "model": "lucid-origin",
+   "file": "art-atelier-long-way-home.png"
+  },
+  {
+   "key": "art-atelier-alpenglow",
+   "model": "lucid-origin",
+   "file": "art-atelier-alpenglow.png"
+  },
+  {
+   "key": "art-atelier-kumaon-patron",
+   "model": "lucid-origin",
+   "file": "art-atelier-kumaon-patron.png"
+  },
+  {
+   "key": "art-atelier-himalaya",
+   "model": "lucid-origin",
+   "file": "art-atelier-himalaya.png"
+  }
+ ]
+}
