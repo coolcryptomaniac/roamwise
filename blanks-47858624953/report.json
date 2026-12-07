@@ -1,0 +1,36 @@
+{
+ "images": 6,
+ "stopped": null,
+ "results": [
+  {
+   "key": "art-shaadi-pahadon-mein",
+   "model": "lucid-origin",
+   "file": "art-shaadi-pahadon-mein.png"
+  },
+  {
+   "key": "art-pichhaura-bride",
+   "model": "lucid-origin",
+   "file": "art-pichhaura-bride.png"
+  },
+  {
+   "key": "art-team-bride",
+   "model": "lucid-origin",
+   "file": "art-team-bride.png"
+  },
+  {
+   "key": "art-team-groom",
+   "model": "lucid-origin",
+   "file": "art-team-groom.png"
+  },
+  {
+   "key": "art-honeymoon-mode",
+   "model": "lucid-origin",
+   "file": "art-honeymoon-mode.png"
+  },
+  {
+   "key": "art-just-married",
+   "model": "lucid-origin",
+   "file": "art-just-married.png"
+  }
+ ]
+}
