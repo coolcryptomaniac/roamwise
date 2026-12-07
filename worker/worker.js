@@ -79,6 +79,7 @@ import { handleCompanyLedger, runCompanyLedger } from './handlers/company-ledger
 import { handleReferral, runReferralRewards } from './handlers/referrals.js';
 import { handleContests, runContests } from './handlers/contests.js';
 import { handleEarnings } from './handlers/earnings.js';
+import { handlePayrun, runMonthlyPayrun } from './handlers/payrun.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
@@ -298,6 +299,7 @@ export default {
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
     if(path === 'referral/me' || path === 'referral/claim') return handleReferral(request, env, path);
     if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
+    if(path === 'earnings/payee' || path === 'admin/payrun' || path.startsWith('admin/payrun/')) return handlePayrun(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);
     if(path === 'wallet/topup' && request.method === 'POST') return createTripOrder(request, env, 'topup');
@@ -445,6 +447,8 @@ export default {
       try{ await runWalletReleases(env); }catch(e){ /* retried next hour */ }
       /* Partner net-rate payouts after acceptance, and invoice records waiting for Firestore. */
       try{ await runPartnerPayouts(env); }catch(e){ /* retried next hour */ }
+      /* Monthly creator/artist/partner payouts with TDS. Does nothing while the admin switch (payrun:cfg) is off. */
+      try{ await runMonthlyPayrun(env); }catch(e){ /* retried next hour */ }
       try{ await runKvBackup(env); }catch(e){ /* resumes next hour */ }
       /* Group "pay your share": pots past their deadline refund every paid member to their own wallet. */
       try{ await runGroupPots(env); }catch(e){ /* retried next hour */ }

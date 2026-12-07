@@ -14,7 +14,7 @@
 .lg-owed{border-color:#14b8a6}.lg-coin{border-color:#e8ba6c}.lg-ours{border-color:#8b5cf6}
 .lg-alert{border-left:4px solid #e8ba6c;background:#e8ba6c1f;padding:10px 12px;border-radius:8px;margin:8px 0}.lg-ok{border-left:4px solid #14b8a6;background:#14b8a61f;padding:10px 12px;border-radius:8px;margin:8px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid #ffffff1a}th:first-child,td:first-child{text-align:left}
-.lg-scroll{overflow-x:auto}.lg-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.lg-form input,.lg-form select,.lg-pay input{padding:10px;border-radius:9px;border:1px solid #ffffff33;background:#0b0f14;color:inherit;font-size:14px;min-width:0}.lg-pay{display:flex;gap:6px;justify-content:flex-end}.lg-pay input{width:120px}.lg-tax{color:#e8ba6c;font-size:12px;display:block}.lg-muted{opacity:.7;font-size:13px}
+.lg-scroll{overflow-x:auto}.lg-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.lg-form input,.lg-form select,.lg-form label input,.lg-form label select,.lg-pay input{padding:10px;border-radius:9px;border:1px solid #ffffff33;background:#0b0f14;color:inherit;font-size:14px;min-width:0}.lg-pay{display:flex;gap:6px;justify-content:flex-end}.lg-pay input{width:120px}.lg-tax{color:#e8ba6c;font-size:12px;display:block}.lg-muted{opacity:.7;font-size:13px}
 </style>
 <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script></head>
 <body>
@@ -44,11 +44,39 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
   <form id="eAdd" class="lg-form"><input id="eEmail" type="email" placeholder="Partner email" required><input id="eName" placeholder="Name"><select id="eRole"><option value="creator">Creator</option><option value="artist">Artist</option><option value="property">Property</option></select><input id="eAmt" type="number" min="1" step="1" placeholder="Amount ₹" required><input id="eNote" placeholder="What for (shown to them)"><button class="hb-btn hb-primary" type="submit">Add earning</button></form>
   <p id="eMsg" class="lg-muted" role="status"></p>
   <div class="lg-scroll"><table><thead><tr><th>Person</th><th>Role</th><th>This month</th><th>Waiting</th><th>Paid</th><th>Pay</th></tr></thead><tbody id="eRows"></tbody></table></div>
+  <h2 id="payouts">Monthly payouts</h2>
+  <p class="lg-muted">Pays creators, artists and partners once a month, keeps TDS where it applies, and records every step. With the switch off, nothing is created or paid.</p>
+  <div class="lg-card" style="margin:10px 0">
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="prOn" style="width:22px;height:22px"> Monthly payouts are <span id="prOnTxt">off</span></label>
+    <div class="lg-form">
+      <label class="lg-muted">How it pays<select id="prMode"><option value="manual">I pay by hand, then enter the UTR</option><option value="auto">Send automatically (Cashfree Payouts)</option></select></label>
+      <label class="lg-muted">Run on day<input id="prDay" type="number" min="1" max="28"></label>
+      <label class="lg-muted">Hold earnings for (days)<input id="prHold" type="number" min="0" max="90"></label>
+      <label class="lg-muted">Minimum payout ₹<input id="prMin" type="number" min="1"></label>
+      <label class="lg-muted">Ask me above ₹<input id="prAppr" type="number" min="1"></label>
+      <label class="lg-muted">Creator/artist TDS %<input id="prRate" type="number" min="0" max="30" step="0.1"></label>
+      <label class="lg-muted">TDS from yearly ₹<input id="prThr" type="number" min="0"></label>
+      <label class="lg-muted">TDS section<input id="prSec" maxlength="12"></label>
+    </div>
+    <p class="lg-muted" id="prAuto"></p>
+    <p><button class="hb-btn hb-primary" id="prSave" type="button">Save settings</button> <button class="hb-btn" id="prPreview" type="button">Preview this month</button> <button class="hb-btn" id="prRunNow" type="button">Create this month's run now</button></p>
+    <p class="lg-muted">TDS rate, threshold and section are starting values. Confirm them with your CA before turning the switch on.</p>
+  </div>
+  <p id="prMsg" class="lg-muted" role="status"></p>
+  <h3>Payout details waiting for your check</h3>
+  <p class="lg-muted">Call the person on a number you already had before verifying. Changed bank details are the most common payout fraud.</p>
+  <div class="lg-scroll"><table><thead><tr><th>Person</th><th>Details</th><th>PAN</th><th>Status</th><th></th></tr></thead><tbody id="prPayees"></tbody></table></div>
+  <h3 id="prRunTitle">This month</h3>
+  <p class="lg-muted" id="prTotals"></p>
+  <div class="lg-scroll"><table><thead><tr><th>Person</th><th>Gross</th><th>TDS</th><th>Net to pay</th><th>Status</th><th>Action</th></tr></thead><tbody id="prLines"></tbody></table></div>
+  <p><button class="hb-btn" id="prCsv" type="button">Download ledger CSV for the CA</button></p>
+  <details><summary class="lg-muted">Activity log</summary><ol id="prLog" class="lg-muted"></ol></details>
   <p><button class="hb-btn" id="lRun" type="button">Refresh now</button> <span id="lMsg" class="lg-muted" role="status"></span></p>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="/partner/config.js"></script>
 <script src="ledger.js"></script>
+<script src="payrun.js"></script>
 </body>
 </html>
