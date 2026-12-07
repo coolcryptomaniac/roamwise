@@ -20,6 +20,21 @@ function rwVoiceInputLanguage(){
   return typeof rwSpeechLang==='function'?rwSpeechLang():'en-IN';
 }
 
+/* Firefox has no speech recognition; Opera/Brave expose the API but have no
+   speech service behind it (error "network"). Say so instead of "Listening". */
+var RW_VOICE_UNSUPPORTED='Voice input isn\u2019t available in this browser. Use Chrome, Edge or Safari, or type your question.';
+function rwVoiceInputSupported(){
+  var w=typeof window!=='undefined'?window:{};
+  return !!((w.RW&&typeof w.RW.startVoice==='function')||
+    (w.Capacitor&&w.Capacitor.Plugins&&w.Capacitor.Plugins.SpeechRecognition)||
+    w.SpeechRecognition||w.webkitSpeechRecognition);
+}
+function rwVoiceErrorMessage(code){
+  if(code==='not-allowed') return 'Microphone permission denied. Enable it in Settings.';
+  if(code==='network'||code==='service-not-allowed'||code==='language-not-supported') return RW_VOICE_UNSUPPORTED;
+  if(code==='audio-capture') return 'No microphone found. Connect one or type your question.';
+  return 'Voice recognition failed. Please try again or type.';
+}
 var _rwVoiceTarget='heroInput', _rwVoiceSession=0, _rwVoiceActive=false;
 var _rwVoiceStop=null, _rwVoiceListener=null;
 function rwVoiceNotice(state, message){
@@ -58,6 +73,8 @@ function rwVoiceStart(targetId){
     if(!valid()) return;
     rwVoiceStop(); rwVoiceNotice('error',message);
     if(typeof showToast==='function') showToast(message);
+    // The voice panel covers the composer notice, so tell it too.
+    try{ if(window.RWTuskVoiceStudio && typeof window.RWTuskVoiceStudio.listenFailure==='function') window.RWTuskVoiceStudio.listenFailure(message); }catch(e){}
   }
   function finalText(text){
     if(!valid() || !String(text||'').trim()) return;
@@ -99,7 +116,7 @@ function rwVoiceStart(targetId){
     return;
   }
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR) return fail('Voice input is not supported in this browser. Please type instead.');
+  if(!SR) return fail(RW_VOICE_UNSUPPORTED);
   try{
     var rec=new SR();
     rec.lang=rwVoiceInputLanguage();
@@ -119,7 +136,7 @@ function rwVoiceStart(targetId){
         window.RWTuskVoiceStudio.partialTranscript(partial);
       }
     };
-    rec.onerror=function(e){ fail(e && e.error==='not-allowed'?'Microphone permission denied. Enable it in Settings.':'Voice recognition failed. Please try again or type.'); };
+    rec.onerror=function(e){ fail(rwVoiceErrorMessage(e && e.error)); };
     rec.onend=function(){ if(valid()) fail('Listening ended without a result. Try again or type.'); };
     _rwVoiceStop=function(){rec.stop();}; rec.start();
   }catch(e){fail('Could not start the microphone. Please type instead.');}
