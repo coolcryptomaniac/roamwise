@@ -168,6 +168,18 @@ export async function addCreatorCode(env, { name, creatorId, pct = 0.10 }) {
   await writeCodes(env, d);
   return code;
 }
+/* Trail codes (7 Dec 2026): a walker on an Atelier trail gets one personal code to share; each friend gets pct off, once. */
+export async function addTrailCode(env, { name, walker, pct = 0.05 }) {
+  const d = (await readCodes(env)) || { codes: {} };
+  if (d.error) throw new Error('codes unavailable');
+  if (Object.values(d.codes).filter((c) => c.kind === 'trail').length >= 3000) throw new Error('trail codes full');
+  const base = (String(name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10) || 'FRIEND') + 'TRAIL';
+  let code = base;
+  for (let i = 2; d.codes[code] || PUBLIC[code]; i++) code = base + i;
+  d.codes[code] = { pct, kind: 'trail', walker, perPerson: 1, createdAt: new Date().toISOString() };
+  await writeCodes(env, d);
+  return code;
+}
 export async function setCodeOff(env, code, off) {
   const d = await readCodes(env);
   if (!d || d.error || !d.codes[code]) return false;

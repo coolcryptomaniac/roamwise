@@ -117,6 +117,17 @@ body{background:radial-gradient(900px 700px at 8% 160px,rgba(122,19,34,.42),tran
 .trail .left{font:13px var(--sans);color:var(--mute);margin:10px 0 0}
 .trail-cta{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
 .trail-cta .cta{padding:12px 22px;margin:0}
+.my-trail{margin:34px 0 0;padding:26px clamp(18px,4vw,40px);border:1px solid #e2bd6e;background:linear-gradient(135deg,rgba(122,19,34,.3),rgba(19,35,92,.36))}
+.my-trail h3{font:400 clamp(26px,3.6vw,38px)/1.1 var(--serif);margin:0 0 4px}
+.my-trail ol{margin:0 0 10px;padding-left:22px;font-size:15.5px}
+.my-trail .left{font:13px var(--sans);color:var(--mute);margin:0 0 8px}
+.klabel{font:600 11px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:18px 0 6px}
+.prog-n{font:400 22px var(--serif);margin:0 0 8px}
+.prog-t{height:6px;background:rgba(243,234,216,.12);border-radius:3px;overflow:hidden}
+.prog-t i{display:block;height:100%;background:linear-gradient(90deg,var(--crimson),#e2bd6e)}
+.kit-code{font:600 24px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#f0d28c;margin:0 0 4px;user-select:all;-webkit-user-select:all}
+.trail-kit{margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
+.trail-kit .cta{padding:12px 22px}
 .roll{margin-top:50px;padding:26px clamp(18px,4vw,40px);border:1px solid var(--line)}
 .roll h3{font:400 26px var(--serif);margin:0 0 10px}
 .roll ul{margin:0;padding:0;list-style:none}
