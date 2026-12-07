@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rewardFor, nextStep, canonEmail, isDisposable, checkClaim, decideClaim, addBonusCoins, coinsFor, settledAt, milestoneAt, nextMilestone } from '../worker/lib/referral-core.js';
-import { handleReferral, runReferralRewards } from '../worker/handlers/referrals.js';
+import { handleReferral, runReferralRewards, inviteLineFor } from '../worker/handlers/referrals.js';
 import { walletKey } from '../worker/lib/wallet-core.js';
 
 const NOW = Date.parse('2026-12-20T06:00:00Z');
@@ -126,4 +126,13 @@ test('end to end: a first shop order rewards both sides, the third friend pays t
   assert.deepEqual(w.lots.map((l) => l.amount), [149, 149, 149, 150]);
   const welcome = await (await handleReferral(new Request('https://x/referral/welcome?code=' + me.code), env, 'referral/welcome', LATER)).json();
   assert.equal(welcome.live, true);
+});
+
+test('customer emails get the buyer\'s own invite link, and the code becomes claimable', async () => {
+  const env = fakeEnv({});
+  const line = await inviteLineFor(env, 'Buyer@Gmail.com');
+  const code = /\?ref=(RW[A-Z2-7]{8})/.exec(line)[1];
+  assert.ok(env.m.has('refcode:' + code));
+  assert.equal(await inviteLineFor(fakeEnv({ REFERRALS_ENABLED: 'false' }), 'b@gmail.com'), '');
+  assert.equal(await inviteLineFor(env, 'not-an-email'), '');
 });
