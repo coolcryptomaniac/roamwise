@@ -283,10 +283,11 @@
   function closeSheet(el) { el.hidden = true; if ($('pv').hidden && $('buy').hidden && (!$('req') || $('req').hidden)) document.body.style.overflow = ''; }
   document.addEventListener('click', (e) => { const x = e.target.closest('[data-close]'); if (x) closeSheet(x.closest('.sheet')); else if (e.target.classList && e.target.classList.contains('sheet')) closeSheet(e.target); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.sheet:not([hidden])').forEach(closeSheet); });
-  function openProduct(id) {
+  function openProduct(id, selection = {}) {
     const p = find(id); if (!p) return;
     ++colourRequest; // cancel pending previews, including reopening the same product
-    cur = p; qty = 1; size = p.variants.length === 1 ? p.variants[0].id : '';
+    const selected = p.variants.find(v => v.id === selection.variant);
+    cur = p; qty = Number.isInteger(selection.qty) && selection.qty > 0 ? Math.min(p.maxQty, selection.qty) : 1; size = selected ? selected.id : p.variants.length === 1 ? p.variants[0].id : '';
     count(p.id);
     $('pv-img').src = p.image; $('pv-img').alt = p.full;
     const thumbs = $('pv-thumbs');
@@ -305,7 +306,7 @@
     /* colours (5 Dec 2026): variant labels are "<Colour> · <Size>"; swatches pick the colour, buttons the size */
     const colourOf = (v) => (v.label.includes('·') ? v.label.split('·')[0].trim() : '');
     const colours = [...new Set(p.variants.map(colourOf))].filter(Boolean);
-    let pick = colours[0] || '';
+    let pick = (selected && colourOf(selected)) || colours[0] || '';
     let cbox = $('pv-colours');
     if (!cbox) { cbox = document.createElement('div'); cbox.id = 'pv-colours'; cbox.className = 'swatches'; cbox.setAttribute('role', 'radiogroup'); cbox.setAttribute('aria-label', 'Choose a colour'); sz.before(cbox); }
     cbox.replaceChildren(); cbox.hidden = colours.length < 2;
@@ -330,6 +331,7 @@
     });
     if (colours.length > 1) { const n = document.createElement('span'); n.id = 'pv-colour-name'; n.className = 'muted small'; n.textContent = pick; cbox.append(n); }
     sizesFor();
+    if (selected && pick) showColour(p, pick);
     /* Myntra-style size chart (chest, inches; Qikink's garment sheets) for the garments we have numbers for */
     let sc = $('pv-sizechart'); if (sc) sc.remove();
     const chart = /oversized graphic tee|oversized tee/i.test(p.type) ? [['XS', 40], ['S', 42], ['M', 44], ['L', 46], ['XL', 48], ['XXL', 50]]
@@ -420,7 +422,7 @@
     if (location.hash === '#bag') openBag(); // from the media shop's 'Buy direct'
     const pid = qs.get('p'); if (pid && ID.test(pid) && find(pid)) openProduct(pid); // shared product link
     const want = new URLSearchParams(location.search).get('buy');
-    if (want && ID.test(want) && find(want)) openProduct(want);
+    if (want && ID.test(want) && find(want)) openProduct(want, {variant: qs.get('variant'), qty: Number(qs.get('qty'))});
     window.dispatchEvent(new Event('rw-shop-ready'));
   });
 })();
