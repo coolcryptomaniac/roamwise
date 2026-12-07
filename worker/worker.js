@@ -54,6 +54,7 @@
      POST /admin/creator/public-check  admin-only: YouTube Data API numbers + web footprint links -> handlers/creator-public-check.js
      POST /nomad/advise                public: Workers AI explains Nomad Match picks (cached, capped) -> handlers/nomad-ai.js
      GET  /admin/ledger, POST /admin/ledger/run   admin-only read-only company ledger -> handlers/company-ledger.js
+     GET  /admin/shop/kpis              admin-only shop revenue, cost and profit per order -> handlers/company-ledger.js + lib/shop-kpi.js
      POST /admin/ai-ca/review          admin-only redacted finance/compliance review -> handlers/ai-ca.js
      POST /admin/invoices/sweep        admin-only: issue invoices for paid orders with none yet -> handlers/invoices.js
      POST /admin/advisory-alerts/run   admin-only: advisory alerts + team digest (dry-run default) -> handlers/advisory-alerts.js
@@ -399,7 +400,7 @@ export default {
     if(path === 'admin/onboarding' || path.startsWith('admin/onboarding/')) return handleOnboardAdmin(request, env, path);
 
     if(path === 'admin/ai-ca/review' && request.method === 'POST') return handleAICAReview(request, env);
-    if(path === 'admin/ledger' || path === 'admin/ledger/run') return handleCompanyLedger(request, env, path);
+    if(path === 'admin/ledger' || path === 'admin/ledger/run' || path === 'admin/shop/kpis') return handleCompanyLedger(request, env, path);
 
     if(path === 'admin/invoices/sweep' && request.method === 'POST') return handleInvoiceSweep(request, env);
 

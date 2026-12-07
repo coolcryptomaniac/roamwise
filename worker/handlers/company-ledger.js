@@ -1,11 +1,13 @@
 /* Company ledger (read-only). Daily cron builds the snapshot; admins read it.
  *   GET  /admin/ledger       latest snapshot
  *   POST /admin/ledger/run   rebuild now
+ *   GET  /admin/shop/kpis    shop revenue, GST, fees, cost and profit per paid order (lib/shop-kpi.js)
  * Reads wallet: and stayorder: keys from KV. Writes only its own ledger: keys. */
 import { json } from '../lib/http.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
-import { getDoc } from '../lib/firestore-rest.js';
+import { getDoc, listDocs } from '../lib/firestore-rest.js';
+import { shopKpis } from '../lib/shop-kpi.js';
 import { buildLedger, PROMO_CAP_DEFAULT } from '../lib/company-ledger.js';
 
 const MAX_KEYS = 1000;
@@ -49,6 +51,15 @@ export async function requireAdmin(request, env, deps) {
 export async function handleCompanyLedger(request, env, path, deps = {}) {
   const auth = await requireAdmin(request, env, deps);
   if (auth.error) return auth.error;
+  if (path === 'admin/shop/kpis' && request.method === 'GET') {
+    try {
+      const orders = deps.listShopOrders ? await deps.listShopOrders(env) : await (async () => {
+        const sa = parseServiceAccount(env);
+        return listDocs(env, await getServiceAccountAccessToken(env), sa.project_id, 'shopOrders', 1000);
+      })();
+      return json({ ok: true, shop: shopKpis(orders, { nowMs: deps.nowMs || Date.now() }) });
+    } catch (e) { return json({ error: 'shop_kpis_unavailable', message: 'Could not read shop orders right now.' }, 503); }
+  }
   if (!env.RW_KV) return json({ error: 'ledger_unavailable' }, 503);
   if (path === 'admin/ledger/run' && request.method === 'POST') return json({ ok: true, ledger: await runCompanyLedger(env, { nowMs: deps.nowMs }) });
   if (path === 'admin/ledger' && request.method === 'GET') {
