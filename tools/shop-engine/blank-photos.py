@@ -87,6 +87,19 @@ POSES = {
     'pose-banner-duo': 'Wide fashion campaign shot: a young Indian man and woman seen from BEHIND walking side by side toward a dramatic Himalayan sunset, both wearing plain black oversized cotton T-shirts; both flat T-shirt backs are straight-on and clearly visible, on the right half of the frame, empty sky on the left half.',
 }
 BLANKS.update({k: MODEL + v for k, v in POSES.items()})
+# 7 Dec 2026: square artwork for the kids' slogan designs (ai_hero in slogans.py adds the words with real fonts).
+ART_END = (' Storybook-cinematic illustration, hyper-detailed, soft warm volumetric light, rich colour grade, subject centred in the '
+           'upper two-thirds, deep pure black background fading out at every edge. A standalone illustration, not printed on any '
+           'clothing. No text, no letters, no numbers, no logos, no watermark, no people.')
+ART = {
+    'art-chhota-pahadi': 'An adorable fluffy baby Himalayan monal chick wearing a tiny knitted woollen cap, sitting on a snowy rhododendron branch with red flowers, snow peaks glowing behind.',
+    'art-aama-favourite': 'An adorable baby mountain goat kid with a small brass bell on a red thread, standing in a Himalayan meadow of yellow and pink wildflowers at golden hour, an old stone village house far behind.',
+    'art-little-explorer': 'A small child-sized canvas backpack, toy binoculars, a paper map and a tiny pair of hiking boots arranged on a grassy Himalayan ridge at sunrise, snow peaks and a sea of clouds behind.',
+    'art-bas-2-km-aur': 'A cute bright-red toy jeep with luggage on its roof driving up a winding mountain road with many hairpin bends through pine forest, seen from above, misty Himalayan hills, playful miniature look.',
+    'art-ghar-ka-superstar': 'An adorable snow leopard cub wearing star-shaped sunglasses, sitting proudly on a little red carpet under a warm golden spotlight, soft glitter in the air, playful film-premiere mood.',
+    'art-phool-dei': 'A small woven bamboo basket overflowing with red rhododendron and yellow spring flowers placed on an old stone doorstep decorated with white-on-red traditional aipan patterns, a carved wooden Kumaoni door behind, soft spring morning light.',
+}
+BLANKS.update({k: v + ART_END for k, v in ART.items()})
 SIZES_POSES = {'pose-couple-back': (1280, 1024), 'pose-couple-hoodies': (1280, 1024), 'pose-squad-back': (1280, 1024), 'pose-banner-duo': (1280, 768)}
 SIZES = {'white-mug': (1280, 1024), 'cushion': (1024, 1024), 'pet-bandana': (1024, 1024), 'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}
 
@@ -106,8 +119,8 @@ def main():
     for k in keys:
         if k not in BLANKS or used >= a.max or stop:
             continue
-        cloud.W, cloud.H = SIZES_POSES.get(k) or SIZES.get(k, (1024, 1280))
-        raw, model, err = cloud.bridge(BLANKS[k] if k.startswith('pose-') else STUDIO + BLANKS[k], 4100 + len(k) + 97 * a.seed, a.model, [])
+        cloud.W, cloud.H = (1024, 1024) if k.startswith('art-') else SIZES_POSES.get(k) or SIZES.get(k, (1024, 1280))
+        raw, model, err = cloud.bridge(BLANKS[k] if k.startswith(('pose-', 'art-')) else STUDIO + BLANKS[k], 4100 + len(k) + 97 * a.seed, a.model, [])
         used += 1
         if err:
             report.append({'key': k, 'error': err})
