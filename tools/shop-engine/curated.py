@@ -97,18 +97,7 @@ def mockup(print_png, side='front'):
     tee = Image.open(SRC / f'_blank/tee-black-{side}.png').convert('RGB')
     tee = tee.resize((tee.width * MOCK_SCALE, tee.height * MOCK_SCALE), Image.LANCZOS)
     x, y, w, h = (v * MOCK_SCALE for v in AREA)
-    art = print_png.resize((w, h), Image.LANCZOS)
-    # fabric shading: modulate the print by the garment's own light/fold pattern
-    shade = np.array(tee.crop((x, y, x + w, y + h)).convert('L').filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
-    shade = 0.82 + 0.18 * (shade - shade.min()) / max(1.0, shade.max() - shade.min())
-    a = np.array(art).astype(np.float32)
-    a[:, :, :3] *= shade[:, :, None]
-    a[:, :, 3] *= 0.97  # ink sits in the cotton
-    tex = np.random.default_rng(7).normal(0, 4, a.shape[:2])[:, :, None]
-    a[:, :, :3] = np.clip(a[:, :, :3] + tex, 0, 255)
-    art = Image.fromarray(a.astype(np.uint8))
-    tee.paste(art, (x, y), art)
-    return tee
+    return fabric_print(tee, print_png.resize((w, h), Image.LANCZOS).convert('RGBA'), (x, y, w, h))
 
 
 def listing(back, front):
@@ -273,17 +262,64 @@ def place_on_fabric(photo, art, box, holes=(), convex=False, poly=None):
     return out
 
 
+def garment_mask(photo, box):
+    """0..1 mask of the garment inside the print box, or None when the box is not mostly one fabric colour (a mug
+    with a handle, a patterned item). The garment colour is read from the middle of the box; anything clearly
+    another colour (an arm or hair across the shirt, the backdrop beside a narrow body) takes no ink.
+    7 Dec 2026, founder: "design was outflowing the tshirt"."""
+    x, y, w, h = box
+    crop = cv2.cvtColor(np.array(photo.crop((x, y, x + w, y + h)).convert('RGB')), cv2.COLOR_RGB2LAB).astype(np.float32)
+    mid = crop[h // 4: 3 * h // 4, w // 4: 3 * w // 4].reshape(-1, 3)
+    ref = np.median(mid, axis=0)
+    # lightness may vary a lot across folds; colour (a, b) must stay close
+    d = np.sqrt(((crop[:, :, 1] - ref[1]) ** 2 + (crop[:, :, 2] - ref[2]) ** 2) + (0.35 * (crop[:, :, 0] - ref[0])) ** 2)
+    spread = float(np.percentile(np.sqrt(((mid[:, 1] - ref[1]) ** 2 + (mid[:, 2] - ref[2]) ** 2) + (0.35 * (mid[:, 0] - ref[0])) ** 2), 97))
+    m = (d < max(14.0, spread * 1.6)).astype(np.uint8) * 255
+    k = max(3, (min(w, h) // 60) | 1)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k * 3, k * 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m)
+    if n > 1:  # the fabric under the middle of the box, not a same-coloured thing elsewhere
+        c = lab[h // 2, w // 2] or (1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA])))
+        m = np.where(lab == c, 255, 0).astype(np.uint8)
+    if m.mean() / 255 < 0.55:
+        return None
+    return cv2.GaussianBlur(m, (0, 0), max(1.0, k / 2)).astype(np.float32) / 255
+
+
+def fabric_print(photo, a, box):
+    """RGBA art `a` (already box-sized) printed INTO the fabric at `box`: it bends with the folds (displacement from
+    the garment's own light), takes the folds' shadows and highlights at full strength, shows the weave, and never
+    leaves the garment. 7 Dec 2026, founder: the print "looks like a pic placed over the tshirt"."""
+    x, y, w, h = box
+    lum = np.array(photo.crop((x, y, x + w, y + h)).convert('L')).astype(np.float32)
+    soft = cv2.GaussianBlur(lum, (0, 0), max(2.0, min(w, h) / 90))
+    broad = cv2.GaussianBlur(lum, (0, 0), max(8.0, min(w, h) / 6))
+    # folds: where the cloth turns away from the light the print is pulled sideways a little, as real ink is
+    gx, gy = cv2.Sobel(soft, cv2.CV_32F, 1, 0, ksize=5), cv2.Sobel(soft, cv2.CV_32F, 0, 1, ksize=5)
+    g = max(1.0, float(np.percentile(np.hypot(gx, gy), 98)))
+    amp = min(w, h) * 0.012
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    arr = cv2.remap(np.array(a), xx + np.clip(gx / g, -1, 1) * amp, yy + np.clip(gy / g, -1, 1) * amp, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0).astype(np.float32)
+    # light: local fold shading relative to the cloth around it (works on black and on white garments)
+    shade = np.clip((soft + 14) / (broad + 14), 0.55, 1.35)
+    weave = np.clip((lum + 14) / (soft + 14), 0.9, 1.1)
+    arr[:, :, :3] = np.clip(arr[:, :, :3] * (shade * weave)[:, :, None], 0, 255)
+    arr[:, :, 3] *= 0.96  # ink sits in the cotton, not on top of it
+    m = garment_mask(photo, box)
+    if m is not None:
+        arr[:, :, 3] *= m
+    layer = Image.fromarray(arr.astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))
+    out = photo.copy()
+    out.paste(layer, (x, y), layer)
+    return out
+
+
 def place(photo, art, box, cover_fit=True):
-    """Art into the blank photo's print area with the photo's own light and folds (as mockup())."""
+    """Art into the blank photo's print area with the photo's own light and folds."""
     x, y, w, h = box
     a = (cover(art.convert('RGBA'), w, h) if cover_fit else on((0, 0, 0, 0), art, w, h, margin=0)).convert('RGBA')
-    shade = np.array(photo.crop((x, y, x + w, y + h)).convert('L').filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
-    shade = 0.80 + 0.20 * (shade - shade.min()) / max(1.0, shade.max() - shade.min())
-    arr = np.array(a).astype(np.float32)
-    arr[:, :, :3] *= shade[:, :, None]
-    out = photo.copy()
-    out.paste(Image.fromarray(arr.astype(np.uint8)), (x, y), Image.fromarray(arr.astype(np.uint8)))
-    return out
+    return fabric_print(photo, a, (x, y, w, h))
 
 
 def products(d, od, pr, pk, painting, badge):
