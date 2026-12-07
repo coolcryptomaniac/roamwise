@@ -70,6 +70,18 @@ label input,label textarea{display:block;margin-top:7px;letter-spacing:0;text-tr
 .fine{font:13px var(--sans);color:var(--mute);margin:4px 0 18px}
 .x{position:absolute;top:10px;right:14px;background:none;border:0;color:var(--mute);font-size:30px;cursor:pointer;line-height:1}
 #req-out,#trail-out{margin:14px 0 0;font:15px var(--sans);min-height:1.4em}
+.only{font:600 10.5px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--gold);border:1px solid var(--line);display:inline-block;padding:6px 10px;margin:14px 0 0}
+.differ{margin:clamp(50px,9vh,100px) 0 0;padding-top:clamp(36px,6vh,60px);border-top:1px solid var(--line)}
+.differ h2{font:400 clamp(28px,4.2vw,46px)/1.08 var(--serif);margin:0 0 14px}
+.differ .lede{max-width:760px;color:var(--mute)}
+.differ-t{width:100%;border-collapse:collapse;margin-top:26px;font-size:15.5px}
+.differ-t th,.differ-t td{text-align:left;vertical-align:top;padding:14px 14px 14px 0;border-bottom:1px solid rgba(243,234,216,.08)}
+.differ-t thead th{font:600 11px var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line)}
+.differ-t thead th:last-child,.differ-t td:last-child{color:var(--ink)}
+.differ-t thead th:last-child{color:var(--gold)}
+.differ-t tbody th{font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);width:16%;white-space:nowrap}
+.differ-t td:nth-child(2){color:var(--mute);width:34%}
+@media(max-width:640px){.differ-t,.differ-t tbody,.differ-t tr,.differ-t td,.differ-t tbody th{display:block;width:auto}.differ-t thead{display:none}.differ-t tr{padding:14px 0;border-bottom:1px solid rgba(243,234,216,.08)}.differ-t th,.differ-t td{border:0;padding:3px 0}.differ-t td:nth-child(2),.differ-t tbody th{width:auto}.differ-t td:nth-child(2)::before{content:"Shop: ";color:var(--mute);font-weight:600}.differ-t td:nth-child(3)::before{content:"Atelier: ";color:var(--gold);font-weight:600}}
 /* Trails: earn a limited piece instead of buying it */
 .cta.ghost{border-color:var(--line);color:var(--ink);margin-left:10px}
 .trails{margin:clamp(70px,12vh,130px) 0 0;padding-top:clamp(40px,7vh,70px);border-top:1px solid var(--line)}

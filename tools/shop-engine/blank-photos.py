@@ -108,6 +108,19 @@ ART.update({
     'art-honeymoon-mode': 'Two steaming cups of chai on a wooden balcony rail with a cosy blanket and two pairs of woollen slippers, a misty Himalayan valley at sunrise beyond, romantic and peaceful.',
     'art-just-married': 'A vintage scooter decorated with marigold garlands and trailing ribbons, two helmets on the seat, parked on a winding Himalayan road at sunset with snow peaks ahead, joyful road-trip mood.',
 })
+# 7 Dec 2026: Atelier-only artworks. These are never used on a shop product (tests/shop-atelier.test.mjs enforces it).
+ART.update({
+    'art-atelier-buransh-first-light': 'A single branch of deep red rhododendron buransh blossoms in extreme close-up, dew drops on the petals, first golden light of dawn, a soft out-of-focus snow peak far behind, fine-art oil painting, museum quality, rich impasto texture.',
+    'art-atelier-ghughutiya-morning': 'A slate-roofed Kumaoni stone house courtyard at winter sunrise, garlands of golden fried sweets hanging from a carved wooden window, three black crows in flight against a pink sky and snow peaks, fine-art oil painting, museum quality.',
+    'art-atelier-chai-above-clouds': 'A lone brass kettle and a steaming glass of chai on a stone wall above a sea of clouds, layered blue Himalayan ridges fading into the distance at sunrise, fine-art oil painting, museum quality, calm and vast.',
+    'art-atelier-founders-box': 'An open handcrafted walnut wood chest with white aipan folk patterns painted on a deep red lid, warm light glowing from inside, on a workbench in an old hill-town workshop, brass tools around, fine-art still life oil painting.',
+    'art-atelier-jhoda': 'Seen from above at night, a wide circle of folk dancers in red and saffron shawls holding hands around a bonfire in a mountain village square, long shadows, sparks rising, fine-art oil painting, museum quality.',
+    'art-atelier-lala-bazaar': 'A narrow old Himalayan hill-town bazaar lane at night after rain, carved wooden shopfronts and balconies, a single brass oil lamp glowing, wet flagstones reflecting gold light, empty and quiet, fine-art oil painting, museum quality.',
+    'art-atelier-long-way-home': 'A shepherd with a wooden staff and a large mountain dog walking a high grass ridge at golden hour, seen from far behind, endless Himalayan ranges and drifting cloud below, fine-art oil painting, museum quality, epic scale.',
+    'art-atelier-alpenglow': 'Five jagged Himalayan snow peaks glowing pink and gold in alpenglow above a dark valley, a thin crescent moon, mirror-still alpine lake in the foreground, fine-art oil painting, museum quality, serene.',
+    'art-atelier-kumaon-patron': 'A grand panoramic view of a Kumaon valley: terraced fields, a winding turquoise river, a stone temple cluster with a tall shikhara, pine forests and a wall of snow peaks under a dramatic sky, fine-art oil painting in the manner of a nineteenth-century landscape master, museum quality.',
+    'art-atelier-himalaya': 'The highest Himalayan summit at night under the full arc of the Milky Way, starlight on the snow, a faint line of dawn on the horizon, prayer flags in the near corner, fine-art oil painting, museum quality, sublime and immense.',
+})
 BLANKS.update({k: v + ART_END for k, v in ART.items()})
 SIZES_POSES = {'pose-couple-back': (1280, 1024), 'pose-couple-hoodies': (1280, 1024), 'pose-squad-back': (1280, 1024), 'pose-banner-duo': (1280, 768)}
 SIZES = {'white-mug': (1280, 1024), 'cushion': (1024, 1024), 'pet-bandana': (1024, 1024), 'mug': (1280, 1024), 'cap': (1280, 1024), 'scarf': (1024, 1024), 'bandana': (1024, 1024), 'headband': (1280, 1024), 'scrunchie': (1024, 1024), 'bucket-hat': (1280, 1024), 'beanie': (1024, 1024)}

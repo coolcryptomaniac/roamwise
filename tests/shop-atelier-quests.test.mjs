@@ -80,7 +80,7 @@ test('a finished trail: proof needed, founder gets a signed link, the earned pie
   assert.equal(piece.sold, 1); assert.equal(piece.price, priceNow(p0, 1)); assert.ok(piece.price > p0.price, 'an earned piece raises the next price like a sale');
   const q = d.quests.find((x) => x.id === 'reel-maker');
   assert.equal(q.earned, 1); assert.equal(q.left, q.slots - 1);
-  assert.deepEqual(d.roll.map((x) => [x.name, x.city, x.trail, x.piece, x.number]), [['Asha Bisht', 'Delhi', 'The Reel Maker', 'Buransh Season', 1]]);
+  assert.deepEqual(d.roll.map((x) => [x.name, x.city, x.trail, x.piece, x.number]), [['Asha Bisht', 'Delhi', 'The Reel Maker', 'Buransh, First Light', 1]]);
 });
 
 test('places run out: when a trail\'s slots are earned, or the edition is placed, nobody new can start or be issued', async () => {

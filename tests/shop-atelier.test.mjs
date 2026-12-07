@@ -69,3 +69,34 @@ test('certificates: only a signed founder link issues; number is checked against
   const gone = await call(e, 'shop/atelier/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ piece: 'singori-reserve', name: 'Late', phone: '9876543210' }) }, d);
   assert.equal(gone.status, 409);
 });
+
+test('Atelier and shop never share artwork: own files, own titles, and the page says what the difference is', async () => {
+  const { readFileSync, readdirSync, existsSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const { DIFFERENCE } = await import('../worker/lib/shop-atelier.js');
+  const root = new URL('../', import.meta.url);
+  const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+  const shopArt = new Map();
+  const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const f = new URL(e.name + (e.isDirectory() ? '/' : ''), dir); if (e.isDirectory()) walk(f); else if (/\.(jpe?g|png|webp)$/i.test(e.name)) shopArt.set(sha(f), e.name); } };
+  walk(new URL('shop/curated-src/', root));
+  const designs = JSON.parse(readFileSync(new URL('shop/curated-src/designs.json', root), 'utf8')).designs;
+  const shopTitles = new Set(designs.map((d) => d.title.toLowerCase())), shopFiles = new Set([...shopArt.values()]);
+  const seen = new Set();
+  for (const p of PIECES) {
+    const f = new URL('shop/atelier/art/' + p.art, root);
+    assert.ok(existsSync(f), p.id + ' has its own artwork in shop/atelier/art');
+    assert.ok(!shopFiles.has(p.art), p.id + ': no shop artwork carries this file name');
+    assert.ok(!shopArt.has(sha(f)), p.id + ': this exact image is not used anywhere in the shop (' + shopArt.get(sha(f)) + ')');
+    assert.ok(!seen.has(p.art), p.id + ': one artwork per piece'); seen.add(p.art);
+    assert.ok(!shopTitles.has(p.title.toLowerCase()), p.id + ': no shop design shares this title');
+    assert.ok(p.includes.some((x) => /numbered by hand and signed by the founder/i.test(x)), p.id + ' is finished by hand');
+    assert.ok(!p.includes.some((x) => /retired from the shop/i.test(x)), p.id + ' was never in the shop');
+  }
+  const src = readFileSync(new URL('worker/lib/shop-atelier.js', root), 'utf8');
+  assert.ok(!/curated-src/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'the Atelier never points at shop artwork');
+  assert.equal(DIFFERENCE.length, 6);
+  assert.ok(DIFFERENCE.every((r) => r.length === 3 && r.every((x) => x.length > 3)));
+  assert.match(DIFFERENCE[0][2], /never printed on any shop product/i);
+  const d = await (await call(env(), 'shop/atelier/pieces', {}, deps([]))).json();
+  assert.equal(d.difference.length, 6); assert.ok(d.pieces.every((x) => /\/shop\/atelier\/art\//.test(x.image)));
+});

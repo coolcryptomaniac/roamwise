@@ -13,6 +13,10 @@
  *   - Certificate of authenticity: issued by the founder from a signed link, recorded in a private ledger and
  *     signed with HMAC-SHA256. Anyone can check a certificate number at /shop/atelier/verify; a number that is
  *     not in the ledger or whose signature does not match is reported as not genuine.
+ *   - Different from the shop in ways a buyer can check (founder, 7 Dec 2026: "Atelier designs are already in the shop
+ *     at Rs 1,000 to 1,500, so how are we differentiating"): every piece has its own artwork that is never printed on
+ *     a shop product; it is numbered by hand and signed by the founder; it comes boxed with its certificate; and when
+ *     the edition is placed the artwork is retired. DIFFERENCE below is shown on the page.
  *   - Trails (shop-atelier-quests.js): a set number of each limited piece can be earned instead of bought. An earned
  *     piece takes an edition number and is marked 'earned' in the ledger and on its certificate.
  * Storage: R2 RECORDS shop-atelier/ledger.json and shop-atelier/requests/<id>.json (private). */
@@ -24,12 +28,14 @@ import { questOf, earnedCount, publicQuests, handleQuest, EARN_PURPOSE } from '.
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const SITE = 'https://roamwise.co.in';
-const ART = SITE + '/shop/curated-src/slogans/ai/';
+/* Atelier artwork lives apart from the shop's: no file here is ever used on a shop product (founder, 7 Dec 2026). */
+const ART = SITE + '/shop/atelier/art/';
 const LEDGER = 'shop-atelier/ledger.json';
 const ISSUE_PURPOSE = 'atelier-issue';
 const LAKH = 100000, CRORE = 10000000;
 export const PERK_FROM = 2 * LAKH, EXPERIENCE_FROM = 5 * LAKH;
 
+const HAND = 'Numbered by hand and signed by the founder in Almora before it reaches you, in a presentation box';
 const CERT = 'Numbered certificate of authenticity signed by the founder, with a number anyone can verify online';
 const EXPERIENCES = Object.freeze([
   'A hosted trip through Kumaon with the founder',
@@ -41,42 +47,51 @@ const AGREED = 'Dates, guests, duration and delivery are set out in a signed agr
 
 /* price in whole rupees. step: each piece sold raises the next price by this fraction. */
 export const PIECES = Object.freeze([
-  { id: 'buransh-collector', tier: 'limited', title: 'Buransh Season', sub: 'Collector hoodie', art: 'buransh-season.jpg', edition: 25, price: 4999, step: 0.02,
-    line: 'The hillside in bloom, on our heaviest hoodie. Twenty-five, then never again.',
+  { id: 'buransh-collector', tier: 'limited', title: 'Buransh, First Light', sub: 'Collector hoodie', art: 'buransh-first-light.jpg', edition: 25, price: 4999, step: 0.02,
+    line: 'One branch of buransh at dawn, painted for the Atelier, on our heaviest hoodie. Twenty-five, then never again.',
     includes: ['Oversized heavyweight hoodie in your size', CERT] },
-  { id: 'kale-kauva-family', tier: 'limited', title: 'Kale Kauva', sub: 'Family set of four', art: 'kale-kauva.jpg', edition: 20, price: 9999, step: 0.02,
-    line: 'Ghughutiya morning for the whole family: two grown-ups, two children, one memory.',
+  { id: 'kale-kauva-family', tier: 'limited', title: 'Ghughutiya Morning', sub: 'Family set of four', art: 'ghughutiya-morning.jpg', edition: 20, price: 9999, step: 0.02,
+    line: 'The courtyard, the garlands and the crows at sunrise. For two grown-ups, two children, one memory.',
     includes: ['Two adult tees and two kids\' tees in your sizes', 'Two enamel camping mugs with the artwork', CERT] },
-  { id: 'out-of-office-studio', tier: 'limited', title: 'Out of Office', sub: 'Canvas and hoodie', art: 'out-of-office.jpg', edition: 10, price: 24999, step: 0.03,
-    line: 'The balcony, the chai, the valley. For the wall and for the road.',
+  { id: 'out-of-office-studio', tier: 'limited', title: 'Chai Above the Clouds', sub: 'Canvas and hoodie', art: 'chai-above-clouds.jpg', edition: 10, price: 24999, step: 0.03,
+    line: 'A kettle, a glass and a sea of cloud. For the wall and for the road.',
     includes: ['Canvas print of the artwork', 'Oversized heavyweight hoodie in your size', CERT] },
-  { id: 'founders-box', tier: 'limited', title: 'Founder\'s Box', sub: 'The whole first season', art: 'filmy-pahadi.jpg', edition: 5, price: 99000, step: 0.05,
+  { id: 'founders-box', tier: 'limited', title: 'Founder\'s Box', sub: 'The whole first season', art: 'founders-box.jpg', edition: 5, price: 99000, step: 0.05,
     line: 'One of everything from our first season, packed by hand in Almora.',
     includes: ['Varsity jacket, hoodie, acid-wash tee, cap, mug and tumbler in your sizes', 'Canvas print of an artwork you choose from the season', CERT] },
-  { id: 'jhoda-circle', tier: 'reserve', title: 'Jhoda', sub: 'Circle of five', art: 'jhoda-squad.jpg', edition: 5, price: 150000, step: 0.05,
+  { id: 'jhoda-circle', tier: 'reserve', title: 'Jhoda', sub: 'Circle of five', art: 'jhoda.jpg', edition: 5, price: 150000, step: 0.05,
     line: 'Five will ever exist: one for each hand in the circle.',
     includes: ['Varsity jacket, hoodie and tee with the artwork in your sizes', 'Large canvas print of the artwork', CERT] },
-  { id: 'singori-reserve', tier: 'reserve', title: 'Singori', sub: 'Almora reserve, one of two', art: 'singori-lover.jpg', edition: 2, price: 300000, step: 0.1,
-    line: 'Almora\'s sweetest secret, kept between two collectors.',
+  { id: 'singori-reserve', tier: 'reserve', title: 'Lala Bazaar, Lamplight', sub: 'Almora reserve, one of two', art: 'lala-bazaar.jpg', edition: 2, price: 300000, step: 0.1,
+    line: 'Almora\'s old bazaar after the shutters close, kept between two collectors.',
     includes: ['Varsity jacket, hoodie and tee with the artwork in your sizes', 'Large canvas print of the artwork', CERT],
     perks: ['A matching personalised set for up to four family members', 'First look at every future Atelier piece, before it is shown publicly', 'Your initials and city in the public record of the edition, if you wish'] },
-  { id: 'hero-entry', tier: 'luxury', title: 'Hero Ki Entry', sub: 'One of two', art: 'hero-ki-entry.jpg', edition: 2, price: 750000, step: 0.2,
-    line: 'Out of the fog, into the frame. Two collectors, and the mountain road it came from.',
+  { id: 'hero-entry', tier: 'luxury', title: 'The Long Way Home', sub: 'One of two', art: 'long-way-home.jpg', edition: 2, price: 750000, step: 0.2,
+    line: 'A shepherd, a dog and a ridge at golden hour. Two collectors, and the trail it came from.',
     includes: ['The complete wardrobe of the artwork in your sizes', 'Large canvas print of the artwork', CERT],
     perks: ['First look at every future Atelier piece', 'A matching personalised set for up to four family members'], experiences: EXPERIENCES },
-  { id: 'alpenglow', tier: 'luxury', title: 'Alpenglow', sub: 'One of one', art: 'nanda-devi.jpg', edition: 1, price: 2500000, step: 0,
+  { id: 'alpenglow', tier: 'luxury', title: 'Alpenglow', sub: 'One of one', art: 'alpenglow.jpg', edition: 1, price: 2500000, step: 0,
     line: 'First light on the high Himalaya. One collector, ever.',
-    includes: ['The complete wardrobe of the artwork in your sizes', 'The artwork is retired from the shop for good once this piece is placed', 'Large canvas print of the artwork', CERT],
+    includes: ['The complete wardrobe of the artwork in your sizes', 'Large canvas print of the artwork', CERT],
     perks: ['First look at every future Atelier piece', 'A matching personalised set for up to six family members'], experiences: EXPERIENCES },
-  { id: 'kumaon-patron', tier: 'patron', title: 'The Kumaon Patron', sub: 'One of one', art: 'kumaon-is-heaven.jpg', edition: 1, price: 1 * CRORE, step: 0,
+  { id: 'kumaon-patron', tier: 'patron', title: 'The Kumaon Patron', sub: 'One of one', art: 'kumaon-patron.jpg', edition: 1, price: 1 * CRORE, step: 0,
     line: 'For one person who wants to stand behind the hills, their artists and their music.',
     includes: ['A wardrobe designed with you and never sold to anyone else', CERT],
     perks: ['Named patron of one RoamWise season, credited on every piece of that season if you wish', 'First look at every future Atelier piece, for life'], experiences: EXPERIENCES },
-  { id: 'himalaya', tier: 'patron', title: 'Himalaya', sub: 'One of one', art: 'altitude-attitude.jpg', edition: 1, price: 100 * CRORE, step: 0,
+  { id: 'himalaya', tier: 'patron', title: 'Himalaya', sub: 'One of one', art: 'himalaya.jpg', edition: 1, price: 100 * CRORE, step: 0,
     line: 'The only one. Priced like the mountains: out of reach for almost everyone, on purpose.',
     includes: ['A wardrobe designed with you and never sold to anyone else', CERT],
     perks: ['Founding patron of RoamWise, credited as you wish', 'First look at every future Atelier piece, for life'], experiences: EXPERIENCES },
-].map((p) => Object.freeze({ perks: Object.freeze([]), experiences: Object.freeze([]), ...p, includes: Object.freeze(p.includes) })));
+].map((p) => Object.freeze({ perks: Object.freeze([]), experiences: Object.freeze([]), ...p, includes: Object.freeze([...p.includes.slice(0, -1), HAND, ...p.includes.slice(-1)]) })));
+/* Shop and Atelier side by side, shown on the page so nobody has to guess what the higher price is for. */
+export const DIFFERENCE = Object.freeze([
+  ['Artwork', 'Open designs, printed as often as they are ordered', 'Painted for the Atelier alone. Never printed on any shop product, at any price'],
+  ['How many', 'No limit', 'A fixed number, from twenty-five down to one. Then the artwork is retired'],
+  ['Finish', 'Printed to order and sent straight to you', 'Numbered by hand and signed by the founder in Almora, in a presentation box'],
+  ['Proof', 'An invoice', 'A signed certificate with a number anyone can verify, today or in twenty years'],
+  ['Price', 'Fixed. Codes and offers apply', 'Rises with every piece placed. No codes, no sales, ever'],
+  ['How you get it', 'Checkout in a minute', 'By request, agreed in writing with the founder. Or earned on a trail'],
+]);
 
 const pieceOf = (id) => PIECES.find((p) => p.id === id) || null;
 const tidy = (r) => (r < 100000 ? Math.ceil(r / 100) * 100 - 1 : Math.ceil(r / 1000) * 1000);
@@ -126,7 +141,7 @@ export async function handleAtelier(request, env, path, deps = {}) {
     let counts = { on: {} };
     try { const o = await env.RECORDS.get('shop-atelier/quests.json'); const c = o ? JSON.parse(await o.text()) : null; if (c && c.on) counts = c; } catch (_) { /* counts are decoration */ }
     const pieces = publicPieces(l);
-    const r = json({ pieces, perkFrom: PERK_FROM, experienceFrom: EXPERIENCE_FROM, ...publicQuests(l, counts, pieces) });
+    const r = json({ pieces, difference: DIFFERENCE, perkFrom: PERK_FROM, experienceFrom: EXPERIENCE_FROM, ...publicQuests(l, counts, pieces) });
     r.headers.set('cache-control', 'public, max-age=120');
     return r;
   }
