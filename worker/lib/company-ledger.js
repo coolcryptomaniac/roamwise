@@ -71,7 +71,7 @@ export function buildLedger({ wallets, orders, earnings = [], nowMs = Date.now()
   if (s.totals.unknownNet) alerts.push({ code: 'partner_amount_unknown', message: s.totals.unknownNet + ' paid stay(s) have no supplier amount on record, so what is owed to the property is not counted.' });
   if (truncated) alerts.push({ code: 'partial_scan', message: 'Too many records for one run; totals are a lower bound.' });
   /* Creator, artist and property earnings recorded in the Earnings pocket and not yet paid out. */
-  const earningsPayable = (earnings || []).reduce((t, a) => t + ((a && a.entries) || []).filter((x) => x.status === 'available').reduce((u, x) => u + rupees(x.amount), 0), 0);
+  const earningsPayable = (earnings || []).reduce((t, a) => t + ((a && a.entries) || []).filter((x) => x.status === 'available' || x.status === 'processing').reduce((u, x) => u + rupees(x.amount), 0), 0);
   const heldForOthers = w.guestCash + s.totals.partnerPayable + earningsPayable;
   return {
     at: new Date(nowMs).toISOString(), month: istMonth(nowMs), promoCap,
