@@ -20,6 +20,7 @@
     art.style.backgroundImage = 'url("' + p.image + '")'; art.setAttribute('role', 'img'); art.setAttribute('aria-label', p.title + ' artwork preview');
     art.addEventListener('contextmenu', (e) => e.preventDefault()); art.addEventListener('dragstart', (e) => e.preventDefault());
     body.append(el('p', 'no', 'N° ' + String(i).padStart(2, '0')), el('h3', '', p.title), el('p', 'sub', p.sub), el('p', 'line', p.line));
+    body.append(el('p', 'only', 'Atelier artwork · not on any shop product'));
     body.append(list('What you receive', p.includes), list('With this piece', p.perks), list('And, in Kumaon', p.experiences));
     if (p.note) body.append(el('p', 'note', p.note));
     const buy = el('div', 'buy'), left = el('div'), pr = el('div', 'price');
@@ -121,5 +122,9 @@
       if (!r.ok) $('trail-send').disabled = false; else $('trail-form').reset();
     } catch (_) { out.textContent = 'No connection. Please try again.'; $('trail-send').disabled = false; }
   });
-  fetch(API + '/shop/atelier/pieces').then((r) => r.json()).then((d) => { draw(d.pieces || []); drawTrails(d.quests || [], d.roll || []); }).catch(() => { $('pieces').replaceChildren(el('p', 'loading', 'The Atelier could not be opened just now. Please try again in a moment.')); });
+  function drawDiffer(rows) {
+    if (!rows || !rows.length) return; const tb = $('differ-rows'); tb.replaceChildren();
+    rows.forEach(([k, shop, atelier]) => { const tr = el('tr'), th = el('th', '', k); th.scope = 'row'; tr.append(th, el('td', '', shop), el('td', '', atelier)); tb.append(tr); });
+  }
+  fetch(API + '/shop/atelier/pieces').then((r) => r.json()).then((d) => { draw(d.pieces || []); drawDiffer(d.difference); drawTrails(d.quests || [], d.roll || []); }).catch(() => { $('pieces').replaceChildren(el('p', 'loading', 'The Atelier could not be opened just now. Please try again in a moment.')); });
 })();
