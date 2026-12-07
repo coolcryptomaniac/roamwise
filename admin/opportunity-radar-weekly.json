@@ -1,7 +1,248 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-11-30T14:46:28.892Z",
-  "signals": [],
+  "checkedAt": "2026-12-07T14:32:01.923Z",
+  "signals": [
+    {
+      "company": "OpenAI",
+      "category": "technology",
+      "title": "v7.71.0",
+      "url": "https://github.com/openai/openai-node/releases/tag/v7.71.0",
+      "publishedAt": "2026-12-05T04:19:34Z",
+      "source": "Official openai/openai-node GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "technology",
+      "title": "v7.70.0",
+      "url": "https://github.com/openai/openai-node/releases/tag/v7.70.0",
+      "publishedAt": "2026-12-05T02:59:42Z",
+      "source": "Official openai/openai-node GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "ai-agent",
+      "title": "v0.2.190",
+      "url": "https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.190",
+      "publishedAt": "2026-12-04T20:32:18Z",
+      "source": "Official anthropics/claude-agent-sdk-python GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "ai-agent",
+      "title": "v0.3.337",
+      "url": "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.337",
+      "publishedAt": "2026-12-04T19:25:15Z",
+      "source": "Official anthropics/claude-agent-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "ai-agent",
+      "title": "v0.3.336",
+      "url": "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.336",
+      "publishedAt": "2026-12-03T20:16:03Z",
+      "source": "Official anthropics/claude-agent-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "bedrock-sdk-v1.2.1",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/bedrock-sdk-v1.2.1",
+      "publishedAt": "2026-12-03T18:31:02Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "vertex-sdk-v1.1.5",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/vertex-sdk-v1.1.5",
+      "publishedAt": "2026-12-03T18:30:59Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "sdk-v1.17.0",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/sdk-v1.17.0",
+      "publishedAt": "2026-12-03T18:30:56Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "technology",
+      "title": "v7.69.0",
+      "url": "https://github.com/openai/openai-node/releases/tag/v7.69.0",
+      "publishedAt": "2026-12-03T05:40:45Z",
+      "source": "Official openai/openai-node GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "ai-agent",
+      "title": "v0.3.335",
+      "url": "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.335",
+      "publishedAt": "2026-12-03T00:17:19Z",
+      "source": "Official anthropics/claude-agent-sdk-typescript GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "technology",
+      "title": "v7.68.0",
+      "url": "https://github.com/openai/openai-node/releases/tag/v7.68.0",
+      "publishedAt": "2026-12-02T02:35:13Z",
+      "source": "Official openai/openai-node GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "technology",
+      "title": "v7.67.0",
+      "url": "https://github.com/openai/openai-node/releases/tag/v7.67.0",
+      "publishedAt": "2026-12-01T22:57:38Z",
+      "source": "Official openai/openai-node GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "ai-agent",
+      "title": "v0.3.334",
+      "url": "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.334",
+      "publishedAt": "2026-12-01T22:12:24Z",
+      "source": "Official anthropics/claude-agent-sdk-typescript GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "v0.26.2",
+      "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.26.2",
+      "publishedAt": "2026-12-01T18:40:44Z",
+      "source": "Official openai/openai-agents-python GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents-extensions@0.23.1",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents-extensions%400.23.1",
+      "publishedAt": "2026-12-01T18:17:14Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents@0.23.1",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents%400.23.1",
+      "publishedAt": "2026-12-01T18:17:11Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents-realtime@0.23.1",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents-realtime%400.23.1",
+      "publishedAt": "2026-12-01T18:17:08Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents-openai@0.23.1",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents-openai%400.23.1",
+      "publishedAt": "2026-12-01T18:17:05Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents-core@0.23.1",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents-core%400.23.1",
+      "publishedAt": "2026-12-01T18:17:02Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "bedrock-sdk-v1.2.0",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/bedrock-sdk-v1.2.0",
+      "publishedAt": "2026-12-01T16:39:23Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "sdk-v1.16.0",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/sdk-v1.16.0",
+      "publishedAt": "2026-12-01T16:39:20Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "ai-agent",
+      "title": "v0.3.333",
+      "url": "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.333",
+      "publishedAt": "2026-11-30T22:30:09Z",
+      "source": "Official anthropics/claude-agent-sdk-typescript GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "technology",
+      "title": "v7.66.0",
+      "url": "https://github.com/openai/openai-node/releases/tag/v7.66.0",
+      "publishedAt": "2026-11-30T21:21:06Z",
+      "source": "Official openai/openai-node GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "bedrock-sdk-v1.1.4",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/bedrock-sdk-v1.1.4",
+      "publishedAt": "2026-11-30T19:30:42Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "vertex-sdk-v1.1.4",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/vertex-sdk-v1.1.4",
+      "publishedAt": "2026-11-30T19:30:38Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "Anthropic",
+      "category": "technology",
+      "title": "sdk-v1.15.0",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/sdk-v1.15.0",
+      "publishedAt": "2026-11-30T19:30:35Z",
+      "source": "Official anthropics/anthropic-sdk-typescript GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents@0.23.0",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents%400.23.0",
+      "publishedAt": "2026-11-30T19:08:51Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents-realtime@0.23.0",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents-realtime%400.23.0",
+      "publishedAt": "2026-11-30T19:08:48Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "@openai/agents-openai@0.23.0",
+      "url": "https://github.com/openai/openai-agents-js/releases/tag/%40openai/agents-openai%400.23.0",
+      "publishedAt": "2026-11-30T19:08:45Z",
+      "source": "Official openai/openai-agents-js GitHub release"
+    },
+    {
+      "company": "OpenAI",
+      "category": "ai-agent",
+      "title": "v0.26.1",
+      "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.26.1",
+      "publishedAt": "2026-11-30T18:53:08Z",
+      "source": "Official openai/openai-agents-python GitHub release"
+    }
+  ],
   "collaborationRoutes": [
     {
       "company": "OpenAI",
@@ -22,13 +263,6 @@
       "url": "https://claude.com/partners"
     }
   ],
-  "sourceErrors": [
-    "OpenAI openai/openai-agents-python: Official GitHub releases unavailable (403)",
-    "OpenAI openai/openai-agents-js: Official GitHub releases unavailable (403)",
-    "Anthropic anthropics/claude-agent-sdk-python: Official GitHub releases unavailable (403)",
-    "Anthropic anthropics/claude-agent-sdk-typescript: Official GitHub releases unavailable (403)",
-    "OpenAI openai/openai-node: Official GitHub releases unavailable (403)",
-    "Anthropic anthropics/anthropic-sdk-typescript: Official GitHub releases unavailable (403)"
-  ],
+  "sourceErrors": [],
   "note": "Official public technology, agent and distribution signals plus official programme routes. A programme route is not acceptance, partnership, funding or interest. People interested in RoamWise are shown only from actual private CRM response/meeting/interest states."
 }
