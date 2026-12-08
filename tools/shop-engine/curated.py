@@ -357,6 +357,8 @@ def products(d, od, pr, pk, painting, badge):
                 # each cap carries its own design (a soft-edged patch of the painting, or the art itself), not the shared brand badge
                 # beanie: embroidered wordmark, so the art itself fills the cuff panel (crop to the ink, not the tee canvas)
                 art_only = pr.crop(pr.getbbox()) if t == 'beanie' and pr.getbbox() else pr
+                if t == 'beanie' and b.get('thread') == 'dark':
+                    art_only = dark_thread(art_only)  # Qikink's beanie comes in off-white and white only: stitch in dark thread
                 f = feather(cover(painting, w, h, cx), frac=0.12) if painting is not None else on((0, 0, 0, 0), art_only, w, h, margin=0.04)
             elif t in BOTTOMS:
                 f = on((0, 0, 0, 0), pr.crop(pr.getbbox()) if pr.getbbox() else pr, w, h, margin=0.02)
@@ -452,10 +454,44 @@ def build(d):
     return res
 
 
+def dark_thread(img):
+    """Light-on-dark wordmark -> dark thread for a light beanie: pale ink becomes charcoal, warm accents become geru red."""
+    import numpy as np
+    a = np.array(img.convert('RGBA')).astype(np.int16)
+    r, g, bl = a[..., 0], a[..., 1], a[..., 2]
+    pale = (np.minimum(np.minimum(r, g), bl) > 150)
+    warm = ~pale & (r > 150) & (r - bl > 60)
+    a[pale, :3] = (30, 27, 24)
+    a[warm, :3] = (168, 52, 34)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def _blank_files(entry):
+    """Photo files one blanks.json entry points at (its own and any nested view's)."""
+    out = []
+    if isinstance(entry, dict):
+        if isinstance(entry.get('file'), str):
+            out.append(entry['file'])
+        for v in entry.values():
+            out += _blank_files(v)
+    return out
+
+
 def fingerprint(d, tooling):
-    """Changes when the design entry, its art, its badge sheet or the tooling (this script, blanks) changes."""
+    """Changes when the design entry, its art, its badge sheet, the tooling (this script, shared photos) or the blanks
+    of the products this design is sold on change. A new photo for one product rebuilds only the designs that use it
+    (8 Dec 2026: before this, any blank change rebuilt all 155 designs, a three-hour run that held back new designs)."""
     import hashlib
     h = hashlib.sha256(tooling.encode())
+    blanks = json.loads((SRC / 'blanks.json').read_text())
+    for t in sorted(set(d.get('products') or ALL)):
+        e = blanks.get(t)
+        if e is None:
+            continue
+        h.update(t.encode()); h.update(json.dumps(e, sort_keys=True).encode())
+        for f in _blank_files(e):
+            if (SRC / '_blank' / f).is_file():
+                h.update(hashlib.sha256((SRC / '_blank' / f).read_bytes()).digest())
     h.update(json.dumps(d, sort_keys=True).encode())
     for f in (d.get('src'), d.get('pocketFrom')):
         if f and (SRC / f).exists():
@@ -466,8 +502,10 @@ def fingerprint(d, tooling):
 def tooling_hash():
     import hashlib
     h = hashlib.sha256(Path(__file__).read_bytes())
-    for f in sorted((SRC / '_blank').rglob('*')) + [SRC / 'blanks.json', SRC / 'lifestyle.json']:
-        if f.is_file():
+    blanks = json.loads((SRC / 'blanks.json').read_text())
+    per_product = {f for e in blanks.values() for f in _blank_files(e)}  # these are hashed per design, in fingerprint()
+    for f in sorted((SRC / '_blank').rglob('*')) + [SRC / 'lifestyle.json']:
+        if f.is_file() and not (f.parent.name == '_blank' and f.name in per_product):
             h.update(f.name.encode()); h.update(hashlib.sha256(f.read_bytes()).digest())
     return h.hexdigest()
 
