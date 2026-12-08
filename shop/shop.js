@@ -8,6 +8,7 @@
   const API = String(window.RW_SHOP_API || 'https://roamwise-api.founder-f53.workers.dev').replace(/\/$/, '');
   const $ = (id) => document.getElementById(id);
   const ID = /^[a-z0-9-]{1,80}$/;
+  if (/[?&](cat|col|q|price)=[^&]/.test(location.search) && document.body) document.body.classList.add('rw-focus'); // shared filter link: no banner flash while the catalogue loads
   const IMG = /^(https:\/\/(roamwise\.co\.in|www\.roamwise\.co\.in)\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp)|https:\/\/[a-z0-9.-]+\/media\/r2\/shop\/designs\/[a-z0-9-]{2,80}\/[a-z0-9-]+\.(jpg|png)(\?v=[a-z0-9]{1,20})?|\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp))$/;
   const MAX_LINES = 20; // bulk orders (server allows 20 lines)
   const money = (p) => '₹' + Math.round(p / 100).toLocaleString('en-IN');
@@ -184,6 +185,21 @@
     const m = $('more');
     if (m) { m.hidden = state.shown >= list.length; m.textContent = 'Show more (' + (list.length - state.shown).toLocaleString('en-IN') + ' left)'; }
     const c = $('clear'); if (c) c.hidden = !filtered;
+    /* Focus view (8 Dec 2026): with any filter on (a chip, a search, or a shared ?cat= / ?col= / ?q= link) the banners,
+       carousels and shelves above the grid step aside, so the shopper lands straight on what they asked for. */
+    const was = document.body.classList.contains('rw-focus');
+    document.body.classList.toggle('rw-focus', !!filtered);
+    const h = $('all-h');
+    if (h) {
+      const cat = CATS.find(([k]) => k === state.cat), bits = [];
+      if (state.cat !== 'all' && cat) bits.push(cat[1] + ' ' + cat[2]);
+      if (state.col !== 'all' && COLS[state.col]) bits.push(COLS[state.col]);
+      if (state.q.trim()) bits.push('“' + state.q.trim() + '”');
+      if (!bits.length && filtered) { const pr = PRICES.find(([k]) => k === state.price); if (pr) bits.push(pr[1]); }
+      h.textContent = bits.length ? bits.join(' · ') : 'Shop the drop';
+    }
+    if (was !== !!filtered && !more) { try { window.scrollTo(0, 0); } catch (_) { /* test DOM */ } }
+    if (!more) { const bar = $('cats'), on = bar && bar.querySelector('[data-cat="' + state.cat + '"]'); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 16); } // keep the chosen category chip in sight on phones
     if (!more) syncUrl();
   }
   function clearFilters() {
