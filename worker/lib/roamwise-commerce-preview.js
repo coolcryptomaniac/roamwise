@@ -15,6 +15,31 @@ const ID=/^[a-z0-9][a-z0-9-]{1,79}$/;
 const safeAmount=(n)=>n!==null&&n!==undefined&&n!==''&&Number.isFinite(Number(n))&&Number(n)>=0?Number(n):null;
 function dateOk(v){if(typeof v!=='string'||!YYYYMMDD.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
 function allowedExact(args,keys){return !!args&&typeof args==='object'&&!Array.isArray(args)&&Object.keys(args).every(k=>keys.includes(k));}
+/* Plain-language reason for rejected arguments, so the assistant can fix the call
+ * instead of seeing a bare "invalid arguments" (directory reviewers fail vague errors). */
+export function explainCommerceArgs(name,args){
+ if(!args||typeof args!=='object'||Array.isArray(args))return 'Arguments must be an object.';
+ if(name==='browse_roamwise_shop'){
+  const extra=Object.keys(args).filter(k=>!['q','limit'].includes(k));
+  if(extra.length)return 'Unknown argument(s): '+extra.join(', ')+'. Allowed: q (text filter), limit (1-24).';
+  if(args.q!==undefined&&(typeof args.q!=='string'||args.q.length>60))return 'q must be text of at most 60 characters, e.g. "hoodie".';
+  return 'limit must be a whole number from 1 to 24.';
+ }
+ if(name==='quote_roamwise_stay'){
+  const extra=Object.keys(args).filter(k=>!['listingId','checkin','checkout','paymentType'].includes(k));
+  if(extra.length)return 'Unknown argument(s): '+extra.join(', ')+'. Allowed: listingId, checkin, checkout, paymentType.';
+  if(!Object.hasOwn(STAYS,args.listingId))return 'listingId must be one of: '+Object.keys(STAYS).join(', ')+'. Use search_roamwise with type "stay" to find stays.';
+  if(!dateOk(args.checkin)||!dateOk(args.checkout))return 'checkin and checkout must be real dates in YYYY-MM-DD format, e.g. 2026-12-12.';
+  if(args.checkout<=args.checkin)return 'checkout ('+args.checkout+') must be after checkin ('+args.checkin+').';
+  return 'paymentType must be "advance" or "full".';
+ }
+ if(name==='quote_roamwise_shop'){
+  if(typeof args.pin!=='string'||!/^[1-9]\d{5}$/.test(args.pin))return 'pin must be a six-digit Indian PIN code as text, e.g. "263601".';
+  if(!Array.isArray(args.items)||args.items.length<1||args.items.length>4)return 'items must list 1 to 4 products.';
+  return 'Each item needs id and variant exactly as returned by browse_roamwise_shop, and qty from 1 to 10.';
+ }
+ return 'Unknown tool.';
+}
 export function validateCommerceArgs(name,args){
  if(name==='browse_roamwise_shop')return allowedExact(args,['q','limit'])&&(args.q===undefined||(typeof args.q==='string'&&args.q.length<=60))&&(args.limit===undefined||(Number.isInteger(args.limit)&&args.limit>=1&&args.limit<=24));
  if(name==='quote_roamwise_stay'){
@@ -75,12 +100,28 @@ export async function runCommercePreview(name,args,env,deps={}){
     pageUrl:SITE+STAY_PAGES[listingId],
     availabilityVerified:false,supplierConfirmed:false,bookingConfirmed:false,paymentStarted:false,
     userApprovalRequired:true,quoteScope:total===null?'Refundable booking advance only; final total is NOT confirmed':'Server-computed payment quote; room availability remains unconfirmed',
+    ...(paymentType==='full'&&total===null?{note:'A full-stay price is not fixed on RoamWise for this property yet, so only the refundable booking advance is quoted. The property confirms the total before the balance is paid.'}:{}),
     nextStep:'To book, the user opens pageUrl on roamwise.co.in and sends a request; the property confirms availability and the total.',
     disclaimer:'A quote does not hold a room. Final booking confirmation requires supplier acceptance and payment reconciliation on RoamWise.'
   };
  }
  const r=await invoke(deps.shopQuote,env,'shop/quote',{items:args.items,pin:args.pin});
- if(!r.ok)return r;
+ if(!r.ok){
+  if(r.error==='unknown_product'&&typeof deps.shopCatalogue==='function'){
+   try{
+    const res=await deps.shopCatalogue(new Request('https://api.roamwise.co.in/shop/catalogue'),env);
+    const products=res.ok?((await res.json()).products||[]):[];
+    const problems=args.items.map(it=>{
+     const p=products.find(x=>x.id===it.id);
+     if(!p)return {id:it.id,problem:'unknown_product_id',hint:'Use an id returned by browse_roamwise_shop.'};
+     const vs=(p.variants||[]).map(v=>v.id);
+     return vs.includes(it.variant)?null:{id:it.id,product:p.name,variant:it.variant,problem:'unknown_variant',valid_variants:vs.slice(0,40)};
+    }).filter(Boolean);
+    if(problems.length)return {ok:false,error:'unknown_product',message:'Some items do not match the RoamWise catalogue. Pick a listed product id and one of its valid variants.',problems};
+   }catch{}
+  }
+  return r;
+ }
  const q=r.data||{},total=safeAmount(q.totalPaise),shipping=safeAmount(q.shippingPaise);
  if(q.currency!=='INR'||total===null||total<=0||shipping===null)return {ok:false,error:'invalid_server_quote'};
  return {

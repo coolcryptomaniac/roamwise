@@ -47,7 +47,11 @@ test('MCP rejects missing metadata and malicious parameter injection',async()=>{
  const bad=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json','MCP-Protocol-Version':'2026-07-28','Mcp-Method':'tools/list'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}));
  assert.equal(bad.status,400);
  const evil=await (await call('tools/call',{name:'search_roamwise',arguments:{q:'stay',admin:true}})).json();
- assert.equal(evil.error.code,-32602);
+ // Rejected without running, as a tool error the assistant can read and fix.
+ assert.equal(evil.result.isError,true);
+ assert.equal(evil.result.structuredContent.error,'invalid_arguments');
+ assert.match(evil.result.structuredContent.message,/admin/);
+ assert.equal(evil.result.structuredContent.items,undefined);
 });
 test('MCP enquiry is link-only without initiating payment',async()=>{
  const response=await (await call('tools/call',{name:'roamwise_enquiry_link',arguments:{id:'milan-heights'}})).json();
@@ -114,7 +118,9 @@ test('MCP capabilities are versioned and keep account/wallet data behind authent
 });
 test('Capabilities tool refuses extraneous and private account arguments',async()=>{
  const wrong=await (await call('tools/call',{name:'roamwise_capabilities',arguments:{token:'private'}})).json();
- assert.equal(wrong.error.code,-32602);
+ assert.equal(wrong.result.isError,true);
+ assert.match(wrong.result.structuredContent.message,/token/);
+ assert.equal(wrong.result.structuredContent.modules,undefined);
 });
 
 test('OpenAI domain ownership challenge returns exact plaintext at public origin',async()=>{
