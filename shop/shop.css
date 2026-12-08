@@ -444,3 +444,11 @@ html,body{overflow-x:clip}
 .atelier-card{text-decoration:none;color:#f6ecd6!important;border-color:rgba(214,175,96,.7)!important;background:linear-gradient(135deg,#5c0d1a,#0d1a44)!important}
 .atelier-card small{color:#e9dcc0!important}
 @media(max-width:560px){.atelier-strip em{display:none}.atelier-strip{justify-content:space-between}}
+
+/* Focus view: a filter or a shared filter link shows only the matching products; the rest returns with "See the whole shop". */
+body.rw-focus .rw-editorial,body.rw-focus .atelier-strip,body.rw-focus #rw-hero-shelf,body.rw-focus main>.hero,body.rw-focus .perks,body.rw-focus .pz-shelf,body.rw-focus #popular-shelf,body.rw-focus #rail-seen,body.rw-focus #rail-wish{display:none!important}
+body.rw-focus .catbar{margin-top:-16px}
+body.rw-focus #all-h{font-size:1.5rem}
+body.rw-focus .filters-bar{margin:6px 0 10px}
+body.rw-focus #clear{display:inline-block;padding:7px 14px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);text-decoration:none;font-weight:600}
+body.rw-focus .spot,body.rw-focus .cine-rail{display:none!important}
