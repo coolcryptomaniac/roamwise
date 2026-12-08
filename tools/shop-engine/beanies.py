@@ -1,6 +1,6 @@
 """Embroidered beanie wordmarks (5 Dec 2026).
 
-Qikink's cuffed beanie (UB08, 100% acrylic, black / off-white) is embroidery only, so photo art cannot go on it.
+Qikink's cuffed beanie (UB08, 100% acrylic, off-white / white in the SKU sheet; curated.py restitches these in dark thread) is embroidery only, so photo art cannot go on it.
 These are bold one- or two-colour wordmarks that stitch cleanly on the 5 x 2 in cuff panel: 1500 x 600 px at
 300 dpi, transparent, thick strokes, no thin lines or gradients. Output: shop/curated-src/beanies/<id>.png;
 designs.json lists each with products ["beanie"].
@@ -53,7 +53,7 @@ DESIGNS = {
                                               'Thand Nahi Lagti', 'Says the pahadi. Wearing a beanie. Just in case.'),
     'auto-20261206-beanie-kumaon': ([('KUMAON', 'bebas', CREAM, 0.72, None), ('ALMORA · NAINITAL · MUNSIYARI', 'bebas', MARIGOLD, 0.28, None)],
                                     'Kumaon', 'For everyone who leaves a bit of their heart in the hills.'),
-    'auto-20261206-beanie-pahadi-hindi': ([('पहाड़ी', 'mukta', CREAM, 1.0, 'hi')], 'पहाड़ी', 'Pahadi, in Devanagari, stitched in cream thread.'),
+    'auto-20261206-beanie-pahadi-hindi': ([('पहाड़ी', 'mukta', CREAM, 1.0, 'hi')], 'पहाड़ी', 'Pahadi, in Devanagari. One word says it all.'),
     'auto-20261206-beanie-roamwise': ([('ROAMWISE', 'bebas', CREAM, 0.7, None), ('TRAVEL · HILLS · MUSIC', 'bebas', MARIGOLD, 0.3, None)],
                                       'RoamWise', 'Our own label, for the road and the ridge.'),
 }

@@ -136,7 +136,7 @@ test('batch A: women\'s tops print on the front at their own size; a rejected pr
   const crop = sent.find((b) => b.line_items[0].sku === 'FCpTp-Bk-XS').line_items[0].designs[0];
   assert.equal(crop.placement_sku, 'fr'); assert.equal(crop.width_inches, '9'); assert.equal(crop.height_inches, '10.5');
   assert.equal(blanks['crop-top'].filter((b) => /-Bk-/.test(b.sku)).length, 6);
-  assert.equal(blanks.beanie[0].sku, 'UUBneCap-Bk-Onesize');
+  assert.equal(blanks.beanie[0].sku, 'UUBneCap-OFw-Onesize'); assert.equal(blanks.beanie[0].label, 'Off-white beanie'); assert.equal(blanks.beanie[0].printTypeId, '3');
   /* bottomwear prints on the pocket only: the first pocket code the sandbox accepts is saved with every size */
   const jog = sent.find((b) => b.line_items[0].sku === 'UJog-Bk-S').line_items[0].designs[0];
   assert.equal(jog.placement_sku, 'lp'); assert.equal(jog.width_inches, '3.5'); assert.match(jog.design_link, /legpocket\.png$/);
