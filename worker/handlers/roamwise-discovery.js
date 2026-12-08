@@ -5,6 +5,7 @@
 import {publicSearch,publicItem,toCard,CATALOG_VERSION} from '../lib/roamwise-discovery-catalog.js';
 import {ROAMWISE_CARDS_URI,ROAMWISE_CARDS_HTML} from '../lib/roamwise-mcp-ui.js';
 import {publicCapabilities} from '../lib/roamwise-mcp-capabilities.js';
+import {ACTION_TOOLS,actionsEnabled,runAction} from '../lib/roamwise-mcp-actions.js';
 import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs,explainCommerceArgs} from '../lib/roamwise-commerce-preview.js';
 const BASE='https://roamwise.co.in';
 const SERVER={name:'roamwise-discovery',version:'1.0.0',title:'RoamWise · Himalayan travel and art'};
@@ -97,7 +98,8 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
   return rpc(body.id,{protocolVersion:LEGACY.includes(requested)?requested:LEGACY[0],capabilities:{tools:{listChanged:false},resources:{listChanged:false}},serverInfo:SERVER});
  }
  if(body.method==='ping')return rpc(body.id,{},modern);
- if(body.method==='tools/list')return rpc(body.id,{tools:DISCOVERY_TOOLS},modern);
+ const tools=actionsEnabled(env)?[...DISCOVERY_TOOLS,...ACTION_TOOLS]:DISCOVERY_TOOLS;
+ if(body.method==='tools/list')return rpc(body.id,{tools},modern);
  if(body.method==='resources/list')return rpc(body.id,{resources:[{uri:ROAMWISE_CARDS_URI,name:'RoamWise listing carousel',description:'Image-first, swipeable public discovery cards',mimeType:'text/html;profile=mcp-app'}]},modern);
  if(body.method==='resources/read'){
   if(body.params?.uri!==ROAMWISE_CARDS_URI)return rpcError(body.id,-32602,'Unknown resource');
@@ -105,6 +107,7 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  }
  if(body.method!=='tools/call')return rpcError(body.id,-32601,'Method not found');
  const name=body.params?.name,args=body.params?.arguments??{};
+ if(ACTION_TOOLS.some(t=>t.name===name)&&actionsEnabled(env)){const out=await runAction(name,args,env,deps);return rpc(body.id,toolResult(out,out.ok===false),modern);}
  if(!DISCOVERY_TOOLS.some(t=>t.name===name))return rpcError(body.id,-32602,'Unknown tool: '+String(name).slice(0,64)+'. Call tools/list for the available tools.');
  if(!validateToolArgs(name,args))return rpc(body.id,toolResult({ok:false,error:'invalid_arguments',message:explainToolArgs(name,args)},true),modern);
  try{
