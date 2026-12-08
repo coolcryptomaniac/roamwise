@@ -82,6 +82,7 @@ jobs:
           left=$1; now=$2
           echo "left=$left" >> "$GITHUB_OUTPUT"; echo "checked_now=$((now - before))" >> "$GITHUB_OUTPUT"
           echo "This batch checked $((now - before)) villages; $left still to check."
+          python3 tools/village-atlas/build_mcp_index.py
           if git diff --quiet -- itinerary-library/villages && [ -z "$(git ls-files --others --exclude-standard itinerary-library/villages)" ]; then echo "No data changes."; exit 0; fi
           # Only the atlas data may change in these automatic pull requests.
           if git status --porcelain | grep -v ' itinerary-library/villages/' | grep -q .; then echo "::error::Unexpected changes outside the atlas data"; git status --porcelain; exit 1; fi
