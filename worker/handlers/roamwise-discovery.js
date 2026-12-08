@@ -5,7 +5,7 @@
 import {publicSearch,publicItem,toCard,CATALOG_VERSION} from '../lib/roamwise-discovery-catalog.js';
 import {ROAMWISE_CARDS_URI,ROAMWISE_CARDS_HTML} from '../lib/roamwise-mcp-ui.js';
 import {publicCapabilities} from '../lib/roamwise-mcp-capabilities.js';
-import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs} from '../lib/roamwise-commerce-preview.js';
+import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs,explainCommerceArgs} from '../lib/roamwise-commerce-preview.js';
 const BASE='https://roamwise.co.in';
 const SERVER={name:'roamwise-discovery',version:'1.0.0',title:'RoamWise · Himalayan travel and art'};
 const MODERN='2026-07-28';
@@ -48,6 +48,18 @@ function rpcError(id,code,message,status=200){
 }
 function toolResult(data,isError=false){
  return {content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data,isError};
+}
+function explainToolArgs(name,args){
+ if(COMMERCE_TOOLS.some(t=>t.name===name))return explainCommerceArgs(name,args);
+ if(!args||typeof args!=='object'||Array.isArray(args))return 'Arguments must be an object.';
+ const extra=Object.keys(args).filter(k=>!allowedFields[name].has(k));
+ if(extra.length)return 'Unknown argument(s): '+extra.join(', ')+'. Allowed: '+([...allowedFields[name]].join(', ')||'none')+'.';
+ if(name==='search_roamwise'){
+  if(args.type!==undefined&&!TYPES.includes(args.type))return 'type must be one of: '+TYPES.join(', ')+'.';
+  if(args.limit!==undefined)return 'limit must be a whole number from 1 to 12.';
+  return 'q must be text of at most 120 characters and region at most 100.';
+ }
+ return 'id must be a lowercase listing id such as "milan-heights" (letters, numbers and hyphens). Use search_roamwise to find ids.';
 }
 function validateToolArgs(name,args){
  if(COMMERCE_TOOLS.some(t=>t.name===name))return validateCommerceArgs(name,args);
@@ -93,10 +105,11 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  }
  if(body.method!=='tools/call')return rpcError(body.id,-32601,'Method not found');
  const name=body.params?.name,args=body.params?.arguments??{};
- if(!validateToolArgs(name,args))return rpcError(body.id,-32602,'Invalid tool or arguments');
+ if(!DISCOVERY_TOOLS.some(t=>t.name===name))return rpcError(body.id,-32602,'Unknown tool: '+String(name).slice(0,64)+'. Call tools/list for the available tools.');
+ if(!validateToolArgs(name,args))return rpc(body.id,toolResult({ok:false,error:'invalid_arguments',message:explainToolArgs(name,args)},true),modern);
  try{
   if(name==='roamwise_capabilities')return rpc(body.id,toolResult(publicCapabilities()),modern);
-  if(COMMERCE_TOOLS.some(t=>t.name===name))return rpc(body.id,toolResult(await runCommercePreview(name,args,env,deps)),modern);
+  if(COMMERCE_TOOLS.some(t=>t.name===name)){const out=await runCommercePreview(name,args,env,deps);return rpc(body.id,toolResult(out,out?.ok===false),modern);}
   if(name==='search_roamwise'){
    const data=publicSearch(args);
    return rpc(body.id,toolResult({...data,cards:data.items.map(toCard)}),modern);

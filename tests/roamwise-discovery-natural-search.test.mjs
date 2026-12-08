@@ -57,3 +57,33 @@ test('shop browse is compact by default and filterable', async () => {
   assert.equal(validateCommerceArgs('browse_roamwise_shop', {limit: 99}), false);
   assert.equal(validateCommerceArgs('browse_roamwise_shop', {evil: 1}), false);
 });
+
+import {handleRoamwiseMcp} from '../worker/handlers/roamwise-discovery.js';
+const mcpCall = async (name, args, deps = {}) => (await (await handleRoamwiseMcp(new Request('https://x/mcp', {method: 'POST', headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name, arguments: args}})}), {}, deps)).json());
+
+test('bad inputs get a plain-language reason, not a bare error', async () => {
+  const dates = await mcpCall('quote_roamwise_stay', {listingId: 'milan-heights', checkin: '2026-12-15', checkout: '2026-12-12'});
+  assert.equal(dates.result.isError, true);
+  assert.match(dates.result.structuredContent.message, /checkout .* must be after checkin/);
+  const stay = await mcpCall('quote_roamwise_stay', {listingId: 'taj', checkin: '2026-12-12', checkout: '2026-12-15'});
+  assert.match(stay.result.structuredContent.message, /milan-heights/);
+  const pin = await mcpCall('quote_roamwise_shop', {items: [{id: 'almora-after-dark-hoodie', variant: 'black-s', qty: 1}], pin: '12345'});
+  assert.match(pin.result.structuredContent.message, /six-digit/);
+  const type = await mcpCall('search_roamwise', {q: 'x', type: 'hotel'});
+  assert.match(type.result.structuredContent.message, /stay/);
+  const tool = await mcpCall('delete_booking', {});
+  assert.match(tool.error.message, /Unknown tool: delete_booking/);
+});
+
+test('wrong shop variant lists the valid variants', async () => {
+  const deps = {
+    shopQuote: async () => new Response(JSON.stringify({error: 'unknown_product', message: 'One of the items is not available.'}), {status: 400}),
+    shopCatalogue: fakeShop,
+  };
+  const r = await mcpCall('quote_roamwise_shop', {items: [{id: 'almora-after-dark-hoodie', variant: 'black-xxl', qty: 1}], pin: '110001'}, deps);
+  const data = r.result.structuredContent;
+  assert.equal(data.error, 'unknown_product');
+  assert.equal(data.problems[0].problem, 'unknown_variant');
+  assert.ok(data.problems[0].valid_variants.includes('v-0'));
+});
