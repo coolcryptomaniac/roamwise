@@ -7,7 +7,7 @@
 const ROOT='https://roamwise.co.in';
 export const CATALOG_VERSION='2026-11-22';
 const entries=[
- {id:'natasha-guleria',type:'artist',title:'Natasha Guleria',subtitle:'Bhavitavya Kala · Himachal Pradesh',region:'Himachal Pradesh, India',description:'Artist and RoamWise public-profile collaborator; original paintings, prints and custom commissions. Confirm artwork availability and terms directly before purchase.',tags:['artist','natasha guelria','bhavitavya kala','painting','original art','himalayan','custom commission','spiritual'],url:ROOT+'/creators/natasha.html',image_url:null,partner_status:'public_profile',rights_note:'Additional third-party image syndication not yet confirmed',reviewed_at:'2026-10-18'},
+ {id:'natasha-guleria',type:'artist',title:'Natasha Guleria',subtitle:'Bhavitavya Kala · Himachal Pradesh',region:'Himachal Pradesh, India',description:'Artist and RoamWise public-profile collaborator; original paintings, prints and custom commissions. Confirm artwork availability and terms directly before purchase.',tags:['artist','natasha guleria','bhavitavya kala','painting','original art','himalayan','custom commission','spiritual'],url:ROOT+'/creators/natasha.html',image_url:null,partner_status:'public_profile',rights_note:'Additional third-party image syndication not yet confirmed',reviewed_at:'2026-10-18'},
  {id:'milan-heights',type:'stay',title:'Milan Heights',subtitle:'Milan Chowk · Almora',region:'Almora, Uttarakhand, India',description:'Signed RoamWise hotel partner in Almora. Room stock, dates, cancellation terms and final price must be confirmed by RoamWise and the hotel.',tags:['hotel','almora','kumaon','stay','milan heights'],url:ROOT+'/stays/almora/',image_url:ROOT+'/assets/property-photos/milan-heights-front.jpg',partner_status:'signed_partner',rights_note:'Existing partner-listing photograph',reviewed_at:'2026-10-18'},
  {id:'soulmate-homestay',type:'stay',title:'Soulmate Homestay',subtitle:'Kotyura · Almora',region:'Almora, Uttarakhand, India',description:'Signed RoamWise homestay listing with a cafe and garden setting. Enquire to confirm rooms, availability and full booking terms.',tags:['homestay','almora','kumaon','quiet','stay','cafe'],url:ROOT+'/stays/almora/',image_url:ROOT+'/assets/property-photos/soulmate-front.jpg',partner_status:'signed_partner',rights_note:'Existing partner-listing photograph',reviewed_at:'2026-10-18'},
  {id:'woodbook-the-devine',type:'stay',title:'Woodbook The Devine Homestay',subtitle:'Banjar · Tirthan Valley',region:'Banjar, Kullu, Himachal Pradesh, India',description:'Signed RoamWise homestay partner offering a treehouse and cottages. Enquire for confirmed dates, availability and the final all-inclusive price.',tags:['treehouse','banjar','tirthan valley','kullu','homestay','quiet'],url:ROOT+'/stays/tirthan-valley/',image_url:ROOT+'/assets/property-photos/woodbook-treehouse.webp',partner_status:'signed_partner',rights_note:'Existing property-authorised listing photograph',reviewed_at:'2026-10-18'},
@@ -23,18 +23,36 @@ const validType=new Set(['artist','stay','package','assistant','itinerary']);
 const safeLower=v=>String(v||'').toLocaleLowerCase('en').trim();
 export function publicCatalog(){return entries.map(item=>({...item,booking_mode:['stay','package'].includes(item.type)?'assisted_enquiry':'external_handoff',availability_verified:false,price_verified:false,payment_started:false,booking_confirmed:false}));}
 export function publicItem(id){return publicCatalog().find(i=>i.id===safeLower(id))||null;}
+/* Natural-language search: drop filler words, map common synonyms, accept
+ * plurals, and rank by how many meaningful words match. "Find a peaceful
+ * stay in Almora" must find Soulmate Homestay, not return nothing. */
+const STOP=new Set(['a','an','the','in','at','near','around','for','to','of','on','and','or','with','me','my','i','we','us','our','find','show','give','get','list','search','want','need','looking','some','any','best','good','nice','top','please','roamwise','roamwise-listed','listed','place','places','option','options','recommend','suggest','can','you','what','which','where','is','are','there','from']);
+const SYN={peaceful:'quiet',calm:'quiet',serene:'quiet',silent:'quiet',tranquil:'quiet',hotel:'hotel',hotels:'hotel',homestays:'homestay','home-stay':'homestay',guesthouse:'homestay',stays:'stay',accommodation:'stay',lodging:'stay',room:'stay',rooms:'stay',trip:'itinerary',route:'itinerary',routes:'itinerary',plan:'itinerary',tour:'itinerary',days:'itinerary',painter:'artist',painting:'artist',art:'artist',artists:'artist',offsite:'corporate',offsites:'corporate',team:'corporate',company:'corporate',retreat:'corporate',marriage:'wedding',weddings:'wedding',shaadi:'wedding',remote:'workation',nomad:'workation',wfh:'workation',work:'workation',ai:'tusk',assistant:'tusk',copilot:'tusk',kumaon:'kumaon',himachal:'himachal',tirthan:'tirthan'};
+const norm=t=>{const w=t.replace(/[^a-z0-9-]/g,'');if(SYN[w])return SYN[w];return w.length>4&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;};
+export const AVAILABLE_AREAS=['Almora (Kumaon, Uttarakhand)','Tirthan Valley (Kullu, Himachal Pradesh)'];
 export function publicSearch({q='',type='',region='',limit=6}={}){
  if(typeof q!=='string'||q.length>120||typeof region!=='string'||region.length>100||!Number.isInteger(Number(limit)))throw new Error('invalid_search');
  if(type&&!validType.has(type))throw new Error('invalid_type');
  const max=Math.max(1,Math.min(12,Number(limit))),needle=safeLower(q),area=safeLower(region);
- const tokens=needle.split(/\s+/).filter(Boolean);
- const ranked=publicCatalog().filter(i=>(!type||i.type===type)&&(!area||safeLower(i.region+' '+i.subtitle).includes(area))).map(i=>{
-  const hay=safeLower([i.title,i.subtitle,i.region,i.description,...i.tags].join(' '));
-  const match=tokens.every(t=>hay.includes(t));
-  const score=(safeLower(i.title).includes(needle)&&needle?4:0)+tokens.filter(t=>safeLower(i.title+' '+i.subtitle).includes(t)).length*2;
-  return {item:i,match,score};
- }).filter(x=>x.match).sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title));
- return {version:CATALOG_VERSION,count:ranked.length,items:ranked.slice(0,max).map(x=>x.item),disclaimer:'Discovery listings only; no live room or artwork stock, verified quote, booking confirmation or payment. Follow official URLs and request a current quote.'};
+ const tokens=[...new Set(needle.split(/[\s,.;:!?/]+/).map(norm).filter(t=>t&&!STOP.has(t)))];
+ const pool=publicCatalog().filter(i=>(!type||i.type===type)&&(!area||safeLower(i.region+' '+i.subtitle).includes(area)));
+ const placeWords=new Set(publicCatalog().flatMap(i=>safeLower(i.region+' '+i.subtitle).split(/[^a-z]+/)).filter(w=>w.length>3&&!['india','roamwise','signature','route','curated','group','experiences','venues','providers','travel','copilot','bhavitavya','kala','escape','circuit'].includes(w)));
+ const places=tokens.filter(t=>placeWords.has(t));
+ const need=tokens.length<=2?tokens.length:Math.ceil(tokens.length*0.6);
+ const ranked=pool.map(i=>{
+  const hay=safeLower([i.title,i.subtitle,i.region,i.description,i.type,...i.tags].join(' '));
+  const hits=places.length&&!places.some(t=>hay.includes(t))?0:tokens.filter(t=>hay.includes(t)).length;
+  const head=safeLower(i.title+' '+i.subtitle);
+  const score=hits*3+tokens.filter(t=>head.includes(t)).length*2+(needle&&head.includes(needle)?4:0);
+  return {item:i,hits,score};
+ }).filter(x=>x.hits>=need).sort((a,b)=>b.hits-a.hits||b.score-a.score||a.item.title.localeCompare(b.item.title));
+ const disclaimer='Discovery listings only; no live room or artwork stock, verified quote, booking confirmation or payment. Follow official URLs and request a current quote.';
+ if(ranked.length||!tokens.length)return {version:CATALOG_VERSION,count:ranked.length,items:(ranked.length?ranked.map(x=>x.item):pool).slice(0,max),disclaimer};
+ const order={stay:0,itinerary:1,package:2,assistant:3,artist:4};
+ const nearby=[...pool].sort((a,b)=>order[a.type]-order[b.type]).slice(0,max);
+ return {version:CATALOG_VERSION,count:0,items:nearby,fallback:true,
+  note:'No RoamWise listing matches "'+q.slice(0,80)+'" yet. These are the closest RoamWise options'+(type?' of this type':'')+'. Stays are currently listed in: '+AVAILABLE_AREAS.join('; ')+'. For other places, plan with Ailon Tusk on roamwise.co.in.',
+  areas_available:AVAILABLE_AREAS,disclaimer};
 }
 export function toCard(item){
  return {id:item.id,title:item.title,subtitle:item.subtitle,description:item.description,image_url:item.image_url,url:item.url,category:item.type,region:item.region,booking_mode:item.booking_mode,partner_status:item.partner_status,availability_verified:false,price_verified:false,...(item.type==='itinerary'?{days:item.days,share_url:item.share_url,pdf_url:item.pdf_url,editorial_review_at:item.reviewed_at}: {})};

@@ -16,7 +16,7 @@ const safeAmount=(n)=>n!==null&&n!==undefined&&n!==''&&Number.isFinite(Number(n)
 function dateOk(v){if(typeof v!=='string'||!YYYYMMDD.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
 function allowedExact(args,keys){return !!args&&typeof args==='object'&&!Array.isArray(args)&&Object.keys(args).every(k=>keys.includes(k));}
 export function validateCommerceArgs(name,args){
- if(name==='browse_roamwise_shop')return allowedExact(args,[]);
+ if(name==='browse_roamwise_shop')return allowedExact(args,['q','limit'])&&(args.q===undefined||(typeof args.q==='string'&&args.q.length<=60))&&(args.limit===undefined||(Number.isInteger(args.limit)&&args.limit>=1&&args.limit<=24));
  if(name==='quote_roamwise_stay'){
   if(!allowedExact(args,['listingId','checkin','checkout','paymentType']))return false;
   if(!Object.hasOwn(STAYS,args.listingId)||!dateOk(args.checkin)||!dateOk(args.checkout)||args.checkout<=args.checkin)return false;
@@ -46,13 +46,16 @@ export async function runCommercePreview(name,args,env,deps={}){
    const res=await deps.shopCatalogue(new Request('https://api.roamwise.co.in/shop/catalogue'),env);
    if(!res.ok)return {ok:false,error:'shop_unavailable'};
    const data=await res.json();
-   const products=Array.isArray(data.products)?data.products.slice(0,24).filter(p=>typeof p.id==='string'&&ID.test(p.id)).map(p=>({
+   const want=String(args.q||'').toLocaleLowerCase('en').split(/\s+/).filter(w=>w.length>1);
+   const max=args.limit||8;
+   const all=Array.isArray(data.products)?data.products.filter(p=>!want.length||want.some(w=>String((p.name||'')+' '+(p.type||'')+' '+(p.description||'')).toLocaleLowerCase('en').includes(w))):[];
+   const products=all.length?all.slice(0,max).filter(p=>typeof p.id==='string'&&ID.test(p.id)).map(p=>({
     id:p.id,name:p.name,description:p.description,type:p.type,image_url:p.image,pricePaise:safeAmount(p.pricePaise),currency:'INR',
-    variants:(Array.isArray(p.variants)?p.variants:[]).slice(0,16).map(v=>({id:v.id,label:v.label})),
+    variants:(Array.isArray(p.variants)?p.variants:[]).slice(0,40).map(v=>({id:v.id,label:v.label})),variant_count:Array.isArray(p.variants)?p.variants.length:0,
     maxQty:p.maxQty||1,url:SITE+'/shop/',
     price_verified:false,stock_verified:false,requiresFreshQuote:true
    })):[];
-   return {ok:true,products,checkoutOpen:data.checkoutOpen===true,cards:products.map(p=>({
+   return {ok:true,total_matching:all.length,showing:products.length,more:all.length>products.length?'Ask with q (for example hoodie, book, kids, mug) or a higher limit to see more.':undefined,products,checkoutOpen:data.checkoutOpen===true,cards:products.map(p=>({
     id:p.id,title:p.name,subtitle:p.type,description:p.description,category:'product',image_url:p.image_url,
     url:p.url,price_text:p.pricePaise===null?'Check price':'₹'+(p.pricePaise/100).toLocaleString('en-IN'),
     variants:p.variants,maxQty:p.maxQty,stock_verified:false
@@ -90,7 +93,7 @@ export async function runCommercePreview(name,args,env,deps={}){
  };
 }
 export const COMMERCE_TOOLS=[
- {name:'browse_roamwise_shop',title:'Browse RoamWise products',description:'Get public RoamWise merchandise and variant information from the existing server catalog; no stock or purchase is guaranteed.',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+ {name:'browse_roamwise_shop',title:'Browse RoamWise products',description:'Browse RoamWise merchandise (Himalayan-design apparel, mugs, caps, books) with prices and size/colour variants. Filter with q, e.g. "hoodie", "kids", "book". No stock or purchase is guaranteed.',inputSchema:{type:'object',properties:{q:{type:'string',maxLength:60,description:'Optional product filter, e.g. hoodie, tee, kids, mug, book'},limit:{type:'integer',minimum:1,maximum:24,default:8}},additionalProperties:false}},
  {name:'quote_roamwise_stay',title:'Check a RoamWise stay booking advance',description:'Get the refundable booking advance RoamWise collects for a listed stay on chosen dates, plus the full total when the server has one, and the stay\'s page on roamwise.co.in. Does not check availability, hold a room or confirm a booking.',inputSchema:{type:'object',properties:{
   listingId:{type:'string',enum:Object.keys(STAYS)},checkin:{type:'string',format:'date'},checkout:{type:'string',format:'date'},paymentType:{type:'string',enum:['advance','full']}
  },required:['listingId','checkin','checkout'],additionalProperties:false}},
