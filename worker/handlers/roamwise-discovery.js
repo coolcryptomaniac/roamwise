@@ -14,7 +14,7 @@ const MIME={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no
 const REST_HEADERS={...MIME,'Access-Control-Allow-Origin':'*','Cache-Control':'public, max-age=300'};
 const TYPES=['artist','stay','package','assistant','itinerary'];
 const descriptions={
- search:'Search reviewed public RoamWise artist profiles, stays and Ailon Tusk. Return cards with canonical RoamWise links. No live availability, prices or reservation guarantees.',
+ search:'Search RoamWise in plain language: hand-picked Himalayan stays (Almora, Tirthan Valley), ready-made trip itineraries (Kumaon, Rishikesh-Mussoorie, Ladakh), Himalayan artists, corporate offsite and destination-wedding packages, and the Ailon Tusk AI copilot. Returns cards with official RoamWise links; if nothing matches, returns the closest options and the areas covered. No live availability, prices or reservation guarantees.',
  detail:'Get a single public RoamWise listing and its canonical link by ID; no private contacts, payment details or inventory.',
  handoff:'Get the official RoamWise link for a public listing. This does NOT open a payment page, create a lead or confirm a reservation.'
 };
