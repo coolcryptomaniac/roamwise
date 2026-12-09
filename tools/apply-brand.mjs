@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TAGS = '<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>';
 /* Generated, embedded or editorial pages: their own builders/templates own the header. */
-const SKIP = /^(blog|guides|tests|node_modules|itinerary-library|docs|www|android|gradleapp|destinations|e2e|fixtures|tools|worker|vendor|lite|nomads)\//;
+const SKIP = /^(blog|guides|tests|node_modules|itinerary-library|docs|www|android|gradleapp|destinations|e2e|fixtures|tools|worker|vendor|lite|nomads|villages)\//;
 const SKIP_FILES = new Set(['index.html', 'home.html']);   // the homepage has its own full brand header
 
 const files = execFileSync('git', ['ls-files', '*.html'], { cwd: ROOT }).toString().split('\n').filter(Boolean)

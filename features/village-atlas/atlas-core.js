@@ -8,7 +8,7 @@
   var T = {
     en: { kicker: 'VILLAGE CORNER · STAY · WORK · WED · TREK', title: '{n} Himalayan villages to discover', all: 'All', 'remote-work': 'Remote work', wedding: 'Weddings', trek: 'Trekking',
       'less-visited': 'Less-visited', search: 'Search a village or district', kumaon: 'Kumaon', garhwal: 'Garhwal', himachal: 'Himachal', northeast: 'North East', ladakh: 'Ladakh',
-      plan: 'Plan with Ailon', tusk: 'Ask Ailon Tusk', map: 'Map ↗', elev: '{e} m', best: 'Best time', avoid: 'Avoid', verify: 'Verify before you book',
+      plan: 'Plan with Ailon', tusk: 'Ask Ailon Tusk', map: 'Map ↗', guide: 'Full guide ↗', all: 'Explore all villages →', elev: '{e} m', best: 'Best time', avoid: 'Avoid', verify: 'Verify before you book',
       illus: 'Illustration: no licensed photo of this village yet.', photo: 'Photo', snow: 'Snow line', temple: 'Temple nearby', none: 'No villages match. Try another filter.',
       count: '{m} of {t} villages', d: 'Day {n}', reach: 'How to reach', top: 'Attractions', climate: 'Climate', culture: 'Culture', permits: 'Permits', cost: 'Cost guide',
       plans: 'Itineraries', away: 'taken ~{k} km away', clsrc: 'Monthly normals 1991–2020 from TerraClimate (~4 km grid): a ridge-top or valley-floor village can differ by a few degrees.',
@@ -21,7 +21,7 @@
       foryou: '✨ For you', because: 'Because you like {x}', basis: 'Built from open map data (GeoNames); distances are straight-line. RoamWise has not visited every village.', open: 'Open in Village Corner' },
     hi: { kicker: 'गाँव कोना · रहना · काम · विवाह · ट्रेक', title: 'खोजने के लिए {n} हिमालयी गाँव', all: 'सभी', 'remote-work': 'रिमोट वर्क', wedding: 'विवाह', trek: 'ट्रेकिंग',
       'less-visited': 'कम देखे गए', search: 'गाँव या ज़िला खोजें', kumaon: 'कुमाऊँ', garhwal: 'गढ़वाल', himachal: 'हिमाचल', northeast: 'पूर्वोत्तर', ladakh: 'लद्दाख',
-      plan: 'Ailon से योजना', tusk: 'Ailon Tusk से पूछें', map: 'नक्शा ↗', elev: '{e} मी', best: 'सबसे अच्छा समय', avoid: 'बचें', verify: 'बुकिंग से पहले जाँचें',
+      plan: 'Ailon से योजना', tusk: 'Ailon Tusk से पूछें', map: 'नक्शा ↗', guide: 'पूरी जानकारी ↗', all: 'सभी गाँव देखें →', elev: '{e} मी', best: 'सबसे अच्छा समय', avoid: 'बचें', verify: 'बुकिंग से पहले जाँचें',
       illus: 'चित्रण: इस गाँव की लाइसेंस-युक्त फ़ोटो अभी नहीं है।', photo: 'फ़ोटो', snow: 'बर्फ़ीला क्षेत्र', temple: 'पास में मंदिर', none: 'कोई गाँव नहीं मिला। दूसरा फ़िल्टर चुनें।',
       count: '{t} में से {m} गाँव', d: 'दिन {n}', reach: 'कैसे पहुँचें', top: 'आकर्षण', climate: 'मौसम', culture: 'संस्कृति', permits: 'परमिट', cost: 'ख़र्च',
       plans: 'यात्रा योजनाएँ', away: 'लगभग {k} km दूर ली गई', clsrc: 'TerraClimate (~4 km ग्रिड) के 1991–2020 मासिक औसत: धार या घाटी के गाँव में कुछ डिग्री का अंतर हो सकता है।',

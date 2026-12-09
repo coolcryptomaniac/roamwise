@@ -186,7 +186,8 @@
     go.addEventListener('click', function () { close(); A.plan(v); });
     tusk.setAttribute('data-rw-itinerary-place', v.n); tusk.setAttribute('data-rw-itinerary-days', String(Math.min(7, plan.days.length + 1))); tusk.addEventListener('click', close);
     map.href = A.mapLink(v); map.target = '_blank'; map.rel = 'noopener noreferrer';
-    acts.append(go, tusk, map);
+    var guide = el('a', 'rw-vp-ghost', t('guide')); guide.href = '/villages/go.html?id=' + encodeURIComponent(v.id);  /* static village page (Village Corner) */
+    acts.append(go, tusk, guide, map);
     sheet.append(hero, body, acts);
     show(0);
   }

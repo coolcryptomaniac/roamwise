@@ -1,41 +1,41 @@
 {
  "schema": 1,
- "built": "2026-12-08",
+ "built": "2026-12-09",
  "regions": {
   "kumaon": {
    "label": "Kumaon",
    "hi": "कुमाऊँ",
    "count": 750,
    "file": "kumaon.json",
-   "sha": "d0dc3e2c9ba9aa1e"
+   "sha": "285239288f67d973"
   },
   "garhwal": {
    "label": "Garhwal",
    "hi": "गढ़वाल",
    "count": 750,
    "file": "garhwal.json",
-   "sha": "7aedd24449ea57a8"
+   "sha": "0cccd538285daa0b"
   },
   "himachal": {
    "label": "Himachal Pradesh",
    "hi": "हिमाचल प्रदेश",
    "count": 600,
    "file": "himachal.json",
-   "sha": "5c7a185c921eaffa"
+   "sha": "03dc3a1cf9e2afa5"
   },
   "northeast": {
    "label": "North East",
    "hi": "पूर्वोत्तर",
    "count": 420,
    "file": "northeast.json",
-   "sha": "4ab3bd5947b14eef"
+   "sha": "07ad931513cd22e0"
   },
   "ladakh": {
    "label": "Ladakh",
    "hi": "लद्दाख",
    "count": 160,
    "file": "ladakh.json",
-   "sha": "500cb93a0adb8f33"
+   "sha": "6c461e4a4c058523"
   }
  },
  "total": 2680,
@@ -55,8 +55,6 @@
  "climate": {
   "source": "TerraClimate 1991-2020 monthly normals, ~4 km grid",
   "licence": "CC0",
-  "villages": 0
- },
- "photoCount": 2333,
- "photoChecked": 2680
+  "villages": 2680
+ }
 }

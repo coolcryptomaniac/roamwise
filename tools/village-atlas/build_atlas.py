@@ -37,13 +37,34 @@ FEATURE = {  # GeoNames code → (kind shown in the app, scoring weight, search 
 # Well-known rural destinations that must be in the atlas when GeoNames has them (name or alternate spelling).
 FAMOUS = {
     'kumaon': ['munsiyari', 'munsyari', 'kausani', 'jageshwar', 'khati', 'dhakuri', 'gunji', 'kuti', 'kuthi', 'dhanachuli', 'pangot', 'binsar', 'chaukori',
-               'didihat', 'sattal', 'mukteshwar', 'ramgarh', 'jalna', 'shitlakhet', 'lohaghat', 'abbott mount', 'patal bhuvaneshwar', 'bageshwar', 'kapkot', 'loharkhet'],
+               'didihat', 'sattal', 'mukteshwar', 'ramgarh', 'jalna', 'shitlakhet', 'lohaghat', 'abbott mount', 'patal bhuvaneshwar', 'bageshwar', 'kapkot', 'loharkhet',
+               # trek trailheads (Village Corner trek routes)
+               'milam', 'lilam', 'namik', 'martoli'],
     'garhwal': ['mana', 'harsil', 'gangi', 'chopta', 'khirsu', 'lansdowne', 'auli', 'saur', 'sankri', 'osla', 'kalap', 'lohajung', 'wan', 'ghes', 'ukhimath',
-                'sari', 'triyuginarayan', 'niti', 'malari', 'dharali', 'mukhba', 'raithal', 'dayara', 'jakhol', 'dodital', 'agoda', 'kanatal', 'dhanaulti'],
+                'sari', 'triyuginarayan', 'niti', 'malari', 'dharali', 'mukhba', 'raithal', 'dayara', 'jakhol', 'dodital', 'agoda', 'kanatal', 'dhanaulti',
+                'ghangaria', 'govindghat', 'gangotri', 'gaurikund', 'ransi', 'lata', 'kanol', 'gwaldam', 'kharsali'],
     'himachal': ['malana', 'chitkal', 'chitkul', 'kibar', 'kibber', 'pangi', 'kalpa', 'sangla', 'rakchham', 'dhankar', 'tabo', 'langza', 'komic', 'nako',
-                 'jibhi', 'shoja', 'gushaini', 'barot', 'bir', 'tosh', 'kalga', 'pulga', 'naggar', 'jana', 'chhitkul', 'kaza', 'sethan', 'prashar'],
+                 'jibhi', 'shoja', 'gushaini', 'barot', 'bir', 'tosh', 'kalga', 'pulga', 'naggar', 'jana', 'chhitkul', 'kaza', 'sethan', 'prashar',
+                 'barshaini', 'kasol', 'bharmour', 'kugti', 'thangi', 'jaon', 'vashisht'],
     'northeast': ['lachung', 'lachen', 'yuksom', 'pelling', 'ziro', 'hong', 'mechuka', 'tawang', 'dirang', 'mawlynnong', 'nongriat', 'khonoma', 'dzukou', 'reiek', 'sandakphu'],
     'ladakh': ['turtok', 'turtuk', 'hanle', 'hemis', 'diskit', 'hunder', 'lamayuru', 'alchi', 'likir', 'korzok', 'sumur', 'panamik', 'stok', 'chilling'],
+}
+# Where the well-known place of a common name actually is. GeoNames often has several villages called Auli, Chopta,
+# Binsar or Saur; without this the build picked the lowest one, e.g. an Auli in Dehradun instead of the ski slope
+# above Joshimath. The nearest same-name candidate within 20 km of these points wins.
+FAMOUS_AT = {
+    'auli': (30.528, 79.566), 'chopta': (30.485, 79.213), 'binsar': (29.704, 79.752), 'sari': (30.505, 79.130), 'saur': (31.080, 78.170),
+    'wan': (30.160, 79.620), 'ghes': (30.130, 79.660), 'osla': (31.080, 78.330), 'gangi': (30.680, 78.840), 'khirsu': (30.170, 78.860),
+    'lata': (30.496, 79.713), 'mana': (30.771, 79.493), 'ransi': (30.583, 79.145), 'gunji': (30.179, 80.858), 'kuti': (30.310, 80.760),
+    'khati': (30.113, 79.984), 'pangot': (29.420, 79.420), 'lohajung': (30.115, 79.585), 'martoli': (30.350, 80.200), 'milam': (30.430, 80.150),
+    'lilam': (30.210, 80.200), 'namik': (30.095, 80.087), 'sankri': (31.075, 78.183), 'jakhol': (31.120, 78.250), 'kharsali': (31.000, 78.460),
+    'agoda': (30.835, 78.470), 'raithal': (30.820, 78.600), 'dharali': (31.040, 78.790), 'mukhba': (31.030, 78.730), 'malari': (30.680, 79.890),
+    'niti': (30.780, 79.860), 'triyuginarayan': (30.650, 78.980), 'gaurikund': (30.660, 79.032), 'ukhimath': (30.520, 79.100),
+    'chaukori': (29.880, 80.030), 'kanol': (30.330, 79.590), 'ramgarh': (29.437, 79.553), 'jalna': (29.450, 79.720),
+    'bir': (32.040, 76.720), 'naggar': (32.120, 77.170), 'tosh': (32.020, 77.450), 'kalga': (32.000, 77.430), 'pulga': (32.000, 77.430),
+    'thangi': (31.555, 78.483), 'jaon': (31.646, 77.168), 'kugti': (32.420, 76.630), 'barot': (31.970, 76.830), 'kalpa': (31.540, 78.260),
+    'sangla': (31.420, 78.260), 'nako': (31.880, 78.630), 'tabo': (32.090, 78.380), 'kibar': (32.330, 78.010), 'kibber': (32.330, 78.010),
+    'langza': (32.270, 78.080), 'komic': (32.250, 78.090), 'dhankar': (32.090, 78.220), 'jana': (32.140, 77.200),
 }
 UT_BOX = (28.7, 31.5, 77.5, 81.1)
 # Geographic sanity box per region: some GeoNames records carry a wrong state code (e.g. a Tamil Nadu village coded 18)
@@ -142,6 +163,15 @@ def build(gdir, check=False):
     fix_states(places); A2 = admin2_names(gdir)
     FG, TG, RG, AG = Grid(feats), Grid(towns), Grid(rail, 0.5), Grid(air, 1.0)
     curated = json.loads((OUT / 'curated.json').read_text(encoding='utf-8')) if (OUT / 'curated.json').exists() else {'villages': {}}
+    # A rebuild must not throw away climate normals added by enrich_climate.py (8 Dec 2026 lost all of them
+    # when the climate server was unreachable on the same run). Carry them over by village id.
+    prev_climate = {}
+    for f in OUT.glob('*.json'):
+        try:
+            for v in json.loads(f.read_text(encoding='utf-8')).get('villages', []):
+                if isinstance(v, dict) and v.get('cl'): prev_climate[v['id']] = v['cl']
+        except Exception:
+            pass
     manifest = {'schema': SCHEMA, 'built': datetime.date.today().isoformat(), 'regions': {}, 'total': 0,
                 'sources': [{'name': 'GeoNames', 'url': 'https://www.geonames.org/', 'licence': 'CC BY 4.0'}],
                 'notes': ['Distances are straight-line (as the crow flies), not road distance.',
@@ -171,10 +201,19 @@ def build(gdir, check=False):
         def is_famous(p): return p['n'].lower() in famous or any(a in famous for a in p.get('alt', []))
         # famous villages first (best-scoring duplicate of each name), then everything else by score
         best_famous = {}
+        def fame_key(c):
+            nm = c[1]['n'].lower()
+            at = FAMOUS_AT.get(nm) or next((FAMOUS_AT[a] for a in c[1].get('alt', []) if a in FAMOUS_AT), None)
+            if at:  # the known place: nearest same-name point, if any lies within 20 km
+                km = hav(at[0], at[1], c[1]["la"], c[1]["lo"])
+                return (0, km) if km <= 20 else (2, km)
+            return (1, c[1]['e'])  # otherwise the lower one: stray GeoNames points sit on ridges
         for c in cand:
             if is_famous(c[1]):
-                nm = c[1]['n'].lower()  # same-name duplicates: the lower one — stray GeoNames points sit on ridges
-                if nm not in best_famous or c[1]['e'] < best_famous[nm][1]['e']: best_famous[nm] = c
+                nm = c[1]['n'].lower()
+                if nm not in best_famous or fame_key(c) < fame_key(best_famous[nm]): best_famous[nm] = c
+        for nm in [n for n, c in best_famous.items() if fame_key(c)[0] == 2]:
+            del best_famous[nm]  # only far-away namesakes of a pinned place: not the famous one, do not force it in
         fam_ids = {c[1]['id'] for c in best_famous.values()}
         cand.sort(key=lambda x: -x[0])
         cand = list(best_famous.values()) + [c for c in cand if c[1]['id'] not in fam_ids]
@@ -208,6 +247,7 @@ def build(gdir, check=False):
                     if k in cur: row[k] = cur[k]
                 if cur.get('nameFix'): row['n'] = cur['nameFix']
                 if cur.get('hiFix'): row['hi'] = cur['hiFix']
+            if row['id'] in prev_climate: row['cl'] = prev_climate[row['id']]  # keep climate normals across rebuilds
             rows.append(row)
         body = json.dumps({'schema': SCHEMA, 'region': key, 'label': label, 'hi': hi, 'villages': rows}, ensure_ascii=False, separators=(',', ':'))
         written[key] = body
@@ -220,6 +260,11 @@ def build(gdir, check=False):
     OUT.mkdir(parents=True, exist_ok=True)
     if (OUT / 'photos.json').exists():  # keep the photo pointer written by fetch_photos.py
         manifest['photos'] = 'photos.json'
+    try:
+        prev_manifest = json.loads((OUT / 'manifest.json').read_text())
+        if prev_manifest.get('climate') and prev_climate: manifest['climate'] = prev_manifest['climate']
+    except Exception:
+        pass
     for key, body in written.items(): (OUT / (key + '.json')).write_text(body + '\n', encoding='utf-8')
     (OUT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v['count'] for k, v in manifest['regions'].items()}), 'total', manifest['total'])

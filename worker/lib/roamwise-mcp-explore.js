@@ -129,7 +129,7 @@ export async function exploreVillages(args,deps={}){
   const facts=[v.e?v.e.toLocaleString('en-IN')+' m':null,v.town?v.town[1]+' km to '+v.town[0]:null,v.rail?'Railhead: '+v.rail[0]+' ('+v.rail[1]+' km)':null,v.air?'Airport: '+v.air[0]+' ('+v.air[1]+' km)':null].filter(Boolean);
   const weather=mi>=0&&v.cl?{month:args.month,high_c:v.cl.tx[mi],low_c:v.cl.tn[mi],rain_mm:v.cl.p[mi]}:undefined;
   const why=(v.tags||[]).map(t=>WHY[t]).filter(Boolean);
-  const url=SITE+'/?village='+v.id;
+  const url=SITE+(v.u||'/?village='+v.id);
   const photo=v.ph?{image_url:MEDIA+v.ph[0],credit:'Photo: '+v.ph[1]+', '+v.ph[2]+', via Wikimedia Commons'}:{image_url:null,credit:null};
   return {id:v.id,name:v.n,hindi:v.hi||undefined,district:v.d,region:reg,state:v.st||({kumaon:'Uttarakhand',garhwal:'Uttarakhand',himachal:'Himachal Pradesh',ladakh:'Ladakh'})[reg]||'',
    elevation_m:v.e,tags:v.tags,why,nearby:(v.near||[]).map(z=>z[1]+' ('+z[0]+', '+z[2]+' km)'),
