@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-08",
+ "checked": "2026-12-09",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,45 @@
    "regions": []
   },
   {
+   "id": "auto-20261208-fresh-snowfall-covers-badrinath-dham-in-",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Fresh Snowfall Covers Badrinath Dham In Uttarakhand",
+   "detail": "The Times of India reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-08",
+   "until": "2026-12-11",
+   "source": "The Times of India",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQXzU1SW1qS01EcWRFZmdTZE1JZmIwX0JSNUxPd0pJb0hLVzFrWm5oRXV0UEhfS19yYnU2d2RnT0V0NXJJZU5oc04wVkZvNzRQamVvQXR5YWgtR1Q3WmM1VGowWHF5bndqejdTdDZzS0YxNFhZTWV0WXMyTzNCLW1uWXpfY3RRaE1lN2JOUGVFWWVJcmlwaVM3Y0VuN2daYVlBYnpqY3hjbnJfWFhlVkxONzRxU2xZUkM5eVVSX185c2hia2VqcnJfbXFfSk55T3pO0gHQAUFVX3lxTFBfNTVJbWpLTURxZEVmZ1NkTUlmYjBfQlI1TE93SklvSEtXMWtabmhFdXRQSF9LX3JidTZ3ZGdPRXQ1ckllTmhzTjBWRm83NFBqZW9BdHlhaC1HVDdaYzVUajBYcXlud2p6N1N0NnNLRjE0WFlNZXRZczJPM0ItbW5Zel9jdFFoTWU3Yk5QZUVZZUlyaXBpUzdjRW43Z1phWUFiempjeGNucl9YWGVWTE43NHFTbFlSQzl5VVJfXzlzaGJrZWpycl9tcV9KTnlPek4?oc=5",
+   "match": [
+    "badrinath"
+   ],
+   "regions": [
+    "chamoli"
+   ]
+  },
+  {
+   "id": "auto-20261209-uttarakhand-weather-alert-imd-issues-rai",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Uttarakhand Weather Alert: IMD Issues Rain & Heavy Snowfall Warning For 5 Districts On…",
+   "detail": "The Sunday Guardian reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-09",
+   "until": "2026-12-12",
+   "source": "The Sunday Guardian",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi0gJBVV95cUxNRnVWeFREQU9hN0k0WEl2N2h2bGNjcEg4cDk3TF9EeW0tUXpRMDJrY0p1Zk5FRnhyRlJ3ZHRHUlJseFBIY0hnQVBBYk5sYm1VRG1oeGdYeElvaFBBTEQwZzJDWG40R2RqRDE4djhReDRfTFlzZ1BrX2RSc3J0XzRBWFlSZkI4bGxteW1lNUtneFA1ZWRqa241VWx4QU5xa25EOHc3b3RZZlJ1VTg1UjZSS3lOaC1MVF9RdUtmMnhwSWdYd0lQekJhaDRmQXk2TlFLSU5qOUkxal9od1U3VTZtY2FsR1pENEUtS1BCbEtFdFN0bXMxUDNrVDBMc0lpYzVEU3VmMFhzOFdrQjVZclFTUm9pLTliSlZGRE9nYWhwejFZaF9ZMlhIUm5DME9uUEsyVmdGWkkxYXJ4eG1oNW90UjcyZVhwSnR5NnBYOHhHMTJ6UdIB0gJBVV95cUxNRnVWeFREQU9hN0k0WEl2N2h2bGNjcEg4cDk3TF9EeW0tUXpRMDJrY0p1Zk5FRnhyRlJ3ZHRHUlJseFBIY0hnQVBBYk5sYm1VRG1oeGdYeElvaFBBTEQwZzJDWG40R2RqRDE4djhReDRfTFlzZ1BrX2RSc3J0XzRBWFlSZkI4bGxteW1lNUtneFA1ZWRqa241VWx4QU5xa25EOHc3b3RZZlJ1VTg1UjZSS3lOaC1MVF9RdUtmMnhwSWdYd0lQekJhaDRmQXk2TlFLSU5qOUkxal9od1U3VTZtY2FsR1pENEUtS1BCbEtFdFN0bXMxUDNrVDBMc0lpYzVEU3VmMFhzOFdrQjVZclFTUm9pLTliSlZGRE9nYWhwejFZaF9ZMlhIUm5DME9uUEsyVmdGWkkxYXJ4eG1oNW90UjcyZVhwSnR5NnBYOHhHMTJ6UQ?oc=5",
+   "match": [
+    "nainital",
+    "dehradun",
+    "mussoorie"
+   ],
+   "regions": [
+    "nainital",
+    "dehradun"
+   ]
+  },
+  {
    "id": "auto-20261206-tourists-thrilled-as-fresh-snowfall-cove",
    "kind": "snow",
    "official": false,
@@ -372,44 +411,6 @@
    "sourceUrl": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNd2ZHYTVUdC1uSjVzLW4wV2s3V2g3X21ETXR2TE5mYlprc3hxWlFsZ3ZRay02UF9QcU1qNmRyejFCb1cyS2VMaVk0LVh2NDJwMjlINE8zZ0M4aGVEZWs5MTRPWTd3VzlqMk96b09wTjB0bEU1LUswcERMLUVoSTQ2U1J4eG1JTVJkWm1saXRkTU5xU2xveWk5N2pUV0RmZWxkNm52dGwzRk16ZXY5Qm55LUFqWXItZGw2NG03bWNkM2JILUhpQ091blVDWFN6WDTSAdQBQVVfeXFMUExDdlBaSWlDZ0p6bDU3TERUdEdHV21YVmJVc2lnVmpESFR1Nk9Sb0RiSEFvWGZ1ZjduMEU3SlNNZV9wcXU4aFlMSmgwemlna1h0elUwYnh5Y08xY3VDX0dtZzZ1R2pYLWl3UVN5Y3ZUQU56SmhhdV9SVzA5a0d2SVVRUDRLQ1Z3VFBMNUFrcU5ZYjhBVlJ6OEE5NUo2V0tjNUs0bnZITEpySi1DWGNlZmxYbXdSVVNycklzQUJGbmNUSVBEcUxFSEl3bXNOeUx0UXNYSHI?oc=5",
    "match": [
     "munsiyari"
-   ],
-   "regions": [
-    "pithoragarh"
-   ]
-  },
-  {
-   "id": "auto-20261205-uttarakhand-snowfall-at-kedarnath-as-col",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Uttarakhand: Snowfall At Kedarnath As Cold Wave Grips Rudraprayag, Bonfires Arranged |…",
-   "detail": "Hindustan Times reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-05",
-   "until": "2026-12-08",
-   "source": "Hindustan Times",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxNdHc2QjJjZm85dkpOdG1XZUFveXFhRnB0VGFzX2xSMWNMTGFSOTBWNGhFZWdQOG5ranBmS21DY1dDdHBXT29LZE96VVhObEJDR0kwb2k3MDlfUEttS1JaX0c1MHJ4RnZJVEYtbGVJTC0xRHZaQnFjd0tqWXJRekFOM0UtM2tKZ1ZlYVZ5OE9iRnpTcmcwTk9Fc3FqUXRPOE5oN3BraGhCWXlZd3dRUV9GNW5iN2RucXdBbDU2S1FxalRIWERQTFRvQ3d0cjhGcjBXSndzLWk5RDBtWVE2RVHSAd4BQVVfeXFMTXR3NkIyY2ZvOXZKTnRtV2VBb3lxYUZwdFRhc19sUjFjTExhUjkwVjRoRWVnUDhua2pwZkttQ2NXQ3RwV09vS2RPelVYTmxCQ0dJMG9pNzA5X1BLbUtSWl9HNTByeEZ2SVRGLWxlSUwtMUR2WkJxY3dLallyUXpBTjNFLTNrSmdWZWFWeThPYkZ6U3JnME5PRXNxalF0TzhOaDdwa2hoQll5WXd3UVFfRjVuYjdkbnF3QWw1NktRcWpUSFhEUExUb0N3dHI4RnIwV0p3cy1pOUQwbVlRNkVR?oc=5",
-   "match": [
-    "kedarnath",
-    "rudraprayag"
-   ],
-   "regions": [
-    "rudraprayag"
-   ]
-  },
-  {
-   "id": "auto-20261205-diesel-tanker-breakdown-on-pithoragarh-d",
-   "kind": "crowd",
-   "official": false,
-   "auto": true,
-   "title": "Diesel Tanker Breakdown On Pithoragarh-Dharchula Highway Leaves Travelers Stranded For…",
-   "detail": "ETV Bharat reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-05",
-   "until": "2026-12-08",
-   "source": "ETV Bharat",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNT3hBMC04TnNCRkN3YWJ1QmdzbFlGUW4taExuZjVFckNVWmxPY1R6b0lodVZDZ3gyX2RmTThtaUplTXFhVTVXb0tCY09TVGJoNGFCOVJuTUFwdzA0ZUJ0eXNMazJkUVV6Vk84WU1VWGFUMzlSTGYxWk1HQlVoZHBOM3F4TXVVOUxwS1AzTHlIVGVCQndGbDNaMjk4QTlyRFRNb1Y4X3FHSU5JLUlkTDhTWF9hUVN6M3d6Wm5xUmh1MW0xdW01YUx3Z0JDRTdrbGJQSGtGNExqd2tnYU51SDJFSV9RUWdXZ9IB6wFBVV95cUxOVmFxQzZueTI4NTZhMHJmRGl2VjRRNlVzVWp2OFhtbEhBUmJCaXVIU2w3S2VzdnZlaHZjbGlRaEhON0FCTkplNHo0b2tYTkFGS2I4cnd4WTBIclVrbnVUNjFhTmM4MGJLY1pSU2I3QkllMVp4dkZZTmFxSDh5X3NuTmtpbTFsUzRoX0hONjJHSFlfWWliZ0EyRW8xQWdfak4yYlU0Q3lOeThFTEJheFh3Q0h4UTZUcHBoRElpb28yN0gyWmUtTjFDVmRMSWpmeS1NamF2eTMtclI1R3JzT0drNUxNa3BNVWFuZVhr?oc=5",
-   "match": [
-    "pithoragarh",
-    "dharchula"
    ],
    "regions": [
     "pithoragarh"
