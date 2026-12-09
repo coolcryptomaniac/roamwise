@@ -55,6 +55,8 @@
  "climate": {
   "source": "TerraClimate 1991-2020 monthly normals, ~4 km grid",
   "licence": "CC0",
-  "villages": 2680
- }
+  "villages": 0
+ },
+ "photoCount": 2351,
+ "photoChecked": 2702
 }
