@@ -21,7 +21,7 @@ the steps to reproduce, and the impact. Do not include real people's personal da
 - Payments: server-side pricing only, signed Cashfree webhooks, amount and order checks, idempotent wallet ledger
   (see `PAYMENT-SECURITY-COMPLIANCE.md`).
 - Access: Firebase Auth with verified emails; Firestore rules deny by default; admin endpoints check `admins/{uid}`.
-- Secrets live in Cloudflare Worker secrets and GitHub Actions secrets, never in this repository
+- Secrets live in Cloudflare Worker secrets and GitHub Actions secrets, never in this repository. `SECRETS-RECOVERY.md` lists each one and how to recreate it
   (GitGuardian scans every push).
 - Automated checks: `npm test`, `npm run check`, CodeQL (weekly and on push), Dependabot, weekly health check,
   weekly encrypted backup.
