@@ -82,7 +82,7 @@ test('founder morning push mentions what is ready to approve', () => {
   assert.ok(d.lines.some((l) => /Notifications ready to approve: 2/.test(l)));
 });
 
-test('every push carries the RoamWise brand: Android logo silhouette + gold, web full-colour logo, safe picture only', async () => {
+test('every push carries the RoamWise brand: Android logo silhouette + crimson, web full-colour logo, safe picture only', async () => {
   const { sendOne } = await import('../worker/handlers/push.js');
   const sent = [];
   const orig = globalThis.fetch;
@@ -92,7 +92,7 @@ test('every push carries the RoamWise brand: Android logo silhouette + gold, web
     await sendOne('t', 'p', 'TOKEN', { title: 'Hi', body: 'There', image: 'javascript:alert(1)' }, null, null);
   } finally { globalThis.fetch = orig; }
   assert.equal(sent[0].android.notification.icon, 'ic_stat_roamwise');
-  assert.equal(sent[0].android.notification.color, '#D9A85F');
+  assert.equal(sent[0].android.notification.color, '#C8102E');
   assert.equal(sent[0].android.notification.channel_id, 'rw_shop');
   assert.equal(sent[0].notification.image, 'https://roamwise.co.in/shop/img/tee.jpg');
   assert.match(sent[0].webpush.notification.icon, /icons\/icon-192\.png$/);

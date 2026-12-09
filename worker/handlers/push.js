@@ -103,11 +103,14 @@ export async function requireAdmin(request, env, projectId) {
    tinted logo gold. Web/desktop notifications can show colour, so they get the full official logo. */
 export const RW_PUSH_BRAND = Object.freeze({
   androidIcon: 'ic_stat_roamwise',
-  color: '#D9A85F',
+  /* Accent behind the white status icon (Android 12+ draws it as a filled circle): the crimson of the logo's cloud. */
+  color: '#C8102E',
   /* Image URLs use the bare domain: www. answers with a 301 redirect, and Android gives a push picture
      only ~5 s to download before showing the notification without it. */
   webIcon: 'https://roamwise.co.in/icons/icon-192.png',
   webBadge: 'https://roamwise.co.in/icons/favicon-32.png',
+  /* Branded 1024x512 picture shown when a travel, offer or shop notification is expanded and carries no photo of its own. */
+  banner: 'https://roamwise.co.in/icons/notification-banner.jpg',
 });
 /* An optional big picture (a shop product, a stay photo): https JPEG/PNG only. */
 export function pushImageOk(url) {
@@ -135,7 +138,8 @@ function ownPushLink(value){
 export function buildPushMessage(token,notification,data,url){
  const raw=data||{},category=Object.hasOwn(ANDROID_PRESENTATION,raw.rw_category)?raw.rw_category:'account',policy=ANDROID_PRESENTATION[category];
  const cleanTitle=String(notification?.title||'Update').trim().replace(/^RoamWise\s*[:·—–-]\s*/i,'')||'Update';
- const image=pushImageOk(notification?.image)&&ownPushLink(notification.image)&&/^https:\/\/roamwise\.co\.in\//.test(notification.image)&&['shop','travel','offers'].includes(category)?String(notification.image):'';
+ const pictured=['shop','travel','offers'].includes(category),own=pushImageOk(notification?.image)&&ownPushLink(notification.image)&&/^https:\/\/roamwise\.co\.in\//.test(notification.image);
+ const image=pictured?(own?String(notification.image):RW_PUSH_BRAND.banner):'';
  const note={title:cleanTitle,body:String(notification?.body||''),...(image?{image}:{})};
  const link=ownPushLink(url||raw.rw_url||raw.url);
  const payload=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,String(v)]));delete payload.url;delete payload.rw_url;
