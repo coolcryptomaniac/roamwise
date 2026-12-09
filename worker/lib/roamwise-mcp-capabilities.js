@@ -7,7 +7,7 @@ export const publicCapabilities=()=>({
  version:CAPABILITIES_VERSION,
  baseUrl:'https://roamwise-api.founder-f53.workers.dev',
  transport:'streamable_http_stateless',
- protocol:['2026-07-28','2025-11-25','2025-03-26'],
+ protocol:['2026-07-28','2025-11-25','2025-06-18','2025-03-26'],
  clientPresentation:{mcpApps:'optional_host_support',fallback:'structured_json',cards:'swipeable_v2'},
  modules:{
   listings:{status:'available',types:['artist','stay','package','assistant','itinerary'],publicOnly:true},
@@ -21,5 +21,5 @@ export const publicCapabilities=()=>({
   payments:{status:'merchant_controlled',provider:'Cashfree',userApprovalRequired:true,chatgptWalletLinked:false}
  },
  privacy:{anonymousPublicDiscovery:true,authenticatedAccountData:false,ownerContacts:false,privateTrips:false,secretTokens:false},
- compatibility:{chats:['ChatGPT (supported connector configurations)','Claude (supported connector configurations)'],installationAutomaticallyEnabled:false}
+ compatibility:{chats:['ChatGPT (supported connector configurations)','Claude (supported connector configurations)'],installationAutomaticallyEnabled:false,developerTargets:['Gemini SDK','Microsoft Copilot Studio','other compatible MCP hosts'],targetVerificationRequired:true}
 });
