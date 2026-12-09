@@ -121,3 +121,16 @@ test('treks: 7-step difficulty and 4-step crowd scales, linked to village pages,
   const shown = [...doc.querySelectorAll('.trek')].filter(c => !c.hidden);
   assert.equal(shown.length, treks.filter(t => t.diff === 'impossible').length);
 });
+
+test('voice: recorded Pahari clips exist for every page that links one, and the Listen button plays them', () => {
+  let linked = 0;
+  for (const v of all) {
+    const html = read(urls[v.id]);
+    for (const m of html.matchAll(/data-audio-(kfy|gbm)="([^"]+)"/g)) {
+      linked++;
+      assert.ok(fs.existsSync(path.join(root, m[2])), m[2]);
+    }
+  }
+  assert.ok(linked >= 80, 'trek-base and well-known villages carry recorded clips');
+  assert.match(read('/villages/lang.js'), /new Audio\(file\)/);
+});

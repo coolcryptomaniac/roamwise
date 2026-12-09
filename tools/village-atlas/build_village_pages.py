@@ -212,8 +212,11 @@ def village_page(v, region, label, state, neighbours, treks_here):
     badges += ''.join(f'<span class="badge">⛰ {T("trek_base")}: {e(t["name"])}</span>' for t in treks_here if t.get('start_v') is v)[:2000]
     say = say_lines(v, p, top, treks_here)
     say_attr = ''.join(f' data-{k}="{e(t, quote=True)}"' for k, t in say.items())
+    for lang in ('kfy', 'gbm'):  # recorded native-voice clips (Kaggle run), when present, play before any live voice
+        if os.path.exists(os.path.join(OUT, 'voice', lang, v['id'] + '.mp3')):
+            say_attr += f' data-audio-{lang}="/villages/voice/{lang}/{v["id"]}.mp3"'
     out.append(f'<section class="hero"{bg}><div class="t"><h1>{e(name)}{hi}</h1><p>{T("hero_sub", {"place": place, "place_hi": place_hi(v.get("d"), st), "e": elev})}</p>'
-               f'<div class="badges">{badges}</div><button class="say" id="say" type="button"{say_attr}>🔊 {T("listen")}</button></div></section>')
+               f'<div class="badges">{badges}</div><button class="say" id="say" type="button"{say_attr}>🔊 {T("listen")}</button><p class="credit" id="say-note" hidden>{T("listen_note")}</p></div></section>')
     if img:
         cr = v['img']
         link = f' (<a href="{e(cr["page"])}" rel="nofollow">source</a>)' if cr.get('page') else ''

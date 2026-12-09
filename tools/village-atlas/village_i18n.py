@@ -32,10 +32,10 @@ S = {
     'lang_label': {'en': 'Read in', 'hi': 'पढ़ें', 'kfy': 'पढ़ौ', 'gbm': 'पढ़ा'},
     'lang_draft': {'en': '', 'hi': '', 'kfy': 'कुमाऊँनी अनुवाद: नै छ, भल शब्द बताओ', 'gbm': 'गढ़वळि अनुवाद: नयो च, बढ़िया शब्द बतावा'},
     'listen': {'en': 'Listen', 'hi': 'सुनें', 'kfy': 'सुणौ', 'gbm': 'सुणा'},
-    'listen_note': {'en': 'Read aloud by a Hindi voice from Kumaoni text; a native voice is coming.',
-                    'hi': 'कुमाऊँनी/गढ़वाली लिखावट को हिन्दी आवाज़ पढ़ती है; असली पहाड़ी आवाज़ जल्द आएगी।',
-                    'kfy': 'कुमाऊँनी लेख कैं हिन्दी आवाज़ पढ़ैं; आपणि पहाड़ी आवाज़ जल्दी आलि।',
-                    'gbm': 'गढ़वळि लेख तैं हिन्दी आवाज़ पढ़द; अपणि पहाड़ी आवाज़ जल्दी आलि।'},
+    'listen_note': {'en': 'AI voice. Kumaoni: RoamWise voice trained on recordings by Sourab Singh Bora (CC BY 4.0). Garhwali: Svara-TTS Garhwali (Apache-2.0).',
+                    'hi': 'AI आवाज़। कुमाऊँनी: सौरभ सिंह बोरा की रिकॉर्डिंग पर सिखाई गई RoamWise आवाज़ (CC BY 4.0)। गढ़वाली: Svara-TTS गढ़वाली (Apache-2.0)।',
+                    'kfy': 'AI आवाज़। सौरभ सिंह बोरा ज्यूकि रिकॉर्डिंग ल सिखाई RoamWise कि कुमाऊँनी आवाज़ (CC BY 4.0)।',
+                    'gbm': 'AI आवाज़: Svara-TTS गढ़वळि (Apache-2.0), RoamWise का गौं-लेख पढ़दी।'},
     'm': {'en': 'm', 'hi': 'मी', 'kfy': 'मी', 'gbm': 'मी'},
     'hero_sub': {'en': '{place} · {e} m', 'hi': '{place} · {e} मी', 'kfy': '{place} · {e} मी', 'gbm': '{place} · {e} मी'},
     'photo': {'en': 'Photo: {credit}, {lic}, via Wikimedia Commons', 'hi': 'फ़ोटो: {credit}, {lic}, विकिमीडिया कॉमन्स से',
@@ -347,9 +347,14 @@ function apply(lang){
  document.querySelectorAll('.langbar button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.l===lang))});
  var d=document.getElementById('lang-draft');if(d){var s=lang==='en'?'':fill(lang,'lang_draft',{})||'';d.hidden=!s;d.querySelector('span').textContent=s}
  var say=document.getElementById('say');if(say)say.hidden=!(say.dataset[lang]);
+ var ln=document.getElementById('say-note');if(ln&&say){var hasA=!!say.dataset['audio'+lang.charAt(0).toUpperCase()+lang.slice(1)];ln.hidden=!hasA}
  try{localStorage.setItem(KEY,lang)}catch(e){}}
+var cur=null;
 function speak(){var b=document.getElementById('say'),lang=document.documentElement.dataset.lang||'en',txt=b&&b.dataset[lang];if(!txt)return;
  b.classList.add('on');var done=function(){b.classList.remove('on')};
+ if(cur){cur.pause();cur=null;done();return}
+ var file=b.dataset['audio'+lang.charAt(0).toUpperCase()+lang.slice(1)];
+ if(file){cur=new Audio(file);cur.onended=cur.onerror=function(){cur=null;done()};cur.play().catch(function(){cur=null;done()});return}
  if((lang==='kfy'||lang==='gbm')&&window.RWPahariVoice){window.RWPahariVoice.speak(txt,lang).then(done,done);return}
  try{var u=new SpeechSynthesisUtterance(txt);u.lang=lang==='en'?'en-IN':'hi-IN';u.rate=.92;u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){done()}}
 function init(){var bar=document.querySelector('.langbar');if(!bar)return;
