@@ -17,7 +17,7 @@
   <url><loc>https://roamwise.co.in/villages/kumaon/kuti.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/khati.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/kapkot.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/kumaon/binsar-bageshwar.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/kumaon/binsar-almora.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/mukteshwar.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/kausani.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/munsiyari.html</loc><changefreq>monthly</changefreq></url>
@@ -25,7 +25,6 @@
   <url><loc>https://roamwise.co.in/villages/kumaon/gunji.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/jalna.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/dhanachuli.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/kumaon/ratgaon.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/didihat.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/pataria.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/kitcha.html</loc><changefreq>monthly</changefreq></url>
@@ -757,6 +756,7 @@
   <url><loc>https://roamwise.co.in/villages/kumaon/tipati.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/punoli.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/badoli.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/kumaon/koerala.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/ukhimath.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/ransi.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/osla.html</loc><changefreq>monthly</changefreq></url>
@@ -771,14 +771,12 @@
   <url><loc>https://roamwise.co.in/villages/garhwal/gangotri.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/gangi.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/dhanaulti.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/garhwal/saur.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/garhwal/sari-pauri-garhwal.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/garhwal/sari.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/khirsu.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/ghangaria.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/garhwal/auli.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/garhwal/auli-chamoli.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/govindghat.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/lata.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/garhwal/chopta.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/wan.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/ghes.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/ranithat.html</loc><changefreq>monthly</changefreq></url>
@@ -820,6 +818,7 @@
   <url><loc>https://roamwise.co.in/villages/garhwal/ekhao-chhani.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/kaukhra-khera.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/bhatar-khera.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/garhwal/auli.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/aithani.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/sichar.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/bhatar.html</loc><changefreq>monthly</changefreq></url>
@@ -1319,7 +1318,6 @@
   <url><loc>https://roamwise.co.in/villages/garhwal/kalkhobia.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/chandpur.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/chaila-khera.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/garhwal/sari.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/bursoli.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/pipli.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/bedula.html</loc><changefreq>monthly</changefreq></url>
@@ -1507,6 +1505,8 @@
   <url><loc>https://roamwise.co.in/villages/garhwal/nali-kalan.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/ichhla.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/siloli.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/garhwal/rainkot.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/garhwal/matoli.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/tabo.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/shoja.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/sangla.html</loc><changefreq>monthly</changefreq></url>
@@ -1525,7 +1525,6 @@
   <url><loc>https://roamwise.co.in/villages/himachal/bashist.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/barshaini.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/jaon.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://roamwise.co.in/villages/himachal/kalga.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/barot-kangra.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/thangi.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/sari.html</loc><changefreq>monthly</changefreq></url>
@@ -2107,6 +2106,7 @@
   <url><loc>https://roamwise.co.in/villages/himachal/grammal-dogri.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/dhanaota.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/gandhar.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/himachal/parela.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/northeast/ziro.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/northeast/tawang-town.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/northeast/lachung.html</loc><changefreq>monthly</changefreq></url>

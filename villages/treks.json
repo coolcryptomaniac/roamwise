@@ -12,7 +12,7 @@
 "permit": "Sanctuary entry fee",
 "note": "Oak and rhododendron forest walk to a Himalayan viewpoint.",
 "start": "Binsar",
-"start_url": null,
+"start_url": "/villages/kumaon/binsar-almora.html",
 "villages": [
 "/villages/kumaon/badoli.html",
 "/villages/kumaon/doba.html",
@@ -326,7 +326,7 @@
 "permit": "None known",
 "note": "Meadow walk above the Auli ski slopes.",
 "start": "Auli",
-"start_url": null,
+"start_url": "/villages/garhwal/auli-chamoli.html",
 "villages": [
 "/villages/garhwal/khanoti-chatti.html",
 "/villages/garhwal/gaukh.html",
@@ -443,8 +443,9 @@
 "permit": "Forest entry fee",
 "note": "Winter trek facing Trishul and Nanda Ghunti.",
 "start": "Lohajung",
-"start_url": "/villages/garhwal/ratgoan.html",
+"start_url": "/villages/garhwal/rainkot.html",
 "villages": [
+"/villages/garhwal/ratgoan.html",
 "/villages/garhwal/pirauth.html",
 "/villages/garhwal/walangra.html",
 "/villages/garhwal/athu.html",
@@ -453,8 +454,7 @@
 "/villages/garhwal/launsari.html",
 "/villages/garhwal/salkola.html",
 "/villages/garhwal/kail.html",
-"/villages/garhwal/sawar.html",
-"/villages/garhwal/melmunda.html"
+"/villages/garhwal/sawar.html"
 ]
 },
 {
@@ -608,6 +608,7 @@
 "start_url": null,
 "villages": [
 "/villages/garhwal/aira.html",
+"/villages/garhwal/auli-chamoli.html",
 "/villages/garhwal/lata.html",
 "/villages/garhwal/painka.html",
 "/villages/garhwal/urchyurl.html",
@@ -615,8 +616,7 @@
 "/villages/garhwal/vishnuprayag.html",
 "/villages/garhwal/dungra.html",
 "/villages/garhwal/khanoti-chatti.html",
-"/villages/garhwal/gaukh.html",
-"/villages/garhwal/molta-chamoli.html"
+"/villages/garhwal/gaukh.html"
 ]
 },
 {
@@ -635,6 +635,7 @@
 "start_url": null,
 "villages": [
 "/villages/garhwal/aira.html",
+"/villages/garhwal/auli-chamoli.html",
 "/villages/garhwal/lata.html",
 "/villages/garhwal/painka.html",
 "/villages/garhwal/urchyurl.html",
@@ -642,8 +643,7 @@
 "/villages/garhwal/vishnuprayag.html",
 "/villages/garhwal/dungra.html",
 "/villages/garhwal/khanoti-chatti.html",
-"/villages/garhwal/gaukh.html",
-"/villages/garhwal/molta-chamoli.html"
+"/villages/garhwal/gaukh.html"
 ]
 },
 {
@@ -663,14 +663,14 @@
 "villages": [
 "/villages/garhwal/pirauth.html",
 "/villages/garhwal/ratgoan.html",
+"/villages/garhwal/rainkot.html",
 "/villages/garhwal/walangra.html",
 "/villages/garhwal/launsari.html",
 "/villages/garhwal/sawar.html",
 "/villages/garhwal/kalyani.html",
 "/villages/garhwal/athu.html",
 "/villages/garhwal/kanol.html",
-"/villages/garhwal/kail.html",
-"/villages/garhwal/salkola.html"
+"/villages/garhwal/kail.html"
 ]
 },
 {
@@ -686,8 +686,9 @@
 "permit": "Forest permit (rules changed after a 2018 court order on meadow camping)",
 "note": "Skeleton lake below Trishul; check the current permit position before booking.",
 "start": "Lohajung",
-"start_url": "/villages/garhwal/ratgoan.html",
+"start_url": "/villages/garhwal/rainkot.html",
 "villages": [
+"/villages/garhwal/ratgoan.html",
 "/villages/garhwal/pirauth.html",
 "/villages/garhwal/walangra.html",
 "/villages/garhwal/athu.html",
@@ -696,8 +697,7 @@
 "/villages/garhwal/launsari.html",
 "/villages/garhwal/salkola.html",
 "/villages/garhwal/kail.html",
-"/villages/garhwal/sawar.html",
-"/villages/garhwal/melmunda.html"
+"/villages/garhwal/sawar.html"
 ]
 },
 {
@@ -930,10 +930,10 @@
 "/villages/garhwal/aira.html",
 "/villages/garhwal/naung.html",
 "/villages/garhwal/painka.html",
+"/villages/garhwal/auli-chamoli.html",
 "/villages/garhwal/juma.html",
 "/villages/garhwal/baldora.html",
-"/villages/garhwal/vishnuprayag.html",
-"/villages/garhwal/urchyurl.html"
+"/villages/garhwal/vishnuprayag.html"
 ]
 },
 {
