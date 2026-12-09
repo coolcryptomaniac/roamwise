@@ -2,8 +2,8 @@
 
    GET /voice/pahari?lang=kfy|gbm&text=...   -> audio/mpeg, or JSON {fallback:'device'} (status 503)
 
-   - Speaks only text RoamWise wrote: a line of data/lexicon/phrasebook.json or a translated app string in
-     i18n_strings. Anything else gets the device-voice fallback, so the key cannot be used as a free TTS.
+   - Speaks only text RoamWise wrote: a line of data/lexicon/phrasebook.json, a Village Corner summary in
+     villages/voice-lines.json (trek-base and well-known villages only), or a translated app string in i18n_strings. Anything else gets the device-voice fallback, so the key cannot be used as a free TTS.
    - Each phrase is made once with Sarvam Bulbul v3 (Hindi voice, hi-IN) and kept in R2 (MEDIA) forever;
      every later play is a free R2 read with a long edge cache.
    - Key: the SARVAM_TTS_KEY secret, separate from SARVAM_API_KEY so that turning the voice on never turns on
@@ -17,7 +17,7 @@ import { VOICE_LANGS, MAX_CHARS, speakable, phraseSet, audioKey, monthKey, withi
 
 const SITE = 'https://www.roamwise.co.in';
 const VOICE = 'bulbul:v3/shubh';
-let BOOK = null;
+let BOOK = null, LINES = null;
 
 const fallback = (why) => new Response(JSON.stringify({ fallback: 'device', voice: 'hi-IN', why }),
   { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
@@ -32,8 +32,20 @@ async function phrasebook(fetcher){
   return BOOK;
 }
 
+async function villageLines(fetcher){
+  if(LINES) return LINES;
+  try{
+    const r = await (fetcher || fetch)(SITE + '/villages/voice-lines.json', { cf: { cacheTtl: 3600, cacheEverything: true } });
+    const d = r.ok ? await r.json() : {};
+    LINES = {};
+    for(const lang of Object.keys(VOICE_LANGS)) LINES[lang] = (Array.isArray(d[lang]) ? d[lang] : []).map((say) => ({ say }));
+  }catch(e){ LINES = {}; }
+  return LINES;
+}
+
 async function allowed(env, lang, raw, spoken, fetcher){
   if(phraseSet(await phrasebook(fetcher), lang).has(spoken)) return true;
+  if(phraseSet(await villageLines(fetcher), lang).has(spoken)) return true;
   if(!env.DB) return false;
   try{
     const row = await env.DB.prepare('SELECT 1 AS ok FROM i18n_strings WHERE lang = ? AND text = ? LIMIT 1').bind(lang, raw).first();

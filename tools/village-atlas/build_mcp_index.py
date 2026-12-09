@@ -21,6 +21,10 @@ def build():
     photos = load('photos.json').get('photos', {})
     curated = load('curated.json') if os.path.exists(os.path.join(ROOT, 'curated.json')) else {}
     curated = curated.get('villages', curated) if isinstance(curated, dict) else {}
+    urls = {}
+    up = os.path.join(ROOT, '..', '..', 'villages', 'urls.json')
+    if os.path.exists(up):
+        urls = json.load(open(up, encoding='utf-8'))
     out = {}
     for region in REGIONS:
         data = load(region + '.json')
@@ -39,6 +43,8 @@ def build():
             }
             if c.get('hiFix') or v.get('hi'):
                 row['hi'] = c.get('hiFix') or v.get('hi')
+            if urls.get(v['id']):
+                row['u'] = urls[v['id']]
             if region == 'northeast':
                 row['st'] = v.get('st', '')
             if v.get('cl'):

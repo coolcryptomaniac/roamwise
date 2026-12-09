@@ -37,11 +37,15 @@ FEATURE = {  # GeoNames code → (kind shown in the app, scoring weight, search 
 # Well-known rural destinations that must be in the atlas when GeoNames has them (name or alternate spelling).
 FAMOUS = {
     'kumaon': ['munsiyari', 'munsyari', 'kausani', 'jageshwar', 'khati', 'dhakuri', 'gunji', 'kuti', 'kuthi', 'dhanachuli', 'pangot', 'binsar', 'chaukori',
-               'didihat', 'sattal', 'mukteshwar', 'ramgarh', 'jalna', 'shitlakhet', 'lohaghat', 'abbott mount', 'patal bhuvaneshwar', 'bageshwar', 'kapkot', 'loharkhet'],
+               'didihat', 'sattal', 'mukteshwar', 'ramgarh', 'jalna', 'shitlakhet', 'lohaghat', 'abbott mount', 'patal bhuvaneshwar', 'bageshwar', 'kapkot', 'loharkhet',
+               # trek trailheads (Village Corner trek routes)
+               'milam', 'lilam', 'namik', 'martoli', 'ratgaon'],
     'garhwal': ['mana', 'harsil', 'gangi', 'chopta', 'khirsu', 'lansdowne', 'auli', 'saur', 'sankri', 'osla', 'kalap', 'lohajung', 'wan', 'ghes', 'ukhimath',
-                'sari', 'triyuginarayan', 'niti', 'malari', 'dharali', 'mukhba', 'raithal', 'dayara', 'jakhol', 'dodital', 'agoda', 'kanatal', 'dhanaulti'],
+                'sari', 'triyuginarayan', 'niti', 'malari', 'dharali', 'mukhba', 'raithal', 'dayara', 'jakhol', 'dodital', 'agoda', 'kanatal', 'dhanaulti',
+                'ghangaria', 'govindghat', 'gangotri', 'gaurikund', 'ransi', 'lata', 'kanol', 'gwaldam', 'kharsali'],
     'himachal': ['malana', 'chitkal', 'chitkul', 'kibar', 'kibber', 'pangi', 'kalpa', 'sangla', 'rakchham', 'dhankar', 'tabo', 'langza', 'komic', 'nako',
-                 'jibhi', 'shoja', 'gushaini', 'barot', 'bir', 'tosh', 'kalga', 'pulga', 'naggar', 'jana', 'chhitkul', 'kaza', 'sethan', 'prashar'],
+                 'jibhi', 'shoja', 'gushaini', 'barot', 'bir', 'tosh', 'kalga', 'pulga', 'naggar', 'jana', 'chhitkul', 'kaza', 'sethan', 'prashar',
+                 'barshaini', 'kasol', 'bharmour', 'kugti', 'thangi', 'jaon', 'vashisht'],
     'northeast': ['lachung', 'lachen', 'yuksom', 'pelling', 'ziro', 'hong', 'mechuka', 'tawang', 'dirang', 'mawlynnong', 'nongriat', 'khonoma', 'dzukou', 'reiek', 'sandakphu'],
     'ladakh': ['turtok', 'turtuk', 'hanle', 'hemis', 'diskit', 'hunder', 'lamayuru', 'alchi', 'likir', 'korzok', 'sumur', 'panamik', 'stok', 'chilling'],
 }
@@ -142,6 +146,15 @@ def build(gdir, check=False):
     fix_states(places); A2 = admin2_names(gdir)
     FG, TG, RG, AG = Grid(feats), Grid(towns), Grid(rail, 0.5), Grid(air, 1.0)
     curated = json.loads((OUT / 'curated.json').read_text(encoding='utf-8')) if (OUT / 'curated.json').exists() else {'villages': {}}
+    # A rebuild must not throw away climate normals added by enrich_climate.py (8 Dec 2026 lost all of them
+    # when the climate server was unreachable on the same run). Carry them over by village id.
+    prev_climate = {}
+    for f in OUT.glob('*.json'):
+        try:
+            for v in json.loads(f.read_text(encoding='utf-8')).get('villages', []):
+                if isinstance(v, dict) and v.get('cl'): prev_climate[v['id']] = v['cl']
+        except Exception:
+            pass
     manifest = {'schema': SCHEMA, 'built': datetime.date.today().isoformat(), 'regions': {}, 'total': 0,
                 'sources': [{'name': 'GeoNames', 'url': 'https://www.geonames.org/', 'licence': 'CC BY 4.0'}],
                 'notes': ['Distances are straight-line (as the crow flies), not road distance.',
@@ -208,6 +221,7 @@ def build(gdir, check=False):
                     if k in cur: row[k] = cur[k]
                 if cur.get('nameFix'): row['n'] = cur['nameFix']
                 if cur.get('hiFix'): row['hi'] = cur['hiFix']
+            if row['id'] in prev_climate: row['cl'] = prev_climate[row['id']]  # keep climate normals across rebuilds
             rows.append(row)
         body = json.dumps({'schema': SCHEMA, 'region': key, 'label': label, 'hi': hi, 'villages': rows}, ensure_ascii=False, separators=(',', ':'))
         written[key] = body
@@ -220,6 +234,11 @@ def build(gdir, check=False):
     OUT.mkdir(parents=True, exist_ok=True)
     if (OUT / 'photos.json').exists():  # keep the photo pointer written by fetch_photos.py
         manifest['photos'] = 'photos.json'
+    try:
+        prev_manifest = json.loads((OUT / 'manifest.json').read_text())
+        if prev_manifest.get('climate') and prev_climate: manifest['climate'] = prev_manifest['climate']
+    except Exception:
+        pass
     for key, body in written.items(): (OUT / (key + '.json')).write_text(body + '\n', encoding='utf-8')
     (OUT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v['count'] for k, v in manifest['regions'].items()}), 'total', manifest['total'])
