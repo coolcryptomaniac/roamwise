@@ -47,6 +47,11 @@ S = {
     'f_air': {'en': 'Airport', 'hi': 'हवाई अड्डा', 'kfy': 'हवाई अड्ड', 'gbm': 'हवाई अड्डा'},
     'f_hotels': {'en': 'Mapped hotels within 10 km', 'hi': '10 किमी के भीतर दर्ज होटल', 'kfy': '10 किमी भितेर होटल', 'gbm': '10 किमी भितर होटल'},
     'km': {'en': '{x} km', 'hi': '{x} किमी', 'kfy': '{x} किमी', 'gbm': '{x} किमी'},
+    'f_pop': {'en': 'Population ({y})', 'hi': 'जनसंख्या ({y})', 'kfy': 'मैंस ({y})', 'gbm': 'मनिख ({y})'},
+    'h_more': {'en': 'Read more about {name}', 'hi': '{name} के बारे में और पढ़ें', 'kfy': '{name} क बार में और पढ़ौ', 'gbm': '{name} का बारा मा और पढ़ा'},
+    'wiki_en': {'en': 'Wikipedia (English)', 'hi': 'विकिपीडिया (अंग्रेज़ी)', 'kfy': 'विकिपीडिया (अंग्रेजी)', 'gbm': 'विकिपीडिया (अंग्रेजी)'},
+    'wiki_hi': {'en': 'Wikipedia (Hindi)', 'hi': 'विकिपीडिया (हिन्दी)', 'kfy': 'विकिपीडिया (हिन्दी)', 'gbm': 'विकिपीडिया (हिन्दी)'},
+    'wikidata': {'en': 'Open facts on Wikidata', 'hi': 'विकिडेटा पर खुली जानकारी', 'kfy': 'विकिडेटा में खुलि जाणकारी', 'gbm': 'विकिडेटा मा खुली जाणकारी'},
     'note_h': {'en': 'RoamWise note', 'hi': 'RoamWise की टिप्पणी', 'kfy': 'RoamWise कि बात', 'gbm': 'RoamWise कि बात'},
     # best for
     'h_best': {'en': 'What {name} is best for', 'hi': '{name} किसके लिए सबसे अच्छा है', 'kfy': '{name} कै लिजी सबन है भल छ', 'gbm': '{name} कै खुणि सबसे बढ़िया च'},

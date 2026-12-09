@@ -48,12 +48,19 @@ def slugify(s):
 
 def load():
     photos = _rj(os.path.join(SRC, 'photos.json')).get('photos', {})
+    wd_path = os.path.join(SRC, 'wikidata.json')
+    wd = _rj(wd_path).get('villages', {}) if os.path.exists(wd_path) else {}
     data = {}
     for key, label, state in REGIONS:
         d = _rj(os.path.join(SRC, key + '.json'))
         data[key] = [v for v in d['villages'] if not v.get('hidden')]
         for v in data[key]:
             if not v.get('hi') and v['n'] in HI_NAMES.get(key, {}): v['hi'] = HI_NAMES[key][v['n']]
+            w = wd.get(v['id'])
+            if w:
+                v['wd'] = w
+                same = w.get('match') == 'place' or (w.get('en') or '').lower().startswith(v['n'].lower())
+                if not v.get('hi') and w.get('hi') and same: v['hi'] = w['hi'].split(',')[0].strip()
     # Stable, unique slugs per region: name, then name-district, then name-id.
     for key, rows in data.items():
         seen = {}
@@ -201,6 +208,8 @@ def village_page(v, region, label, state, neighbours, treks_here):
           'containedInPlace': {'@type': 'AdministrativeArea', 'name': ', '.join(x for x in [v.get('d'), st, 'India'] if x)},
           'touristType': [b[0] for b in top], 'availableLanguage': ['en', 'hi', 'kfy', 'gbm']}
     if nhi: ld['alternateName'] = nhi
+    if v.get('wd'):
+        ld['sameAs'] = [f"https://www.wikidata.org/wiki/{v['wd']['q']}"] + ([f"https://en.wikipedia.org/wiki/{v['wd']['en'].replace(' ', '_')}"] if v['wd'].get('en') else [])
     if img: ld['image'] = img
     out = [head(title, desc, v['url'], img, f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>')]
     out.append(f'<nav class="crumb"><a href="/villages/">{T("corner")}</a> › <a href="/villages/{region}/">{e(label)}</a> › {e(v.get("d") or "")} › {e(name)}</nav>')
@@ -226,7 +235,11 @@ def village_page(v, region, label, state, neighbours, treks_here):
     if v.get('rail'): facts.append(('f_rail', f"{v['rail'][0]} · {v['rail'][1]} km"))
     if v.get('air'): facts.append(('f_air', f"{v['air'][0]} · {v['air'][1]} km"))
     facts.append(('f_hotels', str(v.get('hotels') or 0)))
-    out.append('<div class="facts">' + ''.join(f'<div class="fact"><b>{T(a)}</b>{e(b)}</div>' for a, b in facts) + '</div>')
+    wd = v.get('wd') or {}
+    fact_html = ''.join(f'<div class="fact"><b>{T(a)}</b>{e(b)}</div>' for a, b in facts)
+    if wd.get('pop'):
+        fact_html += f'<div class="fact"><b>{T("f_pop", {"y": wd.get("pop_year") or "Wikidata"})}</b>{wd["pop"]:,}</div>'
+    out.append('<div class="facts">' + fact_html + '</div>')
     if v.get('note'):
         out.append(f'<div class="card"><h3>{T("note_h")}</h3><p>{e(v["note"])}' + (f' (verified {e(v["verified"])})' if v.get('verified') else '') + '</p></div>')
     if treks_here:
@@ -274,6 +287,12 @@ def village_page(v, region, label, state, neighbours, treks_here):
                f'<a class="btn" href="/?village={e(v["id"])}">{T("cta_plan", {"name": name, "name_hi": nhi})}</a>'
                f'<a class="btn alt" href="https://wa.me/?text={e(name)}%20-%20{e(SITE + v["url"])}">{T("cta_share")}</a>'
                f'<a class="btn alt" href="/partner/join">{T("cta_list")}</a></div>')
+    if wd.get('en') or wd.get('hiw') or wd.get('q'):
+        links = []
+        if wd.get('en'): links.append(f'<a class="btn alt" rel="noopener" href="https://en.wikipedia.org/wiki/{e(wd["en"].replace(" ", "_"), quote=True)}">{T("wiki_en")}</a>')
+        if wd.get('hiw'): links.append(f'<a class="btn alt" rel="noopener" href="https://hi.wikipedia.org/wiki/{e(wd["hiw"].replace(" ", "_"), quote=True)}">{T("wiki_hi")}</a>')
+        links.append(f'<a class="btn alt" rel="noopener" href="https://www.wikidata.org/wiki/{wd["q"]}">{T("wikidata")}</a>')
+        out.append(f'<h2>{T("h_more", {"name": name, "name_hi": nhi})}</h2><div class="cta">{"".join(links)}</div>')
     if neighbours:
         out.append(f'<h2>{T("h_near", {"name": name, "name_hi": nhi})}</h2><div class="vlist">')
         for n, km in neighbours:

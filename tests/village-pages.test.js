@@ -134,3 +134,12 @@ test('voice: recorded Pahari clips exist for every page that links one, and the 
   assert.ok(linked >= 80, 'trek-base and well-known villages carry recorded clips');
   assert.match(read('/villages/lang.js'), /new Audio\(file\)/);
 });
+
+test('open facts: well-known villages link Wikipedia and Wikidata, and say so in JSON-LD', () => {
+  const v = all.find(x => x.n === 'Munsiyari');
+  const doc = new JSDOM(read(urls[v.id])).window.document;
+  assert.ok(doc.querySelector('a[href^="https://en.wikipedia.org/wiki/"]'));
+  assert.ok(doc.querySelector('a[href^="https://www.wikidata.org/wiki/Q"]'));
+  const ld = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
+  assert.ok(ld.sameAs.some(u => u.startsWith('https://www.wikidata.org/wiki/Q')));
+});

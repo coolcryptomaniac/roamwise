@@ -69,6 +69,11 @@ jobs:
           if [ "$REBUILD" = "true" ] || [ "$has" != "True" ]; then
             python3 tools/village-atlas/enrich_climate.py --cache /tmp/terraclimate || echo "::warning::Climate server unreachable this run; villages keep the season guide."
           fi
+      - name: Open facts from Wikidata (after a rebuild)
+        if: env.REBUILD == 'true'
+        timeout-minutes: 30
+        continue-on-error: true
+        run: python3 tools/village-atlas/enrich_wikidata.py || echo "::warning::Wikidata unreachable this run; pages keep the last facts."
       - name: Find licensed Commons photos (one batch)
         timeout-minutes: 40
         continue-on-error: true
