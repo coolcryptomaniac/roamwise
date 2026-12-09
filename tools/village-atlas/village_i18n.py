@@ -240,7 +240,52 @@ PLACE_HI = {'Almora': 'अल्मोड़ा', 'Bageshwar': 'बागेश�
             'Himachal Pradesh': 'हिमाचल प्रदेश', 'Leh': 'लेह', 'Kargil': 'कारगिल', 'Ladakh': 'लद्दाख', 'Gangtok': 'गंगटोक', 'Mangan': 'मंगन',
             'Gyalshing': 'ग्यालशिंग', 'Namchi': 'नामची', 'Sikkim': 'सिक्किम', 'Tawang': 'तवांग', 'West Kameng': 'पश्चिम कामेंग', 'Kohima': 'कोहिमा',
             'Arunachal Pradesh': 'अरुणाचल प्रदेश', 'Nagaland': 'नागालैंड', 'Meghalaya': 'मेघालय', 'Manipur': 'मणिपुर', 'Mizoram': 'मिज़ोरम',
-            'East Khasi Hills': 'पूर्वी खासी हिल्स', 'Upper Subansiri': 'ऊपरी सुबनसिरी', 'Lower Subansiri': 'निचली सुबनसिरी', 'Shi Yomi': 'शि योमी'}
+            'East Khasi Hills': 'पूर्वी खासी हिल्स', 'Mamit': 'मामित', 'Lower Dibang Valley': 'निचली दिबांग घाटी', 'Upper Siang': 'ऊपरी सियांग', 'Upper Subansiri': 'ऊपरी सुबनसिरी', 'Lower Subansiri': 'निचली सुबनसिरी', 'Shi Yomi': 'शि योमी'}
+
+
+# Devanagari names for well-known and trek-base villages that GeoNames lists only in Latin script.
+HI_NAMES = {
+    'kumaon': {'Ramgarh': 'रामगढ़', 'Namik': 'नामिक', 'Milam': 'मिलम', 'Martoli': 'मर्तोली', 'Lohakhet': 'लोहाखेत', 'Lohaghat': 'लोहाघाट',
+               'Lilam': 'लीलम', 'Kuti': 'कुटी', 'Khati': 'खाती', 'Kapkot': 'कपकोट', 'Binsar': 'बिनसर', 'Mukteshwar': 'मुक्तेश्वर',
+               'Munsiyari': 'मुनस्यारी', 'Pangot': 'पंगोट', 'Gunji': 'गुंजी', 'Jalna': 'जलना', 'Dhanachuli': 'धानाचूली', 'Ratgaon': 'रतगाँव',
+               'Didihat': 'डीडीहाट', 'Kausani': 'कौसानी', 'Jageshwar': 'जागेश्वर', 'Chaukori': 'चौकोड़ी', 'Sattal': 'सातताल',
+               'Shitlakhet': 'शीतलाखेत', 'Bageshwar': 'बागेश्वर', 'Loharkhet': 'लोहारखेत', 'Dhakuri': 'धाकुड़ी'},
+    'garhwal': {'Ukhimath': 'ऊखीमठ', 'Ransi': 'रांसी', 'Osla': 'ओसला', 'Mana': 'माणा', 'Malari': 'मलारी', 'Lansdowne': 'लैंसडाउन',
+                'Kharsali': 'खरसाली', 'Kanol': 'कनोल', 'Harsil': 'हर्षिल', 'Gwaldam': 'ग्वालदम', 'Gaurikund': 'गौरीकुंड', 'Gangi': 'गंगी',
+                'Dhanaulti': 'धनौल्टी', 'Saur': 'सौड़', 'Sari': 'सारी', 'Khirsu': 'खिर्सू', 'Ghangaria': 'घांघरिया', 'Auli': 'औली',
+                'Govindghat': 'गोविंदघाट', 'Lata': 'लाता', 'Chopta': 'चोपता', 'Wan': 'वाण', 'Ghes': 'घेस', 'Kanda': 'कांडा', 'Ratgoan': 'रतगाँव',
+                'Niti': 'नीती', 'Dharali': 'धराली', 'Mukhba': 'मुखबा', 'Raithal': 'रैथल', 'Kalap': 'कलाप', 'Triyuginarayan': 'त्रियुगीनारायण',
+                'Gangotri': 'गंगोत्री', 'Kanatal': 'कानाताल', 'Agoda': 'अगोड़ा', 'Jakhol': 'जखोल', 'Sankri': 'सांकरी', 'Lohajung': 'लोहाजंग'},
+    'himachal': {'Tabo': 'ताबो', 'Shoja': 'शोजा', 'Sangla': 'सांगला', 'Pulga': 'पुलगा', 'Pangi': 'पांगी', 'Nako': 'नाको', 'Nagar': 'नग्गर',
+                 'Malana': 'मलाणा', 'Kugti': 'कुगती', 'Kibar': 'किब्बर', 'Kalpa': 'कल्पा', 'Chitkal': 'छितकुल', 'Brahmaur': 'भरमौर',
+                 'Bir Khas': 'बीर', 'Bashist': 'वशिष्ठ', 'Barshaini': 'बरशैणी', 'Jaon': 'जाओं', 'Kalga': 'कलगा', 'Barot': 'बरोट',
+                 'Thangi': 'थंगी', 'Supainu': 'सुपैणू', 'Mahun': 'महून', 'Kasol': 'कसोल', 'Jibhi': 'जीभी', 'Gushaini': 'गुशैणी',
+                 'Langza': 'लांग्ज़ा', 'Komic': 'कोमिक', 'Dhankar': 'धनकर', 'Rakchham': 'रकछम', 'Kaza': 'काज़ा', 'Sethan': 'सेठन'},
+    'northeast': {'Ziro': 'ज़ीरो', 'Lachung': 'लाचुंग', 'Lachen': 'लाचेन', 'Khonoma': 'खोनोमा', 'Hong': 'होंग', 'Dirang': 'दिरांग',
+                  'Pelling': 'पेलिंग', 'Mechuka': 'मेचुका', 'Reiek': 'रियेक', 'Viswema': 'विस्वेमा', 'Yuksom': 'युकसोम',
+                  'Mawlynnong': 'मावलिननॉन्ग', 'Tawang': 'तवांग'},
+    'ladakh': {'Turtok': 'तुरतुक', 'Panamik': 'पनामिक', 'Lamayuru': 'लामायुरु', 'Hemis': 'हेमिस', 'Hanle': 'हानले', 'Diskit': 'दिस्कित',
+               'Hunder': 'हुंडर', 'Alchi': 'अल्ची', 'Likir': 'लिकिर', 'Sumur': 'सुमुर', 'Korzok': 'कोरज़ोक'},
+}
+
+_ONES = ('शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस '
+         'छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस '
+         'चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ इकसठ बासठ '
+         'तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उनासी अस्सी '
+         'इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे '
+         'अट्ठानवे निन्यानवे').split()
+
+
+def num_words(n):
+    """Hindi number words (Kumaoni and Garhwali speakers use the same), for the voice: TTS models read no digits."""
+    n = int(n)
+    if n < 100: return _ONES[n]
+    out = []
+    for size, word in ((100000, 'लाख'), (1000, 'हज़ार'), (100, 'सौ')):
+        if n >= size:
+            out.append(num_words(n // size) + ' ' + word); n %= size
+    if n: out.append(_ONES[n])
+    return ' '.join(out)
 
 
 def place_hi(*parts):

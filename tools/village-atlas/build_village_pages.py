@@ -11,7 +11,7 @@ photos.json (credited Commons photos in R2) and curated.json (team-verified note
 import html, json, os, re, sys, unicodedata
 sys.path.insert(0, os.path.dirname(__file__))
 from village_profile import profile, haversine, MONTHS  # noqa: E402
-from village_i18n import S, fill, client_js, place_hi, KEY_OF_BEST, KEY_OF_BIZ  # noqa: E402
+from village_i18n import S, fill, client_js, place_hi, num_words, HI_NAMES, KEY_OF_BEST, KEY_OF_BIZ  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'itinerary-library', 'villages')
@@ -52,6 +52,8 @@ def load():
     for key, label, state in REGIONS:
         d = _rj(os.path.join(SRC, key + '.json'))
         data[key] = [v for v in d['villages'] if not v.get('hidden')]
+        for v in data[key]:
+            if not v.get('hi') and v['n'] in HI_NAMES.get(key, {}): v['hi'] = HI_NAMES[key][v['n']]
     # Stable, unique slugs per region: name, then name-district, then name-id.
     for key, rows in data.items():
         seen = {}
@@ -172,7 +174,8 @@ def say_lines(v, p, top, treks_here):
         best = joiner.join(fill(lang, KEY_OF_BEST[b[0]]).lower() if lang == 'en' else fill(lang, KEY_OF_BEST[b[0]]) for b in top[:2])
         name = v['n'] if lang == 'en' else (v.get('hi') or v['n'])
         dist = v.get('d') or v.get('st') or ''
-        txt = fill(lang, 'say', {'name': name, 'district': dist, 'district_hi': place_hi(dist), 'e': f"{v['e']:,}", 'best': best})
+        # Spoken text: numbers as words (voice models read no digits), Devanagari names outside English.
+        txt = fill(lang, 'say', {'name': name, 'district': dist, 'district_hi': place_hi(dist), 'e': f"{v['e']:,}" if lang == 'en' else num_words(v['e']), 'best': best})
         if p['good_months']:
             txt += ' ' + fill(lang, 'say_months', {'months_m': p['good_months'][:5]})
         if treks_here:
@@ -377,7 +380,7 @@ def build():
         for v in t['route_v']:
             by_village.setdefault(v['id'], []).append(t)
     files = {'villages/village.css': CSS + '\n', 'villages/lang.js': client_js()}
-    index, voice = [], {'kfy': [], 'gbm': []}
+    index, voice = [], {'ids': [], 'kfy': [], 'gbm': []}
     for key, label, state in REGIONS:
         rows = data[key]
         files[f'villages/{key}/index.html'] = region_page(key, label, rows)
@@ -388,7 +391,7 @@ def build():
             files[f'villages/{key}/{v["slug"]}.html'], say = village_page(v, key, label, state, nb, here)
             # The Pahari voice (Sarvam, free credits) is spent only on important villages: trek bases and well-known ones.
             if v.get('trek_base') or v.get('known'):
-                voice['kfy'].append(say['kfy']); voice['gbm'].append(say['gbm'])
+                voice['ids'].append(v['id']); voice['kfy'].append(say['kfy']); voice['gbm'].append(say['gbm'])
             index.append([v['n'], v.get('d') or label, v['e'], v['url'], v.get('hi') or ''])
     files['villages/index.html'] = hub_page(data, treks)
     files['villages/treks/index.html'] = treks_page(treks)
