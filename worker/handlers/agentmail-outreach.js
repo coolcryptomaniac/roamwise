@@ -1,3 +1,4 @@
+import { brandFromText } from '../lib/brand-email.js';
 // AgentMail outreach adapter. Never sends without explicit server-side enablement.
 // Keep endpoint admin-only; prospective leads must be opted-in or approved after human review.
 const API = 'https://api.agentmail.to/v0';
@@ -47,7 +48,7 @@ export async function handleAgentMail(request, env) {
   if (env.AGENTMAIL_AUTOMATED_SEND==='true') return reply({error:'unattended_sending_not_supported'},409);
   const response=await fetch(API+'/inboxes/'+encodeURIComponent(inbox)+'/messages/send',{
     method:'POST',headers:{authorization:'Bearer '+env.AGENTMAIL_API_KEY,'content-type':'application/json'},
-    body:JSON.stringify({to:[to],subject:data.subject,text:data.text})
+    body:JSON.stringify({to:[to],subject:data.subject,text:data.text,html:brandFromText(data.subject,data.text,{kicker:'Partner invitation'})})
   });
   if (!response.ok) return reply({error:'agentmail_send_failed',status:response.status},502);
   await Promise.all([

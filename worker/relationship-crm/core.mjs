@@ -1,3 +1,4 @@
+import { brandFromText } from '../lib/brand-email.js';
 export const ROLES=Object.freeze(['customer','creator','artist','athlete','property','trek','wellness','investor','mentor','team','vendor','community','media','other']);
 export const STAGES=Object.freeze(['prospect','contacted','engaged','active','dormant','declined']);
 export const clean=(v,n=240)=>String(v??'').trim().slice(0,n);
@@ -26,7 +27,7 @@ export function istDay(now=new Date()){return new Date(+now+19800000).toISOStrin
 export function birthdayKeys(day){const md=day.slice(5);const y=Number(day.slice(0,4));return md==='02-28'&&new Date(Date.UTC(y,1,29)).getUTCMonth()!==1?[md,'02-29']:[md];}
 export const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function birthdayMessage(p){return {subject:'Happy birthday, '+p.first_name+' — warm wishes from RoamWise',body:'Dear '+p.first_name+',\n\nWishing you a joyful birthday, good health and a wonderful year ahead. May it bring meaningful journeys and moments that make you smile.\n\nWith warm wishes from the Himalayas,\nMohit Pandey · RoamWise'};}
-export function brandedMail(subject,body,unsub){const text=body+'\n\nManage email preferences: '+unsub;return {subject,text,html:'<!doctype html><html><body style="background:#f2ece3;font:16px Arial;color:#222;padding:16px"><div style="max-width:600px;margin:auto;background:white;border-radius:14px;overflow:hidden"><header style="background:#14101c;color:#e8ba6c;padding:28px;text-align:center;font:28px Georgia">RoamWise · From the Himalayas</header><main style="padding:26px;line-height:1.65;white-space:pre-wrap">'+escapeHtml(body)+'</main><footer style="padding:20px;background:#f2ece3;font-size:12px"><a href="'+escapeHtml(unsub)+'">Manage email preferences / unsubscribe</a></footer></div></body></html>'};}
+export function brandedMail(subject,body,unsub){const text=body+'\n\nManage email preferences: '+unsub;return {subject,text,html:brandFromText(subject,body,{kicker:'From the Himalayas',unsubUrl:unsub})};} /* Dec 2026: shared RoamWise brand (worker/lib/brand-email.js) */
 
 const NEXT_ACTIONS=Object.freeze({
  customer:'Ask what would make their next trip or shop experience better',
