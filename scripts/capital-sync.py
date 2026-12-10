@@ -79,16 +79,21 @@ def main():
         print('HDFC_ACCOUNT_LAST4 is needed when reading a personal inbox', file=sys.stderr); sys.exit(4)
     if not user or not pw:
         print('MAIL_USERNAME / MAIL_APP_PASSWORD missing', file=sys.stderr); sys.exit(2)
-    M = imaplib.IMAP4_SSL('imap.gmail.com', 993)
+    M = imaplib.IMAP4_SSL('imap.gmail.com', 993, timeout=60)
     M.login(user, pw)
     M.select('"[Gmail]/All Mail"', readonly=True)
-    typ, data = M.search(None, '(SINCE "%s")' % (date.today() - timedelta(days=16)).strftime('%d-%b-%Y'), '(OR FROM "hdfcbank" SUBJECT "HDFC Bank")')
-    ids = (data[0] or b'').split()
+    # Gmail's own search (X-GM-RAW): only InstaAlerts, only this account, last 16 days -> a few dozen mails at most.
+    q = 'from:(alerts@hdfcbank.bank.in OR alerts@hdfcbank.net OR alerts@hdfcbank.com) newer_than:16d' + (' "' + last4 + '"' if last4 else '')
+    typ, data = M.uid('SEARCH', 'X-GM-RAW', '"' + q.replace('"', '\\"') + '"')
+    ids = (data[0] or b'').split()[-200:]
+    print('alerts found: %d' % len(ids), file=sys.stderr)
+    msgs = []
+    for k in range(0, len(ids), 50):
+        typ, d = M.uid('FETCH', b','.join(ids[k:k + 50]), '(BODY.PEEK[])')
+        msgs += [email.message_from_bytes(x[1]) for x in d if isinstance(x, tuple)]
     events, seen = [], set()
-    for i in ids[-300:]:
-        typ, d = M.fetch(i, '(RFC822)')
-        msg = email.message_from_bytes(d[0][1])
-        mid = (msg['Message-ID'] or '').strip() or i.decode()
+    for n, msg in enumerate(msgs):
+        mid = (msg['Message-ID'] or '').strip() or str(n)
         if mid in seen:
             continue
         seen.add(mid)
@@ -106,6 +111,7 @@ def main():
         events.append(c)
     M.logout()
     events.sort(key=lambda e: e['at'])
+    print('for this account: %d balance, %d low-balance, %d transaction alerts' % tuple(sum(1 for e in events if e['kind'] == k) for k in ('balance', 'low', 'txn')), file=sys.stderr)
     if not events:
         print('no HDFC alerts for this account in the last 16 days', file=sys.stderr); sys.exit(3)
     anchors = [e for e in events if e['kind'] in ('balance', 'low') and 'balance' in e]
