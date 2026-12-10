@@ -39,6 +39,7 @@
      GET  /cashfree/order/:id/status   confirm order_status with Cashfree     -> handlers/cashfree.js
      GET  /shop/catalogue              public merchandise catalogue (no prices accepted from clients) -> handlers/shop-order.js
      POST /shop/quote | /shop/order    server-priced merchandise quote / order (Cashfree or direct UPI) -> handlers/shop-order.js
+     GET  /shop/pin/:pin               PIN code -> town/city + state for checkout autofill (edge-cached) -> lib/shop-pin.js
      GET  /shop/feed.xml               product feed for Google Merchant Center / Meta catalogue -> lib/shop-feed.js
      POST /shop/request                custom-design / bulk-order request (multipart) -> lib/shop-requests.js
      POST /shop/click                  anonymous product click counter for on-site "Popular now" -> lib/shop-engine.js
@@ -171,6 +172,7 @@ import { runShopEngineCron, handleShopClick, handleShopArt, catalogueFor as shop
 import { handleShopRequest, handleShopRequestArt } from './lib/shop-requests.js';
 import { runQikinkAutosetup, qikinkStatus } from './lib/qikink-autosetup.js';
 import { buildFeed, feedResponse } from './lib/shop-feed.js';
+import { handleShopPin } from './lib/shop-pin.js';
 import { overLimit, sha256Hex } from './lib/rate-limit.js';
 import { SHOP_CATALOGUE } from './lib/shop-catalogue.js';
 import { handleMouSigned } from './handlers/b2b-mou.js';
@@ -334,6 +336,8 @@ export default {
     if(path.startsWith('support/')) return handleSupport(request, env, path);
     if(path === 'shop/catalogue' && request.method === 'GET') return handleShopCatalogue(request, env);
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
+    const shopPin=path.match(/^shop\/pin\/(\d{6})$/);
+    if(shopPin && request.method === 'GET') return handleShopPin(request, env, shopPin[1]);
     if(path === 'shop/feed.xml' && request.method === 'GET') return feedResponse(buildFeed(await shopCatalogueFor(env, SHOP_CATALOGUE)));
     if(path === 'shop/engine/art' && request.method === 'POST') return handleShopArt(request, env);
     if(path === 'shop/admin/art') return handleArtInbox(request, env,
