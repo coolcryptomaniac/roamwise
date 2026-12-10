@@ -164,7 +164,7 @@ async function mergeFeed(env, s) {
     if (!events.length && Number.isFinite(Number(f.balance)) && f.at) events.push({ kind: 'balance', balance: f.balance, at: f.at, id: 'legacy' });
     const anchors = events.filter((e) => (e.kind === 'balance' || e.kind === 'low') && Number.isFinite(Number(e.balance)));
     const newest = anchors[anchors.length - 1];
-    if (newest && (!s.anchor || Date.parse(newest.at) > Date.parse(s.anchor.at))) s.anchor = { balance: rupees(newest.balance), at: newest.at, source: 'hdfc-email' };
+    if (newest && (!s.anchor || Date.parse(newest.at) > Date.parse(s.anchor.at))) s.anchor = { balance: rupees(newest.balance), at: newest.at, source: newest.source === 'manual' ? 'manual' : 'hdfc-email' };
     const low = events.filter((e) => e.kind === 'low').pop();
     if (low && (!s.lowAlertAt || Date.parse(low.at) > Date.parse(s.lowAlertAt))) s.lowAlertAt = low.at;
     const est = estimateBalance(s.anchor, events);

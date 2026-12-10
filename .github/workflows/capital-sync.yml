@@ -11,6 +11,11 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      balance:
+        description: 'Set the true HDFC balance now (rupees, e.g. 71300.34). Leave empty for a normal sync.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -41,8 +46,27 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::mail read failed ($rc)"; exit 1; fi
           python3 -c "import json;d=json.load(open('/tmp/feed.json'));print('True balance from', d.get('at', 'no balance mail yet'), '·', len(d.get('events', [])), 'alerts')"
           echo "found=yes" >> "$GITHUB_OUTPUT"
+      - name: Add a balance typed by the founder (Run workflow > balance)
+        id: manual
+        if: github.event_name == 'workflow_dispatch' && inputs.balance != ''
+        env:
+          BAL: ${{ inputs.balance }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, datetime
+          v = re.sub(r'[^0-9.]', '', os.environ['BAL'])
+          bal = int(float(v) + 0.5)
+          try: d = json.load(open('/tmp/feed.json'))
+          except Exception: d = {'source': 'hdfc-email', 'events': []}
+          at = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+          d.setdefault('events', []).append({'kind': 'balance', 'balance': bal, 'at': at, 'id': 'manual-' + at, 'source': 'manual'})
+          d.update({'balance': bal, 'at': at})
+          json.dump(d, open('/tmp/feed.json', 'w'))
+          print('true balance set for', at)
+          PY
+          echo "found=yes" >> "$GITHUB_OUTPUT"
       - name: Write the feed to private R2
-        if: steps.read.outputs.found == 'yes'
+        if: steps.read.outputs.found == 'yes' || steps.manual.outputs.found == 'yes'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
