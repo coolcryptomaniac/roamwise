@@ -39,7 +39,7 @@ jobs:
           if [ $rc -eq 4 ]; then echo "::warning::Add the HDFC_ACCOUNT_LAST4 secret (last 4 digits of the RoamWise current account)."; echo "found=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ $rc -eq 3 ]; then echo "No HDFC alert yet (forwarding not set up, or no transactions in 10 days)."; echo "found=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ $rc -ne 0 ]; then echo "::error::mail read failed ($rc)"; exit 1; fi
-          python3 -c "import json;d=json.load(open('/tmp/feed.json'));print('Balance alert dated', d['at'])"
+          python3 -c "import json;d=json.load(open('/tmp/feed.json'));print('True balance from', d.get('at', 'no balance mail yet'), '·', len(d.get('events', [])), 'alerts')"
           echo "found=yes" >> "$GITHUB_OUTPUT"
       - name: Write the feed to private R2
         if: steps.read.outputs.found == 'yes'
