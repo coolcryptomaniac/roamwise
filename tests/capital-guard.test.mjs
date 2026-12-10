@@ -82,3 +82,37 @@ test('personal inbox: only alerts for the RoamWise current account count; cards 
   assert.equal(py('The available balance in your A/c XX5678 is INR 9,99,000.00', '1234'), null, 'personal account');
   assert.equal(py('Your HDFC Bank Credit Card ending 1234: available balance INR 50,000', '1234'), null, 'credit card');
 });
+
+test('running balance: weekly HDFC balance + debit/credit alerts after it, each once; a manual figure resets it; low-balance mail is critical', async () => {
+  const { estimateBalance } = await import('../worker/lib/capital-guard.js');
+  const ev = [
+    { kind: 'txn', amount: -500, at: '2026-12-06T10:00:00Z', id: 'a' },
+    { kind: 'balance', balance: 41250, at: '2026-12-07T03:00:00Z', id: 'b' },
+    { kind: 'txn', amount: 12000, at: '2026-12-08T10:00:00Z', id: 'c' },
+    { kind: 'txn', amount: -2, at: '2026-12-09T10:00:00Z', id: 'd' },
+    { kind: 'txn', amount: -2, at: '2026-12-09T10:00:00Z', id: 'd' },
+  ];
+  assert.deepEqual(estimateBalance({ balance: 41250, at: '2026-12-07T03:00:00Z' }, ev), { balance: 53248, at: '2026-12-09T10:00:00Z', txns: 2 });
+  const env = { RECORDS: r2(), RW_KV: kv() }, now = Date.parse('2026-12-10T06:30:00Z');
+  await env.RECORDS.put(FEED_KEY, JSON.stringify({ source: 'hdfc-email', events: ev }));
+  await runCapitalGuard(env, now, { alert: async () => [] });
+  let s = JSON.parse(env.RECORDS.m.get(CAPITAL_KEY)); assert.equal(s.balance, 53248); assert.equal(s.txnsSinceAnchor, 2);
+  /* founder types the real figure: it becomes the new starting point; older alerts no longer count */
+  const call = (body) => handleCapitalAdmin(new Request('https://w/admin/capital', { method: 'POST', body: JSON.stringify(body) }), env, async () => true, { now: () => now, alert: async () => [] });
+  await call({ action: 'balance', balance: 60000 });
+  await runCapitalGuard(env, now + 3600e3, { alert: async () => [] });
+  s = JSON.parse(env.RECORDS.m.get(CAPITAL_KEY)); assert.equal(s.balance, 60000);
+  /* HDFC low-balance mail: critical at once */
+  await env.RECORDS.put(FEED_KEY, JSON.stringify({ events: [...ev, { kind: 'low', balance: 23900, at: '2026-12-10T07:00:00Z', id: 'e' }] }));
+  const sent = []; const r = await runCapitalGuard(env, now + 2 * 3600e3, { alert: async (_e, m) => { sent.push(m); return ['email']; } });
+  assert.equal(r.level, 'critical'); assert.match(sent[0].text, /HDFC says the balance fell below/);
+});
+
+test('alert mails from HDFC (UPI debit, credit, weekly balance, low balance) are read the same way in the Actions script', () => {
+  const py = (t) => JSON.parse(execFileSync('python3', ['scripts/capital-sync.py', '--parse', '8061'], { input: t }).toString()).event;
+  assert.deepEqual(py('Rs.2.00 is debited from your account ending 8061 towards VPA x@axisbank on 04-12-26.'), { kind: 'txn', amount: -2 });
+  assert.deepEqual(py('INR 12,000.00 credited to your account ending 8061 on 05-12-26 by NEFT'), { kind: 'txn', amount: 12000 });
+  assert.deepEqual(py('The available balance in your account ending 8061 is INR 41,250.00'), { kind: 'balance', balance: 41250 });
+  assert.equal(py('Your account ending 8061 balance has fallen below Rs 25,000. Available balance: INR 23,900.00').kind, 'low');
+  assert.equal(py('Rs.900 debited from your account ending 1111'), null);
+});

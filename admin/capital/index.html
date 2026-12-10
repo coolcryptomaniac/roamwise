@@ -39,7 +39,7 @@ ul.cg{padding-left:18px}
 
     <section class="ob-card">
       <h2>Update the balance</h2>
-      <p class="ob-sub" style="font-size:14px">Comes in by itself from HDFC alert emails once forwarding is on. Type it here if an alert hasn't come.</p>
+      <p class="ob-sub" style="font-size:14px">Updated by itself from your HDFC alerts: the weekly balance mail sets the true figure and each debit/credit alert moves it. Type the real balance here any time to correct it; later alerts count from that point.</p>
       <div class="ob-fields" style="max-width:360px"><label class="ob-f">HDFC current account balance (₹)<input id="balIn" inputmode="decimal" placeholder="45,000"></label></div>
       <div class="ob-btns"><button class="ob-btn" id="saveBal">Save balance</button></div>
     </section>
@@ -77,7 +77,7 @@ function drawCosts() {
 function draw(d) {
   st = d.state; const e = d.eval;
   $('lvl').className = 'cg-lvl ' + e.level; $('lvl').textContent = { ok: 'OK', watch: 'Watch', short: 'Short', critical: 'Critical', unknown: 'No balance yet' }[e.level];
-  $('asof').textContent = st.balanceAt ? 'balance as of ' + new Date(st.balanceAt).toLocaleString('en-IN') + ' · ' + (st.source === 'hdfc-email' ? 'from HDFC alert' : 'typed in') : '';
+  $('asof').textContent = st.balanceAt ? 'balance as of ' + new Date(st.balanceAt).toLocaleString('en-IN') + ' · ' + ({ 'hdfc-email': 'from HDFC alerts', 'manual': 'typed in', 'manual + alerts': 'typed in + HDFC alerts since' }[st.source] || '') + (st.txnsSinceAnchor ? ' · ' + st.txnsSinceAnchor + ' transaction(s) since the last true balance' + (st.anchor ? ' (' + new Date(st.anchor.at).toLocaleDateString('en-IN') + ')' : '') : '') : '';
   $('bal').textContent = rs(e.balance); $('held').textContent = rs(e.heldForOthers); $('free').textContent = rs(e.freeCash);
   $('run').textContent = e.runway === null || e.runway === undefined ? '—' : e.runway.toFixed(1) + ' mo'; $('gap').textContent = e.gap ? rs(e.gap) : '—';
   $('reasons').innerHTML = (e.reasons || []).map((r) => '<li>' + esc(r) + '</li>').join('');

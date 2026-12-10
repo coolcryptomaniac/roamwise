@@ -41,6 +41,20 @@ export function parseBankAlert(text) {
   return { balance: Math.round(balance), at };
 }
 
+/* Running balance (10 Dec 2026): HDFC sends a true balance only weekly; UPI and big debit/credit alerts carry just the
+ * amount. Balance = the newest true figure (weekly HDFC mail, low-balance mail, or typed by the founder)
+ * + every credit - every debit alerted after it. Each alert counts once (by id). */
+export function estimateBalance(anchor, events) {
+  if (!anchor || !Number.isFinite(Number(anchor.balance))) return null;
+  const from = Date.parse(anchor.at || 0), seen = new Set();
+  let bal = rupees(anchor.balance), lastAt = anchor.at, n = 0;
+  for (const e of (events || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at)))) {
+    if (!e || e.kind !== 'txn' || !(Date.parse(e.at) > from) || seen.has(e.id)) continue;
+    seen.add(e.id); bal += rupees(e.amount); lastAt = e.at; n++;
+  }
+  return { balance: bal, at: lastAt, txns: n };
+}
+
 export function normCosts(list) {
   return (Array.isArray(list) ? list : []).slice(0, 60).map((c) => ({
     name: String(c && c.name || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 60),
@@ -53,7 +67,7 @@ export function normCosts(list) {
  * level: ok | watch | short | critical | unknown */
 export function evaluate(state, { heldForOthers = 0, dueThisMonth = 0, qikinkShort = false, nowMs = Date.now() } = {}) {
   const s = { ...DEFAULTS, ...(state || {}) };
-  if (!Number.isFinite(Number(s.balance))) return { level: 'unknown', reasons: ['No bank balance yet. Forward HDFC alerts or type it in Admin > Capital.'], stale: true };
+  if (!Number.isFinite(Number(s.balance))) return { level: 'unknown', reasons: ['No bank balance yet. Type today\'s balance in Admin > Capital, or wait for the weekly HDFC balance mail.'], stale: true };
   const costs = normCosts(s.costs), monthly = costs.reduce((a, c) => a + c.monthly, 0), avoidable = costs.filter((c) => !c.essential);
   const freeCash = rupees(s.balance) - rupees(heldForOthers);
   const runway = monthly > 0 ? Math.max(0, freeCash) / monthly : null;
@@ -63,8 +77,9 @@ export function evaluate(state, { heldForOthers = 0, dueThisMonth = 0, qikinkSho
   else if (freeCash < s.floor) { reasons.push('Free cash ' + rs(freeCash) + ' (after ' + rs(heldForOthers) + ' held for guests, partners and creators) is under ' + rs(s.floor) + '.'); score = Math.max(score, 2); }
   if (freeCash < rupees(dueThisMonth)) { reasons.push('Free cash cannot cover ' + rs(dueThisMonth) + ' due this month.'); score = Math.max(score, 3); }
   if (runway !== null && runway < s.runwayMonths) { reasons.push('Runway is ' + runway.toFixed(1) + ' months (costs ' + rs(monthly) + '/month); target ' + s.runwayMonths + '.'); score = Math.max(score, runway < 1 ? 3 : 2); }
+  if (s.lowAlertAt && nowMs - Date.parse(s.lowAlertAt) < 3 * DAY && (!s.anchor || Date.parse(s.lowAlertAt) >= Date.parse(s.anchor.at) - 60e3)) { reasons.push('HDFC says the balance fell below your alert limit (' + String(s.lowAlertAt).slice(0, 10) + ').'); score = Math.max(score, 3); }
   if (qikinkShort) { reasons.push('Qikink wallet is refusing paid orders for balance.'); score = Math.max(score, 2); }
-  if (ageDays > 7) { reasons.push('Balance is ' + (Number.isFinite(ageDays) ? Math.floor(ageDays) + ' days' : 'of unknown') + ' old: check the HDFC alert forwarding.'); score = Math.max(score, 1); }
+  if (ageDays > 9) { reasons.push('Balance is ' + (Number.isFinite(ageDays) ? Math.floor(ageDays) + ' days' : 'of unknown') + ' old: check the HDFC alert forwarding.'); score = Math.max(score, 1); }
   if (runway === null) reasons.push('Add your monthly costs in Admin > Capital to see runway.');
   const level = ['ok', 'watch', 'short', 'critical'][score];
   const gap = Math.max(0, s.floor - freeCash, rupees(dueThisMonth) - freeCash, runway !== null ? Math.ceil(s.runwayMonths * monthly - Math.max(0, freeCash)) : 0);
@@ -140,16 +155,24 @@ async function context(env, nowMs) {
   return { heldForOthers, dueThisMonth, qikinkShort, nowMs };
 }
 
-/* Take a newer balance from the email feed (written by capital-sync.yml) into the state. */
+/* Take the email feed (written by capital-sync.yml): newest true balance + transactions since -> running balance. */
 async function mergeFeed(env, s) {
   try {
     const o = await env.RECORDS.get(FEED_KEY); if (!o) return false;
     const f = JSON.parse(await o.text());
-    if (!Number.isFinite(Number(f.balance)) || !f.at) return false;
-    if (s.balanceAt && Date.parse(f.at) <= Date.parse(s.balanceAt)) return false;
-    Object.assign(s, { balance: rupees(f.balance), balanceAt: f.at, source: 'hdfc-email' });
-    s.history = [...(s.history || []), { at: f.at, balance: rupees(f.balance), source: 'hdfc-email' }].slice(-120);
-    return true;
+    const events = Array.isArray(f.events) ? f.events : [];
+    if (!events.length && Number.isFinite(Number(f.balance)) && f.at) events.push({ kind: 'balance', balance: f.balance, at: f.at, id: 'legacy' });
+    const anchors = events.filter((e) => (e.kind === 'balance' || e.kind === 'low') && Number.isFinite(Number(e.balance)));
+    const newest = anchors[anchors.length - 1];
+    if (newest && (!s.anchor || Date.parse(newest.at) > Date.parse(s.anchor.at))) s.anchor = { balance: rupees(newest.balance), at: newest.at, source: 'hdfc-email' };
+    const low = events.filter((e) => e.kind === 'low').pop();
+    if (low && (!s.lowAlertAt || Date.parse(low.at) > Date.parse(s.lowAlertAt))) s.lowAlertAt = low.at;
+    const est = estimateBalance(s.anchor, events);
+    if (!est) return false;
+    const changed = est.balance !== s.balance || est.at !== s.balanceAt;
+    Object.assign(s, { balance: est.balance, balanceAt: est.at, source: s.anchor.source === 'manual' ? 'manual + alerts' : 'hdfc-email', txnsSinceAnchor: est.txns, events: events.slice(-60) });
+    if (changed) s.history = [...(s.history || []), { at: est.at, balance: est.balance, source: s.source }].slice(-120);
+    return changed;
   } catch (_) { return false; }
 }
 
@@ -202,7 +225,7 @@ export async function handleCapitalAdmin(request, env, isAdmin, deps = {}) {
   if (b.action === 'balance') {
     const v = Number(String(b.balance).replace(/[,₹\s]/g, ''));
     if (!Number.isFinite(v) || v < -1e9 || v > 1e11) return json({ ok: false, message: 'Enter the balance in rupees.' }, 422);
-    Object.assign(s, { balance: Math.round(v), balanceAt: at, source: 'manual' });
+    Object.assign(s, { balance: Math.round(v), balanceAt: at, source: 'manual', anchor: { balance: Math.round(v), at, source: 'manual' }, txnsSinceAnchor: 0 });
     s.history = [...(s.history || []), { at, balance: Math.round(v), source: 'manual' }].slice(-120);
   } else if (b.action === 'settings') {
     if (b.floor !== undefined) s.floor = Math.min(1e8, Math.max(0, rupees(b.floor)));
