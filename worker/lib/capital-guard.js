@@ -55,6 +55,18 @@ export function estimateBalance(anchor, events) {
   return { balance: bal, at: lastAt, txns: n };
 }
 
+/* Monthly spend estimated from the account's own debit alerts (founder, 10 Dec 2026: costs are not fixed yet).
+ * Needs at least 21 days of alerts; scaled to 30 days. Debits under the alert limit that are not UPI are missed,
+ * so this runs a little low; the weekly true balance keeps the balance itself right. */
+export function burnEstimate(log, nowMs = Date.now()) {
+  const rows = (log || []).filter((e) => e && Date.parse(e.at) > nowMs - 60 * DAY);
+  if (!rows.length) return null;
+  const first = Math.min(...rows.map((e) => Date.parse(e.at))), span = (nowMs - first) / DAY;
+  if (span < 21) return null;
+  const days = Math.min(span, 60), out = rows.filter((e) => e.amount < 0 && Date.parse(e.at) >= nowMs - days * DAY).reduce((a, e) => a - e.amount, 0);
+  return Math.round(out / days * 30);
+}
+
 export function normCosts(list) {
   return (Array.isArray(list) ? list : []).slice(0, 60).map((c) => ({
     name: String(c && c.name || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 60),
@@ -68,7 +80,8 @@ export function normCosts(list) {
 export function evaluate(state, { heldForOthers = 0, dueThisMonth = 0, qikinkShort = false, nowMs = Date.now() } = {}) {
   const s = { ...DEFAULTS, ...(state || {}) };
   if (!Number.isFinite(Number(s.balance))) return { level: 'unknown', reasons: ['No bank balance yet. Type today\'s balance in Admin > Capital, or wait for the weekly HDFC balance mail.'], stale: true };
-  const costs = normCosts(s.costs), monthly = costs.reduce((a, c) => a + c.monthly, 0), avoidable = costs.filter((c) => !c.essential);
+  const costs = normCosts(s.costs), listed = costs.reduce((a, c) => a + c.monthly, 0), avoidable = costs.filter((c) => !c.essential);
+  const burn = listed ? null : burnEstimate(s.txnLog, nowMs), monthly = listed || burn || 0;
   const freeCash = rupees(s.balance) - rupees(heldForOthers);
   const runway = monthly > 0 ? Math.max(0, freeCash) / monthly : null;
   const ageDays = s.balanceAt ? (nowMs - Date.parse(s.balanceAt)) / DAY : Infinity;
@@ -76,14 +89,14 @@ export function evaluate(state, { heldForOthers = 0, dueThisMonth = 0, qikinkSho
   if (rupees(s.balance) < s.floor) { reasons.push('Bank balance ' + rs(s.balance) + ' is under your ' + rs(s.floor) + ' floor.'); score = Math.max(score, 3); }
   else if (freeCash < s.floor) { reasons.push('Free cash ' + rs(freeCash) + ' (after ' + rs(heldForOthers) + ' held for guests, partners and creators) is under ' + rs(s.floor) + '.'); score = Math.max(score, 2); }
   if (freeCash < rupees(dueThisMonth)) { reasons.push('Free cash cannot cover ' + rs(dueThisMonth) + ' due this month.'); score = Math.max(score, 3); }
-  if (runway !== null && runway < s.runwayMonths) { reasons.push('Runway is ' + runway.toFixed(1) + ' months (costs ' + rs(monthly) + '/month); target ' + s.runwayMonths + '.'); score = Math.max(score, runway < 1 ? 3 : 2); }
+  if (runway !== null && runway < s.runwayMonths) { reasons.push('Runway is ' + runway.toFixed(1) + ' months (' + (burn ? 'spending about ' : 'costs ') + rs(monthly) + '/month' + (burn ? ', estimated from account debits' : '') + '); target ' + s.runwayMonths + '.'); score = Math.max(score, runway < 1 ? 3 : 2); }
   if (s.lowAlertAt && nowMs - Date.parse(s.lowAlertAt) < 3 * DAY && (!s.anchor || Date.parse(s.lowAlertAt) >= Date.parse(s.anchor.at) - 60e3)) { reasons.push('HDFC says the balance fell below your alert limit (' + String(s.lowAlertAt).slice(0, 10) + ').'); score = Math.max(score, 3); }
   if (qikinkShort) { reasons.push('Qikink wallet is refusing paid orders for balance.'); score = Math.max(score, 2); }
   if (ageDays > 9) { reasons.push('Balance is ' + (Number.isFinite(ageDays) ? Math.floor(ageDays) + ' days' : 'of unknown') + ' old: check the HDFC alert forwarding.'); score = Math.max(score, 1); }
-  if (runway === null) reasons.push('Add your monthly costs in Admin > Capital to see runway.');
+  if (runway === null) reasons.push('Runway appears after about 3 weeks of account alerts (estimated spending), or add monthly costs in Admin > Capital.');
   const level = ['ok', 'watch', 'short', 'critical'][score];
   const gap = Math.max(0, s.floor - freeCash, rupees(dueThisMonth) - freeCash, runway !== null ? Math.ceil(s.runwayMonths * monthly - Math.max(0, freeCash)) : 0);
-  return { level, reasons, balance: rupees(s.balance), balanceAt: s.balanceAt || null, heldForOthers: rupees(heldForOthers), freeCash, monthly, runway, dueThisMonth: rupees(dueThisMonth), gap, avoidable, hold: !!s.autoHold && score >= 2 };
+  return { level, reasons, burnEstimated: !!burn, balance: rupees(s.balance), balanceAt: s.balanceAt || null, heldForOthers: rupees(heldForOthers), freeCash, monthly, runway, dueThisMonth: rupees(dueThisMonth), gap, avoidable, hold: !!s.autoHold && score >= 2 };
 }
 
 /* Ranked ways to close a gap, smallest/fastest first. Programmes are named so the founder can check eligibility;
@@ -167,6 +180,9 @@ async function mergeFeed(env, s) {
     if (newest && (!s.anchor || Date.parse(newest.at) > Date.parse(s.anchor.at))) s.anchor = { balance: rupees(newest.balance), at: newest.at, source: newest.source === 'manual' ? 'manual' : 'hdfc-email' };
     const low = events.filter((e) => e.kind === 'low').pop();
     if (low && (!s.lowAlertAt || Date.parse(low.at) > Date.parse(s.lowAlertAt))) s.lowAlertAt = low.at;
+    const known = new Set((s.txnLog || []).map((e) => e.id));
+    s.txnLog = [...(s.txnLog || []), ...events.filter((e) => e.kind === 'txn' && e.id && !known.has(e.id)).map((e) => ({ id: e.id, at: e.at, amount: rupees(e.amount) }))]
+      .filter((e) => Date.parse(e.at) > Date.now() - 90 * DAY).slice(-1000);
     const est = estimateBalance(s.anchor, events);
     if (!est) return false;
     const changed = est.balance !== s.balance || est.at !== s.balanceAt;

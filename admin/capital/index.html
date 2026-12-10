@@ -46,7 +46,7 @@ ul.cg{padding-left:18px}
 
     <section class="ob-card">
       <h2>Monthly costs</h2>
-      <p class="ob-sub" style="font-size:14px">Everything RoamWise pays each month. Untick "Essential" for anything you could cancel when money is short; the alert lists those.</p>
+      <p class="ob-sub" style="font-size:14px">Optional. Until you fill this, runway uses your spending estimated from the account's debit alerts. List costs here when they settle; untick "Essential" for anything you could cancel when money is short; the alert lists those.</p>
       <div class="cg-cost"><small>Name</small><small>₹ / month</small><small>Essential</small><span></span></div>
       <div id="costs"></div>
       <div class="ob-btns"><button class="ob-btn alt small" id="addCost">+ Add cost</button></div>
@@ -79,7 +79,7 @@ function draw(d) {
   $('lvl').className = 'cg-lvl ' + e.level; $('lvl').textContent = { ok: 'OK', watch: 'Watch', short: 'Short', critical: 'Critical', unknown: 'No balance yet' }[e.level];
   $('asof').textContent = st.balanceAt ? 'balance as of ' + new Date(st.balanceAt).toLocaleString('en-IN') + ' · ' + ({ 'hdfc-email': 'from HDFC alerts', 'manual': 'typed in', 'manual + alerts': 'typed in + HDFC alerts since' }[st.source] || '') + (st.txnsSinceAnchor ? ' · ' + st.txnsSinceAnchor + ' transaction(s) since the last true balance' + (st.anchor ? ' (' + new Date(st.anchor.at).toLocaleDateString('en-IN') + ')' : '') : '') : '';
   $('bal').textContent = rs(e.balance); $('held').textContent = rs(e.heldForOthers); $('free').textContent = rs(e.freeCash);
-  $('run').textContent = e.runway === null || e.runway === undefined ? '—' : e.runway.toFixed(1) + ' mo'; $('gap').textContent = e.gap ? rs(e.gap) : '—';
+  $('run').textContent = e.runway === null || e.runway === undefined ? '—' : e.runway.toFixed(1) + ' mo' + (e.burnEstimated ? ' (est.)' : ''); $('gap').textContent = e.gap ? rs(e.gap) : '—';
   $('reasons').innerHTML = (e.reasons || []).map((r) => '<li>' + esc(r) + '</li>').join('');
   const h = st.hold || {}; $('holdline').textContent = 'Payout hold: ' + (h.on ? 'ON' : 'off') + (h.manual ? ' (set by you)' : ' (automatic)') + (h.reason ? ' · ' + h.reason : '');
   $('hold').textContent = h.on ? 'Release payout hold' : 'Hold payouts now'; $('auto').hidden = !h.manual;

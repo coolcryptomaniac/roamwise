@@ -116,3 +116,15 @@ test('alert mails from HDFC (UPI debit, credit, weekly balance, low balance) are
   assert.equal(py('Your account ending 8061 balance has fallen below Rs 25,000. Available balance: INR 23,900.00').kind, 'low');
   assert.equal(py('Rs.900 debited from your account ending 1111'), null);
 });
+
+test('no cost list: runway from spending estimated out of the debit alerts (after 3 weeks of data)', async () => {
+  const { burnEstimate } = await import('../worker/lib/capital-guard.js');
+  const now = Date.parse('2026-12-31T00:00:00Z'), d = (n) => new Date(now - n * 864e5).toISOString();
+  assert.equal(burnEstimate([{ at: d(10), amount: -5000 }], now), null, 'too little history');
+  const log = [{ at: d(30), amount: -9000 }, { at: d(20), amount: 20000 }, { at: d(10), amount: -6000 }];
+  assert.equal(burnEstimate(log, now), 15000);
+  const ev = evaluate({ balance: 30000, balanceAt: d(0), txnLog: log }, { nowMs: now });
+  assert.equal(ev.monthly, 15000); assert.equal(ev.burnEstimated, true); assert.equal(ev.runway, 2); assert.equal(ev.level, 'short');
+  assert.match(ev.reasons.join(' '), /estimated from account debits/);
+  assert.equal(evaluate({ balance: 30000, balanceAt: d(0), txnLog: log, costs: [{ name: 'Hosting', monthly: 3000 }] }, { nowMs: now }).monthly, 3000, 'a cost list wins');
+});
