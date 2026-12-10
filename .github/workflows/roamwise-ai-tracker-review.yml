@@ -51,6 +51,7 @@ jobs:
           MAIL_APP_PASSWORD: ${{ env.MAIL_PASS }}
           TO_EMAIL: ${{ env.MAIL_TO }}
         run: |
+          node tools/email/brand-report.mjs ai-tracker-report.md ai-tracker-report.html "AI Tracker Review" "Private review" || true
           python3 - <<'PY'
           import os, ssl, smtplib
           from email.message import EmailMessage
@@ -67,6 +68,9 @@ jobs:
           msg["From"] = os.environ["MAIL_USERNAME"]
           msg["To"] = os.environ["TO_EMAIL"]
           msg.set_content(body)
+          if os.path.exists("ai-tracker-report.html"):
+              with open("ai-tracker-report.html", "r", encoding="utf-8") as fh:
+                  msg.add_alternative(fh.read(), subtype="html")
           with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as smtp:
               smtp.login(os.environ["MAIL_USERNAME"], os.environ["MAIL_APP_PASSWORD"])
               smtp.send_message(msg)

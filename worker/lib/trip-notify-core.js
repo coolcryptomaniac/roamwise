@@ -1,3 +1,4 @@
+import { brandEmail } from './brand-email.js';
 /* ============================================================================
    worker/lib/trip-notify-core.js — pure rules for booking emails + trip reminders.
    ============================================================================
@@ -62,7 +63,8 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
 function money(n) { const v = Number(n); return Number.isFinite(v) && v > 0 ? 'Rs ' + Math.round(v).toLocaleString('en-IN') : ''; }
 function first(name) { const n = String(name || '').trim().split(/\s+/)[0] || ''; return /^[\p{L}'.-]{1,30}$/u.test(n) ? n : 'there'; }
 function shell(title, bodyHtml) {
-  return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:20px;color:#1d1a17"><h2 style="margin:0 0 12px;color:#8a5a12">${esc(title)}</h2>${bodyHtml}<p style="color:#777;font-size:12px;margin-top:22px">RoamWise · roamwise.co.in · Reply to this email or write to support@roamwise.co.in</p></div>`;
+  /* Dec 2026: one RoamWise look for every email (lib/brand-email.js). */
+  return brandEmail({ subject: title, headline: title, kicker: 'Your trip', accent: 'crimson', bodyHtml, signoff: false, footNote: 'Reply to this email or write to support@roamwise.co.in' });
 }
 function rows(b) {
   const r = [['Stay', [b.property, b.room].filter(Boolean).join(' - ')], ['Check-in', b.checkIn], ['Check-out', b.checkOut],

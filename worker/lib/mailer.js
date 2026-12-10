@@ -11,6 +11,7 @@
    Never throws. Returns { ok:true } or { ok:false, reason } where reason is
    'cap' (daily limit reached - try again tomorrow), 'not_configured' or 'error'. */
 import { smtpReady, sendSmtp } from './smtp.js';
+import { brandWrap } from './brand-email.js';
 const DEFAULT_FROM = 'RoamWise <hello@roamwise.co.in>';
 
 export function mailerKind(env, { channel = 'automation' } = {}) {
@@ -46,6 +47,7 @@ async function sendBrevo(env, { to, subject, html, text, unsubUrl }) {
 }
 
 export async function sendMail(env, { to, subject, html, text, unsubUrl, channel = 'automation' }) {
+  html = brandWrap(html, { subject, unsubUrl }); /* Dec 2026: every outgoing mail shares the RoamWise brand look (lib/brand-email.js) */
   if (channel === 'partner') {
     if (brevoReady(env)) {
       const r = await sendBrevo(env, { to, subject, html, text, unsubUrl });

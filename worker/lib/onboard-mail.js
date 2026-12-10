@@ -6,6 +6,7 @@
    authority, nothing confidential). Pure builders: they return
    { subject, html, text }; the caller sends with lib/mailer.js.
    ========================================================================= */
+import { brandEmail } from './brand-email.js';
 const SITE = 'https://roamwise.co.in';
 const LOGO = SITE + '/icons/icon-192.png';
 const STATUS = SITE + '/onboard/status/';
@@ -14,15 +15,9 @@ const rs = (paise) => '₹' + (Math.round(Number(paise) || 0) / 100).toLocaleStr
 const first = (name) => String(name || 'there').trim().split(/\s+/)[0];
 
 function shell(title, bodyHtml, cta) {
-  const button = cta ? '<p style="margin:22px 0"><a href="' + esc(cta.url) + '" style="background:#E8BA6C;color:#1b1324;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;display:inline-block">' + esc(cta.label) + '</a></p>' : '';
-  return '<!doctype html><html><body style="margin:0;background:#f4efe6;font-family:Arial,Helvetica,sans-serif;color:#1b1722">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">' +
-    '<table role="presentation" width="100%" style="max-width:600px;background:#fff;border-radius:18px;overflow:hidden" cellpadding="0" cellspacing="0">' +
-    '<tr><td style="background:#0d0a14;padding:18px 24px"><img src="' + LOGO + '" width="36" height="36" alt="RoamWise" style="vertical-align:middle;border-radius:9px"> <span style="color:#fff;font-size:20px;font-weight:800;vertical-align:middle">Roam<span style="color:#E8BA6C">Wise</span></span></td></tr>' +
-    '<tr><td style="padding:26px 28px 8px"><h1 style="font:700 21px Georgia,serif;margin:0 0 12px;color:#2a1d07">' + esc(title) + '</h1>' + bodyHtml + button + '</td></tr>' +
-    '<tr><td style="padding:6px 28px 24px;font-size:14px;line-height:1.5">Warm regards,<br><b>Mohit Pandey</b><br>Founder, RoamWise Technologies<br>Almora, Uttarakhand · <a href="' + SITE + '" style="color:#9a6a12">roamwise.co.in</a></td></tr>' +
-    '<tr><td style="background:#faf6ee;padding:14px 28px;font-size:12px;color:#6b6257">You are receiving this because you joined the RoamWise partner network. Track everything, add documents, change payout details, get a refund or leave at <a href="' + STATUS + '" style="color:#9a6a12">your status page</a>. Questions: support@roamwise.co.in</td></tr>' +
-    '</table></td></tr></table></body></html>';
+  /* Dec 2026: one RoamWise look for every email (lib/brand-email.js). */
+  return brandEmail({ subject: title, headline: title, kicker: 'RoamWise partner network', accent: 'gold', bodyHtml, cta,
+    footHtml: 'You are receiving this because you joined the RoamWise partner network. Track everything, add documents, change payout details, get a refund or leave at <a href="' + STATUS + '" style="color:#E8BA6C;">your status page</a>.' });
 }
 const p = (t) => '<p style="font-size:15px;line-height:1.55;margin:0 0 12px">' + t + '</p>';
 const list = (items) => '<ul style="font-size:15px;line-height:1.55;padding-left:20px;margin:0 0 12px">' + items.map((i) => '<li>' + esc(i) + '</li>').join('') + '</ul>';

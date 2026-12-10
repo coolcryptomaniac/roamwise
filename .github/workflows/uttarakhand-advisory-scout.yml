@@ -65,6 +65,9 @@ jobs:
           git push
           echo "added=${added}" >> "$GITHUB_OUTPUT"
 
+      - name: Brand the advisory email (RoamWise template)
+        if: env.MAILU != '' && steps.commit.outputs.added != '0' && steps.commit.outputs.added != ''
+        run: node tools/email/brand-report.mjs scout-report.md scout-report.html "New Uttarakhand travel advisories" "Advisory scout"
       - name: Email the team (only when something was added)
         if: env.MAILU != '' && steps.commit.outputs.added != '0' && steps.commit.outputs.added != ''
         uses: dawidd6/action-send-mail@v24
@@ -77,3 +80,4 @@ jobs:
           to: ${{ secrets.TO_EMAIL }}
           from: RoamWise Advisory Scout <${{ secrets.MAIL_USERNAME }}>
           body: file://scout-report.md
+          html_body: file://scout-report.html
