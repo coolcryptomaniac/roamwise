@@ -1,7 +1,8 @@
 name: Capital sync (HDFC alert -> R2)
 
-# Founder decision (10 Dec 2026): RoamWise watches its own capital. HDFC InstaAlerts reach the founder's Gmail;
-# a Gmail filter forwards them to the mailbox the Actions already use (MAIL_USERNAME). Every hour this job reads
+# Founder decision (10 Dec 2026): RoamWise watches its own capital. HDFC InstaAlerts reach the founder's Gmail
+# (coolinfatuation@gmail.com), read directly with repo secrets BANK_MAIL_USERNAME + BANK_MAIL_APP_PASSWORD
+# (a Gmail app password) and HDFC_ACCOUNT_LAST4 (only the current account counts). Every hour this job reads
 # the newest alert READ-ONLY, takes the available balance, and writes finance/capital-feed.json to the private
 # R2 bucket. The Worker's hourly capital guard (worker/lib/capital-guard.js) picks it up, works out free cash and
 # runway, and alerts the founder. No bank login, no money moves, nothing is printed but the date.
@@ -27,11 +28,15 @@ jobs:
       - name: Read the newest HDFC balance alert
         id: read
         env:
+          BANK_MAIL_USERNAME: ${{ secrets.BANK_MAIL_USERNAME }}
+          BANK_MAIL_APP_PASSWORD: ${{ secrets.BANK_MAIL_APP_PASSWORD }}
+          HDFC_ACCOUNT_LAST4: ${{ secrets.HDFC_ACCOUNT_LAST4 }}
           MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
           MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
         run: |
           set +e
           python3 scripts/capital-sync.py > /tmp/feed.json; rc=$?
+          if [ $rc -eq 4 ]; then echo "::warning::Add the HDFC_ACCOUNT_LAST4 secret (last 4 digits of the RoamWise current account)."; echo "found=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ $rc -eq 3 ]; then echo "No HDFC alert yet (forwarding not set up, or no transactions in 10 days)."; echo "found=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ $rc -ne 0 ]; then echo "::error::mail read failed ($rc)"; exit 1; fi
           python3 -c "import json;d=json.load(open('/tmp/feed.json'));print('Balance alert dated', d['at'])"

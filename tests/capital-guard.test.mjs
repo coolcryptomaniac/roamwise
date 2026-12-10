@@ -75,3 +75,10 @@ test('admin API: admins only; balance by hand, costs, manual hold', async () => 
   d = await (await call({ action: 'hold', on: true })).json(); assert.equal(d.state.hold.on, true); assert.equal(d.state.hold.manual, true);
   assert.ok(JSON.parse(env.RECORDS.m.get(CAPITAL_KEY)).history.length >= 1);
 });
+
+test('personal inbox: only alerts for the RoamWise current account count; cards and other accounts are ignored', () => {
+  const py = (text, l4) => JSON.parse(execFileSync('python3', ['scripts/capital-sync.py', '--parse', l4], { input: text }).toString()).balance;
+  assert.equal(py('Rs.500.00 debited from account **1234 on 09-12-26. Avl bal: INR 18,432.50', '1234'), 18433);
+  assert.equal(py('The available balance in your A/c XX5678 is INR 9,99,000.00', '1234'), null, 'personal account');
+  assert.equal(py('Your HDFC Bank Credit Card ending 1234: available balance INR 50,000', '1234'), null, 'credit card');
+});
