@@ -10,6 +10,7 @@
 import { sendMail } from './mailer.js';
 import { signLink, verifyLink } from './wallet-core.js';
 import { PRODUCT_TYPES, maxDiscountFor } from './shop-engine-core.js';
+import { json } from './http.js';
 
 export const BANNER_CODE = 'ROAMWISE10';
 const PUBLIC = Object.freeze({ [BANNER_CODE]: { pct: 0.10, kind: 'banner' } });
@@ -98,17 +99,17 @@ async function codesEmail(env, d, deps = {}) {
       + '\n   ' + (v.off ? 'Switch ON: ' + await link(c, 'on') : 'Switch OFF: ' + await link(c, 'off')));
   }
   const resend = await link('ALL', 'email');
-  const gift = await giftLink(env, now);
+  const gift = GIFT_PAGE;
   const text = 'Your RoamWise shop discount codes. They live in private storage (Cloudflare R2, not the website or GitHub); this email is your copy.\n\n' + rows.join('\n\n')
     + '\n\nPublic code for the top banner: ' + BANNER_CODE + ' (10% off, anyone).\nMember price: Pro members and live partners get 10% off automatically when signed in.\nBulk: 10+ items 10%, 25+ 15%, 50+ 20%.'
     + '\nDiscounts never stack: the buyer gets the best one. No discount ever takes a product under 20% profit after printing, GST, courier and the payment fee; where a code is bigger than that, it is capped for that product automatically.'
     + '\nEvery code works once per person (mobile number and email are both checked), and only when the order is paid does it count.'
-    + (gift ? '\n\nMake a personal gift code for one friend (their name, %, uses, expiry, optional mobile lock, ready WhatsApp message): ' + gift : '')
+    + '\n\nMake a personal gift code for one friend, and switch any code or all gift codes on/off (admin sign-in): ' + gift
     + (resend ? '\n\nSend me this list again (with live use counts): ' + resend : '') + '\n\n— RoamWise shop';
   return (deps.sendMail || sendMail)(env, { to: 'founder@roamwise.co.in', subject: 'Your RoamWise shop discount codes', text });
 }
 
-export async function secretCodes(env, deps = {}) {
+async function secretData(env, deps = {}) {
   if (!env || !env.RECORDS) return {};
   let d = await readCodes(env);
   if (d && d.error) return {};
@@ -119,11 +120,12 @@ export async function secretCodes(env, deps = {}) {
     d = { createdAt: new Date().toISOString(), codes };
     await writeCodes(env, d);
   }
-  if (!d.emailedV3) { // first time, and once more when gift codes + once-per-person limits arrived (5 Dec 2026)
-    try { const r = await codesEmail(env, d, deps); if (r && r.ok !== false) { d.emailedV2 = d.emailedV3 = new Date().toISOString(); await writeCodes(env, d); } } catch (_) { /* tried again next time */ }
+  if (!d.emailedV4) { // first time; again 5 Dec 2026 (gift codes) and 10 Dec 2026 (fresh links after the link key changed; gift page on roamwise.co.in)
+    try { const r = await codesEmail(env, d, deps); if (r && r.ok !== false) { d.emailedV2 = d.emailedV3 = d.emailedV4 = new Date().toISOString(); await writeCodes(env, d); } } catch (_) { /* tried again next time */ }
   }
-  return d.codes;
+  return d;
 }
+export async function secretCodes(env, deps = {}) { const d = await secretData(env, deps); return d.codes || {}; }
 
 /* GET /shop/code?c=<CODE>&a=on|off|email&t=<signed>: the founder's one-tap switches from the codes email. */
 export async function handleShopCode(request, env, deps = {}) {
@@ -146,9 +148,9 @@ export async function lookupCode(env, raw, deps = {}, who = null) {
   const code = normCode(raw);
   if (!code) return null;
   if (PUBLIC[code]) return { ...PUBLIC[code], code, label: code };
-  const s = (await secretCodes(env, deps))[code];
+  const all = await secretData(env, deps), s = (all.codes || {})[code];
   if (!s) return { error: 'code_invalid', message: 'That code is not valid.' };
-  if (s.off) return { error: 'code_off', message: 'That code is not active right now.' };
+  if (s.off || (s.kind === 'gift' && all.giftsOff)) return { error: 'code_off', message: 'That code is not active right now.' };
   if (s.expires && Date.parse(s.expires) < Date.now()) return { error: 'code_expired', message: 'That code has expired.' };
   const used = env.RW_KV ? Number(await env.RW_KV.get(USES(code))) || 0 : 0;
   if (s.maxUses && used >= s.maxUses) return { error: 'code_used_up', message: 'That code has been used up.' };
@@ -201,10 +203,10 @@ export async function countCodeUse(env, code, who = null) {
 /* Gift codes (5 Dec 2026): the founder makes one for a named person from a signed link in the codes email:
  * GET /shop/code/new?t= shows the form, POST makes the code (5-50%, 1-20 uses, once per person, optional mobile lock,
  * expiry) and answers a ready-to-send, personalised WhatsApp message. */
-const GIFT_PURPOSE = 'shopgift';
-export async function giftLink(env, nowMs = Date.now()) {
-  return env.WALLET_LINK_SECRET ? API + '/shop/code/new?t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, GIFT_PURPOSE, 'new', nowMs + LINK_MS)) : '';
-}
+/* 10 Dec 2026: gift codes are made only from the admin page on the RoamWise domain (behind admin sign-in),
+ * no longer from a signed worker link. The old /shop/code/new links now just point there. */
+export const GIFT_PAGE = 'https://roamwise.co.in/admin/gift/';
+export async function giftLink() { return GIFT_PAGE; }
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OCC_WISH = { birthday: 'Happy birthday in advance! 🎂', anniversary: 'Happy anniversary! 💍', festival: 'Happy festivities! 🪔', thanks: 'Thank you for everything! 🙏', staff: 'Thank you for being part of RoamWise! 🏔', welcome: 'Welcome to the RoamWise family! ✨' };
 export function giftMessage({ name, pct, code, expires, occasion }) {
@@ -217,46 +219,75 @@ export function giftMessage({ name, pct, code, expires, occasion }) {
     occasion === 'birthday' ? 'Make your own birthday tee with your photo and name ✨, or pick a Pahadi slogan tee 😂' : 'Pahadi slogan tees 😂, hoodies 🧥, mugs ☕, or design your own with your photo ✨',
     `👉 ${link}`, '', '— Mohit, RoamWise'].join('\n');
 }
-export async function handleShopGift(request, env, deps = {}) {
-  const u = new URL(request.url), t = u.searchParams.get('t') || '';
-  const page = (title, body, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>body{font:16px system-ui;background:#100c1c;color:#fff0dc;padding:22px;max-width:560px;margin:auto}input,select,textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px;border-radius:12px;border:1px solid #444;background:#1b1630;color:#fff;font:inherit}button,.btn{display:inline-block;background:#E8BA6C;color:#140f05;border:0;border-radius:999px;padding:14px 20px;font:800 16px system-ui;text-decoration:none;margin:6px 6px 6px 0}.wa{background:#25D366;color:#fff}pre{white-space:pre-wrap;background:#1b1630;padding:14px;border-radius:12px}</style><h1>' + esc(title) + '</h1>' + body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+/* Make one gift code for a named friend: 5-50%, 1-20 uses, once per person, optional mobile lock, expiry.
+ * Returns { code, entry, message, whatsapp } or { error }. */
+export async function createGiftCode(env, input, deps = {}) {
   const now = (deps.now ? deps.now() : new Date()).getTime();
-  if (request.method === 'GET' && !(await verifyLink(env.WALLET_LINK_SECRET, GIFT_PURPOSE, 'new', t, now))) return page('Link not valid', '<p>Use the newest codes email.</p>', 403);
-  if (!env.RECORDS) return page('Try again', '<p>Code storage is unavailable.</p>', 503);
-  if (request.method === 'GET') {
-    const d30 = new Date(now + 30 * 86400000).toISOString().slice(0, 10);
-    return page('Make a gift code 🎁', '<form method="post" action="/shop/code/new"><input type="hidden" name="t" value="' + esc(t) + '">'
-      + '<label>Friend\'s name<input name="name" required maxlength="40" placeholder="Riya"></label>'
-      + '<label>Their mobile (optional: locks the code to them)<input name="phone" inputmode="tel" maxlength="16" placeholder="98765 43210"></label>'
-      + '<label>Discount<select name="pct"><option>10</option><option>15</option><option>20</option><option selected>30</option><option>40</option><option>50</option></select></label>'
-      + '<label>Uses (orders)<select name="uses"><option selected>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>'
-      + '<label>Valid till<input type="date" name="expires" value="' + d30 + '"></label>'
-      + '<label>Occasion<select name="occasion"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="festival">Festival</option><option value="thanks">Thank you</option><option value="staff">Staff / team</option><option value="welcome">Welcome</option></select></label>'
-      + '<p style="opacity:.75;font-size:14px">Once per person (mobile and email). Products are never discounted below 20% profit, so a big code is capped per product automatically.</p>'
-      + '<button type="submit">Create code</button></form>');
-  }
-  let f; try { f = await request.formData(); } catch (_) { return page('Try again', '<p>Could not read the form.</p>', 400); }
-  if (!(await verifyLink(env.WALLET_LINK_SECRET, GIFT_PURPOSE, 'new', String(f.get('t') || ''), now))) return page('Link not valid', '<p>Use the newest codes email.</p>', 403);
-  const name = String(f.get('name') || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 40);
-  const pct = Math.min(50, Math.max(5, Math.round(Number(f.get('pct')) || 0)));
-  const uses = Math.min(20, Math.max(1, Math.round(Number(f.get('uses')) || 1)));
-  const phone = digits10(f.get('phone'));
-  const exp = Date.parse(String(f.get('expires') || '') + 'T23:59:59+05:30');
-  const occasion = OCC_WISH[String(f.get('occasion'))] ? String(f.get('occasion')) : 'thanks';
-  if (name.length < 2) return page('Name needed', '<p>Go back and add your friend\'s name.</p>', 422);
+  const name = String(input.name || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 40);
+  const pct = Math.min(50, Math.max(5, Math.round(Number(input.pct) || 0)));
+  const uses = Math.min(20, Math.max(1, Math.round(Number(input.uses) || 1)));
+  const phone = digits10(input.phone);
+  const exp = Date.parse(String(input.expires || '') + 'T23:59:59+05:30');
+  const occasion = OCC_WISH[String(input.occasion)] ? String(input.occasion) : 'thanks';
+  if (name.length < 2) return { error: 'name_needed', message: "Add your friend's name." };
   const d = await readCodes(env);
-  if (!d || d.error) return page('Try again', '<p>Could not read the codes.</p>', 503);
+  if (!d || d.error) return { error: 'codes_unavailable', message: 'Could not read the codes. Try again shortly.' };
   const rnd = deps.randomBytes || ((n) => crypto.getRandomValues(new Uint8Array(n)));
   const slugName = name.split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
   let code = '';
   for (let i = 0; i < 5 && (!code || d.codes[code]); i++) { const b = rnd(4); let x = ''; for (let j = 0; j < 4; j++) x += ALPHA[b[j] % ALPHA.length]; code = (slugName || 'GIFT') + pct + x; }
-  d.codes[code] = { pct: pct / 100, kind: 'gift', maxUses: uses, perPerson: 1, for: name, ...(phone.length === 10 ? { phone } : {}), expires: new Date(isFinite(exp) ? exp : now + 30 * 86400000).toISOString(), occasion, createdAt: new Date(now).toISOString() };
+  const entry = { pct: pct / 100, kind: 'gift', maxUses: uses, perPerson: 1, for: name, ...(phone.length === 10 ? { phone } : {}), expires: new Date(isFinite(exp) && exp > now ? exp : now + 30 * 86400000).toISOString(), occasion, createdAt: new Date(now).toISOString(), ...(input.by ? { by: String(input.by).slice(0, 80) } : {}) };
+  d.codes[code] = entry;
   await writeCodes(env, d);
-  const msg = giftMessage({ name, pct, code, expires: d.codes[code].expires, occasion });
-  const wa = 'https://wa.me/' + (phone.length === 10 ? '91' + phone : '') + '?text=' + encodeURIComponent(msg);
-  return page('Gift code ready 🎉', '<p><b style="font-size:28px;letter-spacing:.08em">' + esc(code) + '</b><br>' + pct + '% off · ' + uses + ' use' + (uses > 1 ? 's' : '') + ' · once per person · till ' + esc(d.codes[code].expires.slice(0, 10)) + (phone.length === 10 ? ' · only for their mobile' : '') + '</p>'
-    + '<a class="btn wa" href="' + esc(wa) + '">Send on WhatsApp</a><p>Message:</p><pre>' + esc(msg) + '</pre>'
-    + '<p style="opacity:.75;font-size:14px">Switch it off any time from the codes email (Send me this list again).</p>');
+  const message = giftMessage({ name, pct, code, expires: entry.expires, occasion });
+  return { code, entry, message, whatsapp: 'https://wa.me/' + (phone.length === 10 ? '91' + phone : '') + '?text=' + encodeURIComponent(message) };
+}
+
+/* Old signed /shop/code/new links (codes emails before 10 Dec 2026): never make a code any more, just point to the admin page. */
+export async function handleShopGift() {
+  return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gift codes moved</title><body style="font:17px system-ui;background:#100c1c;color:#fff0dc;padding:28px;max-width:560px;margin:auto"><h1>Gift codes moved 🎁</h1><p>Make gift codes from the RoamWise admin page (admin sign-in needed).</p><p><a style="color:#E8BA6C" href="' + GIFT_PAGE + '">' + GIFT_PAGE + '</a></p>', { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
+/* Admin API (Firebase admin sign-in, checked by isAdmin):
+ *   GET  /shop/admin/codes                          -> { ok, giftsOn, codes: [...] } with live use counts
+ *   POST /shop/admin/codes {action:'gift', ...}     -> make a gift code (see createGiftCode)
+ *   POST /shop/admin/codes {action:'toggle', code, off}
+ *   POST /shop/admin/codes {action:'gifts', on}     -> master switch: every gift code on/off at once
+ *   POST /shop/admin/codes {action:'email'}         -> send the codes list to founder@ again */
+export async function handleShopAdminCodes(request, env, isAdmin, deps = {}) {
+  if (!(await isAdmin(request, env))) return json({ ok: false, error: 'forbidden', message: 'Admin sign-in needed.' }, 403);
+  if (!env.RECORDS) return json({ ok: false, message: 'Code storage is unavailable.' }, 503);
+  if (request.method === 'GET') {
+    const d = await readCodes(env);
+    if (!d || d.error) return json({ ok: false, message: 'Could not read the codes.' }, 503);
+    const codes = [];
+    for (const [c, v] of Object.entries(d.codes)) {
+      const used = env.RW_KV ? Number(await env.RW_KV.get(USES(c))) || 0 : 0;
+      codes.push({ code: c, pct: Math.round(v.pct * 100), kind: v.kind, for: v.for || '', off: !!v.off, used, maxUses: v.maxUses || 0, expires: v.expires || '', occasion: v.occasion || '', phoneLocked: !!v.phone, createdAt: v.createdAt || '' });
+    }
+    codes.sort((a, b) => (a.kind === 'gift') === (b.kind === 'gift') ? String(b.createdAt).localeCompare(String(a.createdAt)) : a.kind === 'gift' ? -1 : 1);
+    return json({ ok: true, giftsOn: !d.giftsOff, codes });
+  }
+  if (request.method !== 'POST') return json({ ok: false, message: 'GET or POST' }, 405);
+  let b; try { b = await request.json(); } catch (_) { return json({ ok: false, message: 'Send JSON.' }, 400); }
+  if (b.action === 'gift') {
+    const d0 = await readCodes(env);
+    if (d0 && d0.giftsOff) return json({ ok: false, error: 'gifts_off', message: 'Gift codes are switched off. Switch them on first.' }, 409);
+    const r = await createGiftCode(env, b, deps);
+    return r.error ? json({ ok: false, ...r }, r.error === 'name_needed' ? 422 : 503) : json({ ok: true, ...r });
+  }
+  const d = await readCodes(env);
+  if (!d || d.error) return json({ ok: false, message: 'Could not read the codes.' }, 503);
+  if (b.action === 'toggle') {
+    const code = normCode(b.code);
+    if (!d.codes[code]) return json({ ok: false, message: 'No such code.' }, 404);
+    d.codes[code] = { ...d.codes[code], off: !!b.off, switchedAt: new Date().toISOString() };
+    await writeCodes(env, d);
+    return json({ ok: true, code, off: !!b.off });
+  }
+  if (b.action === 'gifts') { d.giftsOff = !b.on; await writeCodes(env, d); return json({ ok: true, giftsOn: !!b.on }); }
+  if (b.action === 'email') { const r = await codesEmail(env, d, deps); return json({ ok: !!(r && r.ok !== false), message: r && r.ok !== false ? 'Sent to founder@roamwise.co.in.' : 'Email is not working right now.' }); }
+  return json({ ok: false, message: 'Unknown action.' }, 400);
 }
 
 /* Member price: a Firebase ID token for a Pro member or a live RoamWise partner. */
