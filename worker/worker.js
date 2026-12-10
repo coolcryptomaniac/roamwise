@@ -184,6 +184,7 @@ const { handleCashfreeOrder, handleCashfreeOrderStatus, handleBhaktiAccess } = c
 
 // Merchandise checkout: Cashfree calls go through the same diagnostic transport; nothing else is shared.
 import { handleShopCode, handleShopGift, handleShopAdminCodes } from './lib/shop-discount.js';
+import { handleCapitalAdmin, runCapitalGuard } from './lib/capital-guard.js';
 import { handleShopPersonal } from './lib/shop-personal.js';
 import { blanksFor } from './lib/qikink-autosetup.js';
 import { SHOP_ENGINE_BLANKS } from './lib/shop-engine-blanks.js';
@@ -348,6 +349,8 @@ export default {
     if(path === 'shop/invoice' && request.method === 'GET') return handleShopInvoice(request, env);
     if(path === 'shop/code' && request.method === 'GET') return handleShopCode(request, env);
     if(path === 'shop/code/new' && (request.method === 'GET' || request.method === 'POST')) return handleShopGift(request, env);
+    if(path === 'admin/capital') return handleCapitalAdmin(request, env,
+      async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
     if(path === 'shop/admin/codes') return handleShopAdminCodes(request, env,
       async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
     if(path.startsWith('shop/atelier/')) return handleAtelier(request, env, path);
@@ -455,6 +458,7 @@ export default {
       /* Partner net-rate payouts after acceptance, and invoice records waiting for Firestore. */
       try{ await runPartnerPayouts(env); }catch(e){ /* retried next hour */ }
       /* Monthly creator/artist/partner payouts with TDS. Does nothing while the admin switch (payrun:cfg) is off. */
+      try{ await runCapitalGuard(env); }catch(e){ /* retried next hour */ }
       try{ await runMonthlyPayrun(env); }catch(e){ /* retried next hour */ }
       try{ await runKvBackup(env); }catch(e){ /* resumes next hour */ }
       /* Group "pay your share": pots past their deadline refund every paid member to their own wallet. */

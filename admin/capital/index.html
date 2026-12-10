@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Capital · RoamWise admin</title>
+<link rel="stylesheet" href="../../onboard/onboard.css">
+<style>
+.cg-big{font-size:34px;font-weight:800;margin:4px 0}.cg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.cg-tile{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}.cg-tile small{color:var(--mut)}
+.cg-lvl{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:800}.ok{background:#1f6f43;color:#fff}.watch{background:#8a6d1a;color:#fff}.short{background:#a14a12;color:#fff}.critical{background:#a3182b;color:#fff}.unknown{background:#444;color:#fff}
+.cg-cost{display:grid;grid-template-columns:1fr 120px 120px 40px;gap:6px;align-items:center;margin:6px 0}.cg-cost input{margin:0}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);padding:14px;border-radius:12px}
+ul.cg{padding-left:18px}
+</style>
+</head>
+<body>
+<nav class="ob-nav"><a class="ob-brand" href="../"><img src="/assets/img/roamwise-logo-176.webp" width="34" height="34" alt="">ROAMWISE · ADMIN</a><small id="who"></small></nav>
+<main>
+  <span class="ob-kicker">Finance</span>
+  <h1>Capital <em>guard.</em></h1>
+  <p class="ob-sub">Your HDFC balance, what is really free after money held for guests, partners and creators, runway, and early warnings. Read-only: it never moves money or takes a loan.</p>
+  <section class="ob-card" id="signin" hidden><button class="ob-btn" id="g">Sign in with Google (admin)</button></section>
+  <p id="msg" class="ob-msg"></p>
+  <section id="ed" hidden>
+    <section class="ob-card"><span id="lvl" class="cg-lvl unknown">…</span> <small id="asof"></small>
+      <div class="cg-grid" style="margin-top:12px">
+        <div class="cg-tile"><small>Bank balance</small><div class="cg-big" id="bal">—</div></div>
+        <div class="cg-tile"><small>Held for others</small><div class="cg-big" id="held">—</div></div>
+        <div class="cg-tile"><small>Free cash</small><div class="cg-big" id="free">—</div></div>
+        <div class="cg-tile"><small>Runway</small><div class="cg-big" id="run">—</div></div>
+        <div class="cg-tile"><small>Gap to close</small><div class="cg-big" id="gap">—</div></div>
+      </div>
+      <ul class="cg" id="reasons"></ul>
+      <p id="holdline"></p>
+      <div class="ob-btns"><button class="ob-btn alt small" id="hold">…</button><button class="ob-btn alt small" id="auto">Back to automatic</button><button class="ob-btn small" id="check">Check now &amp; email me</button></div>
+    </section>
+
+    <section class="ob-card">
+      <h2>Update the balance</h2>
+      <p class="ob-sub" style="font-size:14px">Comes in by itself from HDFC alert emails once forwarding is on. Type it here if an alert hasn't come.</p>
+      <div class="ob-fields" style="max-width:360px"><label class="ob-f">HDFC current account balance (₹)<input id="balIn" inputmode="decimal" placeholder="45,000"></label></div>
+      <div class="ob-btns"><button class="ob-btn" id="saveBal">Save balance</button></div>
+    </section>
+
+    <section class="ob-card">
+      <h2>Monthly costs</h2>
+      <p class="ob-sub" style="font-size:14px">Everything RoamWise pays each month. Untick "Essential" for anything you could cancel when money is short; the alert lists those.</p>
+      <div class="cg-cost"><small>Name</small><small>₹ / month</small><small>Essential</small><span></span></div>
+      <div id="costs"></div>
+      <div class="ob-btns"><button class="ob-btn alt small" id="addCost">+ Add cost</button></div>
+      <div class="ob-fields" style="max-width:520px">
+        <label class="ob-f">Concern below (₹)<input id="floor" inputmode="numeric"></label>
+        <label class="ob-f">Minimum runway (months)<input id="months" inputmode="decimal"></label>
+        <label class="ob-f">Hold auto-payouts when short<select id="autoHold"><option value="1">Yes</option><option value="0">No</option></select></label>
+      </div>
+      <div class="ob-btns"><button class="ob-btn" id="saveSet">Save settings</button></div>
+    </section>
+
+    <section class="ob-card"><h2>Ways to close a gap</h2><ol id="opts"></ol></section>
+    <section class="ob-card"><h2>Ready drafts</h2><h3>Loan enquiry (to your HDFC RM)</h3><pre id="dLoan"></pre><h3>Investor follow-up</h3><pre id="dInv"></pre></section>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="../../partner/config.js"></script>
+<script type="module">
+import { $, esc, onUser, googleSignIn, initAuth, api } from '../../onboard/client.js';
+initAuth();
+const rs = (n) => n === null || n === undefined || !isFinite(n) ? '—' : '₹' + Math.round(n).toLocaleString('en-IN');
+const say = (t, ok) => { $('msg').className = 'ob-msg ' + (ok ? 'ok' : 'bad'); $('msg').textContent = t; };
+let costs = [], st = {};
+function drawCosts() {
+  $('costs').innerHTML = costs.map((c, i) => '<div class="cg-cost"><input data-i="' + i + '" data-k="name" value="' + esc(c.name) + '" placeholder="Hosting"><input data-i="' + i + '" data-k="monthly" inputmode="numeric" value="' + (c.monthly || '') + '"><select data-i="' + i + '" data-k="essential"><option value="1"' + (c.essential !== false ? ' selected' : '') + '>Essential</option><option value="0"' + (c.essential === false ? ' selected' : '') + '>Avoidable</option></select><button class="ob-btn danger small" data-del="' + i + '">×</button></div>').join('');
+}
+function draw(d) {
+  st = d.state; const e = d.eval;
+  $('lvl').className = 'cg-lvl ' + e.level; $('lvl').textContent = { ok: 'OK', watch: 'Watch', short: 'Short', critical: 'Critical', unknown: 'No balance yet' }[e.level];
+  $('asof').textContent = st.balanceAt ? 'balance as of ' + new Date(st.balanceAt).toLocaleString('en-IN') + ' · ' + (st.source === 'hdfc-email' ? 'from HDFC alert' : 'typed in') : '';
+  $('bal').textContent = rs(e.balance); $('held').textContent = rs(e.heldForOthers); $('free').textContent = rs(e.freeCash);
+  $('run').textContent = e.runway === null || e.runway === undefined ? '—' : e.runway.toFixed(1) + ' mo'; $('gap').textContent = e.gap ? rs(e.gap) : '—';
+  $('reasons').innerHTML = (e.reasons || []).map((r) => '<li>' + esc(r) + '</li>').join('');
+  const h = st.hold || {}; $('holdline').textContent = 'Payout hold: ' + (h.on ? 'ON' : 'off') + (h.manual ? ' (set by you)' : ' (automatic)') + (h.reason ? ' · ' + h.reason : '');
+  $('hold').textContent = h.on ? 'Release payout hold' : 'Hold payouts now'; $('auto').hidden = !h.manual;
+  costs = (st.costs || []).map((c) => ({ ...c })); drawCosts();
+  $('floor').value = st.floor; $('months').value = st.runwayMonths; $('autoHold').value = st.autoHold === false ? '0' : '1';
+  $('opts').innerHTML = (d.options || []).map((o) => '<li><b>' + esc(o.title) + '</b> — ' + esc(o.how) + '</li>').join('');
+  $('dLoan').textContent = d.drafts.loan; $('dInv').textContent = d.drafts.investor;
+}
+async function call(body) {
+  const r = await api('admin/capital', body ? { method: 'POST', body } : { fresh: true });
+  if (!r.ok) { if (r.status === 403) { $('ed').hidden = true; } say(r.status === 403 ? 'This account is not an admin.' : (r.data.message || 'Something went wrong.')); return null; }
+  $('ed').hidden = false; draw(r.data); return r.data;
+}
+$('costs').addEventListener('input', (ev) => { const t = ev.target, i = +t.dataset.i, k = t.dataset.k; if (!k) return; costs[i][k] = k === 'monthly' ? Number(String(t.value).replace(/[^0-9.]/g, '')) || 0 : k === 'essential' ? t.value === '1' : t.value; });
+$('costs').addEventListener('change', (ev) => { const t = ev.target; if (t.dataset.k === 'essential') costs[+t.dataset.i].essential = t.value === '1'; });
+$('costs').addEventListener('click', (ev) => { if (ev.target.dataset.del === undefined) return; costs.splice(+ev.target.dataset.del, 1); drawCosts(); });
+$('addCost').onclick = () => { costs.push({ name: '', monthly: 0, essential: true }); drawCosts(); };
+$('saveBal').onclick = async () => { if (await call({ action: 'balance', balance: $('balIn').value })) { $('balIn').value = ''; say('Balance saved.', true); } };
+$('saveSet').onclick = async () => { if (await call({ action: 'settings', floor: $('floor').value, runwayMonths: $('months').value, autoHold: $('autoHold').value === '1', costs })) say('Settings saved.', true); };
+$('hold').onclick = async () => { const on = !(st.hold && st.hold.on); if (await call({ action: 'hold', on })) say(on ? 'Monthly auto-payouts are on hold.' : 'Payout hold released.', true); };
+$('auto').onclick = async () => { if (await call({ action: 'hold', auto: true })) say('The guard decides the hold again.', true); };
+$('check').onclick = async () => { const d = await call({ action: 'check' }); if (d) say('Checked. ' + (d.ran && d.ran.alerted && d.ran.alerted.length ? 'Alert sent by ' + d.ran.alerted.join(' + ') + '.' : 'No alert needed.'), true); };
+$('g').onclick = () => googleSignIn().catch((e) => say(e.message));
+onUser((u) => { $('signin').hidden = !!u; $('who').textContent = u ? u.email : ''; if (!u) { $('ed').hidden = true; return; } call(); });
+</script>
+</body>
+</html>

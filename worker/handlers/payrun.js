@@ -15,6 +15,7 @@
  *   GET  /admin/payrun/export?month=YYYY-MM   CSV for the CA (TDS return, books)
  * KV: payrun:cfg · payrun:<YYYY-MM> (run with lines and an append-only log) · earnpayee:<hash> · earn:<hash> (earnings.js)
  * The hourly cron calls runMonthlyPayrun(); with the switch off it does nothing at all. */
+import { capitalHoldActive } from '../lib/capital-guard.js';
 import { json, CORS } from '../lib/http.js';
 import { sendMail } from '../lib/mailer.js';
 import { sha256Hex, validEmail, normEmail } from '../lib/wallet-core.js';
@@ -95,12 +96,16 @@ export async function runMonthlyPayrun(env, nowMs = Date.now(), deps = {}) {
   const cfg = await loadConfig(env);
   if (!cfg.enabled) return { off: true };
   const send = deps.sendMail || sendMail, f = deps.fetch || fetch, out = { created: false, sent: 0, paid: 0, manual: 0, failed: 0 };
-  if (istDayOf(nowMs) >= cfg.payDay) out.created = (await createRun(env, cfg, nowMs, 'cron')).created;
+  /* Capital guard (10 Dec 2026): while capital is short, auto-payouts wait for the founder; transfers already sent are still tracked. */
+  const hold = deps.hold !== undefined ? deps.hold : await capitalHoldActive(env);
+  out.hold = hold;
+  if (istDayOf(nowMs) >= cfg.payDay && !hold) out.created = (await createRun(env, cfg, nowMs, 'cron')).created;
   const months = [istMonthOf(nowMs), istMonthOf(nowMs - 31 * 864e5)];
   for (const month of months) {
     const run = await getJ(env, 'payrun:' + month); if (!run) continue;
     let changed = false; const manualNow = [];
     for (const l of run.lines) {
+      if (l.status === 'ready' && hold) continue;
       if (l.status === 'ready') {
         const payee = await getJ(env, 'earnpayee:' + l.hash);
         if (!payee || !payee.verified) { l.status = 'needs_approval'; l.reason = 'details_changed'; log(run, 'cron', 'Held ' + l.email + ': payout details changed'); changed = true; continue; }

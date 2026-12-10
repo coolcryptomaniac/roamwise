@@ -48,10 +48,10 @@ async function pushAdmins(env, ctx, { title, body, url }) {
   return sent;
 }
 
-export async function alertFounder(env, { subject, text, short, link }, deps = {}) {
+export async function alertFounder(env, { subject, text, short, link, linkLabel }, deps = {}) {
   const send = deps.sendMail || sendMail, push = deps.push || pushAdmins;
   const out = [];
-  try { const r = await send(env, { to: FOUNDER, subject, text: text + (link ? '\n\nSend the waiting orders now: ' + link : '') }); if (r && r.ok !== false) out.push('email'); } catch (_) { /* next channel */ }
+  try { const r = await send(env, { to: FOUNDER, subject, text: text + (link ? '\n\n' + (linkLabel || 'Send the waiting orders now') + ': ' + link : '') }); if (r && r.ok !== false) out.push('email'); } catch (_) { /* next channel */ }
   try { if (await push(env, deps.ctx, { title: subject.slice(0, 80), body: short.slice(0, 180), url: link || 'https://dashboard.qikink.com' })) out.push('push'); } catch (_) { /* best effort */ }
   return out;
 }
