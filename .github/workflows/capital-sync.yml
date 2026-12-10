@@ -65,8 +65,30 @@ jobs:
           print('true balance set for', at)
           PY
           echo "found=yes" >> "$GITHUB_OUTPUT"
+      - name: Keep balances typed earlier (they live in the same feed file)
+        id: keep
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 r2 object get roamwise-records/finance/capital-feed.json --remote --file /tmp/old.json >/dev/null 2>&1 || exit 0
+          python3 - <<'PY'
+          import json
+          try: old = json.load(open('/tmp/old.json'))
+          except Exception: raise SystemExit(0)
+          keep = [e for e in old.get('events', []) if e.get('source') == 'manual']
+          if not keep: raise SystemExit(0)
+          try: d = json.load(open('/tmp/feed.json'))
+          except Exception: d = {'source': 'hdfc-email', 'events': []}
+          ids = {e.get('id') for e in d.get('events', [])}
+          d['events'] = sorted(d.get('events', []) + [e for e in keep if e.get('id') not in ids], key=lambda e: e['at'])[-200:]
+          json.dump(d, open('/tmp/feed.json', 'w'))
+          open('/tmp/kept', 'w').write('1')
+          print('kept', len(keep), 'typed balance(s)')
+          PY
+          [ -f /tmp/kept ] && echo "found=yes" >> "$GITHUB_OUTPUT" || true
       - name: Write the feed to private R2
-        if: steps.read.outputs.found == 'yes' || steps.manual.outputs.found == 'yes'
+        if: steps.read.outputs.found == 'yes' || steps.manual.outputs.found == 'yes' || steps.keep.outputs.found == 'yes'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
