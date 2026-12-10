@@ -46,6 +46,7 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `BREVO_API_KEY` | Brevo → SMTP & API |
 | `RESEND_API_KEY` | Resend → API Keys |
 | `MAIL_USERNAME`, `MAIL_APP_PASSWORD`, `SMTP_PASS`, `TO_EMAIL`, `ALERT_TEAM_EMAILS` | Google account → Security → App passwords (addresses are just your own emails) |
+| `BANK_MAIL_USERNAME`, `BANK_MAIL_APP_PASSWORD`, `HDFC_ACCOUNT_LAST4` | Capital sync (capital-sync.yml) reads HDFC InstaAlerts from the founder's personal Gmail, read-only. Google account → Security → App passwords; last 4 = the RoamWise HDFC current account. Revoke the app password to stop it at once |
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API keys |
 | `OPENAI_API_KEY`, `OPENAI_APPS_CHALLENGE_TOKEN` | platform.openai.com → API keys; the Apps challenge token comes from the OpenAI apps submission page |
 | `GROQ_API_KEY` | console.groq.com → API keys |
