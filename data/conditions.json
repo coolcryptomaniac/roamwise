@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-09",
+ "checked": "2026-12-10",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,26 @@
    "regions": []
   },
   {
+   "id": "auto-20261210-heavy-snowfall-blankets-gangotri-dham-ke",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Heavy snowfall blankets Gangotri Dham, Kedarnath as temperatures dip",
+   "detail": "Telangana Today reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-10",
+   "until": "2026-12-13",
+   "source": "Telangana Today",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNbWR6Z2NMZFBKSVhXMXRvRm1vcjEwQXpLZ21rb2MtNzZVeTdiMzBnaF9NUkRRTXdxbXRDUnYwSnM0NnJjbUVsRi1yQlZSS2VESTdGV09HVkhzMkg5dkhUVXZkSVlZNzZGVHdRcndUMnZMRVVYNlNpMWJ4VVlvYzNmQ3JaTkdNc1VucFhBWlNOWEVUamdFSndVWVVR?oc=5",
+   "match": [
+    "kedarnath",
+    "gangotri"
+   ],
+   "regions": [
+    "rudraprayag",
+    "uttarkashi"
+   ]
+  },
+  {
    "id": "auto-20261208-fresh-snowfall-covers-badrinath-dham-in-",
    "kind": "snow",
    "official": false,
@@ -396,24 +416,6 @@
    "regions": [
     "nainital",
     "dehradun"
-   ]
-  },
-  {
-   "id": "auto-20261206-tourists-thrilled-as-fresh-snowfall-cove",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Tourists Thrilled as Fresh Snowfall Covers Munsiyari in Uttarakhand",
-   "detail": "Asianet Newsable reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-06",
-   "until": "2026-12-09",
-   "source": "Asianet Newsable",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNd2ZHYTVUdC1uSjVzLW4wV2s3V2g3X21ETXR2TE5mYlprc3hxWlFsZ3ZRay02UF9QcU1qNmRyejFCb1cyS2VMaVk0LVh2NDJwMjlINE8zZ0M4aGVEZWs5MTRPWTd3VzlqMk96b09wTjB0bEU1LUswcERMLUVoSTQ2U1J4eG1JTVJkWm1saXRkTU5xU2xveWk5N2pUV0RmZWxkNm52dGwzRk16ZXY5Qm55LUFqWXItZGw2NG03bWNkM2JILUhpQ091blVDWFN6WDTSAdQBQVVfeXFMUExDdlBaSWlDZ0p6bDU3TERUdEdHV21YVmJVc2lnVmpESFR1Nk9Sb0RiSEFvWGZ1ZjduMEU3SlNNZV9wcXU4aFlMSmgwemlna1h0elUwYnh5Y08xY3VDX0dtZzZ1R2pYLWl3UVN5Y3ZUQU56SmhhdV9SVzA5a0d2SVVRUDRLQ1Z3VFBMNUFrcU5ZYjhBVlJ6OEE5NUo2V0tjNUs0bnZITEpySi1DWGNlZmxYbXdSVVNycklzQUJGbmNUSVBEcUxFSEl3bXNOeUx0UXNYSHI?oc=5",
-   "match": [
-    "munsiyari"
-   ],
-   "regions": [
-    "pithoragarh"
    ]
   },
   {
