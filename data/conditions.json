@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-10",
+ "checked": "2026-12-11",
  "regions": [
   {
    "id": "almora",
@@ -358,6 +358,26 @@
     "shinkula"
    ],
    "regions": []
+  },
+  {
+   "id": "auto-20261211-avalanche-blocks-uttarkashi-link-road-as",
+   "kind": "road",
+   "official": false,
+   "auto": true,
+   "title": "Avalanche blocks Uttarkashi link road as Badrinath gets over two feet of snow; schools…",
+   "detail": "The New Indian Express reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-11",
+   "until": "2026-12-13",
+   "source": "The New Indian Express",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQZmlmZFQtQ05sYmoyMEpfdjdKQllfeFZ1RlpodmZBQ093MTZvanpnU2pyZHo1TXphUlpaNVF6UDJXaEhaQ2Y3T1N1bjhIOXViR2ZWdU1WNzlab0p4OGtFRUliaVhtSHE5eTdfRUk2aEdoWjNBM0pFdGs4ZXlaTHc2R3dTcUxXbjR3NTg2VWpNal84VWo3QlVMNDBYU2pfcTZ5ZVJyaVpST0I3c0ZkeGxodGs1WTdfNERUaXczeS1QbHR3bFRQeWxzV0Jla01lVkw2bjZiUlpHVkrSAeYBQVVfeXFMUHFZS2ZIVkJzYzVHaHFqYkdHc3dQdUxWaEVON1BVYUZCeUphN01waTl5S2hPQ2h0cHhvd0NJUzFmczVJZUJ4cjRWLU9oclA0VGhudzJKUndTR2otd1F0eFVkWUFoVnp6WFlMWGpIOUxuamJ2YU8xcHJTOEE0QjVqMzBUUWdUQzdDcG85cFYyZGluLThwdjdMMkc3S3QwdUEzNnR3UU5Wd1E3MFJPMHJXTk1HSUlzZFVJdUNvc1V5cVoyZTEzSlZJOVlObHNJMUp0UENUbkFPcVNWc2l1LVI4d08xaWtkYmc?oc=5",
+   "match": [
+    "badrinath",
+    "uttarkashi"
+   ],
+   "regions": [
+    "chamoli",
+    "uttarkashi"
+   ]
   },
   {
    "id": "auto-20261210-heavy-snowfall-blankets-gangotri-dham-ke",
