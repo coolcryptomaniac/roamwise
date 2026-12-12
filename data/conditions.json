@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-11",
+ "checked": "2026-12-12",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,24 @@
    "regions": []
   },
   {
+   "id": "auto-20261212-heavy-snowfall-in-j-k-uttarakhand-two-fe",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Heavy snowfall in J&K, Uttarakhand: Two feet of snow in Badrinath; dense fog in Bihar,…",
+   "detail": "Bhaskar English reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-12",
+   "until": "2026-12-15",
+   "source": "Bhaskar English",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPSDRyX3B0UWwyVW42Ql9ybVpZdVBZRC1QRDNuLXQwNGM3RzRXVTZ1cDV3ZV9Rc05DMjdKYl9IMmhZbEg5LXljeEdueHZZVkhJUi1PenpHZWk1blRoX0RFWk5IRGpRYVc3cExVUE45ZXN6aW1zdEJiYlY0bjVRS3U3S2NOMGgyYklWcm85M3BFeGdBRlo4WWdRTjJUTk41OFhyLWlHNjlFWm9wMHp3UFFfUzllVng4QlNU0gG-AUFVX3lxTFBMdDB4bkEzZHFJMjdCSTd2bTk0eUR2bm90UHF0QVRWWDRKUmNfajVHSjUwYlhoUndvaUlRdjFXZWlGV0JoYzA2VkpGOV9XMFUtQ1NaRS1Ca0hQcGpsLWMyTjZZQ3hIdUpMdlRBNFdVSTJ0a2RGQmJ6YWtLQ0F4SExvdDZUSzFmSzREUmFORUt5dDd6QTdKMFlKODN2RXV2SHNQWlNDODIxOTNON2hocTN5dTFNcE9RVnBlbVBqUnc?oc=5",
+   "match": [
+    "badrinath"
+   ],
+   "regions": [
+    "chamoli"
+   ]
+  },
+  {
    "id": "auto-20261211-avalanche-blocks-uttarkashi-link-road-as",
    "kind": "road",
    "official": false,
@@ -397,24 +415,6 @@
    "regions": [
     "rudraprayag",
     "uttarkashi"
-   ]
-  },
-  {
-   "id": "auto-20261208-fresh-snowfall-covers-badrinath-dham-in-",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Fresh Snowfall Covers Badrinath Dham In Uttarakhand",
-   "detail": "The Times of India reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-08",
-   "until": "2026-12-11",
-   "source": "The Times of India",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQXzU1SW1qS01EcWRFZmdTZE1JZmIwX0JSNUxPd0pJb0hLVzFrWm5oRXV0UEhfS19yYnU2d2RnT0V0NXJJZU5oc04wVkZvNzRQamVvQXR5YWgtR1Q3WmM1VGowWHF5bndqejdTdDZzS0YxNFhZTWV0WXMyTzNCLW1uWXpfY3RRaE1lN2JOUGVFWWVJcmlwaVM3Y0VuN2daYVlBYnpqY3hjbnJfWFhlVkxONzRxU2xZUkM5eVVSX185c2hia2VqcnJfbXFfSk55T3pO0gHQAUFVX3lxTFBfNTVJbWpLTURxZEVmZ1NkTUlmYjBfQlI1TE93SklvSEtXMWtabmhFdXRQSF9LX3JidTZ3ZGdPRXQ1ckllTmhzTjBWRm83NFBqZW9BdHlhaC1HVDdaYzVUajBYcXlud2p6N1N0NnNLRjE0WFlNZXRZczJPM0ItbW5Zel9jdFFoTWU3Yk5QZUVZZUlyaXBpUzdjRW43Z1phWUFiempjeGNucl9YWGVWTE43NHFTbFlSQzl5VVJfXzlzaGJrZWpycl9tcV9KTnlPek4?oc=5",
-   "match": [
-    "badrinath"
-   ],
-   "regions": [
-    "chamoli"
    ]
   },
   {
