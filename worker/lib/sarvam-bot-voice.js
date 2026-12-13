@@ -1,7 +1,7 @@
 /* Private, explicitly opted-in travel voice-note pilot. No general AI chat,
    transcripts, files, payments or write-capable commands are persisted. */
 import {grantConfig,grantLedger,quotePaise} from './sarvam-startup-budget.js';
-const MAX=512*1024,DAY=86400000;
+const MAX=512*1024;
 const enabled=(env,channel)=>env.SARVAM_BOT_VOICE_ENABLED==='true'&&
   (channel==='telegram'||channel==='whatsapp'&&env.SARVAM_WHATSAPP_VOICE_ENABLED==='true')&&!!env.BOT_HASH_SALT;
 async function hash(env,value){
@@ -76,7 +76,7 @@ export async function voiceConsentCommand(env,channel,chat,text){
   if(!enabled(env,channel))return 'Voice notes are not enabled. Use text.';
   if(command==='/voice')return 'Optional RoamWise travel voice notes: audio is sent to Sarvam for recognition. Do not include payment, ID or sensitive information. We do not save audio or transcripts in this adapter; provider policies apply. Send /voice-on to consent for 30 days, /voice-off to withdraw. Up to 30 seconds per note, three per day. Only stay discovery; no booking or payment.';
   await grantLedger(env,{op:'bot_consent',uid,allow:true});
-  return 'Voice consent saved for 30 days. Send a short voice note such as “stays in Almora”. Send /voice-off to stop.';
+  return 'Voice consent saved for 30 days. Your next voice note is sent to Sarvam for recognition; provider retention terms apply. Do not include IDs, payment or sensitive details. Send a short note such as “stays in Almora”, or /voice-off to withdraw before sending audio.';
 }
 export async function processTravelVoice(env,channel,chat,id,media,fetcher,lookup){
   if(!enabled(env,channel)||!grantConfig(env).active)return undefined;
