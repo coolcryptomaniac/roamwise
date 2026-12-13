@@ -50,7 +50,7 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API keys |
 | `OPENAI_API_KEY`, `OPENAI_APPS_CHALLENGE_TOKEN` | platform.openai.com → API keys; the Apps challenge token comes from the OpenAI apps submission page |
 | `GROQ_API_KEY` | console.groq.com → API keys |
-| `SARVAM_API_KEY`, `SARVAM_TTS_KEY` | Sarvam AI dashboard |
+| `SARVAM_API_KEY`, `SARVAM_TTS_KEY`, `SARVAM_STARTUP_KEY` | Sarvam AI dashboard |
 | `BRAVE_SEARCH_API_KEY` | Brave Search API dashboard |
 | `FIRECRAWL_API_KEY` | firecrawl.dev → API keys |
 | `TOMTOM_KEY` | TomTom developer portal |
