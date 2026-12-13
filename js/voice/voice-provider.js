@@ -4,15 +4,73 @@
    The BYOK key is held only in this page's JS memory; never persisted/logged. */
 (function(root){
   var provider='device',model='bulbul:v4-flash',key='',audio=null,nonce=0;
-  try{if(root.localStorage&&localStorage.getItem('rw_tusk_voice_provider')==='sarvam')provider='sarvam';}catch(e){}
+  try{if(root.localStorage&&['sarvam','startup'].includes(localStorage.getItem('rw_tusk_voice_provider')))provider=localStorage.getItem('rw_tusk_voice_provider');}catch(e){}
   function endpoint(){
     var config=root.RW_CONFIG||{},base=String(config.workerUrl||'');
     if(!/^https:\/\//.test(base))return '';
     return base.replace(/\/+$/,'')+'/voice/sarvam/byok';
   }
+  async function startupCall(op,body){
+    var u=root.firebase&&root.firebase.auth&&root.firebase.auth().currentUser;
+    var base=String((root.RW_CONFIG||{}).workerUrl||'');
+    if(!u||u.isAnonymous||!/^https:\/\//.test(base))throw Error('Sign in for startup voice');
+    var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},25000);
+    try{
+      var token=await u.getIdToken();
+      var options={method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal:ctl.signal};
+      if(body!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+      var r=await root.fetch(base.replace(/\/+$/,'')+'/voice/sarvam/startup/'+op,options);
+      var d=await r.json();
+      if(!r.ok||root.firebase.auth().currentUser?.uid!==u.uid)throw Error(d.error||'Startup voice unavailable');
+      return d;
+    }finally{clearTimeout(timer);}
+  }
+  // Opt-in, bounded turn-taking mic. No streaming or background capture.
+  function captureStartup(onText,onError){
+    var cancelled=false,stream=null,rec=null,timer=null,context=null;
+    function cleanup(){clearTimeout(timer);if(stream)stream.getTracks().forEach(function(t){t.stop();});if(context){context.close().catch(function(){});context=null;}}
+    function cancel(){cancelled=true;if(rec&&rec.state!=='inactive')try{rec.stop();}catch(e){}cleanup();}
+    async function run(){
+      var AC=root.AudioContext||root.webkitAudioContext,OC=root.OfflineAudioContext||root.webkitOfflineAudioContext;
+      if(!AC||!OC||!root.MediaRecorder||!navigator.mediaDevices?.getUserMedia)throw Error('Startup microphone unsupported; select device voice.');
+      var user=root.firebase&&root.firebase.auth&&root.firebase.auth().currentUser;
+      if(!user||user.isAnonymous)throw Error('Sign in before using startup voice.');
+      context=new AC();await context.resume();
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(cancelled){cleanup();return;}
+      var chunks=[];
+      rec=new MediaRecorder(stream);rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data);};
+      rec.onerror=function(){cancel();onError('Microphone recording failed.');};
+      rec.onstop=async function(){
+        clearTimeout(timer);stream.getTracks().forEach(function(t){t.stop();});
+        if(cancelled)return;
+        try{
+          var blob=new Blob(chunks,{type:rec.mimeType}),decoded=await context.decodeAudioData(await blob.arrayBuffer());
+          if(cancelled)return;
+          var frames=Math.min(160000,Math.floor(decoded.duration*16000));
+          if(frames<1600)throw Error('Recording too short');
+          var offline=new OC(1,frames,16000),source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();
+          var rendered=await offline.startRendering(),samples=rendered.getChannelData(0);
+          if(cancelled)return;
+          var bytes=new Uint8Array(44+samples.length*2),d=new DataView(bytes.buffer);
+          [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']].forEach(function(x){for(var i=0;i<x[1].length;i++)bytes[x[0]+i]=x[1].charCodeAt(i);});
+          d.setUint32(4,bytes.length-8,true);d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,16000,true);d.setUint32(28,32000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);d.setUint32(40,bytes.length-44,true);
+          for(var j=0;j<samples.length;j++)d.setInt16(44+j*2,Math.max(-1,Math.min(1,samples[j]))*32767,true);
+          var binary='';for(var k=0;k<bytes.length;k+=8192)binary+=String.fromCharCode.apply(null,bytes.subarray(k,k+8192));
+          if(cancelled||root.firebase.auth().currentUser?.uid!==user.uid)return;
+          var out=await startupCall('stt',{wav:btoa(binary)});
+          if(!cancelled)onText(out.text);
+        }catch(e){if(!cancelled)onError('Startup recognition unavailable. Select device voice or type.');}
+        finally{cleanup();}
+      };
+      rec.start();timer=setTimeout(function(){if(rec.state!=='inactive')rec.stop();},8000);
+    }
+    run().catch(function(e){cleanup();if(!cancelled)onError(e.message||'Microphone unavailable');});
+    return cancel;
+  }
   function selected(){return provider;}
   function setProvider(value){
-    provider=value==='sarvam'?'sarvam':'device';
+    provider=['sarvam','startup'].includes(value)?value:'device';
     try{localStorage.setItem('rw_tusk_voice_provider',provider);}catch(e){}
     return provider;
   }
@@ -25,8 +83,8 @@
     if(audio){try{audio.pause();audio.src='';}catch(e){}audio=null;}
   }
   function speak(text,language){
-    if(provider!=='sarvam')return Promise.resolve(false);
-    if(!key||!endpoint()){
+    if(provider==='device')return Promise.resolve(false);
+    if(provider==='sarvam'&&(!key||!endpoint())){
       if(typeof root.showToast==='function')root.showToast(key?
         'Sarvam BYOK needs the configured HTTPS Cloudflare voice gateway. Using device voice.':
         'Add your Sarvam API key in Voice Provider Settings. Using device voice.');
@@ -34,9 +92,11 @@
     }
     var say=String(text||'').slice(0,650),tag=++nonce;
     var voiceLang=language==='hi-IN'?'hi-IN':'en-IN';
-    return root.fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json'},
+    var call=provider==='startup'?startupCall('tts',{text:say,language_code:voiceLang}):
+      root.fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json'},
       cache:'no-store',body:JSON.stringify({key:key,text:say,language_code:voiceLang,model:model})})
-      .then(function(response){if(!response.ok)throw Error('Sarvam '+response.status);return response.json();})
+      .then(function(response){if(!response.ok)throw Error('Sarvam '+response.status);return response.json();});
+    return call
       .then(function(result){
         if(tag!==nonce)return true;
         var data=String(result&&result.audio||'');
@@ -58,10 +118,10 @@
     var block=document.createElement('section');block.id='rwVoiceProviderSettings';
     block.className='rw-voice-provider-panel';
     var title=document.createElement('h3');title.textContent='🎙️ Ailon Tusk · Voice provider';block.appendChild(title);
-    var note=document.createElement('p');note.textContent='Free default: your device voice. Optional Sarvam BYOK is charged by Sarvam to your own account. No unlimited cloud voice is promised.';block.appendChild(note);
+    var note=document.createElement('p');note.textContent='Free default: your device voice. Optional Sarvam BYOK is charged by Sarvam to your own account. Startup voice is optional: short microphone clips and answer text are sent to Sarvam. Verified sign-in and shared grant availability required; device voice remains free. No unlimited cloud voice is promised.';block.appendChild(note);
     var label=document.createElement('label');label.textContent='Voice mode ';
     var select=document.createElement('select');select.id='rwVoiceProviderPick';
-    [['device','Free device voice'],['sarvam','Sarvam Bulbul · BYOK']].forEach(function(x){
+    [['device','Free device voice'],['sarvam','Sarvam Bulbul · BYOK'],['startup','Sarvam startup voice · limited pilot']].forEach(function(x){
       var option=document.createElement('option');option.value=x[0];option.textContent=x[1];select.appendChild(option);});
     select.value=provider;select.onchange=function(){setProvider(select.value);};
     label.appendChild(select);block.appendChild(label);
@@ -80,9 +140,33 @@
     var status=document.createElement('p');status.setAttribute('role','status');status.textContent=hasKey()?'Key in memory until tab closes':'No Sarvam voice key entered';block.appendChild(status);
     var steps=document.createElement('p');steps.textContent='Setup: 1. Open the Sarvam dashboard and sign in. 2. Create an API key and review credits/rates. 3. Select Sarvam above. 4. Paste key and tap Use key. 5. Start Voice Mode. A RoamWise HTTPS Cloudflare voice gateway must also be configured; otherwise device voice remains active.';block.appendChild(steps);
     var link=document.createElement('a');link.href='https://dashboard.sarvam.ai';link.rel='noopener noreferrer';link.target='_blank';link.textContent='Open Sarvam dashboard ↗';block.appendChild(link);
+    var adminButton=document.createElement('button');adminButton.type='button';adminButton.textContent='Admin: startup grant / editorial tools';
+    var adminPanel=document.createElement('div');adminPanel.hidden=true;
+    adminButton.onclick=async function(){
+      try{
+        var d=await startupCall('status');adminPanel.hidden=false;
+        adminPanel.textContent='Grant '+(d.active?'active':'inactive or paused')+' · reserved ₹'+(d.totalPaise/100).toFixed(2)+' · today ₹'+(d.dayPaise/100).toFixed(2)+' · month ₹'+(d.monthPaise/100).toFixed(2);
+        var source=document.createElement('select'),target=document.createElement('select');
+        ['en-IN','hi-IN','kn-IN','ta-IN','te-IN','bn-IN','mr-IN','ml-IN','gu-IN','pa-IN','od-IN'].forEach(function(l){[source,target].forEach(function(s){var o=document.createElement('option');o.value=l;o.textContent=l;s.appendChild(o);});});target.value='hi-IN';
+        var input=document.createElement('textarea');input.maxLength=2000;input.placeholder='Reviewed public guide text — no personal information';
+        var check=document.createElement('input');check.type='checkbox';var label=document.createElement('label');label.appendChild(check);label.append(' I confirm this is non-personal editorial content with appropriate rights.');
+        var result=document.createElement('div');result.setAttribute('role','status');
+        var buttons=[];
+        ['translate','audio'].forEach(function(op){var button=document.createElement('button');button.type='button';button.textContent=op==='audio'?'Generate reusable audio':'Translate for review';buttons.push(button);button.onclick=async function(){
+          if(!check.checked){result.textContent='Confirm editorial rights first.';return;}
+          buttons.forEach(function(x){x.disabled=true;});result.textContent='Processing…';
+          try{var out=await startupCall(op,{text:input.value,language_code:target.value,source_language_code:source.value,editorial:true});
+            result.textContent=out.cached?'Reused cached asset. ':'Generated; review before publication. ';
+            if(out.text){var pre=document.createElement('pre');pre.textContent=out.text;result.appendChild(pre);}
+            if(out.audio){var player=document.createElement('audio');player.controls=true;player.src='data:audio/mpeg;base64,'+out.audio;result.appendChild(player);var a=document.createElement('a');a.href=player.src;a.download='roamwise-guide.mp3';a.textContent='Save audio';result.appendChild(a);}
+          }catch(e){result.textContent='Unavailable: '+e.message;}finally{buttons.forEach(function(x){x.disabled=false;});}
+        };adminPanel.appendChild(button);});
+        adminPanel.append(source,target,input,label,result);
+      }catch(e){adminPanel.hidden=false;adminPanel.textContent='Admin access or grant ledger unavailable.';}
+    };block.append(adminButton,adminPanel);
     var warn=document.createElement('p');warn.textContent='Security: BYOK requests pass through the configured RoamWise Worker to Sarvam. Key stays out of localStorage and is not saved by the gateway. Never share your key in a public chat.';block.appendChild(warn);
     host.insertBefore(block,host.firstChild);
   }
   root.RWTuskVoiceProvider={selected:selected,setProvider:setProvider,setModel:setModel,
-    setKey:setKey,clearKey:clearKey,hasKey:hasKey,speak:speak,stop:stop,mount:mount,endpoint:endpoint};
+    setKey:setKey,clearKey:clearKey,hasKey:hasKey,speak:speak,stop:stop,mount:mount,endpoint:endpoint,startupCall:startupCall,captureStartup:captureStartup};
 })(typeof window!=='undefined'?window:null);
