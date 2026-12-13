@@ -52,7 +52,7 @@ export async function handleSarvamStartup(request,env,path,deps={}){
     if(admin){const a=await requireAdmin(request,env,sa.project_id);if(a.error)return reply({error:'admin_only'},403);}
     else if(!claims.email_verified&&claims.firebase?.sign_in_provider!=='phone')return reply({error:'verified_account_required'},403);
     if(op==='status')return reply(await grantLedger(env,{op:'status'}));
-    if(!grantConfig(env).active)return reply({error:'grant_inactive'},503);
+    if(!admin&&!grantConfig(env).active)return reply({error:'grant_inactive'},503);
     let b;try{b=await boundedJson(request);}catch(e){return reply({error:'invalid_body'},400);}
     if(!b||typeof b!=='object')return reply({error:'invalid_body'},400);
     let kind=admin?(op==='audio'?'audio':'translation'):'voice',units,body,endpoint,form=false,cacheKey;
@@ -60,7 +60,7 @@ export async function handleSarvamStartup(request,env,path,deps={}){
       if(typeof b.wav!=='string'||b.wav.length>640060||!/^[A-Za-z0-9+/=]+$/.test(b.wav))return reply({error:'invalid_wav'},400);
       let bytes;try{bytes=Uint8Array.from(atob(b.wav),x=>x.charCodeAt(0));}catch(e){return reply({error:'invalid_wav'},400);}
       units=wavSeconds(bytes);if(!units)return reply({error:'invalid_wav'},400);
-      body=new FormData();body.append('file',new Blob([bytes],{type:'audio/wav'}),'clip.wav');body.append('model','saaras:v4');body.append('mode','transcribe');body.append('language_code','unknown');
+      body=new FormData();body.append('file',new Blob([bytes],{type:'audio/wav'}),'clip.wav');body.append('model','saaras:v4');body.append('mode','transcribe');body.append('language_code','unknown');body.append('keyterms',JSON.stringify(['RoamWise','Ailon Tusk','Almora','Kasar Devi','Kainchi Dham','Nainital','Ranikhet','Bhimtal','Kausani','Panchachuli']));
       endpoint='speech-to-text';form=true;
     }else{
       const text=typeof b.text==='string'?b.text.trim():'',lang=b.language_code;
@@ -80,6 +80,7 @@ export async function handleSarvamStartup(request,env,path,deps={}){
         if(hit)return reply({...await hit.json(),cached:true});
       }
     }
+    if(!grantConfig(env).active)return reply({error:'grant_inactive'},503);
     const amount=quotePaise(op==='translate'?'translation':op,units);
     const res=await grantLedger(env,{op:'reserve',uid:claims.uid,kind,amount,admin});
     if(!res.ok)return reply({error:'grant_limit'},429);
