@@ -90,7 +90,7 @@ export async function handleRateCard(request,env,path,deps={}){
     const op=path.split('/').pop(),url=new URL(request.url),fetcher=deps.fetch||fetch;
     if(op==='submit'&&request.method==='POST'){
       if(!grantConfig(env).active)return json({error:'grant_inactive'},503);
-      if(request.headers.get('X-Editorial-Consent')!=='public-rate-card')return json({error:'consent_required'},400);
+      if(url.searchParams.get('consent')!=='public-rate-card')return json({error:'consent_required'},400);
       const bytes=await readImage(request),type=imageType(bytes);if(!type)return json({error:'static_single_page_image_required'},400);
       const lang=url.searchParams.get('lang')==='hi-IN'?'hi-IN':'en-IN';
       const idem=crypto.randomUUID();
