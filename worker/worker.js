@@ -112,6 +112,8 @@ import { handleAgentMail } from './handlers/agentmail-outreach.js';
 import {handleCreatorAutopilot,runCreatorAutopilot} from './handlers/creator-autopilot.js';
 import { handleHealth } from './handlers/health.js';
 import { handleOpenAIAppsChallenge } from './lib/openai-apps-challenge.js';
+import { handleSarvamStartup } from './handlers/sarvam-startup.js';
+export { SarvamStartupBudget } from './lib/sarvam-startup-budget.js';
 import { handleSarvamVoice } from './handlers/sarvam-voice.js';
 import { handlePahariVoice, pahariVoiceStatus } from './handlers/pahari-voice.js';
 import { handleAI } from './handlers/ai.js';
@@ -218,6 +220,7 @@ export default {
     if(path === 'tusk/mcp' && request.method !== 'OPTIONS') return handleTuskMcp(request,env);
     if(path === 'tusk/openapi.json') return handleTuskOpenApi(request);
     { const m=/^public-cache\/(destinations|publicProperties|publicCreators|publicExperiences)\/([A-Za-z0-9_-]{1,100})$/.exec(path); if(m) return handlePublicDisplayCache(request,env,m[1],m[2]); }
+    if(path.startsWith('voice/sarvam/startup/')) return handleSarvamStartup(request, env, path);
     if(path === 'voice/sarvam/byok' && request.method === 'POST') return handleSarvamVoice(request);
     // Server-to-server endpoint; no public CORS or booking confirmation until atomic persistence is integrated.
     if(path === 'booking/cashfree/webhook') return handleBookingCashfreeWebhook(request, env);
