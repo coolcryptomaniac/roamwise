@@ -25,6 +25,49 @@
       return d;
     }finally{clearTimeout(timer);}
   }
+  // Opt-in, bounded turn-taking mic. No streaming or background capture.
+  function captureStartup(onText,onError){
+    var cancelled=false,stream=null,rec=null,timer=null,context=null;
+    function cleanup(){clearTimeout(timer);if(stream)stream.getTracks().forEach(function(t){t.stop();});if(context){context.close().catch(function(){});context=null;}}
+    function cancel(){cancelled=true;if(rec&&rec.state!=='inactive')try{rec.stop();}catch(e){}cleanup();}
+    async function run(){
+      var AC=root.AudioContext||root.webkitAudioContext,OC=root.OfflineAudioContext||root.webkitOfflineAudioContext;
+      if(!AC||!OC||!root.MediaRecorder||!navigator.mediaDevices?.getUserMedia)throw Error('Startup microphone unsupported; select device voice.');
+      var user=root.firebase&&root.firebase.auth&&root.firebase.auth().currentUser;
+      if(!user||user.isAnonymous)throw Error('Sign in before using startup voice.');
+      context=new AC();await context.resume();
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(cancelled){cleanup();return;}
+      var chunks=[];
+      rec=new MediaRecorder(stream);rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data);};
+      rec.onerror=function(){cancel();onError('Microphone recording failed.');};
+      rec.onstop=async function(){
+        clearTimeout(timer);stream.getTracks().forEach(function(t){t.stop();});
+        if(cancelled)return;
+        try{
+          var blob=new Blob(chunks,{type:rec.mimeType}),decoded=await context.decodeAudioData(await blob.arrayBuffer());
+          if(cancelled)return;
+          var frames=Math.min(160000,Math.floor(decoded.duration*16000));
+          if(frames<1600)throw Error('Recording too short');
+          var offline=new OC(1,frames,16000),source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();
+          var rendered=await offline.startRendering(),samples=rendered.getChannelData(0);
+          if(cancelled)return;
+          var bytes=new Uint8Array(44+samples.length*2),d=new DataView(bytes.buffer);
+          [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']].forEach(function(x){for(var i=0;i<x[1].length;i++)bytes[x[0]+i]=x[1].charCodeAt(i);});
+          d.setUint32(4,bytes.length-8,true);d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,16000,true);d.setUint32(28,32000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);d.setUint32(40,bytes.length-44,true);
+          for(var j=0;j<samples.length;j++)d.setInt16(44+j*2,Math.max(-1,Math.min(1,samples[j]))*32767,true);
+          var binary='';for(var k=0;k<bytes.length;k+=8192)binary+=String.fromCharCode.apply(null,bytes.subarray(k,k+8192));
+          if(cancelled||root.firebase.auth().currentUser?.uid!==user.uid)return;
+          var out=await startupCall('stt',{wav:btoa(binary)});
+          if(!cancelled)onText(out.text);
+        }catch(e){if(!cancelled)onError('Startup recognition unavailable. Select device voice or type.');}
+        finally{cleanup();}
+      };
+      rec.start();timer=setTimeout(function(){if(rec.state!=='inactive')rec.stop();},8000);
+    }
+    run().catch(function(e){cleanup();if(!cancelled)onError(e.message||'Microphone unavailable');});
+    return cancel;
+  }
   function selected(){return provider;}
   function setProvider(value){
     provider=['sarvam','startup'].includes(value)?value:'device';
@@ -125,5 +168,5 @@
     host.insertBefore(block,host.firstChild);
   }
   root.RWTuskVoiceProvider={selected:selected,setProvider:setProvider,setModel:setModel,
-    setKey:setKey,clearKey:clearKey,hasKey:hasKey,speak:speak,stop:stop,mount:mount,endpoint:endpoint,startupCall:startupCall};
+    setKey:setKey,clearKey:clearKey,hasKey:hasKey,speak:speak,stop:stop,mount:mount,endpoint:endpoint,startupCall:startupCall,captureStartup:captureStartup};
 })(typeof window!=='undefined'?window:null);
