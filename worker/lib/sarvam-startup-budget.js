@@ -1,6 +1,6 @@
 /* Dedicated grant ledger. All reservations are serialized in one Durable Object.
    Conservative estimates are never refunded on ambiguous vendor failures. */
-export const BUCKETS=Object.freeze({voice:1250000,audio:400000,translation:250000});
+export const BUCKETS=Object.freeze({voice:1250000,audio:400000,translation:250000,document:150000});
 export function grantConfig(env,now=Date.now()){
   const start=Date.parse(env.SARVAM_GRANT_START||''),end=Date.parse(env.SARVAM_GRANT_END||'');
   const cap=Number(env.SARVAM_GRANT_PAISE),monthly=Number(env.SARVAM_GRANT_MONTHLY_PAISE||300000);

@@ -162,6 +162,35 @@
           }catch(e){result.textContent='Unavailable: '+e.message;}finally{buttons.forEach(function(x){x.disabled=false;});}
         };adminPanel.appendChild(button);});
         adminPanel.append(source,target,input,label,result);
+        var docTitle=document.createElement('h4');docTitle.textContent='Hotel rate-card review (pilot)';
+        var docFile=document.createElement('input');docFile.type='file';docFile.accept='image/png,image/jpeg';
+        var docConsent=document.createElement('input');docConsent.type='checkbox';
+        var docLabel=document.createElement('label');docLabel.append(docConsent,' I confirm this is a single public or authorized non-personal rate-card page; it may be sent to Sarvam for extraction.');
+        var docLang=document.createElement('select');['en-IN','hi-IN'].forEach(function(l){var o=document.createElement('option');o.value=l;o.textContent=l;docLang.appendChild(o);});
+        var docSubmit=document.createElement('button');docSubmit.type='button';docSubmit.textContent='Extract for manual review (₹1.25 reserved)';
+        var docCheck=document.createElement('button');docCheck.type='button';docCheck.textContent='Check extraction';docCheck.disabled=true;
+        var docOutput=document.createElement('pre');docOutput.style.whiteSpace='pre-wrap';docOutput.setAttribute('role','status');
+        var job='',owner='';
+        async function docCall(op,file){
+          var u=root.firebase&&root.firebase.auth&&root.firebase.auth().currentUser,base=String((root.RW_CONFIG||{}).workerUrl||'');
+          if(!u||u.isAnonymous||!/^https:\/\//.test(base)||(owner&&u.uid!==owner))throw Error('Admin session changed.');
+          var headers={Authorization:'Bearer '+await u.getIdToken()},opts={method:file?'POST':'GET',headers:headers,cache:'no-store',credentials:'omit',redirect:'error'};
+          var url=base.replace(/\/+$/,'')+'/admin/sarvam/rate-card/'+op;
+          if(file){headers['Content-Type']='application/octet-stream';opts.body=file;url+='?consent=public-rate-card&lang='+encodeURIComponent(docLang.value);}
+          else url+='?job='+encodeURIComponent(job);
+          var response=await root.fetch(url,opts),d=await response.json();if(!response.ok)throw Error(d.error||'Document unavailable');
+          if(root.firebase.auth().currentUser?.uid!==u.uid)throw Error('Admin session changed.');
+          owner=u.uid;return d;
+        }
+        docSubmit.onclick=async function(){
+          var f=docFile.files[0];if(!docConsent.checked||!f||f.size>3*1024*1024){docOutput.textContent='Select a single PNG/JPEG page up to 3 MB and confirm permission.';return;}
+          docSubmit.disabled=true;docOutput.textContent='Submitting once…';
+          try{var d=await docCall('submit',f);job=d.job;docCheck.disabled=false;docOutput.textContent='Submitted. Check extraction after processing. Review every price, date, meal and tax against the source.';docFile.value='';}
+          catch(e){docOutput.textContent='Submission not confirmed: '+e.message+'. Do not retry an ambiguous submission without checking the vendor dashboard.';}
+          finally{docSubmit.disabled=false;}
+        };
+        docCheck.onclick=async function(){docCheck.disabled=true;try{var d=await docCall('status');docOutput.textContent=JSON.stringify(d,null,2);}catch(e){docOutput.textContent=e.message;}finally{docCheck.disabled=false;}};
+        adminPanel.append(docTitle,docFile,docLabel,docLang,docSubmit,docCheck,docOutput);
       }catch(e){adminPanel.hidden=false;adminPanel.textContent='Admin access or grant ledger unavailable.';}
     };block.append(adminButton,adminPanel);
     var warn=document.createElement('p');warn.textContent='Security: BYOK requests pass through the configured RoamWise Worker to Sarvam. Key stays out of localStorage and is not saved by the gateway. Never share your key in a public chat.';block.appendChild(warn);

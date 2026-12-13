@@ -119,6 +119,7 @@ WORKERS_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 SARVAM_MODEL = "sarvam-105b-conversations"
 # Grant is off until balance, expiry and licensing are confirmed. Dedicated key only.
 SARVAM_STARTUP_ENABLED = "false"
+SARVAM_DOCUMENT_ENABLED = "false"
 SARVAM_GRANT_PAISE = "0"
 SARVAM_GRANT_START = ""
 SARVAM_GRANT_END = ""
