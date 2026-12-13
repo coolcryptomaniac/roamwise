@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-12",
+ "checked": "2026-12-13",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,42 @@
    "regions": []
   },
   {
+   "id": "auto-20261212-uttarakhand-weather-school-holiday-updat",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Uttarakhand Weather & School Holiday Update: All Schools Closed Up to Class 12 in…",
+   "detail": "Jagran Josh reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-12",
+   "until": "2026-12-15",
+   "source": "Jagran Josh",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQc1dGcnQ1dXlMc1p2QmRLSE0zQXV0VFBOWGVLLVllbWl0cEV4bUR5bWlNd1paTTlYY3Vfb1ctLTctNHVKR09XYWFydVJjVDZ4b3RTZmhxak5Ia1IzV2pacVZDU3RLNEtwZy1yaFdEWng0Z3VHYlpBa21BOGt2cmlEbHhxV1UxT1Q2MXczazdoWTcxSkZaNEZGSUNCTExnV1E1eUZVbEMzVVRTSm1ReklsUDNWMi1ndk9US0pRdEhNQmVaTjB3UDFXZzJEV2JlTkwtVVhRYlV4V3hoLW5XRlVCVlZFamRrQdIB7AFBVV95cUxPUWF1YzVOTjhyVTNDb0YtTjhkdWlrS1JYYXNqajVVM1h4VFV3TjJBRWlPbnpEUDJRcW40VHcwNVliRFhjV2hVczdGUHVjWUtNOVVXT2tfWFZjTU1VMVNLbTdRbUlRSmNqZlA5YW5iTkZDcEtHWEt5Zk44bl9BWGI5MGgyTG9OT0tMeDJwUkY0ZVFRVXVSYTJ2WERCekM0QlExVUZQTnd1UGZXLUR4enR5UkI1bmpiaTZSbERtOHBUSjRqQkJvVXpvZmh0VlM1UmthMm03SGFGY2R5YWV2eXRnVW01X0UtbFVYS0Y1cA?oc=5",
+   "match": [
+    "dehradun"
+   ],
+   "regions": [
+    "dehradun"
+   ]
+  },
+  {
+   "id": "auto-20261212-heavy-snowfall-blocks-roads-to-adi-kaila",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Heavy snowfall blocks roads to Adi Kailash; trekking and tourism activities suspended",
+   "detail": "The Times of India reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-12",
+   "until": "2026-12-15",
+   "source": "The Times of India",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi9wFBVV95cUxOcUlfc2tSNjQyX3B2WGJVVEl5TlBicFRkMUlrUkdYTUs0WGtXV204NFp0X3JQNkxteWVRck9uNXJ6eWU5WmxVYUhfbWQwaUxNaGhNNEMzRDh2T0ZWT2JmWHRXUEhEYnA0MGg2OXBvWXNiNldTYXp0bExlc0FHcEplUVoyV2kxZkJMaHdNNlE5YkZYcTJORjlOZ0Z3azdaOGRtSmFaUTE4VlpRYTJqY3JReTdhSE5heUhNa2RHY0U3ZzlHdTJZdUxHM25NOVV6SDZKaEh3NGFQa3pmSHVEakpodUxPczRkZHJQOUJ2N0VacWkyM1pxN2hr0gH3AUFVX3lxTE5xSV9za1I2NDJfcHZYYlVUSXlOUGJwVGQxSWtSR1hNSzRYa1dXbTg0WnRfclA2TG15ZVFyT241cnp5ZTlabFVhSF9tZDBpTE1oaE00QzNEOHZPRlZPYmZYdFdQSERicDQwaDY5cG9Zc2I2V1NhenRsTGVzQUdwSmVRWjJXaTFmQkxod002UTliRlhxMk5GOU5nRndrN1o4ZG1KYVpRMThWWlFhMmpjclF5N2FITmF5SE1rZEdjRTdnOUd1Mll1TEczbk05VXpINkpoSHc0YVBremZIdURqSmh1TE9zNGRkclA5QnY3RVpxaTIzWnE3aGs?oc=5",
+   "match": [
+    "adi kailash"
+   ],
+   "regions": [
+    "pithoragarh"
+   ]
+  },
+  {
    "id": "auto-20261212-heavy-snowfall-in-j-k-uttarakhand-two-fe",
    "kind": "snow",
    "official": false,
@@ -415,27 +451,6 @@
    "regions": [
     "rudraprayag",
     "uttarkashi"
-   ]
-  },
-  {
-   "id": "auto-20261209-uttarakhand-weather-alert-imd-issues-rai",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Uttarakhand Weather Alert: IMD Issues Rain & Heavy Snowfall Warning For 5 Districts On…",
-   "detail": "The Sunday Guardian reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-09",
-   "until": "2026-12-12",
-   "source": "The Sunday Guardian",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi0gJBVV95cUxNRnVWeFREQU9hN0k0WEl2N2h2bGNjcEg4cDk3TF9EeW0tUXpRMDJrY0p1Zk5FRnhyRlJ3ZHRHUlJseFBIY0hnQVBBYk5sYm1VRG1oeGdYeElvaFBBTEQwZzJDWG40R2RqRDE4djhReDRfTFlzZ1BrX2RSc3J0XzRBWFlSZkI4bGxteW1lNUtneFA1ZWRqa241VWx4QU5xa25EOHc3b3RZZlJ1VTg1UjZSS3lOaC1MVF9RdUtmMnhwSWdYd0lQekJhaDRmQXk2TlFLSU5qOUkxal9od1U3VTZtY2FsR1pENEUtS1BCbEtFdFN0bXMxUDNrVDBMc0lpYzVEU3VmMFhzOFdrQjVZclFTUm9pLTliSlZGRE9nYWhwejFZaF9ZMlhIUm5DME9uUEsyVmdGWkkxYXJ4eG1oNW90UjcyZVhwSnR5NnBYOHhHMTJ6UdIB0gJBVV95cUxNRnVWeFREQU9hN0k0WEl2N2h2bGNjcEg4cDk3TF9EeW0tUXpRMDJrY0p1Zk5FRnhyRlJ3ZHRHUlJseFBIY0hnQVBBYk5sYm1VRG1oeGdYeElvaFBBTEQwZzJDWG40R2RqRDE4djhReDRfTFlzZ1BrX2RSc3J0XzRBWFlSZkI4bGxteW1lNUtneFA1ZWRqa241VWx4QU5xa25EOHc3b3RZZlJ1VTg1UjZSS3lOaC1MVF9RdUtmMnhwSWdYd0lQekJhaDRmQXk2TlFLSU5qOUkxal9od1U3VTZtY2FsR1pENEUtS1BCbEtFdFN0bXMxUDNrVDBMc0lpYzVEU3VmMFhzOFdrQjVZclFTUm9pLTliSlZGRE9nYWhwejFZaF9ZMlhIUm5DME9uUEsyVmdGWkkxYXJ4eG1oNW90UjcyZVhwSnR5NnBYOHhHMTJ6UQ?oc=5",
-   "match": [
-    "nainital",
-    "dehradun",
-    "mussoorie"
-   ],
-   "regions": [
-    "nainital",
-    "dehradun"
    ]
   },
   {
