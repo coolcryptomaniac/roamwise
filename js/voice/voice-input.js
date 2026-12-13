@@ -80,6 +80,11 @@ function rwVoiceStart(targetId){
     if(!valid() || !String(text||'').trim()) return;
     rwVoiceStop(); rwVoiceResult(String(text).trim());
   }
+  var startup=window.RWTuskVoiceProvider;
+  if(startup&&startup.selected()==='startup'&&startup.captureStartup){
+    rwVoiceNotice('listening','Sarvam pilot: speak for up to 8 seconds. Tap again to cancel.');
+    _rwVoiceStop=startup.captureStartup(finalText,fail);return;
+  }
   /* Native bridge (legacy Android wrapper). A native callback calls rwVoiceResult. */
   if(window.RW && typeof RW.startVoice==='function'){
     try{
