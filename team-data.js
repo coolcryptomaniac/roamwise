@@ -34,7 +34,7 @@ window.RW_ALUMNI = [
 /* Internship call on /team/. Set to null to hide the section. */
 window.RW_INTERNSHIP_CALL = {
   title: "Internships in Kumaon",
-  lede: "We are looking for interns based in the Kumaon region of Uttarakhand. Students and freshers of any gender are welcome to apply.",
+  lede: "We are looking for interns based in the Kumaon region of Uttarakhand. Students and freshers of any gender are welcome to apply. Remote internships are open only to very high achievers who are honest and deliver their work on time, without excuses.",
   lookingFor: [
     "You live in Kumaon: Almora, Nainital, Pithoragarh, Bageshwar, Champawat or Udham Singh Nagar.",
     "You are happy to travel across the hills to meet homestay owners, guides and partners.",
