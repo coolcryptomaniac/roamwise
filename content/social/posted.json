@@ -1,0 +1,19 @@
+{
+  "note": "Daily social autopilot log. Items here must not be re-posted within 14 days. Earlier Dec 2026 posts (before this log existed) also featured Milan Heights, Soulmate Homestay and Big Bro Hotel (Almora) on 11 Dec 2026.",
+  "posts": [
+    {"date": "2026-12-11", "theme": "STAY", "item": "milan-heights, soulmate-homestay, big-bro-hotel", "source": "backfilled from Buffer history"},
+    {
+      "date": "2026-12-14",
+      "theme": "STAY",
+      "item": "woodbook-the-devine",
+      "cta": "https://roamwise.co.in/stays/tirthan-valley/",
+      "posts": {
+        "youtube": {"buffer_id": "6b1f88755764005428c1ddcf", "url": "https://www.youtube.com/watch?v=f9YrtpsnANs", "status": "sent"},
+        "linkedin": {"buffer_id": "6b1f8877bee0e9daae2612ca", "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538123462872268800", "status": "sent"},
+        "instagram": {"buffer_id": "6b1f88a1409ff95798b59257", "status": "scheduled 2026-12-14T13:05+05:30 (shareNow failed twice: Meta outage)"},
+        "x": {"typefully_draft_id": 12655122, "status": "scheduled 2026-12-14T12:15+05:30"}
+      },
+      "buffer_asset_id": "6b1f886175ca88f1d01d2fc4"
+    }
+  ]
+}
