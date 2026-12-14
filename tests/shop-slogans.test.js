@@ -45,6 +45,18 @@ test('7 Dec 2026 trend-run designs: listed, on disk, romantic line kept off kids
   assert.ok(!myar.products.some((p) => p.startsWith('kids-')), 'couple hard-launch line stays off kids items');
 });
 
+test('14 Dec 2026 trend-run designs: listed, on disk, kids-safe, Pahadi Matrix format built', () => {
+  for (const s of ['uttaraini-kautik', 'hit-pahad', 'bring-to-the-table', 'baithki-holi']) {
+    const d = slogans.find((x) => x.id === 'auto-20261214-slogan-' + s);
+    assert.ok(d, s);
+    assert.strictEqual(d.collection, 'slogans', s);
+  }
+  const viral = fs.readFileSync(path.join(root, 'tools/shop-engine/viral.py'), 'utf8');
+  assert.match(viral, /def pahadi_matrix\(/);
+  for (const n of [0, 1, 2, 3, 4, 5]) assert.ok(fs.existsSync(path.join(root, 'shop/ads/carousel-pahadi-matrix-' + n + '.jpg')), 'slide ' + n);
+  assert.ok(fs.existsSync(path.join(root, 'shop/ads/reel-pahadi-matrix.mp4')));
+});
+
 test('shop shows the collection chip and rail', () => {
   assert.match(fs.readFileSync(path.join(root, 'shop/shop.js'), 'utf8'), /slogans: '😂 Pahadi slogans'/);
   assert.match(fs.readFileSync(path.join(root, 'shop/shop-plus.js'), 'utf8'), /rail-slogans/);
