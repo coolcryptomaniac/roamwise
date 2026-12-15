@@ -37,7 +37,7 @@ import { coinsUsable, spendCoins } from '../lib/wallet-core.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
 import { liveProducts, mergeCatalogue } from '../lib/shop-d1-catalogue.js';
-import { staffOf, withoutStaff, staffOnly } from '../lib/shop-staff.js';
+import { staffOf, withoutStaff, staffOnly, printTitles } from '../lib/shop-staff.js';
 import { MEDIA_PRODUCTS } from '../lib/media-catalogue.js';
 import { catalogueFor as engineCatalogue, recordShippedOrder, popularFor, heroOrdersFor } from '../lib/shop-engine.js';
 import {
@@ -107,7 +107,7 @@ export function createShopHandlers(overrides) {
       const all = await engineCatalogue(env, base, opts);
       const cat = opts && (opts.staff === true || opts.includeRetired) ? all : withoutStaff(all);
       /* personalised one-offs (lib/shop-personal.js) are added only for the cart / order that holds them */
-      if (opts && opts.items && opts.items.some((l) => l && isPersonal(l.id))) { try { return await withPersonal(env, cat, opts.items, await deps.personalBlanks(env)); } catch (_) { return cat; } }
+      if (opts && opts.items && opts.items.some((l) => l && isPersonal(l.id))) { try { return await withPersonal(env, cat, opts.items, await deps.personalBlanks(env), { staff: opts.staff === true, includeRetired: !!opts.includeRetired }); } catch (_) { return cat; } }
       return cat;
     },
     personalBlanks: (env) => blanksFor(env, SHOP_ENGINE_BLANKS),
@@ -153,6 +153,12 @@ export function createShopHandlers(overrides) {
     });
   }
   const NOT_STAFF = { error: 'not_staff', message: 'Team merch is only for signed-in RoamWise team members.' };
+  /* idToken -> active team member or null, for routes outside this file (team tees in lib/shop-personal.js). */
+  async function staffFromToken(env, idToken) {
+    const ctx = await deps.context(env);
+    if (ctx.error) return null;
+    return staffFor(env, ctx, { staff: true, idToken });
+  }
 
   async function referralWelcome(env, idToken) {
     try {
@@ -309,7 +315,7 @@ export function createShopHandlers(overrides) {
     let checkoutOpen = false;
     try { const m = paymentMethods(await deps.getDoc(env, ctx.accessToken, ctx.projectId, 'config/shop'), env); checkoutOpen = m.cashfree || m.upi; } catch (_) { checkoutOpen = false; }
     const cat = staffOnly(await deps.loadCatalogue(env, { staff: true }));
-    return nostore({ ...publicCatalogue(cat), checkoutOpen, staff: { firstName: staff.firstName, role: staff.role } }, 200);
+    return nostore({ ...publicCatalogue(cat), checkoutOpen, staff: { firstName: staff.firstName, role: staff.role, titles: printTitles(staff) } }, 200);
   }
 
   /* POST /shop/quote {items, pin}: price + delivery for a PIN, and which methods are open. */
@@ -625,7 +631,7 @@ export function createShopHandlers(overrides) {
     return page(r.submitted ? 'Sent to Qikink' : 'Nothing sent yet', r.submitted ? r.submitted + ' order(s) sent to Qikink. ' + (r.queued ? r.queued + ' still waiting (wallet may still be low).' : 'All caught up.') : (r.queued ? r.queued + ' order(s) still waiting. If you just topped up, give Qikink a minute and tap the link again.' : 'No orders are waiting.'));
   }
 
-  return { handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide,
+  return { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide,
     handleShopDecide: shopWallet.handleShopDecide, runShopRefundCron: shopWallet.runShopRefundCron };
 }
 

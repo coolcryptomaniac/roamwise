@@ -53,7 +53,7 @@ test('a staff product carries the staff price, no discount room and the per-orde
 
 test('only active team members (or the founder) count as staff', async () => {
   const deps = (staffDoc, adminDoc, uid = 'u1') => ({ verifyIdToken: async (t) => { if (t !== 'good') throw new Error('bad'); return { uid }; }, getStaff: async () => staffDoc, getAdmin: async () => adminDoc });
-  assert.deepEqual(await staffOf('good', deps({ role: 'marketing', name: 'Priyanshu Queera' })), { uid: 'u1', role: 'marketing', firstName: 'Priyanshu' });
+  assert.deepEqual(await staffOf('good', deps({ role: 'marketing', name: 'Priyanshu Queera' })), { uid: 'u1', role: 'marketing', firstName: 'Priyanshu', title: '' });
   assert.equal(await staffOf('good', deps({ role: 'none' })), null);
   assert.equal(await staffOf('good', deps({})), null);
   assert.equal(await staffOf('good', deps(null)), null);
@@ -138,4 +138,49 @@ test('staffOnly / withoutStaff split a catalogue cleanly', () => {
   assert.deepEqual(staffOnly(CAT).products.map((p) => p.id), [STAFF_P.id]);
   assert.equal(withoutStaff(CAT).products.length, SHOP_CATALOGUE.products.length);
   assert.equal(withoutStaff(SHOP_CATALOGUE), SHOP_CATALOGUE);
+});
+
+/* ---- team tees: personalised with name, role line and photo (lib/shop-personal.js occasion 'team') ---- */
+import { handleShopPersonal, withPersonal, PERSONAL_FEE_PAISE } from '../worker/lib/shop-personal.js';
+import { printTitles, titleAllowed } from '../worker/lib/shop-staff.js';
+
+const r2 = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? { text: async () => (typeof m.get(k).v === 'string' ? m.get(k).v : '') } : null; }, async put(k, v, o) { m.set(k, { v, o }); } }; };
+function png(w, h) { const b = new Uint8Array(64); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]); const v = new DataView(b.buffer); v.setUint32(16, w); v.setUint32(20, h); return b; }
+const jpg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+function pzReq(fields) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v instanceof Uint8Array ? new Blob([v]) : v, ...(v instanceof Uint8Array ? [k + '.bin'] : []));
+  return new Request('https://w/shop/personal', { method: 'POST', body: fd });
+}
+const PZ_BLANKS = { 'oversized-tee': [{ id: 'black-m', label: 'Black · M', sku: 'UOsMRnHs-Bk-M' }] };
+const team = { type: 'oversized-tee', occasion: 'team', idToken: 'team1', role: "Founder's Associate", title: 'RoamWise Team · Priyanshu', text: 'PRIYANSHU · Founder\'s Associate', rights: 'yes', print: png(2700, 3150), mockup: jpg() };
+const PRIYANSHU = { uid: 'team1', role: 'marketing', firstName: 'Priyanshu', title: "Founder's Associate" };
+
+test('role lines: own portal title, role and Team/Crew; only the founder prints Founder', () => {
+  assert.deepEqual(printTitles(PRIYANSHU), ["Founder's Associate", 'Marketing', 'Team', 'Crew']);
+  assert.deepEqual(printTitles({ uid: 'm', role: 'founder', title: 'Founder' }), ['Founder', 'Team', 'Crew']);
+  assert.ok(!titleAllowed({ uid: 'x', role: 'ops', title: 'Founder' }, 'Founder'), 'a staff title cannot claim Founder');
+  assert.deepEqual(printTitles({ uid: 'x', role: 'ops', title: '' }), ['Operations', 'Team', 'Crew']);
+  assert.deepEqual(printTitles(null), []);
+});
+
+test('team tee: only active team members, only their own role lines; staff price + fee, no discounts, team-only', async () => {
+  const deps = (who) => ({ blanks: async () => PZ_BLANKS, staffOf: async () => who, now: () => new Date('2026-12-15T10:00:00Z'), randomBytes: (n) => Uint8Array.from({ length: n }, (_, i) => i * 7) });
+  assert.equal((await handleShopPersonal(pzReq(team), { MEDIA: r2(), RECORDS: r2() }, deps(null))).status, 403);
+  assert.equal((await (await handleShopPersonal(pzReq({ ...team, role: 'Founder' }), { MEDIA: r2(), RECORDS: r2() }, deps(PRIYANSHU))).json()).error, 'role');
+  assert.equal((await (await handleShopPersonal(pzReq({ ...team, type: 'mug' }), { MEDIA: r2(), RECORDS: r2() }, deps(PRIYANSHU))).json()).error, 'type');
+  assert.equal((await (await handleShopPersonal(pzReq({ ...team, text: 'chutiya' }), { MEDIA: r2(), RECORDS: r2() }, deps(PRIYANSHU))).json()).error, 'words');
+  const env = { MEDIA: r2(), RECORDS: r2() };
+  const res = await handleShopPersonal(pzReq(team), env, deps(PRIYANSHU));
+  const j = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(j));
+  assert.equal(j.product.pricePaise, priceFor('oversized-tee', 'staff') + PERSONAL_FEE_PAISE);
+  assert.equal(j.product.collection, 'staff');
+  const rec = JSON.parse(env.RECORDS.m.get('shop-personal/' + j.product.id + '.json').v);
+  assert.equal(rec.staff, true); assert.equal(rec.staffUid, 'team1'); assert.equal(rec.role, "Founder's Associate");
+  const items = [{ id: j.product.id, variant: 'black-m', qty: 1 }];
+  assert.equal((await withPersonal(env, { products: [] }, items, PZ_BLANKS)).products.length, 0, 'not in a public cart');
+  const p = (await withPersonal(env, { products: [] }, items, PZ_BLANKS, { staff: true })).products[0];
+  assert.equal(p.staff, true); assert.equal(p.maxDiscount, 0); assert.equal(p.maxQty, 3);
+  assert.equal((await withPersonal(env, { products: [] }, items, PZ_BLANKS, { includeRetired: true })).products.length, 1, 'placed orders still resolve');
 });

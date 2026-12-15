@@ -54,6 +54,7 @@
     if (r.data.staff && r.data.staff.firstName) $('who').textContent = 'Hi ' + r.data.staff.firstName + ' · ' + (u.email || '');
     prefill(u);
     render();
+    studio((r.data.staff && Array.isArray(r.data.staff.titles)) ? r.data.staff.titles : ['Team'], u);
   });
 
   /* ---------- range ---------- */
@@ -152,4 +153,117 @@
       cf.checkout({ paymentSessionId: r.data.payment_session_id, redirectTarget: '_self' });
     } catch (_) { say('Could not open the payment window. No money was taken for this attempt.', true); }
   });
+  /* ---------- "Your own team tee" studio (shop/STAFF-MERCH.md) ----------
+   * The print file is drawn here (2700 x 3150 px = 12 x 14 in) from a team design, the buyer's name, a role line the
+   * Worker allows for them and an optional photo, then sent to POST /shop/personal (occasion 'team'), which checks the
+   * words and photo, prices it at the team price + Rs 100 and keeps it to the team. Photos never leave the device
+   * except inside the print file. Canvas text only, no HTML from the page. */
+  const ART = [['team-dawn', 'Team at dawn'], ['crew-night', 'Crew at night'], ['team-road', 'Team on the road']];
+  /* product: [blank photo, print box x, y, w, h in that photo] (same blanks as the shop's personal studio) */
+  const BLANKS = { 'oversized-tee': ['tee-black-front.png', 129, 120, 250, 292], 'classic-tee': ['tee-black-front.png', 129, 120, 250, 292],
+    'hoodie': ['hoodie-back.png', 322, 500, 380, 443], 'sweatshirt': ['sweatshirt-back.png', 355, 360, 310, 362] };
+  const PW = 2700, PH = 3150;
+  const img = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const cache = {};
+  const load = (src) => (cache[src] = cache[src] || img(src));
+  let sArt = ART[0][0], sPhoto = null, fontReady = null;
+  function font() {
+    if (fontReady) return fontReady;
+    fontReady = (window.FontFace ? new FontFace('RWBebas', 'url(/tools/shop-engine/fonts/BebasNeue-Regular.ttf)').load().then((f) => { document.fonts.add(f); }) : Promise.resolve()).catch(() => {});
+    return fontReady;
+  }
+  const F = (px) => px + 'px RWBebas, Impact, "Arial Narrow", sans-serif';
+  function fit(ctx, text, max, px) { while (px > 40) { ctx.font = F(px); if (ctx.measureText(text).width <= max) break; px -= 10; } return px; }
+  async function drawPrint(ctx) {
+    ctx.clearRect(0, 0, PW, PH);
+    const art = await load('art/' + sArt + '.png'), logo = await load('/icons/app-icon-source.png');
+    const name = String($('s-name').value || '').trim().toUpperCase().slice(0, 22), role = String($('s-role').value || 'Team').toUpperCase();
+    const artH = sPhoto ? 2150 : 2350, s = Math.min(2500 / art.width, artH / art.height);
+    const aw = art.width * s, ah = art.height * s;
+    ctx.drawImage(art, (PW - aw) / 2, 50, aw, ah);
+    const y0 = 50 + ah + 70;
+    let tx = PW / 2, align = 'center', maxW = 2400;
+    if (sPhoto) {
+      const r = 330, cx = 520, cy = y0 + r + 10;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      const k = Math.max(2 * r / sPhoto.width, 2 * r / sPhoto.height);
+      ctx.drawImage(sPhoto, cx - sPhoto.width * k / 2, cy - sPhoto.height * k / 2, sPhoto.width * k, sPhoto.height * k); ctx.restore();
+      ctx.lineWidth = 22; ctx.strokeStyle = '#e8ba6c'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      tx = 960; align = 'left'; maxW = PW - tx - 120;
+    }
+    ctx.textAlign = align; ctx.textBaseline = 'top';
+    let y = y0;
+    if (name) { const px = fit(ctx, name, maxW, 300); ctx.fillStyle = '#f6f1e7'; ctx.fillText(name, tx, y); y += px * 1.02; }
+    const rp = fit(ctx, role, maxW, name ? 190 : 300); ctx.fillStyle = '#e8ba6c'; ctx.fillText(role, tx, y); y += rp * 1.15;
+    const ls = 130; ctx.font = F(120); const url = 'ROAMWISE.CO.IN', uw = ctx.measureText(url).width;
+    const lx = align === 'center' ? (PW - ls - 30 - uw) / 2 : tx;
+    ctx.save(); ctx.beginPath(); ctx.arc(lx + ls / 2, y + ls / 2, ls / 2, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, lx - 6, y - 6, ls + 12, ls + 12); ctx.restore();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#f6f1e7'; ctx.fillText(url, lx + ls + 30, y + 8);
+  }
+  async function drawMockup(canvas, print) {
+    const b = BLANKS[$('s-type').value] || BLANKS['oversized-tee'];
+    const blank = await load('/shop/curated-src/_blank/' + b[0]);
+    canvas.width = blank.width; canvas.height = blank.height;
+    const c = canvas.getContext('2d'); c.drawImage(blank, 0, 0); c.drawImage(print, b[1], b[2], b[3], b[4]);
+  }
+  let pending = 0;
+  async function preview() {
+    const n = ++pending;
+    await font();
+    const pc = document.createElement('canvas'); pc.width = PW; pc.height = PH;
+    try { await drawPrint(pc.getContext('2d')); } catch (_) { $('s-msg').textContent = 'The design could not load. Check your connection.'; return null; }
+    if (n !== pending) return pc;
+    const v = $('s-preview'), c = v.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, v.width, v.height); c.drawImage(pc, 0, 0, v.width, v.height);
+    return pc;
+  }
+  function studio(titles, u) {
+    const box = $('s-designs'); if (box.childElementCount) return;
+    for (const [k, label] of ART) {
+      const b = el('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === sArt)); b.title = label;
+      const i = el('img'); i.src = 'art/' + k + '.png'; i.alt = label; b.append(i);
+      b.addEventListener('click', () => { sArt = k; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); preview(); });
+      box.append(b);
+    }
+    for (const t of titles) { const o = el('option', '', t); o.value = t; $('s-role').append(o); }
+    if (!$('s-name').value && u.displayName) $('s-name').value = u.displayName.split(' ')[0];
+    $('s-photo').addEventListener('change', async () => {
+      const f = $('s-photo').files && $('s-photo').files[0];
+      if (!f) { sPhoto = null; preview(); return; }
+      if (f.size > 15 * 1024 * 1024) { $('s-msg').textContent = 'That photo is too large. Try one under 15 MB.'; return; }
+      const url = URL.createObjectURL(f);
+      try { sPhoto = await img(url); } catch (_) { sPhoto = null; $('s-msg').textContent = 'That photo could not be read. Try a JPEG or PNG.'; }
+      preview();
+    });
+    ['s-name', 's-role', 's-type'].forEach((id) => $(id).addEventListener('input', preview));
+    $('s-add').addEventListener('click', addTeamTee);
+    preview();
+  }
+  const blobOf = (c, type, q) => new Promise((ok) => c.toBlob(ok, type, q));
+  async function addTeamTee() {
+    const msg = $('s-msg');
+    if (!String($('s-name').value || '').trim() && !$('s-role').value) { msg.textContent = 'Add your name or pick a role line.'; return; }
+    if (sPhoto && !$('s-rights').checked) { msg.textContent = 'Please tick the box to confirm the photo and name are yours to use.'; return; }
+    $('s-add').disabled = true; msg.textContent = 'Making your print file…';
+    try {
+      const pc = await preview(); if (!pc) throw new Error('The design could not load.');
+      const mc = document.createElement('canvas'); await drawMockup(mc, pc);
+      const kc = document.createElement('canvas'); kc.width = 549; kc.height = 640; const kx = kc.getContext('2d'); kx.fillStyle = '#111'; kx.fillRect(0, 0, kc.width, kc.height); kx.drawImage(pc, 0, 0, kc.width, kc.height);
+      try { token = await auth.currentUser.getIdToken(); } catch (_) { /* keep the last token */ }
+      const name = String($('s-name').value || '').trim().slice(0, 22), role = $('s-role').value;
+      const fd = new FormData();
+      fd.append('type', $('s-type').value); fd.append('occasion', 'team'); fd.append('idToken', token); fd.append('role', role);
+      fd.append('title', ('RoamWise ' + role + (name ? ' · ' + name : '')).slice(0, 60)); fd.append('text', [name, role, ART.find((a) => a[0] === sArt)[1]].filter(Boolean).join(' · '));
+      fd.append('rights', 'yes');
+      fd.append('print', await blobOf(pc, 'image/png'), 'print.png'); fd.append('mockup', await blobOf(mc, 'image/jpeg', 0.86), 'mockup.jpg'); fd.append('check', await blobOf(kc, 'image/jpeg', 0.8), 'check.jpg');
+      const r = await fetch(API + '/shop/personal', { method: 'POST', body: fd }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (!r || !r.ok || !j.product) throw new Error(j.message || 'Could not save your design. Please try again.');
+      const p = j.product;
+      if (!ID.test(p.id || '') || !(Number(p.pricePaise) > 0)) throw new Error('Could not save your design. Please try again.');
+      products.unshift(p); render();
+      msg.textContent = (j.notice ? j.notice + ' ' : '') + 'Your design is ready at ' + money(p.pricePaise) + '. Pick your size on its card at the top of the list and tap Add.';
+      $('grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { msg.textContent = (e && e.message) || 'Could not save your design. Please try again.'; }
+    $('s-add').disabled = false;
+  }
 })();

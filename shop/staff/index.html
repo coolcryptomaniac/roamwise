@@ -33,6 +33,9 @@ select,input{width:100%;background:var(--bg3);color:var(--t1);border:1px solid v
 .line button{background:none;border:0;color:var(--t3);cursor:pointer}
 .tot{display:flex;justify-content:space-between;font-weight:700;padding-top:8px}
 .form{display:grid;gap:8px;margin-top:12px}.pay label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--t2)}.pay input{width:auto}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}.studio canvas{width:100%;height:auto;background:#000;border-radius:12px;border:1px solid var(--line)}
+#s-designs button{background:#000;border:2px solid var(--line);border-radius:10px;padding:4px;cursor:pointer}#s-designs button[aria-checked=true]{border-color:var(--gold)}#s-designs img{width:100%;display:block}
+@media(max-width:640px){.studio{grid-template-columns:1fr}}
 .msg{min-height:20px;font-size:13px;color:var(--t2);margin-top:8px}.err{color:#f87171}[hidden]{display:none!important}
 </style>
 </head>
@@ -57,6 +60,28 @@ select,input{width:100%;background:var(--bg3);color:var(--t1);border:1px solid v
   <section id="store" hidden>
     <div class="grid" id="grid"></div>
     <p class="note" id="empty" hidden>The team range is being printed. Check back soon.</p>
+
+    <div class="panel" id="studio">
+      <div class="eyebrow">Make it yours</div>
+      <h2 style="margin:6px 0 4px">Your own team tee</h2>
+      <p class="note">Pick a team design, add your name, your role and (if you like) your photo. Team price plus a ₹100 personalisation fee. Mohit sees every personal design before it prints.</p>
+      <div class="studio">
+        <div class="form">
+          <div class="row" id="s-designs" role="radiogroup" aria-label="Team design"></div>
+          <select id="s-type" aria-label="Product">
+            <option value="oversized-tee">Oversized tee</option><option value="classic-tee">Classic tee</option>
+            <option value="hoodie">Hoodie</option><option value="sweatshirt">Sweatshirt</option>
+          </select>
+          <input id="s-name" placeholder="Your name (as printed)" maxlength="22">
+          <select id="s-role" aria-label="Role line"></select>
+          <label class="small">Photo (optional, a clear face photo works best)<input id="s-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="pay"><input id="s-rights" type="checkbox"> <span>The photo and name are mine to use.</span></label>
+          <button class="btn" id="s-add" type="button">Add my team tee</button>
+          <div class="msg" id="s-msg" role="status"></div>
+        </div>
+        <canvas id="s-preview" width="540" height="630" aria-label="Preview of your team design"></canvas>
+      </div>
+    </div>
 
     <div class="panel" id="bag" hidden>
       <b>Your order</b>

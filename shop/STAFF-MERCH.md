@@ -23,28 +23,29 @@ First user: Priyanshu, joining 19 Dec 2026.
 - Pay by card / UPI (Cashfree), our UPI ID, or **RoamWise Cash** (wallet credit): giving a team member RoamWise Cash is
   how to give them kit as a perk.
 
-## Design
+## Designs
 
-House style, not code-drawn: cinematic AI art for the back print, with the title lettering in the art, plus the
-small chest badge on the front (founder layout, 30 Nov 2026). Three directions are queued for the free cloud art
-engine (`shop/engine/cloud-art-queue.json`, keys `staff-*`, collection `staff`):
+Three team designs, made in ChatGPT on the founder's Mac (15 Dec 2026), lifelike and cinematic, all with the title
+lettering in the art; `roamwise.co.in` and the RoamWise logo (`icons/app-icon-source.png`) go under the title:
 
-1. **ROAMWISE TEAM**: three travellers on a Panchachuli ridge at first light, a compass-rose sun, buransh in front.
-2. **ROAMWISE CREW**: a hooded traveller on an old Almora rooftop at night, gold route lines joining villages in the stars.
-3. **TEAM ROAMWISE**: a team of four on a cliff-road switchback at golden hour, a monal overhead.
+1. **ROAMWISE TEAM**: three trekkers on a ridge above Almora under a compass-rose sun, buransh and vultures.
+2. **ROAMWISE CREW**: a traveller with red headphones on a carved Almora balcony at night.
+3. **TEAM ROAMWISE**: four friends with a map on a cliff road, a monal overhead.
 
-Run "Shop — cloud art engine" with `only` = `staff-team-dawn,staff-crew-night,staff-trail-builders` (free-tier
-Workers AI; candidates land on the branch `shop-art/candidates`, nothing is listed). Pick one (or ask for redraws),
-then add the picked PNG to `shop/curated-src/` with a `designs.json` entry like:
+All three are sold two ways, both team-only:
 
-```json
-{ "id": "auto-20261215-roamwise-team", "src": "roamwise-team.png", "title": "RoamWise Team",
-  "tagline": "Team kit, made in the hills.", "collection": "staff", "keep": "largest",
-  "pocket": [x0, y0, x1, y1], "products": ["hoodie", "sweatshirt", "cap", "mug", "tote-bag"] }
-```
+- **General team tee**: the design as it is (back print, RoamWise logo on the chest), at the team price above. Each is a
+  curated design with `"collection": "staff"` in `shop/curated-src/designs.json`; add them **after** this change is
+  live on the Worker, so they are never public even for a minute.
+- **Your own team tee** (the studio on `/shop/staff/`): the design plus the buyer's name, a role line and an optional
+  photo, printed on the front (oversized tee, classic tee, hoodie or sweatshirt). Price: team price + the ₹100
+  personalisation fee, no discounts, at most 3. It uses the shop's personalised-order route (`POST /shop/personal`,
+  occasion `team`): the same word blocklist, the photo safety check, and the founder's review of every personal design
+  before it prints. Role lines are limited to the buyer's own: their staff-portal title (e.g. "Founder's Associate"),
+  their portal role (Marketing, Finance, Operations, ...), and "Team" / "Crew". Only the founder can print "Founder".
 
-`collection: "staff"` is what makes it team-only. Add it **after** this change is live on the Worker, so the
-design is never listed publicly even for a minute.
+**Art files:** `shop/staff/art/*.png` are screen captures for now. Replace them with the full-size ChatGPT PNGs before
+going live (see `shop/staff/art/README.md`); the curated (general) tees also need those full-size files.
 
 ## Who counts as team
 

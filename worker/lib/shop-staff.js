@@ -47,9 +47,26 @@ export async function staffOf(idToken, deps) {
   try {
     const s = await deps.getStaff(uid);
     if (s && (s.status === 'offboarded' || s.accessActive === false)) return null; // access ended wins over everything
-    if (activeStaffRecord(s)) return { uid, role: String(s.role).slice(0, 30), firstName: String(s.name || '').trim().split(/\s+/)[0].slice(0, 40) };
+    if (activeStaffRecord(s)) return { uid, role: String(s.role).slice(0, 30), firstName: String(s.name || '').trim().split(/\s+/)[0].slice(0, 40), title: String(s.title || '').trim().slice(0, 40) };
     const a = deps.getAdmin ? await deps.getAdmin(uid) : null;
-    if (a) return { uid, role: 'founder', firstName: '' };
+    if (a) return { uid, role: 'founder', firstName: '', title: 'Founder' };
   } catch (_) { return null; }
   return null;
 }
+
+/* Role lines a team member may print on a personalised team tee (founder, 15 Dec 2026: "different roles ... so they
+ * can buy general roamwise or specialised staff tshirt"). Their own title from the staff portal (staff/{uid}.title,
+ * e.g. "Founder's Associate"), their portal role, and the general "Team" / "Crew". Only the founder prints "Founder". */
+const ROLE_LINE = Object.freeze({ admin: 'Admin', finance: 'Finance', marketing: 'Marketing', support: 'Support', ops: 'Operations',
+  partnerships: 'Partnerships', content: 'Content Creator', engineering: 'Engineering', qa: 'Quality', founder: 'Founder' });
+export function printTitles(staff) {
+  if (!staff) return [];
+  const out = [];
+  const add = (t) => { t = String(t || '').replace(/[^\p{L}\p{N} '&.-]/gu, '').trim().slice(0, 30); if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t); };
+  if (staff.role === 'founder') add('Founder');
+  if (staff.title && !(/founder/i.test(staff.title) && !/associate/i.test(staff.title) && staff.role !== 'founder')) add(staff.title);
+  add(ROLE_LINE[staff.role]);
+  add('Team'); add('Crew');
+  return out;
+}
+export const titleAllowed = (staff, t) => printTitles(staff).some((x) => x.toLowerCase() === String(t || '').trim().toLowerCase());

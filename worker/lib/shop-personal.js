@@ -11,7 +11,8 @@
  *   Orders with a personal line wait in fulfilmentState 'review' for REVIEW_MS: the founder gets the preview with
  *   one-tap Approve / Refund links; with no answer the order goes to Qikink on its own (handled in shop-order.js).
  * Words are checked against a short blocklist; photos are seen by the founder before printing (review window). */
-import { productFromDesign, PRODUCT_TYPES, DESIGN_ID } from './shop-engine-core.js';
+import { productFromDesign, PRODUCT_TYPES, DESIGN_ID, priceFor, STAFF_MAX_QTY } from './shop-engine-core.js';
+import { titleAllowed } from './shop-staff.js';
 
 export const REVIEW_MS = 2 * 3600 * 1000;
 export const FLAGGED_REVIEW_MS = 48 * 3600 * 1000; // flagged designs never print on their own: no answer in 48 h = refund
@@ -28,7 +29,10 @@ export const isPersonal = (id) => PERSONAL_RE.test(String(id || ''));
 /* front-printed garments and mugs (each needs proven Qikink blanks to be sellable) */
 export const PERSONAL_TYPES = Object.freeze(['oversized-tee', 'classic-tee', 'hoodie', 'sweatshirt', 'womens-tee', 'crop-top', 'kids-tee', 'kids-hoodie', 'baby-tee', 'mug', 'white-mug']);
 export const OCCASIONS = Object.freeze(['birthday', 'anniversary', 'wedding', 'squad', 'couple', 'family', 'baby', 'diwali', 'holi', 'rakhi', 'ghughutiya', 'christmas', 'newyear', 'eid',
-  'friendship', 'promotion', 'farewell', 'graduation', 'pet', 'trip', 'custom']);
+  'friendship', 'promotion', 'farewell', 'graduation', 'pet', 'trip', 'custom', 'team']);
+/* 'team': a RoamWise team member's own team tee (shop/STAFF-MERCH.md): team design + their name, role line and photo.
+ * Only an active team member can make one (idToken), it is sold only to the team, at the staff price + the fee. */
+export const STAFF_PERSONAL_TYPES = Object.freeze(['oversized-tee', 'classic-tee', 'hoodie', 'sweatshirt']);
 const MEDIA = 'https://roamwise-api.founder-f53.workers.dev/media/r2';
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
 const MAX_PNG = 14 * 1024 * 1024, MAX_JPG = 3 * 1024 * 1024;
@@ -57,6 +61,10 @@ export function personalProduct(id, rec, blanks) {
   const row = personalRow(id, rec);
   const p = row && productFromDesign(row, blanks, { includeRetired: true });
   if (!p) return null;
+  if (rec.staff) {
+    const sp = (priceFor(rec.type, 'staff') || p.pricePaise) + PERSONAL_FEE_PAISE; // staff price (20% floor) + the personalisation fee
+    return { ...p, pricePaise: sp, maxDiscount: 0, maxQty: Math.min(p.maxQty, STAFF_MAX_QTY), personal: true, staff: true, collection: 'staff', ...(rec.flag ? { pzFlag: rec.flag } : {}) };
+  }
   const price = p.pricePaise + PERSONAL_FEE_PAISE;
   /* the fee is pure margin: the discount cap is re-worked on the higher price so the profit floor still holds */
   /* personalised pieces keep a fat margin (founder, 5 Dec 2026): discounts and Coins stop at 15% here (the 3+ set price is 10%) */
@@ -86,7 +94,7 @@ export async function visionCheck(env, bytes, deps = {}) {
 }
 
 /* Adds the personal products named in a cart / order's lines to a catalogue. */
-export async function withPersonal(env, cat, items, blanks) {
+export async function withPersonal(env, cat, items, blanks, opts = {}) {
   const ids = [...new Set((Array.isArray(items) ? items : []).map((l) => l && l.id).filter(isPersonal))].slice(0, 20);
   if (!ids.length || !env || !env.RECORDS || !cat) return cat;
   const extra = [];
@@ -95,6 +103,7 @@ export async function withPersonal(env, cat, items, blanks) {
     try {
       const o = await env.RECORDS.get('shop-personal/' + id + '.json');
       const rec = o ? JSON.parse(await o.text()) : null;
+      if (rec && rec.staff && !opts.staff && !opts.includeRetired) continue; // team tees: team carts and placed orders only
       const p = rec && personalProduct(id, rec, blanks);
       if (p) extra.push(p);
     } catch (_) { /* that line then reads as unavailable */ }
@@ -116,6 +125,14 @@ export async function handleShopPersonal(request, env, deps = {}) {
   const title = clean(form.get('title'), 60), text = clean(form.get('text'), 400);
   if (!PERSONAL_TYPES.includes(type)) return out({ error: 'type', message: 'Pick a product for your design.' }, 422);
   if (!OCCASIONS.includes(occasion)) return out({ error: 'occasion', message: 'Pick an occasion.' }, 422);
+  let staff = null, role = '';
+  if (occasion === 'team') {
+    staff = deps.staffOf ? await deps.staffOf(env, String(form.get('idToken') || '')).catch(() => null) : null;
+    if (!staff) return out({ error: 'not_staff', message: 'Team tees are only for signed-in RoamWise team members.' }, 403);
+    if (!STAFF_PERSONAL_TYPES.includes(type)) return out({ error: 'type', message: 'Pick a tee, hoodie or sweatshirt for your team design.' }, 422);
+    role = clean(form.get('role'), 30);
+    if (!titleAllowed(staff, role)) return out({ error: 'role', message: 'Pick one of your own role lines.' }, 422);
+  }
   if (form.get('rights') !== 'yes') return out({ error: 'rights', message: 'Please confirm the photo and words are yours to use.' }, 422);
   if (!textOk(title + ' ' + text)) return out({ error: 'words', message: 'Some words in your design cannot be printed. Please change them.' }, 422);
   const print = form.get('print'), mock = form.get('mockup');
@@ -137,7 +154,8 @@ export async function handleShopPersonal(request, env, deps = {}) {
   const ymd = new Date(now.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
   const id = 'auto-' + ymd + '-pz-' + tail;
   if (!DESIGN_ID.test(id)) return out({ error: 'id' }, 500);
-  const rec = { type, occasion, title: title || 'Personalised design', tagline: 'Made just for you: ' + (text || occasion).slice(0, 120), text, createdAt: now.toISOString(), width: dim.w, height: dim.h, ...(vision.flag ? { flag: vision.flag } : {}) };
+  const rec = { type, occasion, title: title || 'Personalised design', tagline: 'Made just for you: ' + (text || occasion).slice(0, 120), text, createdAt: now.toISOString(), width: dim.w, height: dim.h, ...(vision.flag ? { flag: vision.flag } : {}),
+    ...(staff ? { staff: true, staffUid: staff.uid, role, tagline: 'Your own RoamWise team design: ' + (text || role).slice(0, 110) } : {}) };
   const base = 'shop/designs/' + id + '/';
   try {
     await env.MEDIA.put(base + (t.file || 'print.png'), pb, { httpMetadata: { contentType: 'image/png', cacheControl: 'public, max-age=31536000, immutable' } });
@@ -147,6 +165,6 @@ export async function handleShopPersonal(request, env, deps = {}) {
   const blanks = deps.blanks ? await deps.blanks(env).catch(() => null) : null;
   const p = personalProduct(id, rec, blanks || {});
   if (!p) return out({ error: 'unavailable', message: 'This product cannot be personalised right now. Pick another one.' }, 422);
-  return out({ ...(vision.flag ? { notice: 'Heads up: if your design uses a famous person, a brand logo or a film character, we cannot print it and you get a full refund.' } : {}), product: { id: p.id, name: p.name, type: p.type, image: p.image, pricePaise: p.pricePaise, maxQty: p.maxQty, collection: 'personal', personal: true,
+  return out({ ...(vision.flag ? { notice: 'Heads up: if your design uses a famous person, a brand logo or a film character, we cannot print it and you get a full refund.' } : {}), product: { id: p.id, name: p.name, type: p.type, image: p.image, pricePaise: p.pricePaise, maxQty: p.maxQty, collection: staff ? 'staff' : 'personal', personal: true,
     description: rec.tagline + ' (includes a Rs ' + PERSONAL_FEE_PAISE / 100 + ' personalisation fee)', variants: p.variants.map((v) => ({ id: v.id, label: v.label })) } });
 }
