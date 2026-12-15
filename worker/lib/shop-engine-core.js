@@ -79,6 +79,9 @@ export function priceFor(type, tier = 'standard') {
   const c = COST[type];
   if (!c) return null;
   const [cost, gst] = c;
+  /* Staff range (founder, 15 Dec 2026): the team's own price, the lowest that still keeps the 20% profit floor after
+   * printing, GST, courier and the payment fee. No code, member price or Coins can take it lower (maxDiscount 0). */
+  if (tier === 'staff') return tidy((1 + PRICING.floorMargin) * cost / (1 / (1 + gst) - PRICING.paymentFee)) * 100;
   const std = tidy((1 + PRICING.minMarginAtSafe) * cost / ((1 - PRICING.safeDiscount) * (1 / (1 + gst) - PRICING.paymentFee)));
   const want = tier === 'hot' ? tidy(std * PRICING.hot) : tier === 'premium' ? tidy(std * PRICING.premium) : std;
   const ceiling = Math.floor(PRICING.maxMarkup * cost / (1 / (1 + gst) - PRICING.paymentFee));
@@ -181,6 +184,11 @@ const hasPhoto = (row, typeKey) => String(row.extras || '').split(',').includes(
 /* Same folder, another file; keeps a ?v= cache-busting version (curated publish) so new art shows at once. */
 const sibling = (u, f) => { const s = String(u || ''), q = s.indexOf('?'); return (q < 0 ? s : s.slice(0, q)).replace(/[^/]+$/, f) + (q < 0 ? '' : s.slice(q)); };
 export const designOf = (productId) => String(productId || '').split('--')[0];
+/* Staff range (founder, 15 Dec 2026): designs with collection 'staff' are sold only to signed-in, active RoamWise team
+ * members (worker/lib/shop-staff.js). They never appear in the public catalogue, feed, search, clicks or Popular now. */
+export const STAFF_COLLECTION = 'staff';
+export const STAFF_MAX_QTY = 3; // per product per order: team kit, not stock for resale
+export const isStaffRow = (row) => String((row && row.collection) || '') === STAFF_COLLECTION;
 export const isCurated = (row) => /^curated:/.test(String((row && row.source) || ''));
 
 export const LIMITS = Object.freeze({
@@ -256,7 +264,9 @@ export function productFromDesign(row, blanks, opts = {}) {
   const productId = companion ? row.id + '--' + SHORT[typeKey] : row.id;
   /* Price tier: this week's best sellers (opts.hot, from real sales and clicks) > premium designs ('premium' in
    * extras, set by the founder in designs.json) > standard. */
-  const tier = opts.hot && opts.hot.has && opts.hot.has(productId) ? 'hot' : String(row.extras || '').split(',').includes('premium') ? 'premium' : 'standard';
+  /* Staff range rows (collection 'staff', shop-staff.js): always the staff price, never hot or premium. */
+  const staff = isStaffRow(row);
+  const tier = staff ? 'staff' : opts.hot && opts.hot.has && opts.hot.has(productId) ? 'hot' : String(row.extras || '').split(',').includes('premium') ? 'premium' : 'standard';
   return Object.freeze({
     id: productId,
     design: row.id,
@@ -268,9 +278,10 @@ export function productFromDesign(row, blanks, opts = {}) {
     tier,
     gallery: Object.freeze(String(row.extras || '').split(',').filter((t) => /^ls-[a-z]{2}$/.test(t) && (LIFESTYLE[t.slice(3)] || []).includes(typeKey))
       .map((t) => sibling(row.mockup_url, 'lifestyle-' + t.slice(3) + '.jpg'))),
-    maxDiscount: maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
+    maxDiscount: staff ? 0 : maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
     gstRate: (COST[typeKey] || [0, 0.05])[1], // server-side only: the invoice works GST out of the price at this rate
-    maxQty: type.maxQty,
+    maxQty: staff ? Math.min(type.maxQty, STAFF_MAX_QTY) : type.maxQty,
+    ...(staff ? { staff: true } : {}),
     fulfilment: 'qikink',
     auto: true,
     collection: String(row.collection || 'drops').slice(0, 20),
@@ -285,6 +296,7 @@ export function mergeCatalogue(base, rows, blanks, opts = {}) {
   let designs = 0;
   for (const r of rows || []) {
     if (ids.has(r && r.id)) continue;
+    if (isStaffRow(r) && !opts.staff && !opts.includeRetired) continue; // team-only range (shop-staff.js)
     if (!opts.includeRetired && designs >= LIMITS.maxLive) break;
     const types = [...(APPAREL.includes(r && r.product_type) ? [r.product_type, ...APPAREL.filter((t) => t !== r.product_type)] : [r && r.product_type]), ...EXTRAS];
     let any = false;

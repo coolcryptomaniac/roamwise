@@ -79,6 +79,33 @@
    ],
    "scene": "two Chholiya folk dancers in white robes and red turbans crossing curved swords and round shields mid-leap, dhol and ransingha behind, red ribbons of motion, mountain village at dusk",
    "status": "listed"
+  },
+  {
+   "key": "staff-team-dawn",
+   "title": "ROAMWISE TEAM",
+   "collection": "staff",
+   "refs": [
+    "/shop/engine/refs/kumaionyx-jaagar.jpg"
+   ],
+   "scene": "three young travellers with backpacks standing together on a Himalayan ridge at first light, seen from behind, the snow peaks of Panchachuli glowing gold and crimson, a large rising sun shaped like a compass rose behind them, red buransh (rhododendron) blossoms in the foreground, a winding trail of light leading down to a Kumaoni village"
+  },
+  {
+   "key": "staff-crew-night",
+   "title": "ROAMWISE CREW",
+   "collection": "staff",
+   "refs": [
+    "/shop/engine/refs/kumaionyx-neon.jpg"
+   ],
+   "scene": "a hooded traveller with glowing headphones on a slate rooftop of old Almora at night, looking up at a starry sky where glowing gold route lines connect mountain villages like a living map, a crescent moon over the ridges, warm lantern light in the windows below"
+  },
+  {
+   "key": "staff-trail-builders",
+   "title": "TEAM ROAMWISE",
+   "collection": "staff",
+   "refs": [
+    "/shop/engine/refs/kumaionyx-jaagar.jpg"
+   ],
+   "scene": "a mountain road switchback carved into a cliff at golden hour, a small team of four walking it together carrying a map, a Himalayan monal bird flying above them with its rainbow feathers, pine forest and terraced fields, snow peaks behind under a crimson sky"
   }
  ]
 }
