@@ -53,3 +53,16 @@ jobs:
         run: |
           curl -sS "https://api.cloudflare.com/client/v4/zones?name=roamwise.tech" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             | jq -c '{success, errors, zones: [.result[]? | {name, status, name_servers}]}' || true
+      - name: Smoke test from outside
+        shell: bash
+        run: |
+          sleep 20
+          for base in https://roamwise-tech.pages.dev https://roamwise.tech; do
+            echo "== $base"
+            curl -s -o /dev/null -w "home %{http_code}\n" -m 20 "$base/" || echo "home unreachable"
+            curl -s -o /dev/null -w "plan data %{http_code}\n" -m 20 "$base/data/plans/kumaon.json" || true
+            curl -s -o /dev/null -w "villages %{http_code}\n" -m 20 "$base/data/villages/kumaon.json" || true
+            curl -s -o /dev/null -w "llms.txt %{http_code}\n" -m 20 "$base/llms.txt" || true
+            curl -s -m 20 -X POST "$base/mcp" -H 'content-type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -c '{mcp_tools: (.result.tools | length)}' 2>/dev/null || echo "mcp unreachable"
+          done
