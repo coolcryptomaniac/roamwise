@@ -1,0 +1,119 @@
+{
+ "images": 6,
+ "stopped": null,
+ "results": [
+  {
+   "key": "staff-team-dawn-v2",
+   "title": "ROAMWISE TEAM",
+   "model": "flux-2-dev",
+   "seed": 7018,
+   "file": "staff-team-dawn-v2/flux-2-dev-7018.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.32,
+   "coverage": 0.57,
+   "edge_dark": 1.0,
+   "ocr": [
+    "INA",
+    "AES"
+   ]
+  },
+  {
+   "key": "staff-team-dawn-v2",
+   "title": "ROAMWISE TEAM",
+   "model": "flux-2-dev",
+   "seed": 7115,
+   "file": "staff-team-dawn-v2/flux-2-dev-7115.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.67,
+   "coverage": 0.552,
+   "edge_dark": 0.913,
+   "ocr": [
+    "INL",
+    "RAE",
+    "ROAMWISE"
+   ]
+  },
+  {
+   "key": "staff-crew-night-v2",
+   "title": "ROAMWISE CREW",
+   "model": "flux-2-dev",
+   "seed": 7019,
+   "file": "staff-crew-night-v2/flux-2-dev-7019.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 1.0,
+   "coverage": 0.331,
+   "edge_dark": 1.0,
+   "ocr": [
+    "ROAMWISE",
+    "CREW"
+   ]
+  },
+  {
+   "key": "staff-crew-night-v2",
+   "title": "ROAMWISE CREW",
+   "model": "flux-2-dev",
+   "seed": 7116,
+   "file": "staff-crew-night-v2/flux-2-dev-7116.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.46,
+   "coverage": 0.385,
+   "edge_dark": 1.0,
+   "ocr": [
+    "ROAM"
+   ]
+  },
+  {
+   "key": "staff-trail-builders-v2",
+   "title": "TEAM ROAMWISE",
+   "model": "flux-2-dev",
+   "seed": 7023,
+   "file": "staff-trail-builders-v2/flux-2-dev-7023.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.46,
+   "coverage": 0.547,
+   "edge_dark": 1.0,
+   "ocr": [
+    "ROW",
+    "MISE"
+   ]
+  },
+  {
+   "key": "staff-trail-builders-v2",
+   "title": "TEAM ROAMWISE",
+   "model": "flux-2-dev",
+   "seed": 7120,
+   "file": "staff-trail-builders-v2/flux-2-dev-7120.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.57,
+   "coverage": 0.656,
+   "edge_dark": 1.0,
+   "ocr": [
+    "ROAMIVISE"
+   ]
+  }
+ ]
+}
