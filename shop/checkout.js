@@ -8,6 +8,14 @@
  * Server text is written with textContent only. */
 (function () {
   'use strict';
+  /* Shop referral link (?via=<slug>, 15 Dec 2026): remembered on this device for 30 days and sent with the order so
+   * the Worker can tag the sale. It never changes the price; the Worker ignores a slug that is not a live referrer. */
+  const VIA_KEY = 'rwShopVia', VIA_DAYS = 30;
+  try {
+    const v = String(new URLSearchParams(location.search).get('via') || '').trim().toLowerCase();
+    if (/^[a-z0-9][a-z0-9-]{2,39}$/.test(v)) localStorage.setItem(VIA_KEY, JSON.stringify({ v, until: Date.now() + VIA_DAYS * 86400000 }));
+  } catch (_) { /* private mode */ }
+  const viaNow = () => { try { const o = JSON.parse(localStorage.getItem(VIA_KEY) || 'null'); return o && o.until > Date.now() ? o.v : ''; } catch (_) { return ''; } };
   const root = document.getElementById('buy');
   if (!root || !window.RWShop) return;
   const S = window.RWShop;
@@ -240,7 +248,7 @@
       items: cart(),
       customer: { name: val('buy-name'), phone: val('buy-phone'), email: val('buy-email') },
       ship: { line1: val('buy-line1'), line2: val('buy-line2'), city: val('buy-city'), state: val('buy-state'), pin: val('buy-pin') },
-      method, ...(method === 'wallet' ? { wallet: walletT } : {}), ...offer(), expectedAmountPaise: quote.totalPaise,
+      method, ...(method === 'wallet' ? { wallet: walletT } : {}), ...offer(), ...(viaNow() ? { via: viaNow() } : {}), expectedAmountPaise: quote.totalPaise,
     }).catch(() => null);
     $('buy-pay').disabled = false;
     if (!r || !r.ok) { say('buy-status', (r && r.data.message) || 'Could not create the order. No payment was taken.'); return; }
