@@ -37,35 +37,65 @@ export function activeStaffRecord(d) {
   return !!role && role !== 'none';
 }
 
-/* idToken -> { uid, role, firstName } for an active team member (or founder admin), else null. Never throws.
- * deps: { verifyIdToken(token), getStaff(uid), getAdmin(uid) } */
+/* idToken -> the team member, or null. Never throws. Covers every kind of team member:
+ *   - staff portal: staff/{uid} with a role (and any extra roles in staff/{uid}.roles) and an optional title;
+ *   - team portal: an active or onboarding team_members row for the verified email (interns and employees, with
+ *     their track and role title), for people who have not been given a staff portal role yet;
+ *   - founder: admins/{uid}.
+ * Access ended (staff 'offboarded' / accessActive false, team status exiting / alumni / declined) wins.
+ * deps: { verifyIdToken(token), getStaff(uid), getAdmin(uid), getMember?(email) } */
+const MEMBER_ACTIVE = ['active', 'onboarding'];
+const word = (v, n) => String(v || '').trim().slice(0, n);
+const firstOf = (v) => word(v, 80).split(/\s+/)[0].slice(0, 40);
 export async function staffOf(idToken, deps) {
   if (!idToken || typeof idToken !== 'string' || idToken.length > 4096 || !deps || !deps.verifyIdToken) return null;
-  let uid;
-  try { const t = await deps.verifyIdToken(idToken); uid = t && (t.uid || t.user_id || t.sub); } catch (_) { return null; }
+  let uid, email = '';
+  try {
+    const t = await deps.verifyIdToken(idToken); uid = t && (t.uid || t.user_id || t.sub);
+    if (t && t.email && t.email_verified === true) email = String(t.email).toLowerCase().slice(0, 200);
+  } catch (_) { return null; }
   if (!uid || !UID.test(uid)) return null;
   try {
     const s = await deps.getStaff(uid);
     if (s && (s.status === 'offboarded' || s.accessActive === false)) return null; // access ended wins over everything
-    if (activeStaffRecord(s)) return { uid, role: String(s.role).slice(0, 30), firstName: String(s.name || '').trim().split(/\s+/)[0].slice(0, 40), title: String(s.title || '').trim().slice(0, 40) };
     const a = deps.getAdmin ? await deps.getAdmin(uid) : null;
-    if (a) return { uid, role: 'founder', firstName: '', title: 'Founder' };
+    if (a) return { uid, role: 'founder', roles: ['founder'], firstName: firstOf(s && s.name), title: 'Founder', kind: 'founder' };
+    let m = null;
+    if (email && deps.getMember) { try { m = await deps.getMember(email); } catch (_) { m = null; } }
+    const mActive = !!(m && MEMBER_ACTIVE.includes(String(m.status || '')));
+    if (m && !mActive && ['exiting', 'alumni', 'declined'].includes(String(m.status || '')) && !activeStaffRecord(s)) return null;
+    if (activeStaffRecord(s)) {
+      const roles = [String(s.role)].concat(Array.isArray(s.roles) ? s.roles : []).map((r) => word(r, 30)).filter((r) => r && r !== 'none');
+      return { uid, role: word(s.role, 30), roles: [...new Set(roles)].slice(0, 8), firstName: firstOf(s.name || (m && m.name)),
+        title: word(s.title || (mActive && m.role_title), 40), kind: mActive ? word(m.kind, 20) : '', track: mActive ? word(m.track, 30) : '' };
+    }
+    if (mActive) {
+      const track = word(m.track, 30);
+      return { uid, role: track === 'general' ? 'team' : track, roles: track && track !== 'general' ? [track] : [], firstName: firstOf(m.name),
+        title: word(m.role_title, 40), kind: word(m.kind, 20), track };
+    }
   } catch (_) { return null; }
   return null;
 }
 
 /* Role lines a team member may print on a personalised team tee (founder, 15 Dec 2026: "different roles ... so they
- * can buy general roamwise or specialised staff tshirt"). Their own title from the staff portal (staff/{uid}.title,
- * e.g. "Founder's Associate"), their portal role, and the general "Team" / "Crew". Only the founder prints "Founder". */
-const ROLE_LINE = Object.freeze({ admin: 'Admin', finance: 'Finance', marketing: 'Marketing', support: 'Support', ops: 'Operations',
-  partnerships: 'Partnerships', content: 'Content Creator', engineering: 'Engineering', qa: 'Quality', founder: 'Founder' });
+ * can buy general roamwise or specialised staff tshirt" and "covers all the roles"). Their own title (staff portal
+ * title or team portal role title, e.g. "Founder's Associate"), a line for every role and track they hold, "Intern"
+ * or "Team Member" for their kind, and the general "Team" / "Crew". Only the founder prints "Founder". */
+export const ROLE_LINE = Object.freeze({ founder: 'Founder', admin: 'Admin', finance: 'Finance', marketing: 'Marketing', growth: 'Growth',
+  support: 'Support', ops: 'Operations', operations: 'Operations', partnerships: 'Partnerships', bd: 'Business Development',
+  content: 'Content Creator', design: 'Design', engineering: 'Engineering', eng: 'Engineering', tech: 'Engineering', qa: 'Quality',
+  product: 'Product', research: 'Research', investor: 'Investor Relations', staff: 'Team' });
+const KIND_LINE = Object.freeze({ intern: 'Intern', employee: 'Team Member' });
 export function printTitles(staff) {
   if (!staff) return [];
   const out = [];
   const add = (t) => { t = String(t || '').replace(/[^\p{L}\p{N} '&.-]/gu, '').trim().slice(0, 30); if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t); };
-  if (staff.role === 'founder') add('Founder');
-  if (staff.title && !(/founder/i.test(staff.title) && !/associate/i.test(staff.title) && staff.role !== 'founder')) add(staff.title);
-  add(ROLE_LINE[staff.role]);
+  const founder = staff.role === 'founder';
+  if (founder) add('Founder');
+  if (staff.title && (founder || !/founder/i.test(staff.title) || /associate/i.test(staff.title))) add(staff.title);
+  for (const r of [staff.role].concat(staff.roles || [], staff.track || [])) if (r !== 'founder' || founder) add(ROLE_LINE[r]);
+  add(KIND_LINE[staff.kind]);
   add('Team'); add('Crew');
   return out;
 }

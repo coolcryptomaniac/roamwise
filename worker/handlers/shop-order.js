@@ -107,7 +107,7 @@ export function createShopHandlers(overrides) {
       const all = await engineCatalogue(env, base, opts);
       const cat = opts && (opts.staff === true || opts.includeRetired) ? all : withoutStaff(all);
       /* personalised one-offs (lib/shop-personal.js) are added only for the cart / order that holds them */
-      if (opts && opts.items && opts.items.some((l) => l && isPersonal(l.id))) { try { return await withPersonal(env, cat, opts.items, await deps.personalBlanks(env), { staff: opts.staff === true, includeRetired: !!opts.includeRetired }); } catch (_) { return cat; } }
+      if (opts && opts.items && opts.items.some((l) => l && isPersonal(l.id))) { try { return await withPersonal(env, cat, opts.items, await deps.personalBlanks(env), { staff: opts.staff === true, includeRetired: !!opts.includeRetired, ...(opts.owner ? { owner: opts.owner } : {}) }); } catch (_) { return cat; } }
       return cat;
     },
     personalBlanks: (env) => blanksFor(env, SHOP_ENGINE_BLANKS),
@@ -150,6 +150,9 @@ export function createShopHandlers(overrides) {
       verifyIdToken: (t) => deps.verifyIdToken(t, env),
       getStaff: (uid) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'staff/' + uid),
       getAdmin: (uid) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'admins/' + uid),
+      /* team portal (interns, employees): the newest row for this verified email */
+      getMember: (email) => (deps.teamMember ? deps.teamMember(env, email)
+        : env.DB ? env.DB.prepare('SELECT name, kind, track, role_title, status FROM team_members WHERE lower(email) = ? ORDER BY updated_at DESC LIMIT 1').bind(email).first() : null),
     });
   }
   const NOT_STAFF = { error: 'not_staff', message: 'Team merch is only for signed-in RoamWise team members.' };
@@ -314,8 +317,10 @@ export function createShopHandlers(overrides) {
     if (!staff) return nostore(NOT_STAFF, 403);
     let checkoutOpen = false;
     try { const m = paymentMethods(await deps.getDoc(env, ctx.accessToken, ctx.projectId, 'config/shop'), env); checkoutOpen = m.cashfree || m.upi; } catch (_) { checkoutOpen = false; }
-    const cat = staffOnly(await deps.loadCatalogue(env, { staff: true }));
-    return nostore({ ...publicCatalogue(cat), checkoutOpen, staff: { firstName: staff.firstName, role: staff.role, titles: printTitles(staff) } }, 200);
+    /* "Order again": the buyer's own team tees, by the ids their device remembers (at most 6, checked against staffUid) */
+    const mine = (Array.isArray(body.mine) ? body.mine : []).filter(isPersonal).slice(0, 6).map((id) => ({ id }));
+    const cat = staffOnly(await deps.loadCatalogue(env, mine.length ? { staff: true, items: mine, owner: staff.uid } : { staff: true }));
+    return nostore({ ...publicCatalogue(cat), checkoutOpen, staff: { firstName: staff.firstName, role: staff.role, kind: staff.kind || '', titles: printTitles(staff) } }, 200);
   }
 
   /* POST /shop/quote {items, pin}: price + delivery for a PIN, and which methods are open. */

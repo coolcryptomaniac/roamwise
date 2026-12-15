@@ -15,6 +15,19 @@
   const say = (t, bad) => { $('msg').textContent = t || ''; $('msg').classList.toggle('err', !!bad); };
 
   let token = '', products = [], bag = [], quote = null, open = false, qSeq = 0, qTimer = null;
+  /* Remembered on this device only, so the next order is a few taps: size, delivery details, last order. */
+  const mem = {
+    get(k) { try { return JSON.parse(localStorage.getItem('rwTeam.' + k) || 'null'); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem('rwTeam.' + k, JSON.stringify(v)); } catch (_) { /* private mode */ } },
+  };
+  const SIZE_RE = /\b(XXS|XS|S|M|L|XL|XXL|2XL|3XL|XXXL)\b/i;
+  const sizeOf = (label) => { const m = String(label || '').match(SIZE_RE); return m ? m[1].toUpperCase() : ''; };
+  /* the variant to show first: the size this person picked last time, else M, else the first */
+  function bestVariant(p, want) {
+    const vs = (p.variants || []).filter((v) => ID.test(v.id || ''));
+    const size = String(want || mem.get('size') || 'M').toUpperCase();
+    return vs.find((v) => sizeOf(v.label) === size && /black/i.test(v.label)) || vs.find((v) => sizeOf(v.label) === size) || vs[0] || null;
+  }
   let walletT = '';
   try { walletT = new URLSearchParams(location.search).get('wallet') || localStorage.getItem('rwWalletT') || ''; if (walletT) localStorage.setItem('rwWalletT', walletT); } catch (_) { /* private mode */ }
 
@@ -38,7 +51,9 @@
     if (!u) { $('store').hidden = true; $('gate').hidden = false; $('signIn').hidden = false; return; }
     $('signIn').hidden = true; $('gateMsg').textContent = 'Checking your team access…';
     try { token = await u.getIdToken(); } catch (_) { token = ''; }
-    const r = await post('/shop/staff/catalogue', { idToken: token }).catch(() => null);
+    const last = mem.get('last');
+    const mine = ((last && last.items) || []).map((l) => l.id).filter((id) => /-pz-/.test(id)).slice(0, 6);
+    const r = await post('/shop/staff/catalogue', { idToken: token, ...(mine.length ? { mine } : {}) }).catch(() => null);
     if (!r) { $('gateMsg').textContent = 'Could not reach the store. Check your connection and reload.'; return; }
     if (!r.ok) {
       $('gateMsg').textContent = r.status === 403
@@ -54,7 +69,8 @@
     if (r.data.staff && r.data.staff.firstName) $('who').textContent = 'Hi ' + r.data.staff.firstName + ' · ' + (u.email || '');
     prefill(u);
     render();
-    studio((r.data.staff && Array.isArray(r.data.staff.titles)) ? r.data.staff.titles : ['Team'], u);
+    reorderOffer();
+    studio((r.data.staff && Array.isArray(r.data.staff.titles)) ? r.data.staff.titles : ['Team'], u, (r.data.staff && r.data.staff.firstName) || '');
   });
 
   /* ---------- range ---------- */
@@ -68,16 +84,18 @@
       b.append(el('h3', '', p.name), el('div', 'small', p.description || ''), el('div', 'price', money(p.pricePaise) + ' team price'));
       const size = el('select'); size.setAttribute('aria-label', 'Size or option');
       for (const v of p.variants || []) { if (!ID.test(v.id || '')) continue; const o = el('option', '', v.label || v.id); o.value = v.id; size.append(o); }
+      const bv = bestVariant(p); if (bv) size.value = bv.id;
       const qty = el('select'); qty.setAttribute('aria-label', 'Quantity');
       for (let i = 1; i <= Math.max(1, Math.min(3, Number(p.maxQty) || 1)); i++) { const o = el('option', '', String(i)); o.value = String(i); qty.append(o); }
       const add = el('button', 'btn', 'Add'); add.type = 'button';
-      add.addEventListener('click', () => { addLine(p, size.value, Number(qty.value)); });
+      add.addEventListener('click', () => { addLine(p, size.value, Number(qty.value)); toBag(); });
       const row = el('div', 'row'); row.append(size, qty);
       b.append(row, add); c.append(img, b); grid.append(c);
     }
   }
   function addLine(p, variant, qty) {
-    if (!p.variants.some((v) => v.id === variant)) return;
+    const v = p.variants.find((x) => x.id === variant); if (!v) return;
+    if (sizeOf(v.label)) mem.set('size', sizeOf(v.label));
     const have = bag.find((l) => l.id === p.id && l.variant === variant);
     const max = Math.max(1, Math.min(3, Number(p.maxQty) || 1));
     if (have) have.qty = Math.min(max, have.qty + qty); else bag.push({ id: p.id, variant, qty: Math.min(max, qty) });
@@ -95,12 +113,28 @@
     drawPay();
   }
 
+  function toBag() { $('bag').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  /* "Order again": the last order from this device, as long as every item is still in the store */
+  function reorderOffer() {
+    const last = mem.get('last'), box = $('again'); box.replaceChildren(); box.hidden = true;
+    if (!last || !Array.isArray(last.items) || !last.items.length) return;
+    const ok = last.items.filter((l) => { const p = products.find((x) => x.id === l.id); return p && p.variants.some((v) => v.id === l.variant); });
+    if (ok.length !== last.items.length) return;
+    const names = ok.map((l) => { const p = products.find((x) => x.id === l.id), v = p.variants.find((x) => x.id === l.variant); return l.qty + ' × ' + p.name + ' · ' + v.label; });
+    const b = el('button', 'btn', 'Order again'); b.type = 'button';
+    b.addEventListener('click', () => { bag = []; for (const l of ok) addLine(products.find((x) => x.id === l.id), l.variant, l.qty); toBag(); });
+    box.append(el('div', 'small', 'Your last order: ' + names.join(', ')), b); box.hidden = false;
+  }
+
   /* ---------- checkout ---------- */
   const val = (id) => String($(id).value || '').trim();
   function prefill(u) {
     const s = $('f-state'); if (s.options.length < 2) for (const st of STATES) { const o = el('option', '', st); o.value = st; s.append(o); }
+    const ship = mem.get('ship') || {};
+    for (const k of ['name', 'phone', 'line1', 'line2', 'city', 'state', 'pin']) if (!val('f-' + k) && typeof ship[k] === 'string') $('f-' + k).value = ship[k].slice(0, 160);
     if (!val('f-name') && u.displayName) $('f-name').value = u.displayName;
     if (!val('f-email') && u.email) $('f-email').value = u.email;
+    $('f-remember').checked = mem.get('ship') !== false;
   }
   function drawPay() {
     const pay = $('pay'); if (pay.childElementCount) return;
@@ -139,6 +173,8 @@
     }).catch(() => null);
     if (!r || !r.ok) { $('place').disabled = false; say((r && r.data.message) || 'Could not create the order. No payment was taken.', true); return; }
     try { localStorage.setItem('rwShopOrder.' + r.data.orderId, r.data.token); } catch (_) { /* private mode */ } // "My orders" on /shop/
+    mem.set('last', { items: items(), at: Date.now() });
+    mem.set('ship', $('f-remember').checked ? { name: val('f-name'), phone: val('f-phone'), line1: val('f-line1'), line2: val('f-line2'), city: val('f-city'), state: val('f-state'), pin: val('f-pin') } : false);
     bag = []; $('lines').replaceChildren();
     if (r.data.method === 'wallet') { say('Paid with RoamWise Cash. Order ' + r.data.orderId + ' is confirmed; track it under My orders in the shop.'); return; }
     if (r.data.method === 'upi' && r.data.upi) {
@@ -216,16 +252,20 @@
     const v = $('s-preview'), c = v.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, v.width, v.height); c.drawImage(pc, 0, 0, v.width, v.height);
     return pc;
   }
-  function studio(titles, u) {
+  function studio(titles, u, first) {
     const box = $('s-designs'); if (box.childElementCount) return;
     for (const [k, label] of ART) {
       const b = el('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === sArt)); b.title = label;
-      const i = el('img'); i.src = 'art/' + k + '.png'; i.alt = label; b.append(i);
+      const i = el('img'); i.src = 'art/' + k + '-thumb.jpg'; i.alt = label; b.append(i);
       b.addEventListener('click', () => { sArt = k; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); preview(); });
       box.append(b);
     }
     for (const t of titles) { const o = el('option', '', t); o.value = t; $('s-role').append(o); }
-    if (!$('s-name').value && u.displayName) $('s-name').value = u.displayName.split(' ')[0];
+    if (!$('s-name').value) $('s-name').value = String(first || (u.displayName || '').split(' ')[0] || '').slice(0, 22);
+    const lastRole = mem.get('role'); if (lastRole && titles.includes(lastRole)) $('s-role').value = lastRole;
+    const lastArt = mem.get('art'); if (lastArt && ART.some((a) => a[0] === lastArt)) { sArt = lastArt; box.querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-checked', String(ART[i][0] === sArt))); }
+    for (const z of ['S', 'M', 'L', 'XL', 'XXL']) { const o = el('option', '', 'Size ' + z); o.value = z; $('s-size').append(o); }
+    $('s-size').value = String(mem.get('size') || 'M');
     $('s-photo').addEventListener('change', async () => {
       const f = $('s-photo').files && $('s-photo').files[0];
       if (!f) { sPhoto = null; preview(); return; }
@@ -259,10 +299,13 @@
       const j = r ? await r.json().catch(() => ({})) : {};
       if (!r || !r.ok || !j.product) throw new Error(j.message || 'Could not save your design. Please try again.');
       const p = j.product;
+      if (!Array.isArray(p.variants)) p.variants = [];
       if (!ID.test(p.id || '') || !(Number(p.pricePaise) > 0)) throw new Error('Could not save your design. Please try again.');
       products.unshift(p); render();
-      msg.textContent = (j.notice ? j.notice + ' ' : '') + 'Your design is ready at ' + money(p.pricePaise) + '. Pick your size on its card at the top of the list and tap Add.';
-      $('grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      mem.set('role', role); mem.set('art', sArt);
+      const v = bestVariant(p, $('s-size').value);
+      if (v) { addLine(p, v.id, 1); toBag(); }
+      msg.textContent = (j.notice ? j.notice + ' ' : '') + 'Your team tee is in your bag at ' + money(p.pricePaise) + (v ? ' (' + v.label + ')' : '') + '. Fill in delivery below and place the order.';
     } catch (e) { msg.textContent = (e && e.message) || 'Could not save your design. Please try again.'; }
     $('s-add').disabled = false;
   }

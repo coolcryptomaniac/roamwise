@@ -58,13 +58,11 @@ select,input{width:100%;background:var(--bg3);color:var(--t1);border:1px solid v
   </section>
 
   <section id="store" hidden>
-    <div class="grid" id="grid"></div>
-    <p class="note" id="empty" hidden>The team range is being printed. Check back soon.</p>
-
+    <div class="panel" id="again" hidden></div>
     <div class="panel" id="studio">
       <div class="eyebrow">Make it yours</div>
       <h2 style="margin:6px 0 4px">Your own team tee</h2>
-      <p class="note">Pick a team design, add your name, your role and (if you like) your photo. Team price plus a ₹100 personalisation fee. Mohit sees every personal design before it prints.</p>
+      <p class="note">Your name and role are already filled in from the staff portal. Pick a design and size, check the preview, and tap once to add it to your bag. Team price plus a ₹100 personalisation fee. Mohit sees every personal design before it prints.</p>
       <div class="studio">
         <div class="form">
           <div class="row" id="s-designs" role="radiogroup" aria-label="Team design"></div>
@@ -73,15 +71,20 @@ select,input{width:100%;background:var(--bg3);color:var(--t1);border:1px solid v
             <option value="hoodie">Hoodie</option><option value="sweatshirt">Sweatshirt</option>
           </select>
           <input id="s-name" placeholder="Your name (as printed)" maxlength="22">
+          <select id="s-size" aria-label="Size"></select>
           <select id="s-role" aria-label="Role line"></select>
           <label class="small">Photo (optional, a clear face photo works best)<input id="s-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
           <label class="pay"><input id="s-rights" type="checkbox"> <span>The photo and name are mine to use.</span></label>
-          <button class="btn" id="s-add" type="button">Add my team tee</button>
+          <button class="btn" id="s-add" type="button">Add my team tee to bag</button>
           <div class="msg" id="s-msg" role="status"></div>
         </div>
         <canvas id="s-preview" width="540" height="630" aria-label="Preview of your team design"></canvas>
       </div>
     </div>
+
+    <h2 style="margin:18px 0 8px">Ready-made team kit</h2>
+    <div class="grid" id="grid"></div>
+    <p class="note" id="empty" hidden>The team range is being printed. Check back soon.</p>
 
     <div class="panel" id="bag" hidden>
       <b>Your order</b>
@@ -93,6 +96,7 @@ select,input{width:100%;background:var(--bg3);color:var(--t1);border:1px solid v
         <input id="f-line2" placeholder="Landmark (optional)" autocomplete="address-line2" maxlength="120">
         <div class="row"><input id="f-city" placeholder="Town or city" autocomplete="address-level2" maxlength="60"><input id="f-pin" placeholder="PIN code" inputmode="numeric" autocomplete="postal-code" maxlength="6"></div>
         <select id="f-state" autocomplete="address-level1"><option value="">State</option></select>
+        <label class="pay"><input id="f-remember" type="checkbox" checked> <span>Remember my delivery details on this device</span></label>
         <div class="pay" id="pay"></div>
         <div class="tot"><span>Total</span><span id="total">Enter your PIN code</span></div>
         <button class="btn" id="place" type="submit" disabled>Place order</button>

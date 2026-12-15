@@ -53,7 +53,7 @@ test('a staff product carries the staff price, no discount room and the per-orde
 
 test('only active team members (or the founder) count as staff', async () => {
   const deps = (staffDoc, adminDoc, uid = 'u1') => ({ verifyIdToken: async (t) => { if (t !== 'good') throw new Error('bad'); return { uid }; }, getStaff: async () => staffDoc, getAdmin: async () => adminDoc });
-  assert.deepEqual(await staffOf('good', deps({ role: 'marketing', name: 'Priyanshu Queera' })), { uid: 'u1', role: 'marketing', firstName: 'Priyanshu', title: '' });
+  assert.deepEqual(await staffOf('good', deps({ role: 'marketing', name: 'Priyanshu Queera' })), { uid: 'u1', role: 'marketing', roles: ['marketing'], firstName: 'Priyanshu', title: '', kind: '', track: '' });
   assert.equal(await staffOf('good', deps({ role: 'none' })), null);
   assert.equal(await staffOf('good', deps({})), null);
   assert.equal(await staffOf('good', deps(null)), null);
@@ -183,4 +183,44 @@ test('team tee: only active team members, only their own role lines; staff price
   const p = (await withPersonal(env, { products: [] }, items, PZ_BLANKS, { staff: true })).products[0];
   assert.equal(p.staff, true); assert.equal(p.maxDiscount, 0); assert.equal(p.maxQty, 3);
   assert.equal((await withPersonal(env, { products: [] }, items, PZ_BLANKS, { includeRetired: true })).products.length, 1, 'placed orders still resolve');
+});
+
+test('every kind of team member counts, with their own role lines (multi-role, team portal interns, kind)', async () => {
+  const deps = (staffDoc, member, adminDoc = null) => ({ verifyIdToken: async () => ({ uid: 'u9', email: 'Intern@Example.com', email_verified: true }),
+    getStaff: async () => staffDoc, getAdmin: async () => adminDoc, getMember: async (e) => { assert.equal(e, 'intern@example.com'); return member; } });
+  // staff portal person holding several roles
+  const multi = await staffOf('t', deps({ role: 'growth', roles: ['growth', 'content', 'design'], name: 'Asha K', title: '' }, null));
+  assert.deepEqual(printTitles(multi), ['Growth', 'Content Creator', 'Design', 'Team', 'Crew']);
+  // team portal intern with no staff portal role yet
+  const intern = await staffOf('t', deps(null, { name: 'Ravi Joshi', kind: 'intern', track: 'finance', role_title: 'Finance Intern', status: 'active' }));
+  assert.equal(intern.firstName, 'Ravi');
+  assert.deepEqual(printTitles(intern), ['Finance Intern', 'Finance', 'Intern', 'Team', 'Crew']);
+  // general-track employee in onboarding
+  const emp = await staffOf('t', deps(null, { name: 'Neha', kind: 'employee', track: 'general', role_title: '', status: 'onboarding' }));
+  assert.deepEqual(printTitles(emp), ['Team Member', 'Team', 'Crew']);
+  // ended in the team portal and no staff role: out
+  assert.equal(await staffOf('t', deps(null, { name: 'Old', kind: 'intern', track: 'ops', status: 'alumni' })), null);
+  assert.equal(await staffOf('t', deps(null, { name: 'Applied', kind: 'intern', track: 'ops', status: 'applied' })), null);
+  // nobody may print Founder but the founder, whatever their title or roles say
+  const sneaky = await staffOf('t', deps({ role: 'ops', roles: ['founder'], title: 'Co-Founder' }, null));
+  assert.ok(!printTitles(sneaky).some((t) => /founder/i.test(t)));
+  const boss = await staffOf('t', deps(null, null, { x: 1 }));
+  assert.equal(printTitles(boss)[0], 'Founder');
+  // unverified email never matches a team portal row
+  const unv = { ...deps(null, { name: 'X', kind: 'intern', track: 'ops', status: 'active' }), verifyIdToken: async () => ({ uid: 'u9', email: 'intern@example.com', email_verified: false }) };
+  assert.equal(await staffOf('t', unv), null);
+});
+
+test('"Order again" brings back only your own team tees', async () => {
+  const { withPersonal } = await import('../worker/lib/shop-personal.js');
+  const rec = { type: 'oversized-tee', occasion: 'team', title: 'RoamWise Team', staff: true, staffUid: 'team1', role: 'Team', createdAt: 1 };
+  const store = r2(); const id = 'auto-20261215-pz-abcdefghjk';
+  await store.put('shop-personal/' + id + '.json', JSON.stringify(rec));
+  const env = { RECORDS: store };
+  const cat = { products: [] };
+  const mineOk = await withPersonal(env, cat, [{ id }], PZ_BLANKS, { staff: true, owner: 'team1' });
+  const other = await withPersonal(env, cat, [{ id }], PZ_BLANKS, { staff: true, owner: 'someone-else' });
+  assert.equal(other.products.length, 0);
+  assert.equal(mineOk.products.length, 1);
+  assert.equal(mineOk.products[0].staff, true);
 });

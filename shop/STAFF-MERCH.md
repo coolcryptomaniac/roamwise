@@ -47,11 +47,31 @@ All three are sold two ways, both team-only:
 **Art files:** `shop/staff/art/*.png` are screen captures for now. Replace them with the full-size ChatGPT PNGs before
 going live (see `shop/staff/art/README.md`); the curated (general) tees also need those full-size files.
 
-## Who counts as team
+## Who counts as team, and which role lines they can print
 
-A Firebase sign-in whose `staff/{uid}` record has a role (not `none`), is not `offboarded` and does not have
-`accessActive: false`, or a founder admin (`admins/{uid}`). This is the same test the staff portal uses, so:
-activate someone in the staff portal and the Team Store opens for them; offboard them and it closes.
+Every kind of team member (`worker/lib/shop-staff.js` `staffOf`):
+
+- **Staff portal:** a Firebase sign-in whose `staff/{uid}` has a role (not `none`), is not `offboarded` and does not
+  have `accessActive: false`. Every role they hold counts (`role` plus `roles[]`).
+- **Team portal:** an `active` or `onboarding` row in `team_members` for their verified Google email (interns and
+  employees), even before they get a staff portal role. `exiting`, `alumni` and `declined` close the store for them.
+- **Founder:** `admins/{uid}`.
+
+Role lines (`printTitles`): their own title (staff portal title or team portal role title, e.g. "Founder's
+Associate", "Finance Intern"), one line for every role or track they hold (Admin, Finance, Marketing, Growth,
+Support, Operations, Partnerships, Business Development, Content Creator, Design, Engineering, Quality, Product,
+Research, Investor Relations), "Intern" or "Team Member" for their kind, and the general "Team" and "Crew". Only
+the founder can print "Founder"; a title or role that claims it is dropped for anyone else.
+
+## Ordering in a few taps
+
+- Sign in once (same Google account as the staff portal). Name and role line come filled in from the portal.
+- Pick a design and size, check the live preview, tap **Add my team tee to bag**: the design is saved, checked
+  and put straight in the bag in that size.
+- Size, delivery details (if "Remember my delivery details" stays ticked), the last design and role line are kept
+  on that device only, so the next order is: open, tap, pay.
+- **Order again** (top of the store) refills the bag with the last order from that device, including their own
+  personalised team tee. The server only returns a personalised tee to the person who made it (`staffUid`).
 
 ## How it stays hidden
 

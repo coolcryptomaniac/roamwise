@@ -104,6 +104,7 @@ export async function withPersonal(env, cat, items, blanks, opts = {}) {
       const o = await env.RECORDS.get('shop-personal/' + id + '.json');
       const rec = o ? JSON.parse(await o.text()) : null;
       if (rec && rec.staff && !opts.staff && !opts.includeRetired) continue; // team tees: team carts and placed orders only
+      if (opts.owner && !(rec && rec.staff && rec.staffUid === opts.owner)) continue; // "Order again": only your own team tees
       const p = rec && personalProduct(id, rec, blanks);
       if (p) extra.push(p);
     } catch (_) { /* that line then reads as unavailable */ }
