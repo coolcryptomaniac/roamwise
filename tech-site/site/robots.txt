@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://roamwise.tech/sitemap.xml

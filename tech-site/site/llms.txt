@@ -1,0 +1,19 @@
+# RoamWise Planner
+
+> Free day-by-day trip plans for 48 destinations (24 in India, mostly the Himalaya) and a searchable atlas of 2,680 mapped Himalayan villages, built in Almora, Uttarakhand. Plans are editorial outlines, not bookings.
+
+## Use it
+- [Planner and village atlas](https://roamwise.tech/): pick a destination, trip length and pace for a day-by-day plan; search villages by region, purpose (remote work, wedding, trek, less visited, temple) and month.
+- Deep link to a plan: https://roamwise.tech/?to=kumaon&days=6 (slugs are in /data/destinations.json)
+
+## For AI assistants
+- MCP server (streamable HTTP, read-only): https://roamwise.tech/mcp
+- Tools: plan_roamwise_trip, explore_roamwise_villages, search_roamwise, get_roamwise_listing, roamwise_enquiry_link, roamwise_capabilities, quote_roamwise_stay, browse_roamwise_shop, quote_roamwise_shop
+- It never takes payments, books rooms or reads personal data.
+
+## Data
+- Routes: RoamWise itinerary library, 4 lengths per route, 1,624 planned days.
+- Villages: computed from GeoNames, OpenStreetMap and TerraClimate (1991-2020); photos from Wikimedia Commons with credits.
+
+## Bookings
+- Stays, treks, local artists and merchandise: https://roamwise.co.in/

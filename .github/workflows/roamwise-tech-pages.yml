@@ -1,0 +1,55 @@
+# Deploys tech-site/ to the Cloudflare Pages project "roamwise-tech" (https://roamwise.tech).
+# Runs only from the roamwise-tech-site branch, so roamwise.co.in and the main-branch deploys are untouched.
+name: Deploy roamwise.tech (Cloudflare Pages)
+
+on:
+  push:
+    branches: [roamwise-tech-site]
+    paths: ['tech-site/**', '.github/workflows/roamwise-tech-pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roamwise-tech-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAGES_PROJECT: roamwise-tech
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Check files
+        run: |
+          test -f tech-site/site/index.html
+          test -f tech-site/site/data/destinations.json
+          echo "Files: $(find tech-site/site -type f | wc -l)"
+      - name: Create Pages project if missing
+        run: npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=roamwise-tech-site || true
+      - name: Deploy
+        working-directory: tech-site
+        run: npx --yes wrangler@4 pages deploy site --project-name="$PAGES_PROJECT" --branch=roamwise-tech-site --commit-dirty=true
+      - name: Attach roamwise.tech to the project
+        shell: bash
+        run: |
+          for d in roamwise.tech www.roamwise.tech; do
+            curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/domains" \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              --data "{\"name\":\"$d\"}" | jq -c '{success, errors, status: .result.status}' || true
+          done
+          curl -sS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/domains" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -c '.result[]? | {name, status, verification: .verification_data.status, validation: .validation_data.status}' || true
+      - name: Check zone
+        shell: bash
+        run: |
+          curl -sS "https://api.cloudflare.com/client/v4/zones?name=roamwise.tech" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            | jq -c '{success, errors, zones: [.result[]? | {name, status, name_servers}]}' || true
