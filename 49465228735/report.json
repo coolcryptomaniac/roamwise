@@ -1,0 +1,110 @@
+{
+ "images": 6,
+ "stopped": null,
+ "results": [
+  {
+   "key": "staff-team-dawn",
+   "title": "ROAMWISE TEAM",
+   "model": "flux-2-dev",
+   "seed": 7015,
+   "file": "staff-team-dawn/flux-2-dev-7015.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.23,
+   "coverage": 0.415,
+   "edge_dark": 1.0,
+   "ocr": [
+    "ANA"
+   ]
+  },
+  {
+   "key": "staff-team-dawn",
+   "title": "ROAMWISE TEAM",
+   "model": "lucid-origin",
+   "seed": 7015,
+   "file": "staff-team-dawn/lucid-origin-7015.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.0,
+   "coverage": 0.332,
+   "edge_dark": 1.0,
+   "ocr": []
+  },
+  {
+   "key": "staff-crew-night",
+   "title": "ROAMWISE CREW",
+   "model": "flux-2-dev",
+   "seed": 7016,
+   "file": "staff-crew-night/flux-2-dev-7016.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.67,
+   "coverage": 0.338,
+   "edge_dark": 1.0,
+   "ocr": [
+    "ROAMWISE"
+   ]
+  },
+  {
+   "key": "staff-crew-night",
+   "title": "ROAMWISE CREW",
+   "model": "lucid-origin",
+   "seed": 7016,
+   "file": "staff-crew-night/lucid-origin-7016.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.5,
+   "coverage": 0.313,
+   "edge_dark": 1.0,
+   "ocr": [
+    "RICE"
+   ]
+  },
+  {
+   "key": "staff-trail-builders",
+   "title": "TEAM ROAMWISE",
+   "model": "flux-2-dev",
+   "seed": 7020,
+   "file": "staff-trail-builders/flux-2-dev-7020.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.67,
+   "coverage": 0.433,
+   "edge_dark": 1.0,
+   "ocr": [
+    "ROAMWISE"
+   ]
+  },
+  {
+   "key": "staff-trail-builders",
+   "title": "TEAM ROAMWISE",
+   "model": "lucid-origin",
+   "seed": 7020,
+   "file": "staff-trail-builders/lucid-origin-7020.png",
+   "passed": true,
+   "checks": {
+    "coverage": true,
+    "black_edges": true
+   },
+   "title_score": 0.0,
+   "coverage": 0.258,
+   "edge_dark": 1.0,
+   "ocr": []
+  }
+ ]
+}
