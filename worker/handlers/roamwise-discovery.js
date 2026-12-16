@@ -1,6 +1,6 @@
 /* Read-only public discovery REST + remote MCP for ChatGPT/Claude.
  * Runs inside the EXISTING RoamWise Worker; no new paid service or API key.
- * Protocols: stateless 2026-07-28 and legacy 2025-11-25/2025-03-26.
+ * Protocols: stateless 2026-07-28 and legacy 2025-11-25/2025-06-18/2025-03-26.
  */
 import {publicSearch,publicItem,toCard,CATALOG_VERSION} from '../lib/roamwise-discovery-catalog.js';
 import {ROAMWISE_CARDS_URI,ROAMWISE_CARDS_HTML} from '../lib/roamwise-mcp-ui.js';
@@ -11,7 +11,7 @@ import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs,explainCommerceAr
 const BASE='https://roamwise.co.in';
 const SERVER={name:'roamwise-discovery',version:'1.0.0',title:'RoamWise · Himalayan travel and art'};
 const MODERN='2026-07-28';
-const LEGACY=['2025-11-25','2025-03-26'];
+const LEGACY=['2025-11-25','2025-06-18','2025-03-26'];
 const MIME={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const REST_HEADERS={...MIME,'Access-Control-Allow-Origin':'*','Cache-Control':'public, max-age=300'};
 const TYPES=['artist','stay','package','assistant','itinerary'];
@@ -82,13 +82,14 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  if(Number(request.headers.get('content-length')||0)>8192)return rpcError(null,-32600,'Request too large',413);
  let body;try{const raw=await request.text();if(raw.length>8192)return rpcError(null,-32600,'Request too large',413);body=JSON.parse(raw);}catch{return rpcError(null,-32700,'Parse error',400);}
  if(!body||body.jsonrpc!=='2.0'||Array.isArray(body)||typeof body.method!=='string')return rpcError(body?.id??null,-32600,'Invalid Request',400);
+ // Notifications are acknowledged without executing tools or requiring an RPC ID.
+ if(body.id===undefined&&body.method.startsWith('notifications/'))return new Response(null,{status:202,headers:{'Cache-Control':'no-store'}});
  const modern=request.headers.get('MCP-Protocol-Version')===MODERN;
  if(modern){
   const meta=body.params?._meta;
   if(meta?.['io.modelcontextprotocol/protocolVersion']!==MODERN||request.headers.get('Mcp-Method')!==body.method|| (body.method==='tools/call'&&request.headers.get('Mcp-Name')!==body.params?.name))
    return rpcError(body.id??null,-32600,'HeaderMismatch',400);
  }
- if(body.method==='notifications/initialized')return new Response(null,{status:202});
  if(body.id===undefined||body.id===null)return rpcError(null,-32600,'Request ID required',400);
  if(body.method==='server/discover'){
   if(!modern)return rpcError(body.id,-32601,'Method not found');

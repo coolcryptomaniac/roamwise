@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoamWise Team Store</title>
+<!-- Team-only page (shop/STAFF-MERCH.md): not linked from the shop, not in the sitemap, never indexed.
+     The range itself is only ever sent by the Worker to a signed-in, active team member. -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/img/roamwise-logo-176.webp">
+<meta name="theme-color" content="#080B18">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css">
+<style>
+:root{--bg:#080B18;--bg2:#10152a;--bg3:#182042;--line:rgba(255,255,255,.12);--gold:#e8ba6c;--crimson:#c8323c;--t1:#f6f1e7;--t2:#c9c3b8;--t3:#8f8a82}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t1);font:15px/1.5 Outfit,system-ui,sans-serif}
+a{color:var(--gold)}.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 18px}
+header img{height:34px}.who{font-size:12px;color:var(--t3);text-align:right}
+.hero{border:1px solid var(--line);border-radius:16px;padding:22px;background:linear-gradient(135deg,#1a0f12,#10152a 55%,#0b1a2a);margin-bottom:18px}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+h1{font-size:clamp(26px,5vw,42px);line-height:1.05;margin:8px 0 10px;letter-spacing:-.02em}p.note{color:var(--t2);margin:0}
+.btn{display:inline-block;border:1px solid var(--gold);background:var(--gold);color:#1a1206;font:700 14px Outfit,system-ui,sans-serif;border-radius:10px;padding:11px 16px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--gold)}.btn:disabled{opacity:.55;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--bg2);overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#000}.card .b{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{font-size:15px;margin:0}.price{font-weight:800;color:var(--gold)}.small{font-size:12px;color:var(--t3)}
+select,input{width:100%;background:var(--bg3);color:var(--t1);border:1px solid var(--line);border-radius:9px;padding:10px;font:14px Outfit,system-ui,sans-serif}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:16px;margin-top:18px}
+.line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.line button{background:none;border:0;color:var(--t3);cursor:pointer}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:8px}
+.form{display:grid;gap:8px;margin-top:12px}.pay label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--t2)}.pay input{width:auto}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}.studio canvas{width:100%;height:auto;background:#000;border-radius:12px;border:1px solid var(--line)}
+#s-designs button{background:#000;border:2px solid var(--line);border-radius:10px;padding:4px;cursor:pointer}#s-designs button[aria-checked=true]{border-color:var(--gold)}#s-designs img{width:100%;display:block}
+@media(max-width:640px){.studio{grid-template-columns:1fr}}
+.msg{min-height:20px;font-size:13px;color:var(--t2);margin-top:8px}.err{color:#f87171}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="/staff/" aria-label="RoamWise staff portal"><img src="/assets/img/roamwise-logo-176.webp" alt="RoamWise"></a>
+    <div class="who" id="who"></div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">RoamWise Team · staff only</div>
+    <h1>Team Store</h1>
+    <p class="note">Our own team kit, printed for you on demand. Team prices, at most three of each item per order. Pay by card or UPI, or with your RoamWise Cash.</p>
+  </section>
+
+  <section id="gate">
+    <p class="note" id="gateMsg">Sign in with the account you use on the staff portal. Signed in there with email and password? Open the store from the staff portal on this device.</p>
+    <p style="margin-top:12px"><button class="btn" id="signIn" type="button">Continue with Google</button></p>
+  </section>
+
+  <section id="store" hidden>
+    <div class="panel" id="again" hidden></div>
+    <div class="panel" id="studio">
+      <div class="eyebrow">Make it yours</div>
+      <h2 style="margin:6px 0 4px">Your own team tee</h2>
+      <p class="note">Your name and role are already filled in from the staff portal. Pick a design and size, check the preview, and tap once to add it to your bag. Team price plus a ₹100 personalisation fee. Mohit sees every personal design before it prints.</p>
+      <div class="studio">
+        <div class="form">
+          <div class="row" id="s-designs" role="radiogroup" aria-label="Team design"></div>
+          <select id="s-type" aria-label="Product">
+            <option value="oversized-tee">Oversized tee</option><option value="classic-tee">Classic tee</option>
+            <option value="hoodie">Hoodie</option><option value="sweatshirt">Sweatshirt</option>
+          </select>
+          <input id="s-name" placeholder="Your name (as printed)" maxlength="22">
+          <select id="s-size" aria-label="Size"></select>
+          <select id="s-role" aria-label="Role line"></select>
+          <label class="small">Photo (optional, a clear face photo works best)<input id="s-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="pay"><input id="s-rights" type="checkbox"> <span>The photo and name are mine to use.</span></label>
+          <button class="btn" id="s-add" type="button">Add my team tee to bag</button>
+          <div class="msg" id="s-msg" role="status"></div>
+        </div>
+        <canvas id="s-preview" width="540" height="630" aria-label="Preview of your team design"></canvas>
+      </div>
+    </div>
+
+    <h2 style="margin:18px 0 8px">Ready-made team kit</h2>
+    <div class="grid" id="grid"></div>
+    <p class="note" id="empty" hidden>The team range is being printed. Check back soon.</p>
+
+    <div class="panel" id="bag" hidden>
+      <b>Your order</b>
+      <div id="lines"></div>
+      <form class="form" id="form" novalidate>
+        <div class="row"><input id="f-name" placeholder="Full name" autocomplete="name" maxlength="80"><input id="f-phone" placeholder="Mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></div>
+        <input id="f-email" placeholder="Email" type="email" autocomplete="email" maxlength="160">
+        <input id="f-line1" placeholder="House, street and area" autocomplete="address-line1" maxlength="120">
+        <input id="f-line2" placeholder="Landmark (optional)" autocomplete="address-line2" maxlength="120">
+        <div class="row"><input id="f-city" placeholder="Town or city" autocomplete="address-level2" maxlength="60"><input id="f-pin" placeholder="PIN code" inputmode="numeric" autocomplete="postal-code" maxlength="6"></div>
+        <select id="f-state" autocomplete="address-level1"><option value="">State</option></select>
+        <label class="pay"><input id="f-remember" type="checkbox" checked> <span>Remember my delivery details on this device</span></label>
+        <div class="pay" id="pay"></div>
+        <div class="tot"><span>Total</span><span id="total">Enter your PIN code</span></div>
+        <button class="btn" id="place" type="submit" disabled>Place order</button>
+        <div class="msg" id="msg" role="status"></div>
+      </form>
+      <div id="upi" hidden>
+        <p class="note">Pay <b id="upi-amt"></b> to <b id="upi-id"></b> with <b id="upi-ref"></b> as the note. Your order is confirmed once the payment shows in our bank record.</p>
+        <p style="margin-top:10px"><a class="btn" id="upi-open" href="#">Open UPI app</a></p>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="/vendor/firebase/10.14.1/firebase-app-compat.js"></script>
+<script src="/vendor/firebase/10.14.1/firebase-auth-compat.js"></script>
+<script src="staff.js" defer></script>
+</body>
+</html>
