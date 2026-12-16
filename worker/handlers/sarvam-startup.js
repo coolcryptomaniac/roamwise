@@ -3,6 +3,7 @@ import {CORS} from '../lib/http.js';
 import {verifyFirebaseIdToken} from '../lib/firebase-verify.js';
 import {parseServiceAccount} from '../lib/service-account.js';
 import {requireAdmin} from './push.js';
+import {readOperations} from '../lib/sarvam-operations.js';
 import {grantConfig,grantLedger,quotePaise} from '../lib/sarvam-startup-budget.js';
 const LANGS=new Set('en hi kn ta te bn mr ml gu pa od'.split(' ').map(x=>x+'-IN'));
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS,'Content-Type':'application/json','Cache-Control':'private, no-store'}});
@@ -42,15 +43,16 @@ export async function handleSarvamStartup(request,env,path,deps={}){
   try{
     const origin=request.headers.get('Origin');
     if(origin&&!['https://roamwise.co.in','https://www.roamwise.co.in','https://localhost','http://localhost','capacitor://localhost'].includes(origin))return reply({error:'origin'},403);
-    const op=path.split('/').pop(),admin=['status','audio','translate'].includes(op);
-    if(!['status','audio','translate','tts','stt'].includes(op))return reply({error:'not_found'},404);
-    if(request.method!==(op==='status'?'GET':'POST'))return reply({error:'method'},405);
+    const op=path.split('/').pop(),admin=['status','operations','audio','translate'].includes(op);
+    if(!['status','operations','audio','translate','tts','stt'].includes(op))return reply({error:'not_found'},404);
+    if(request.method!==(['status','operations'].includes(op)?'GET':'POST'))return reply({error:'method'},405);
     const auth=/^Bearer\s+(.+)$/i.exec(request.headers.get('Authorization')||'');
     if(!auth)return reply({error:'sign_in'},401);
     let sa,claims;
     try{sa=parseServiceAccount(env);claims=await verifyFirebaseIdToken(auth[1],sa.project_id);}catch(e){return reply({error:'sign_in'},401);}
     if(admin){const a=await requireAdmin(request,env,sa.project_id);if(a.error)return reply({error:'admin_only'},403);}
     else if(!claims.email_verified&&claims.firebase?.sign_in_provider!=='phone')return reply({error:'verified_account_required'},403);
+    if(op==='operations')return reply(await readOperations(env));
     if(op==='status')return reply(await grantLedger(env,{op:'status'}));
     if(!admin&&!grantConfig(env).active)return reply({error:'grant_inactive'},503);
     let b;try{b=await boundedJson(request);}catch(e){return reply({error:'invalid_body'},400);}

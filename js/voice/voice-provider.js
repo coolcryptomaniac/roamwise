@@ -146,6 +146,35 @@
       try{
         var d=await startupCall('status');adminPanel.hidden=false;
         adminPanel.textContent='Grant '+(d.active?'active':'inactive or paused')+' · reserved ₹'+(d.totalPaise/100).toFixed(2)+' · today ₹'+(d.dayPaise/100).toFixed(2)+' · month ₹'+(d.monthPaise/100).toFixed(2);
+        var ops=document.createElement('section');ops.setAttribute('aria-label','AI operations and budget');
+        var opsHeading=document.createElement('h4');opsHeading.textContent='AI operations · cost and readiness';
+        var opsRefresh=document.createElement('button');opsRefresh.type='button';opsRefresh.textContent='Refresh operations';
+        var opsBody=document.createElement('div');opsBody.setAttribute('role','status');
+        var currency=function(v){return Number.isSafeInteger(v)?'₹'+(v/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'Unavailable';};
+        var names={voice:'Ailon speech',audio:'Editorial audio',translation:'Translations',document:'Rate cards',botvoice:'Messaging voice',startupVoice:'Ailon voice',editorialAssets:'Editorial assets',rateCards:'Rate cards',telegramVoice:'Telegram voice',whatsappVoice:'WhatsApp voice',managedChat:'Managed chat',paidCreditPacks:'Paid credit packs'};
+        function line(s){var p=document.createElement('p');p.textContent=s;opsBody.appendChild(p);}
+        function meter(name,r){
+          line(name+': '+currency(r.usedPaise)+' reserved / '+currency(r.capPaise)+' limit · '+currency(r.remainingPaise)+' remaining');
+          if(r.percent!==null){var bar=document.createElement('progress');bar.max=100;bar.value=Math.min(100,r.percent);bar.setAttribute('aria-label',name+' '+r.percent+' percent used');bar.style.width='100%';opsBody.appendChild(bar);}
+        }
+        async function loadOps(){
+          opsRefresh.disabled=true;opsBody.textContent='Checking internal ledgers…';
+          try{
+            var s=await startupCall('operations');opsBody.textContent='';
+            line('Grant: '+(s.grant.paused?'paused':s.grant.active?'active':'inactive')+' · '+(s.grant.daysLeft===null?'Expiry not configured':s.grant.daysLeft+' days to configured expiry'));
+            meter('Lifetime grant',s.grant.total);meter('Today (IST)',s.grant.day);meter('This month (IST)',s.grant.month);
+            s.grant.buckets.forEach(function(r){meter(names[r.id]||r.id,r);});
+            line('Unallocated grant: '+currency(s.grant.unallocatedPaise));
+            if(s.managed.available){line('Separate managed-chat governor');meter('Paid model pool',s.managed.paidBudget);meter('Daily free model pool',s.managed.freeDaily);line('Revenue basis: '+currency(s.managed.revenueBasisPaise)+' · configured fixed costs: '+currency(s.managed.fixedEstimatePaise));}
+            else line('Separate managed-chat governor: unavailable');
+            s.features.forEach(function(f){line((names[f.id]||f.id)+': '+(f.enabled?'enabled':'disabled')+' / '+(f.configured?'bindings present':'setup incomplete'));});
+            if(s.warnings.length)line('Attention: '+s.warnings.map(function(w){return w.replace(/_/g,' ');}).join(' · '));
+            line('Internal reservations, not a vendor balance or invoice. Binding presence does not prove provider access. Checked '+s.asOf);
+          }catch(e){opsBody.textContent='Operations unavailable; no provider calls attempted.';}
+          finally{opsRefresh.disabled=false;}
+        }
+        opsRefresh.onclick=loadOps;ops.append(opsHeading,opsRefresh,opsBody);adminPanel.appendChild(ops);
+        loadOps();
         var source=document.createElement('select'),target=document.createElement('select');
         ['en-IN','hi-IN','kn-IN','ta-IN','te-IN','bn-IN','mr-IN','ml-IN','gu-IN','pa-IN','od-IN'].forEach(function(l){[source,target].forEach(function(s){var o=document.createElement('option');o.value=l;o.textContent=l;s.appendChild(o);});});target.value='hi-IN';
         var input=document.createElement('textarea');input.maxLength=2000;input.placeholder='Reviewed public guide text — no personal information';
