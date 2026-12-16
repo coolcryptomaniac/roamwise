@@ -47,6 +47,7 @@
      GET  /shop/order/:id/status       buyer status (order token); verifies Cashfree before marking paid
      POST /shop/orders/mine            buyer's orders: signed-in account, or order number + mobile
      GET  /shop/invoice?o=&k=&t=       buyer's GST invoice / credit note (signed link) -> handlers/shop-order.js
+     GET  /shop/referrers/report?r=&t= founder's monthly report for a shop referral link (signed link) -> lib/shop-referrers.js
      POST /shop/cashfree/webhook       signed Cashfree callback for shop orders
      POST /partner/cashfree/order      confirmed direct-stay checkout          -> handlers/partner-cashfree.js
      POST /partner/self-list           MOU-signed host auto-checks + enquiry-only listing -> handlers/partner-self-list.js
@@ -194,7 +195,7 @@ import { handleCapitalAdmin, runCapitalGuard } from './lib/capital-guard.js';
 import { handleShopPersonal } from './lib/shop-personal.js';
 import { blanksFor } from './lib/qikink-autosetup.js';
 import { SHOP_ENGINE_BLANKS } from './lib/shop-engine-blanks.js';
-const { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide } = createShopHandlers({
+const { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide, handleShopReferrerReport } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
 
@@ -344,6 +345,7 @@ export default {
     if(path === 'shop/catalogue' && request.method === 'GET') return handleShopCatalogue(request, env);
     if(path === 'shop/staff/catalogue' && request.method === 'POST') return handleShopStaffCatalogue(request, env); // team-only range (lib/shop-staff.js)
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
+    if(path === 'shop/referrers/report' && request.method === 'GET') return handleShopReferrerReport(request, env); // founder's signed referral-link report
     const shopPin=path.match(/^shop\/pin\/(\d{6})$/);
     if(shopPin && request.method === 'GET') return handleShopPin(request, env, shopPin[1]);
     if(path === 'shop/feed.xml' && request.method === 'GET') return feedResponse(buildFeed(await shopCatalogueFor(env, SHOP_CATALOGUE)));

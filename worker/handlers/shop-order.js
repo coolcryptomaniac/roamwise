@@ -14,6 +14,7 @@
  *  - Checkout is OFF unless config/shop.enabled === true (admin-written, public-read, flags only). */
 import { creatorSale } from '../lib/shop-creators.js';
 import { trailSale } from '../lib/shop-atelier-quests.js';
+import { viaFor, referrerSale, handleReferrerReport } from '../lib/shop-referrers.js';
 import { pendingClaimFor } from './referrals.js';
 const REFERRAL_WELCOME_PCT = 0.10; // a referred friend's welcome price on shop orders (capped per product by maxDiscount)
 import { onWalletShort, onWalletCleared, retryLinkOk, alertFounder } from '../lib/qikink-wallet-alert.js';
@@ -281,6 +282,7 @@ export function createShopHandlers(overrides) {
     if (order.discount && order.discount.code) await countCodeUse(env, order.discount.code, order.customer); // codes count once paid, per person
     if (order.discount && order.discount.code) await creatorSale(env, { ...order, id }); // Creator Circle: tallied for the monthly credit
     await trailSale(env, { ...order, id }); // Atelier trails: a walker's own spend and friends' orders on their code (never throws)
+    if (order.via) await referrerSale(env, { ...order, id }, { now: deps.now, alertFounder: (e, m) => deps.founderAlert(e, m) }); // referral link (never throws)
     await shopWallet.notifyPaid(env, id, { ...order, status: 'paid', paidAt: at });
     /* Never throws; when Qikink is off or fails the order simply stays queued for the hourly retry. */
     await fulfil.fulfilOrder(env, ctx, id, { ...order, status: 'paid', fulfilmentState: 'queued' });
@@ -382,6 +384,7 @@ export function createShopHandlers(overrides) {
       ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise, coinWalletKey: priced.coinWalletKey } : {}),
       customer: customer.value, ship: ship.value, tokenHash: await sha256Hex(token),
       environment: isLive(env) ? 'live' : 'sandbox', fulfilmentState: 'not_started', createdAt: at, updatedAt: at, ...(uid ? { uid } : {}),
+      ...(!staff && viaFor(env, body.via) ? { via: viaFor(env, body.via) } : {}), // shop referral link: tags the sale, never changes the price (team orders are never commissioned)
       ...(staff ? { staffUid: staff.uid } : {}),
     };
     let created;
@@ -407,6 +410,7 @@ export function createShopHandlers(overrides) {
       if (order.discount && order.discount.code) await countCodeUse(env, order.discount.code, order.customer);
       if (order.discount && order.discount.code) await creatorSale(env, { ...order, id });
       await trailSale(env, { ...order, id });
+      if (order.via) await referrerSale(env, { ...order, id }, { now: deps.now, alertFounder: (e, m) => deps.founderAlert(e, m) });
       await shopWallet.notifyPaid(env, id, paid);
       await fulfil.fulfilOrder(env, ctx, id, paid);
       return json({ ...summary, status: 'paid' });
@@ -636,7 +640,19 @@ export function createShopHandlers(overrides) {
     return page(r.submitted ? 'Sent to Qikink' : 'Nothing sent yet', r.submitted ? r.submitted + ' order(s) sent to Qikink. ' + (r.queued ? r.queued + ' still waiting (wallet may still be low).' : 'All caught up.') : (r.queued ? r.queued + ' order(s) still waiting. If you just topped up, give Qikink a minute and tap the link again.' : 'No orders are waiting.'));
   }
 
-  return { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide,
+  /* GET /shop/referrers/report?r=&t=&m= : founder's signed monthly report for a shop referral link (lib/shop-referrers.js).
+   * Reads each tagged order's live status, so an order refunded after the sale drops out. */
+  async function handleShopReferrerReport(request, env) {
+    const ctx = await deps.context(env).catch(() => null);
+    const status = async (id) => {
+      if (!ctx || ctx.error) return null;
+      const o = await deps.getDoc(env, ctx.accessToken, ctx.projectId, 'shopOrders/' + id).catch(() => null);
+      return o ? o.status : null;
+    };
+    return handleReferrerReport(request, env, { now: deps.now, status });
+  }
+
+  return { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide, handleShopReferrerReport,
     handleShopDecide: shopWallet.handleShopDecide, runShopRefundCron: shopWallet.runShopRefundCron };
 }
 
@@ -651,5 +667,6 @@ export const runShopFulfilmentCron = defaults.runShopFulfilmentCron;
 export const handleShopQikinkRetry = defaults.handleShopQikinkRetry;
 export const handleShopInvoice = defaults.handleShopInvoice;
 export const handleShopPersonalDecide = defaults.handleShopPersonalDecide;
+export const handleShopReferrerReport = defaults.handleShopReferrerReport;
 export const handleShopDecide = defaults.handleShopDecide;
 export const runShopRefundCron = defaults.runShopRefundCron;
