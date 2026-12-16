@@ -38,6 +38,7 @@
      POST /cashfree/order              create a Cashfree order (secrets stay server-side) -> handlers/cashfree.js
      GET  /cashfree/order/:id/status   confirm order_status with Cashfree     -> handlers/cashfree.js
      GET  /shop/catalogue              public merchandise catalogue (no prices accepted from clients) -> handlers/shop-order.js
+     POST /shop/staff/catalogue        team-only staff merch range for an active team member (idToken) -> handlers/shop-order.js
      POST /shop/quote | /shop/order    server-priced merchandise quote / order (Cashfree or direct UPI) -> handlers/shop-order.js
      GET  /shop/pin/:pin               PIN code -> town/city + state for checkout autofill (edge-cached) -> lib/shop-pin.js
      GET  /shop/feed.xml               product feed for Google Merchant Center / Meta catalogue -> lib/shop-feed.js
@@ -193,7 +194,7 @@ import { handleCapitalAdmin, runCapitalGuard } from './lib/capital-guard.js';
 import { handleShopPersonal } from './lib/shop-personal.js';
 import { blanksFor } from './lib/qikink-autosetup.js';
 import { SHOP_ENGINE_BLANKS } from './lib/shop-engine-blanks.js';
-const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide } = createShopHandlers({
+const { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
 
@@ -341,6 +342,7 @@ export default {
       isAdmin: async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } } });
     if(path.startsWith('support/')) return handleSupport(request, env, path);
     if(path === 'shop/catalogue' && request.method === 'GET') return handleShopCatalogue(request, env);
+    if(path === 'shop/staff/catalogue' && request.method === 'POST') return handleShopStaffCatalogue(request, env); // team-only range (lib/shop-staff.js)
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
     const shopPin=path.match(/^shop\/pin\/(\d{6})$/);
     if(shopPin && request.method === 'GET') return handleShopPin(request, env, shopPin[1]);
@@ -364,7 +366,7 @@ export default {
       async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
     if(path.startsWith('shop/atelier/')) return handleAtelier(request, env, path);
     if(path.startsWith('shop/creators/')) return handleCreators(request, env, path);
-    if(path === 'shop/personal' && request.method === 'POST') return handleShopPersonal(request, env, { overLimit, hash: sha256Hex, blanks: (e) => blanksFor(e, SHOP_ENGINE_BLANKS) });
+    if(path === 'shop/personal' && request.method === 'POST') return handleShopPersonal(request, env, { overLimit, hash: sha256Hex, blanks: (e) => blanksFor(e, SHOP_ENGINE_BLANKS), staffOf: (e, t) => staffFromToken(e, t) });
     if(path === 'shop/personal/decide' && request.method === 'GET') return handleShopPersonalDecide(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);
     if(shopStatus && request.method === 'GET') return handleShopStatus(request, env, shopStatus[1]);

@@ -37,6 +37,7 @@ import { coinsUsable, spendCoins } from '../lib/wallet-core.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { SHOP_CATALOGUE, publicCatalogue } from '../lib/shop-catalogue.js';
 import { liveProducts, mergeCatalogue } from '../lib/shop-d1-catalogue.js';
+import { staffOf, withoutStaff, staffOnly, printTitles } from '../lib/shop-staff.js';
 import { MEDIA_PRODUCTS } from '../lib/media-catalogue.js';
 import { catalogueFor as engineCatalogue, recordShippedOrder, popularFor, heroOrdersFor } from '../lib/shop-engine.js';
 import {
@@ -101,9 +102,12 @@ export function createShopHandlers(overrides) {
       let base = deps.catalogue;
       if (base === SHOP_CATALOGUE) base = mergeCatalogue(base, MEDIA_PRODUCTS); // books (media shop), fulfilled by hand via the publisher
       if (base === SHOP_CATALOGUE && env && env.DB) { try { base = mergeCatalogue(base, await liveProducts(env)); } catch (_) { /* keep books */ } }
-      const cat = await engineCatalogue(env, base, opts);
+      /* the team-only range (lib/shop-staff.js) is in the catalogue only for an active team member's cart, or for
+       * fulfilment / order lookups of orders already placed (includeRetired) */
+      const all = await engineCatalogue(env, base, opts);
+      const cat = opts && (opts.staff === true || opts.includeRetired) ? all : withoutStaff(all);
       /* personalised one-offs (lib/shop-personal.js) are added only for the cart / order that holds them */
-      if (opts && opts.items && opts.items.some((l) => l && isPersonal(l.id))) { try { return await withPersonal(env, cat, opts.items, await deps.personalBlanks(env)); } catch (_) { return cat; } }
+      if (opts && opts.items && opts.items.some((l) => l && isPersonal(l.id))) { try { return await withPersonal(env, cat, opts.items, await deps.personalBlanks(env), { staff: opts.staff === true, includeRetired: !!opts.includeRetired, ...(opts.owner ? { owner: opts.owner } : {}) }); } catch (_) { return cat; } }
       return cat;
     },
     personalBlanks: (env) => blanksFor(env, SHOP_ENGINE_BLANKS),
@@ -137,6 +141,26 @@ export function createShopHandlers(overrides) {
     const friend = body.idToken ? await referralWelcome(env, body.idToken) : null;
     const best = bestDiscount(priced, cat, body.items, [code, member, combo, friend]);
     return body.useCoins ? withCoins(env, body, best, cat) : best;
+  }
+
+  /* { staff: true, idToken } -> the active team member, or null (lib/shop-staff.js). */
+  async function staffFor(env, ctx, body) {
+    if (!body || body.staff !== true) return null;
+    return staffOf(body.idToken, {
+      verifyIdToken: (t) => deps.verifyIdToken(t, env),
+      getStaff: (uid) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'staff/' + uid),
+      getAdmin: (uid) => deps.getDoc(env, ctx.accessToken, ctx.projectId, 'admins/' + uid),
+      /* team portal (interns, employees): the newest row for this verified email */
+      getMember: (email) => (deps.teamMember ? deps.teamMember(env, email)
+        : env.DB ? env.DB.prepare('SELECT name, kind, track, role_title, status FROM team_members WHERE lower(email) = ? ORDER BY updated_at DESC LIMIT 1').bind(email).first() : null),
+    });
+  }
+  const NOT_STAFF = { error: 'not_staff', message: 'Team merch is only for signed-in RoamWise team members.' };
+  /* idToken -> active team member or null, for routes outside this file (team tees in lib/shop-personal.js). */
+  async function staffFromToken(env, idToken) {
+    const ctx = await deps.context(env);
+    if (ctx.error) return null;
+    return staffFor(env, ctx, { staff: true, idToken });
   }
 
   async function referralWelcome(env, idToken) {
@@ -276,9 +300,27 @@ export function createShopHandlers(overrides) {
     } catch (_) { checkoutOpen = false; }
     const [popular, heroOrders, catalogue] = await Promise.all([deps.popular(env).catch(() => []), deps.heroOrders(env).catch(() => []), deps.loadCatalogue(env)]);
     const liveIds = new Set(catalogue.products.map(p => p.id));
-    return new Response(JSON.stringify({ ...publicCatalogue(catalogue), popular, heroOrders: heroOrders.filter(id => liveIds.has(id)), checkoutOpen }), {
+    return new Response(JSON.stringify({ ...publicCatalogue(catalogue), popular: popular.filter(id => liveIds.has(id)), heroOrders: heroOrders.filter(id => liveIds.has(id)), checkoutOpen }), {
       status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', ...CORS },
     });
+  }
+
+  /* POST /shop/staff/catalogue {idToken}: the team-only range for an active team member (lib/shop-staff.js).
+   * Never cached by a CDN; anyone else gets 403 and no product data. */
+  async function handleShopStaffCatalogue(request, env) {
+    const nostore = (o, status) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
+    const body = await readJson(request);
+    if (!body || typeof body.idToken !== 'string' || !body.idToken) return nostore({ error: 'sign_in', message: 'Sign in with your RoamWise team account.' }, 401);
+    const ctx = await deps.context(env);
+    if (ctx.error) return ctx.error;
+    const staff = await staffFor(env, ctx, { ...body, staff: true });
+    if (!staff) return nostore(NOT_STAFF, 403);
+    let checkoutOpen = false;
+    try { const m = paymentMethods(await deps.getDoc(env, ctx.accessToken, ctx.projectId, 'config/shop'), env); checkoutOpen = m.cashfree || m.upi; } catch (_) { checkoutOpen = false; }
+    /* "Order again": the buyer's own team tees, by the ids their device remembers (at most 6, checked against staffUid) */
+    const mine = (Array.isArray(body.mine) ? body.mine : []).filter(isPersonal).slice(0, 6).map((id) => ({ id }));
+    const cat = staffOnly(await deps.loadCatalogue(env, mine.length ? { staff: true, items: mine, owner: staff.uid } : { staff: true }));
+    return nostore({ ...publicCatalogue(cat), checkoutOpen, staff: { firstName: staff.firstName, role: staff.role, kind: staff.kind || '', titles: printTitles(staff) } }, 200);
   }
 
   /* POST /shop/quote {items, pin}: price + delivery for a PIN, and which methods are open. */
@@ -289,7 +331,9 @@ export function createShopHandlers(overrides) {
     if (ctx.error) return ctx.error;
     const state = await loadMethods(env, ctx);
     if (state.error) return state.error;
-    const cat = await deps.loadCatalogue(env, { items: body.items });
+    const staff = await staffFor(env, ctx, body);
+    if (body.staff === true && !staff) return json(NOT_STAFF, 403);
+    const cat = await deps.loadCatalogue(env, { items: body.items, staff: !!staff });
     const base = priceCart(body.items, body.pin, cat);
     if (base.error) return json({ error: base.error, message: base.message }, 422);
     const priced = await discounted(env, ctx, body, base, cat);
@@ -314,7 +358,9 @@ export function createShopHandlers(overrides) {
     if (customer.error) return json({ error: customer.error, message: customer.message }, 422);
     const ship = validateShipTo(body.ship);
     if (ship.error) return json({ error: ship.error, message: ship.message }, 422);
-    const cat = await deps.loadCatalogue(env, { items: body.items });
+    const staff = await staffFor(env, ctx, body);
+    if (body.staff === true && !staff) return json(NOT_STAFF, 403);
+    const cat = await deps.loadCatalogue(env, { items: body.items, staff: !!staff });
     const base = priceCart(body.items, ship.value.pin, cat);
     if (base.error) return json({ error: base.error, message: base.message }, 422);
     const priced = await discounted(env, ctx, body, base, cat);
@@ -336,6 +382,7 @@ export function createShopHandlers(overrides) {
       ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise, coinWalletKey: priced.coinWalletKey } : {}),
       customer: customer.value, ship: ship.value, tokenHash: await sha256Hex(token),
       environment: isLive(env) ? 'live' : 'sandbox', fulfilmentState: 'not_started', createdAt: at, updatedAt: at, ...(uid ? { uid } : {}),
+      ...(staff ? { staffUid: staff.uid } : {}),
     };
     let created;
     try { created = await deps.createDocIfAbsent(env, ctx.accessToken, ctx.projectId, 'shopOrders', id, order); }
@@ -589,12 +636,13 @@ export function createShopHandlers(overrides) {
     return page(r.submitted ? 'Sent to Qikink' : 'Nothing sent yet', r.submitted ? r.submitted + ' order(s) sent to Qikink. ' + (r.queued ? r.queued + ' still waiting (wallet may still be low).' : 'All caught up.') : (r.queued ? r.queued + ' order(s) still waiting. If you just topped up, give Qikink a minute and tap the link again.' : 'No orders are waiting.'));
   }
 
-  return { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide,
+  return { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide,
     handleShopDecide: shopWallet.handleShopDecide, runShopRefundCron: shopWallet.runShopRefundCron };
 }
 
 const defaults = createShopHandlers();
 export const handleShopCatalogue = defaults.handleShopCatalogue;
+export const handleShopStaffCatalogue = defaults.handleShopStaffCatalogue;
 export const handleShopQuote = defaults.handleShopQuote;
 export const handleShopOrder = defaults.handleShopOrder;
 export const handleShopStatus = defaults.handleShopStatus;
