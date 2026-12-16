@@ -60,6 +60,31 @@
       },
       "buffer_asset_id": "6b20db76910b86d527411d10",
       "drive_backup_id": "1MeX5wukb2C9OdjjVe4KNftWi1cy4h_bf"
+    },
+    {
+      "date": "2026-12-16",
+      "theme": "STAY PARTNERS JOIN",
+      "item": "partner-join",
+      "cta": "https://roamwise.co.in/partner/join/",
+      "posts": {
+        "youtube": {
+          "buffer_id": "6b222c95392630679046d5a5",
+          "status": "error: YouTube daily posting limit reached (not published)"
+        },
+        "linkedin": {
+          "buffer_id": "6b222c96392630679046d675",
+          "status": "sending (shareNow)"
+        },
+        "instagram": {
+          "buffer_id": "6b222c8a392630679046d0f3",
+          "status": "sending (shareNow)"
+        },
+        "x": {
+          "status": "skipped (Wednesday; X posts Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b222c6906756dc222749a6b",
+      "drive_backup_id": "14dp0SCPYVi4oD92MdTgNGK04tAQEYiMl"
     }
   ]
 }
