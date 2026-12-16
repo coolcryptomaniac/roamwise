@@ -202,6 +202,27 @@
     open(s);
   }
 
+  /* ---------- arrival window (10 Dec 2026): Amazon / Flipkart show a date, not a duration ----------
+   * Same promise as the text it replaces: printed in 3–5 working days (Sundays off), then 5–8 days in transit.
+   * A festival line appears only when even the LATEST date lands before it, so it never over-promises. */
+  const FESTIVALS = [['12-25', '🎄 In time for Christmas'], ['01-01', '🎉 In time for New Year'], ['01-13', '🔥 In time for Lohri'], ['01-14', '🪁 In time for Makar Sankranti / Ghughutiya'], ['01-26', '🇮🇳 In time for Republic Day'], ['02-14', '💝 In time for Valentine’s Day']];
+  function addWorkdays(d, n) { const x = new Date(d); while (n > 0) { x.setDate(x.getDate() + 1); if (x.getDay() !== 0) n--; } return x; }
+  function arrivalWindow(now) {
+    const early = addWorkdays(now, 3), late = addWorkdays(now, 5);
+    early.setDate(early.getDate() + 5); late.setDate(late.getDate() + 8);
+    const f = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    let festival = '';
+    for (const [md, text] of FESTIVALS) {
+      const [m, d] = md.split('-').map(Number);
+      let day = new Date(now.getFullYear(), m - 1, d);
+      if (day < now) day = new Date(now.getFullYear() + 1, m - 1, d);
+      if (day - now > 28 * 864e5) continue; /* only festivals in the next 4 weeks */
+      if (late < day) { festival = text; break; }
+    }
+    return { early, late, label: f(early) + ' – ' + f(late), festival };
+  }
+  S.arrivalWindow = arrivalWindow;
+
   /* ---------- product sheet extras: offers, delivery, share, wishlist, recently viewed ---------- */
   function enhanceSheet(p) {
     const seen = store.get(SEEN).filter((x) => x !== p.id); store.set(SEEN, [p.id, ...seen]);
@@ -211,6 +232,11 @@
     [['🏷', 'Code ROAMWISE10: 10% off'], ['📦', 'Bulk: 10+ items 10%, 25+ 15%, 50+ 20% (automatic)'], ['⭐', 'Pro members & RoamWise partners: 10% when signed in'], ['🪙', 'Pay part with RoamWise Coins']]
       .forEach(([i, t]) => { const li = el('li'); li.append(el('span', '', i), document.createTextNode(' ' + t)); offers.append(li); });
     const del = el('p', 'muted small', '🚚 Printed for you in 3–5 days, delivered across India in about 5–8 days. Free delivery from ₹1,000.');
+    const eta = /^book/i.test(p.type || '') ? null : arrivalWindow(new Date());
+    if (eta) {
+      const b = el('b', '', 'Order today, arrives ' + eta.label); del.replaceChildren(document.createTextNode('🚚 '), b, document.createTextNode('. Printed just for you, free delivery from ₹1,000.'));
+      if (eta.festival) del.append(el('span', 'eta-fest', ' ' + eta.festival));
+    }
     const acts = el('div', 'pv-mini');
     const w = store.get(WISH).includes(p.id);
     const wb = el('button', 'linkish', w ? '♥ Saved' : '♡ Save'); wb.type = 'button'; wb.addEventListener('click', () => { toggleWish(p.id); wb.textContent = store.get(WISH).includes(p.id) ? '♥ Saved' : '♡ Save'; });

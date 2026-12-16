@@ -85,6 +85,22 @@
     $(id).addEventListener('change', schedule);
   });
 
+  /* ---------- PIN autofill (10 Dec 2026): Flipkart / Amazon style, a valid PIN fills Town/city and State.
+   * Only empty fields (or ones we filled for an earlier PIN) are touched, so a buyer's own typing always wins. */
+  const pinFilled = new Set(); let pinSeq = 0;
+  async function pinFill() {
+    if (!check('buy-pin', true)) return;
+    const pin = val('buy-pin'), seq = ++pinSeq;
+    const r = await api('/shop/pin/' + pin).catch(() => null);
+    if (seq !== pinSeq || !r || !r.ok || val('buy-pin') !== pin) return;
+    const put = (id, v) => { if (!v || (val(id) && !pinFilled.has(id))) return; $(id).value = v; pinFilled.add(id); check(id); };
+    put('buy-city', String(r.data.city || '').slice(0, 60));
+    if (STATES.includes(r.data.state)) put('buy-state', r.data.state);
+    schedule(0);
+  }
+  $('buy-pin').addEventListener('input', () => { if (/^\d{6}$/.test(val('buy-pin'))) pinFill(); });
+  ['buy-city', 'buy-state'].forEach((id) => $(id).addEventListener('input', () => pinFilled.delete(id)));
+
   /* ---------- saved addresses (5 Dec 2026): up to 5 on this device, one tap to switch ---------- */
   const FIELDS = { name: 'buy-name', phone: 'buy-phone', email: 'buy-email', line1: 'buy-line1', line2: 'buy-line2', pin: 'buy-pin', city: 'buy-city', state: 'buy-state' };
   const ADDR_KEY = 'rwShopAddrs';

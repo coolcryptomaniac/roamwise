@@ -95,3 +95,31 @@ test('returning from Cashfree checks the status with the stored order token and 
   assert.equal(w.localStorage.getItem('rwShopBag'), '[]');
   dom.window.close();
 });
+
+test('PIN autofill: a valid PIN fills empty Town/city and State; a buyer-typed city is never overwritten', async () => {
+  const routes = {'/shop/quote': QUOTE, '/shop/pin/263601': () => ({status: 200, body: {pin: '263601', city: 'Almora', state: 'Uttarakhand'}}),
+    '/shop/pin/110001': () => ({status: 200, body: {pin: '110001', city: 'Central Delhi', state: 'Delhi'}})};
+  const {dom, d, calls} = setup({routes}); await tick();
+  d.getElementById('bag-open').click(); await tick();
+  const set = (id, v) => { const el = d.getElementById(id); el.value = v; el.dispatchEvent(new dom.window.Event('input')); };
+  set('buy-pin', '263601'); await tick(80);
+  assert.equal(d.getElementById('buy-city').value, 'Almora');
+  assert.equal(d.getElementById('buy-state').value, 'Uttarakhand');
+  set('buy-pin', '110001'); await tick(80); /* earlier autofill is refreshed for the new PIN */
+  assert.equal(d.getElementById('buy-city').value, 'Central Delhi');
+  assert.equal(d.getElementById('buy-state').value, 'Delhi');
+  set('buy-city', 'New Delhi'); set('buy-pin', '263601'); await tick(80);
+  assert.equal(d.getElementById('buy-city').value, 'New Delhi', 'typed city wins');
+  assert.equal(d.getElementById('buy-state').value, 'Uttarakhand');
+  assert.ok(calls.every((c) => !c.path.startsWith('/shop/pin/') || c.method === 'GET'));
+  dom.window.close();
+});
+
+test('PIN autofill: lookup failure leaves the fields for the buyer', async () => {
+  const {dom, d} = setup({routes: {'/shop/quote': QUOTE}}); await tick(); /* /shop/pin -> 404 */
+  d.getElementById('bag-open').click(); await tick();
+  const el = d.getElementById('buy-pin'); el.value = '263601'; el.dispatchEvent(new dom.window.Event('input')); await tick(80);
+  assert.equal(d.getElementById('buy-city').value, '');
+  assert.equal(d.getElementById('buy-state').value, '');
+  dom.window.close();
+});
