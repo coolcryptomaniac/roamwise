@@ -30,6 +30,7 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `AMOR_RATES_KEY` | Worker (created by `deploy-worker.yml`) | The sealed Amor rate book cannot be opened | Let the workflow create a new key pair, then re-seal from the Drive rate book: `node tools/amor-rates-seal.mjs` |
 | `GMAIL_RELAY_SECRET` | Worker + Apps Script property | Worker emails until both sides match | Random string; set the same value in the Apps Script project |
 | `TELEGRAM_WEBHOOK_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Worker | Bot webhooks until re-registered | Random string, then register the webhook again |
+| `SHOP_REFERRERS` | GitHub Actions, copied to the Worker by `deploy-worker.yml` | Shop referral links (`/shop/?via=`) stop crediting sales until it is set again | Not a secret value but holds referrers' emails and phones, so it stays out of the repo. JSON list described in `shop/REFERRAL-LINKS.md` |
 | `TUSK_REPORT_TOKEN`, `LEADS_TOKEN`, `AGENTMAIL_ADMIN_TOKEN`, `REFRESH_TOKEN`, `CRM_INGEST_TOKEN` | Worker and/or Actions | Whatever calls the protected endpoint until updated | Random string; update both sides |
 
 ## C. Re-issue from the provider (log in, create a new key, paste it in, revoke the old one)
