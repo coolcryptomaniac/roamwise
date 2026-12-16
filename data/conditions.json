@@ -360,6 +360,26 @@
    "regions": []
   },
   {
+   "id": "auto-20261215-badrinath-kedarnath-in-high-altitude-par",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Badrinath, Kedarnath in high-altitude parts of Uttarakhand witness first snowfall",
+   "detail": "DD India reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-15",
+   "until": "2026-12-18",
+   "source": "DD India",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQTDJRSmVkSmdYaE5mMVRCd0RtdHJ6dWR6NmZrbEFrNHFvTzdtWEstZG1uR3I2WDB6ajMzcVVpS3JPMmhlclRPaVgtRU9ZTFZmd0JSWkFkSENDaERONGJvQ25xbmJ4Zlp0alAwUDd5TE5oRHNlU1prdkdFWWtGVUVSNzAwUHJBclNqSDJXLUJjYmx3a1FLUm9MaWM2R19qSmMyazlWNWhULTZqT19LTENKYg?oc=5",
+   "match": [
+    "kedarnath",
+    "badrinath"
+   ],
+   "regions": [
+    "rudraprayag",
+    "chamoli"
+   ]
+  },
+  {
    "id": "auto-20261215-caught-on-camera-massive-rocks-crush-car",
    "kind": "road",
    "official": false,
