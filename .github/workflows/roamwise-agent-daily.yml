@@ -37,6 +37,9 @@ jobs:
               title: (down?'🔴 SITE DOWN — ':'🥷 Daily report — ') + d,
               body, labels: ['agent-report']
             });
+      - name: Brand the report email (RoamWise template)
+        if: env.MAILU != ''
+        run: node tools/email/brand-report.mjs report.md report.html "RoamWise daily report" "Daily report"
       - name: Email report (if mail secrets are set)
         if: env.MAILU != ''
         uses: dawidd6/action-send-mail@v24
@@ -49,3 +52,4 @@ jobs:
           to: ${{ secrets.TO_EMAIL }}
           from: RoamWise Agent <${{ secrets.MAIL_USERNAME }}>
           body: file://report.md
+          html_body: file://report.html

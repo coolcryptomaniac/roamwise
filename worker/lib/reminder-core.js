@@ -13,6 +13,7 @@
    Content is plain facts + links; no invented discounts. Offers come from the
    founder-editable Firestore doc config/reminderContent.
    ========================================================================= */
+import { brandEmail } from './brand-email.js';
 
 export const DEFAULTS = Object.freeze({
   inactiveDays: 7,
@@ -163,8 +164,12 @@ export function buildEmail(user, content, unsubUrl) {
     c.headline = 'Planning a trip anytime soon?';
   }
   const hi = firstName(user) ? `Hi ${firstName(user)},` : 'Hi,';
-  const items = c.items.map((i) => `<tr><td style="padding:12px 0;border-top:1px solid #eee"><a href="${esc(i.url)}" style="color:#b3261e;font-weight:700;text-decoration:none">${esc(i.title)}</a><br><span style="color:#444">${esc(i.text)}</span></td></tr>`).join('');
-  const html = `<!doctype html><html><body style="margin:0;background:#f6f3ef;font-family:Arial,Helvetica,sans-serif"><table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table width="100%" style="max-width:560px;background:#fff;border-radius:14px;padding:28px"><tr><td><div style="font-size:13px;letter-spacing:.14em;color:#a8761f;font-weight:700">ROAMWISE</div><h1 style="font-size:24px;margin:10px 0">${esc(c.headline)}</h1><p style="color:#333">${esc(hi)}<br>${esc(c.intro)}</p><table width="100%" cellpadding="0" cellspacing="0">${items}</table><p style="margin:22px 0"><a href="${esc(c.cta.url)}" style="background:#b3261e;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">${esc(c.cta.label)}</a></p><p style="font-size:12px;color:#777;border-top:1px solid #eee;padding-top:14px">You are receiving this because you have a RoamWise account and have not visited for a while${dest ? ' (we used your last searched destination)' : ''}. <a href="${esc(unsubUrl)}" style="color:#777">Unsubscribe</a> any time. Questions: support@roamwise.co.in. RoamWise, Almora, Uttarakhand, India.</p></td></tr></table></td></tr></table></body></html>`;
+  /* Dec 2026: one RoamWise look for every email (lib/brand-email.js). */
+  const items = c.items.map((i) => `<tr><td style="padding:12px 0;border-top:1px solid #E9DFC9"><a href="${esc(i.url)}" style="color:#9B1B30;font-weight:700;text-decoration:none">${esc(i.title)}</a><br><span style="color:#444">${esc(i.text)}</span></td></tr>`).join('');
+  const html = brandEmail({ subject: c.headline, headline: c.headline, kicker: 'Your next trip', accent: 'crimson', greeting: hi,
+    bodyHtml: `<p style="margin:0 0 16px;">${esc(c.intro)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">${items}</table>`,
+    cta: c.cta, signoff: false,
+    footNote: `You are receiving this because you have a RoamWise account and have not visited for a while${dest ? ' (we used your last searched destination)' : ''}.`, unsubUrl });
   const text = [hi, c.intro, '', ...c.items.map((i) => `- ${i.title}: ${i.text} ${i.url}`), '', `${c.cta.label}: ${c.cta.url}`, '', `Unsubscribe: ${unsubUrl}`, 'Questions: support@roamwise.co.in'].join('\n');
   return { subject: c.headline, html, text };
 }

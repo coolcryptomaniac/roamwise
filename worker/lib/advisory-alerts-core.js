@@ -1,3 +1,4 @@
+import { brandEmail } from './brand-email.js';
 /* ============================================================================
    worker/lib/advisory-alerts-core.js — pure rules for advisory alerts.
    ============================================================================
@@ -96,7 +97,9 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
 function first(name) { const n = String(name || '').trim().split(/\s+/)[0] || ''; return /^[\p{L}'.-]{1,30}$/u.test(n) ? n : 'there'; }
 const STATUS_URL = 'https://www.roamwise.co.in/uttarakhand-road-status/';
 function shell(title, bodyHtml, footHtml) {
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;color:#1c2321"><h2 style="margin:0 0 12px;color:#0f5c4c">${esc(title)}</h2>${bodyHtml}<p style="color:#777;font-size:12px;margin-top:22px">${footHtml || ''}RoamWise · roamwise.co.in · an independent planner, not a government body. Reply to this email or write to support@roamwise.co.in</p></div>`;
+  /* Dec 2026: one RoamWise look for every email (lib/brand-email.js). */
+  return brandEmail({ subject: title, headline: title, kicker: 'Travel advisory', accent: 'red', bodyHtml, signoff: false,
+    footHtml: (footHtml || '') + 'RoamWise is an independent planner, not a government body. Reply to this email or write to support@roamwise.co.in' });
 }
 function advHtml(list) {
   return list.map((a) => `<div style="border-left:4px solid #c46a12;padding:8px 12px;margin:10px 0;background:#fff8ee"><b>${esc((a.official ? '' : 'Confirm locally: ') + a.title)}</b><br>${esc(a.detail || '')}<br><span style="font-size:12px;color:#666">Until ${esc(a.until)} · Source: <a href="${esc(a.sourceUrl)}">${esc(a.source || 'source')}</a></span></div>`).join('');
