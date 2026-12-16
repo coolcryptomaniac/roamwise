@@ -22,7 +22,9 @@ what is due by hand, as money or as RoamWise Cash.
 
 ## Add a referrer (no code change)
 
-Names, emails and phones stay out of this public repo. Set the Worker secret:
+Names, emails and phones stay out of this public repo. Either add a GitHub repository secret named
+`SHOP_REFERRERS` (Settings → Secrets and variables → Actions) and run the **Deploy Worker** workflow, which copies
+it to the Worker, or set the Worker secret yourself:
 
     npx wrangler secret put SHOP_REFERRERS
 

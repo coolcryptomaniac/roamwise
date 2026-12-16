@@ -129,6 +129,18 @@ jobs:
         run: |
           if [ -n "$SK" ]; then printf '%s' "$SK" | npx --yes wrangler@4 secret put SARVAM_TTS_KEY >/dev/null && echo "SARVAM_TTS_KEY set"; fi
           exit 0
+      - name: Shop referral links (optional, never printed)
+        # SHOP_REFERRERS: JSON list of people whose ?via= shop link tags sales (worker/lib/shop-referrers.js,
+        # shop/REFERRAL-LINKS.md). Kept as a repo secret so names, emails and phones never sit in this public repo.
+        # Unset = no link tags anything.
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SR: ${{ secrets.SHOP_REFERRERS }}
+        run: |
+          if [ -n "$SR" ]; then printf '%s' "$SR" | npx --yes wrangler@4 secret put SHOP_REFERRERS >/dev/null && echo "SHOP_REFERRERS set"; fi
+          exit 0
       - name: Wallet link secret (created once, never printed)
         # Signs wallet and booking-decision links. Generated on first deploy only; an existing secret is kept.
         working-directory: worker
