@@ -17,7 +17,7 @@
    ========================================================================= */
 export const TUSK_FACTS = {
   v: 1,
-  reviewedAt: '2026-12-06',
+  reviewedAt: '2026-12-14',
   items: [
     {
       id: 'emergency-india',
@@ -30,8 +30,8 @@ export const TUSK_FACTS = {
         'For a RoamWise booking problem, open your trip or wallet page on roamwise.co.in; refunds go back to the original payment method.'
       ],
       sources: ['https://www.indembassysweden.gov.in/page/tourist-help-line-in-india/', 'https://112.gov.in'],
-      checkedAt: '2026-11-14',
-      validUntil: '2027-11-14',
+      checkedAt: '2026-12-14',
+      validUntil: '2027-12-14',
       direct: true
     },
     {
@@ -141,8 +141,8 @@ export const TUSK_FACTS = {
         'Timings and ticket prices are not listed on the district site (nainital.nic.in); confirm at the gate.'
       ],
       sources: ['https://nainital.nic.in/tourist-place/zoo/'],
-      checkedAt: '2026-11-15',
-      validUntil: '2027-11-15'
+      checkedAt: '2026-12-14',
+      validUntil: '2027-12-14'
     },
     {
       id: 'booking-safety',
