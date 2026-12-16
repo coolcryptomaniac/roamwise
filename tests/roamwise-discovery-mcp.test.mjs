@@ -155,3 +155,26 @@ test('MCP 2026-07-28 cache hints satisfy OpenAI resources/read validation',async
  const invocation=await (await call('tools/call',{name:'search_roamwise',arguments:{q:'Kumaon'}},true)).json();
  assert.equal('cacheScope' in invocation.result,false);
 });
+
+test('cross-client legacy negotiation preserves the same public tool surface',async()=>{
+ const expected=(await (await call('tools/list')).json()).result.tools;
+ for(const protocolVersion of ['2025-03-26','2025-06-18','2025-11-25']){
+  const init=await (await call('initialize',{protocolVersion})).json();
+  assert.equal(init.result.protocolVersion,protocolVersion);
+  const res=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json, text/event-stream','MCP-Protocol-Version':protocolVersion},body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{}})}));
+  assert.deepEqual((await res.json()).result.tools,expected);
+ }
+ assert.equal(expected.length,9);
+ assert.ok(expected.every(t=>t.annotations.readOnlyHint===true&&t.annotations.destructiveHint===false));
+});
+test('stateless notification POSTs are acknowledged without executing tools',async()=>{
+ for(const method of ['notifications/initialized','notifications/cancelled','notifications/progress']){
+  for(const version of ['2025-06-18','2026-07-28']){
+   const res=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json','MCP-Protocol-Version':version},body:JSON.stringify({jsonrpc:'2.0',method,params:{}})}));
+   assert.equal(res.status,202);
+   assert.equal(await res.text(),'');
+  }
+ }
+ const noId=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'search_roamwise',arguments:{}}})}));
+ assert.equal(noId.status,400);
+});
