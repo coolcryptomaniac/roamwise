@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-16",
+ "checked": "2026-12-17",
  "regions": [
   {
    "id": "almora",
@@ -413,24 +413,6 @@
    ],
    "regions": [
     "dehradun"
-   ]
-  },
-  {
-   "id": "auto-20261213-heavy-snowfall-triggers-avalanche-disrup",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Heavy snowfall triggers avalanche, disrupts traffic in Harsil",
-   "detail": "Garhwal Post reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-13",
-   "until": "2026-12-16",
-   "source": "Garhwal Post",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNMXJCTE0tb0xoSlVYRUFxajFmSmc3c0VGZDBRNERUVzV5Sm9YRldSSlhaUk5abXhzZGk1ekdSQ0d4VlkwMTE2S3dQQUxEWU1hQ2paUXE2bS1lZmJpVFhWZUJuVGdIMXJkMldWeDNVNzNQTnU1c1dvS3B0QmRXclVNS1ZiRTVzZFRvZEhaZA?oc=5",
-   "match": [
-    "harsil"
-   ],
-   "regions": [
-    "uttarkashi"
    ]
   },
   {
