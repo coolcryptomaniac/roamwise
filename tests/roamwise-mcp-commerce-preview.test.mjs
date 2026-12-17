@@ -71,8 +71,8 @@ test('public MCP returns quote and shop cards but no payment write tools',async(
  const shop=await (await handleRoamwiseMcp(request('tools/call',{name:'browse_roamwise_shop',arguments:{}}),{},deps)).json();
  assert.equal(shop.result.structuredContent.cards.length,1);
 });
-test('v2 rich cards parse as browser JS, allow only approved RoamWise links and never collect payment',()=>{
- assert.match(ROAMWISE_CARDS_URI,/cards-v2/);
+test('v3 rich cards parse as browser JS, allow only approved RoamWise links and never collect payment',()=>{
+ assert.match(ROAMWISE_CARDS_URI,/cards-v3/);
  assert.ok(ROAMWISE_CARDS_HTML.includes('Get server quote'));
  assert.ok(ROAMWISE_CARDS_HTML.includes('tools/call'));
  assert.ok(ROAMWISE_CARDS_HTML.includes('roamwise.co.in'));
