@@ -207,6 +207,7 @@
   const cart = () => S.bag.get().map((l) => ({ id: l.id, variant: l.variant, qty: l.qty }));
   function resetQuote(msg) {
     quote = null; $('buy-methods').hidden = true;
+    if ($('buy-eta')) say('buy-eta', '');
     $('buy-pay').disabled = true; $('buy-pay').textContent = msg || 'Enter delivery details';
   }
   function schedule(ms) { clearTimeout(qTimer); qTimer = setTimeout(getQuote, ms == null ? 450 : ms); }
@@ -221,6 +222,11 @@
     if (!r.ok) { resetQuote('Check your bag'); say('buy-summary', r.data.message || 'Could not price this order.'); return; }
     quote = r.data;
     say('buy-summary', 'Items ' + money(quote.subtotalPaise) + (quote.discountPaise ? ' − ' + money(quote.discountPaise) + ' (' + ((quote.discount || {}).label || 'discount') + ')' : '') + (quote.coinsPaise ? ' − ' + money(quote.coinsPaise) + ' Coins' : '') + ' + delivery ' + (quote.shippingPaise ? money(quote.shippingPaise) : 'free') + ' = ' + money(quote.totalPaise));
+    /* 17 Dec 2026: the arrival date and any festival it beats, right above the pay button (same promise as the product sheet) */
+    if ($('buy-eta')) {
+      const eta = S.arrivalWindow && !S.bag.get().some((l) => /^book/i.test((S.find(l.id) || {}).type || '')) ? S.arrivalWindow(new Date()) : null;
+      say('buy-eta', eta ? '🚚 Arrives ' + eta.label + (eta.festival ? ' · ' + eta.festival : '') : '');
+    }
     if ($('buy-coins-bal')) say('buy-coins-bal', quote.coinsPaise ? '(−' + money(quote.coinsPaise) + ' on this card / UPI order)' : (quote.coinsNote || ''));
     say('buy-offer-note', quote.codeError ? quote.codeError : quote.discountPaise ? '✓ You save ' + money(quote.discountPaise) + '. Some items have a smaller discount so we can keep making them.' : idToken ? 'No member price on this account yet. Codes and bulk price (10+ items) still apply.' : 'Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.');
     let first = true;
