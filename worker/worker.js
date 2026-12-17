@@ -177,6 +177,7 @@ import { runShopEngineCron, handleShopClick, handleShopArt, catalogueFor as shop
 import { handleShopRequest, handleShopRequestArt } from './lib/shop-requests.js';
 import { runQikinkAutosetup, qikinkStatus } from './lib/qikink-autosetup.js';
 import { buildFeed, feedResponse } from './lib/shop-feed.js';
+import { openAIFeedResponse } from './lib/shop-openai-feed.js';
 import { handleShopPin } from './lib/shop-pin.js';
 import { overLimit, sha256Hex } from './lib/rate-limit.js';
 import { SHOP_CATALOGUE } from './lib/shop-catalogue.js';
@@ -345,6 +346,7 @@ export default {
     if(path === 'shop/catalogue' && request.method === 'GET') return handleShopCatalogue(request, env);
     if(path === 'shop/staff/catalogue' && request.method === 'POST') return handleShopStaffCatalogue(request, env); // team-only range (lib/shop-staff.js)
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
+    if(path === 'shop/openai-feed.jsonl' && request.method === 'GET') return openAIFeedResponse(request,env,handleShopCatalogue,e=>shopCatalogueFor(e,SHOP_CATALOGUE));
     if(path === 'shop/referrers/report' && request.method === 'GET') return handleShopReferrerReport(request, env); // founder's signed referral-link report
     const shopPin=path.match(/^shop\/pin\/(\d{6})$/);
     if(shopPin && request.method === 'GET') return handleShopPin(request, env, shopPin[1]);
