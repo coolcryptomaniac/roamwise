@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'tools/marketing/build_play_assets.py'
+      - 'icons/play-store-icon-512.png'
+      - 'assets/img/roamwise-logo-176.webp'
       - 'tools/marketing/capture_public_screens.mjs'
       - '.github/workflows/play-console-creative-pack.yml'
   workflow_dispatch:
