@@ -85,6 +85,34 @@
       },
       "buffer_asset_id": "6b222c6906756dc222749a6b",
       "drive_backup_id": "14dp0SCPYVi4oD92MdTgNGK04tAQEYiMl"
+    },
+    {
+      "date": "2026-12-17",
+      "theme": "CREATORS JOIN",
+      "item": "creator-circle",
+      "cta": "https://roamwise.co.in/circle/",
+      "posts": {
+        "youtube": {
+          "buffer_id": "6b237e13df101201b0d9c118",
+          "status": "error: YouTube daily posting limit reached (not published)"
+        },
+        "linkedin": {
+          "buffer_id": "6b237e147f34d5a51fdd7278",
+          "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7539211823036743680",
+          "status": "sent"
+        },
+        "instagram": {
+          "buffer_id": "6b237e087f34d5a51fdd6ed3",
+          "url": "https://www.instagram.com/reel/DhCgyFmzNfN/",
+          "status": "sent"
+        },
+        "x": {
+          "typefully_draft_id": 12741954,
+          "status": "scheduled 2026-12-17T12:00+05:30"
+        }
+      },
+      "buffer_asset_id": "6b237df5a1932889a0355156",
+      "drive_backup_id": "1Q_ZRBCh-ahv93aX9jquU7Kj8RuTKpLdu"
     }
   ]
 }
