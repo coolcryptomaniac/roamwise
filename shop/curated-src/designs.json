@@ -7224,6 +7224,78 @@
     370,
     255
    ]
+  },
+  {
+   "id": "auto-20261217-staff-team-at-dawn",
+   "src": "staff-team-at-dawn.png",
+   "title": "Team at Dawn",
+   "tagline": "The RoamWise team at first light over the Himalaya. Team only.",
+   "collection": "staff",
+   "keep": "all",
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ],
+   "source": "chatgpt:founder-plus",
+   "products": [
+    "classic-tee",
+    "hoodie",
+    "sweatshirt",
+    "mug",
+    "tote-bag",
+    "cap"
+   ]
+  },
+  {
+   "id": "auto-20261217-staff-crew-at-night",
+   "src": "staff-crew-at-night.png",
+   "title": "Crew at Night",
+   "tagline": "A starry night over a lit Kumaon village: the RoamWise crew. Team only.",
+   "collection": "staff",
+   "keep": "all",
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ],
+   "source": "chatgpt:founder-plus",
+   "products": [
+    "classic-tee",
+    "hoodie",
+    "sweatshirt",
+    "mug",
+    "tote-bag",
+    "cap"
+   ]
+  },
+  {
+   "id": "auto-20261217-staff-team-on-the-road",
+   "src": "staff-team-on-the-road.png",
+   "title": "Team on the Road",
+   "tagline": "Four friends on a Himalayan trail at sunset: Team RoamWise. Team only.",
+   "collection": "staff",
+   "keep": "all",
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ],
+   "source": "chatgpt:founder-plus",
+   "products": [
+    "classic-tee",
+    "hoodie",
+    "sweatshirt",
+    "mug",
+    "tote-bag",
+    "cap"
+   ]
   }
  ]
 }
