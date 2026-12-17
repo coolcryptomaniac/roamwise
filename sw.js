@@ -1,7 +1,7 @@
 /* RoamWise service worker
  * ---------------------------------------------------------------------------
  * Goal: never show an old page, old shop, old CSS or old JS after a deploy, and
- * still open fast and work offline. Strategy (Dec 2026, v177):
+ * still open fast and work offline. Strategy (Dec 2026, v178):
  *
  * 1) HTML, JS, CSS, JSON -> NETWORK-FIRST with a short wait. A conditional
  *    request (cache:'no-cache', If-None-Match) goes out every time, so an
@@ -22,7 +22,7 @@
  *    and promo.mp4. Live data must stay live, and the video is tens of MB.
  * ------------------------------------------------------------------------- */
 
-var VERSION = 'rw-v177-fresh-shell';
+var VERSION = 'rw-v178-golden-brand';
 var HTML_CACHE = VERSION + '-html';
 var ASSET_CACHE = VERSION + '-assets';
 
