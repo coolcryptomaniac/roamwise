@@ -43,6 +43,7 @@ png(icon(32), "icons/favicon-32.png")
 png(icon(512), "icon-512.png")
 icon(256).save(ROOT / "favicon.ico", sizes=[(n,n) for n in (16,32,48,64,128,256)])
 icon(176).save(ROOT / "assets/img/roamwise-logo-176.webp", lossless=True, method=6)
+assert (ROOT/"assets/img/roamwise-logo-176.webp").stat().st_size < 40000, "Keep the shared logo compact"
 png(icon(176), "assets/email/roamwise-logo.png")
 png(icon(199), "certificates/engine/assets/logo.png")
 # Full-bleed navy backing for surfaces that apply their own mask. The gold
