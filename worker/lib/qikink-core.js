@@ -77,7 +77,7 @@ export function buildQikinkOrder(order, skuFor) {
       designs: [{
         design_code: qikinkDesignCode(design.code),
         width_inches: Number(design.widthIn) || 12, height_inches: Number(design.heightIn) || 14,
-        placement_sku: design.placement === 'front' ? 'fr' : 'bk',
+        placement_sku: /^[a-z]{2,5}$/.test(String(design.placementSku || '')) ? design.placementSku : design.placement === 'front' ? 'fr' : 'bk',
         design_link: design.link, mockup_link: design.mockup,
       }].concat(pk ? [{
         /* chest-pocket badge: a full 12x14 in front canvas, so the badge lands on the chest at Qikink's front alignment */

@@ -5,12 +5,14 @@ import { speakable, phraseSet, audioKey, withinBudget, monthKey } from '../worke
 import { handlePahariVoice } from '../worker/handlers/pahari-voice.js';
 
 const book = JSON.parse(readFileSync(new URL('../data/lexicon/phrasebook.json', import.meta.url), 'utf8'));
+const lines = JSON.parse(readFileSync(new URL('../villages/voice-lines.json', import.meta.url), 'utf8'));
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 const r2 = () => { const m = new Map(); return { m, get: async (k) => m.has(k) ? { body: m.get(k) } : null, put: async (k, v) => { m.set(k, v); } }; };
 const say = 'मांठुमा्ंठ हिटौ।';
 const req = (text, lang = 'kfy') => new Request('https://w/voice/pahari?lang=' + lang + '&text=' + encodeURIComponent(text));
 const fakeFetch = (status = 200) => async (url) => {
   if(String(url).endsWith('phrasebook.json')) return new Response(JSON.stringify(book));
+  if(String(url).endsWith('voice-lines.json')) return new Response(JSON.stringify(lines));
   fakeFetch.calls = (fakeFetch.calls || 0) + 1;
   return status === 200 ? new Response(JSON.stringify({ audios: [btoa('ID3fake')] })) : new Response('{}', { status });
 };
@@ -71,4 +73,15 @@ test('bad input is rejected', async () => {
   assert.equal((await handlePahariVoice(req(say, 'hi'), {}, deps())).status, 400);
   assert.equal((await handlePahariVoice(req(''), {}, deps())).status, 400);
   assert.equal((await handlePahariVoice(new Request('https://w/voice/pahari', { method: 'POST' }), {}, deps())).status, 405);
+});
+
+test('Village Corner summaries of trek-base villages may be spoken, in both languages', async () => {
+  assert.ok(lines.kfy.length >= 50 && lines.kfy.length === lines.gbm.length);
+  assert.ok([...lines.kfy, ...lines.gbm].every((l) => l.length <= 300));
+  for(const lang of ['kfy', 'gbm']){
+    const env = { MEDIA: r2(), AI_USAGE: kv(), SARVAM_TTS_KEY: 'k' };
+    const r = await handlePahariVoice(req(lines[lang][0], lang), env, deps());
+    assert.equal(r.status, 200, lang);
+    assert.equal(r.headers.get('Content-Type'), 'audio/mpeg');
+  }
 });

@@ -117,6 +117,17 @@ AI_CREDITS_GATEWAY_ID = ""
 GROQ_MODEL = "openai/gpt-oss-20b"
 WORKERS_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 SARVAM_MODEL = "sarvam-105b-conversations"
+# Grant is off until balance, expiry and licensing are confirmed. Dedicated key only.
+SARVAM_STARTUP_ENABLED = "false"
+# Voice-note pilot: keep off until privacy, vendor retention, platform eligibility and webhook smoke tests are verified.
+SARVAM_BOT_VOICE_ENABLED = "false"
+SARVAM_WHATSAPP_VOICE_ENABLED = "false"
+SARVAM_DOCUMENT_ENABLED = "false"
+SARVAM_GRANT_PAISE = "0"
+SARVAM_GRANT_START = ""
+SARVAM_GRANT_END = ""
+SARVAM_GRANT_MONTHLY_PAISE = "300000"
+SARVAM_GRANT_DAILY_PAISE = "10000"
 # Kala (sacred-art guide, /kala/chat) uses only the free providers above: Workers AI, then Groq (shares GROQ_MONTHLY_REQUEST_CAP).
 GROQ_MONTHLY_REQUEST_CAP = "0"
 # Ailon public retrieval v1 (all optional; paid provider remains off).
@@ -229,6 +240,14 @@ class_name = "AICreditBudget"
 [[migrations]]
 tag = "ai-credit-ledger-v1"
 new_sqlite_classes = ["AICreditAccount", "AICreditBudget"]
+[[durable_objects.bindings]]
+name = "SARVAM_STARTUP_BUDGET"
+class_name = "SarvamStartupBudget"
+
+[[migrations]]
+tag = "sarvam-startup-budget-v1"
+new_sqlite_classes = ["SarvamStartupBudget"]
+
 # OPTIONAL later, after an approved 50-200 document pilot:
 # Use the multilingual BGE-M3 model for Hindi/Kannada/English and create the
 # Vectorize index with the SAME dimensions (BGE-M3 = 1024) and cosine metric:

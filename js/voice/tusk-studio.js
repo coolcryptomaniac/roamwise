@@ -154,6 +154,7 @@
     if(!ensure())return;
     state.active=true;state.answerPending=false;state.interim='';
     var target='heroInput';
+    if(typeof rwVoiceInputSupported==='function' && !rwVoiceInputSupported()){setPhase('error',root.RW_VOICE_UNSUPPORTED||'Voice input unavailable — type instead');return;}
     setPhase('listening','Listening · बोलिए');
     if(typeof rwVoiceStart==='function') rwVoiceStart(target);
     else setPhase('error','Voice input unavailable — type instead');
@@ -489,8 +490,9 @@
       if(state.active && session===state.session && state.phase==='ready')listen(false);
     },180);
   }
+  function listenFailure(message){if(state.active && state.phase==='listening')setPhase('error',message||'Voice input unavailable — type instead');}
   function speechFailure(){if(state.active)setPhase('ready','Voice unavailable. Read above, then tap Speak.');}
-  var api={start:start,stop:stop,isActive:isActive,realtimeAvailable:realtimeAvailable,realtimeStart:realtimeStart,realtimeStop:realtimeStop,listen:listen,transcript:transcript,partialTranscript:partialTranscript,answer:answer,resultModel:resultModel,renderProviderFallback:renderProviderFallback,spokenStyle:spokenStyle,openVoicePicker:openVoicePicker,renderVoicePicker:renderVoicePicker,speechStarted:speechStarted,speechEnd:speechEnd,speechFailure:speechFailure,state:state};
+  var api={start:start,stop:stop,isActive:isActive,realtimeAvailable:realtimeAvailable,realtimeStart:realtimeStart,realtimeStop:realtimeStop,listen:listen,transcript:transcript,partialTranscript:partialTranscript,answer:answer,resultModel:resultModel,renderProviderFallback:renderProviderFallback,spokenStyle:spokenStyle,openVoicePicker:openVoicePicker,renderVoicePicker:renderVoicePicker,speechStarted:speechStarted,speechEnd:speechEnd,speechFailure:speechFailure,listenFailure:listenFailure,state:state};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(root)root.RWTuskVoiceStudio=api;
 })(typeof window!=='undefined'?window:null);

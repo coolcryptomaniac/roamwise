@@ -734,6 +734,281 @@ def d_sukoon_coordinates():
     return img, y
 
 
+# ---------------------------------------------------------------- 7 Dec 2026 weekly trend run
+
+def vada(img, cx, cy, r, fill=(196, 120, 48)):
+    """A bado (urad-dal vada): a fried ring, darker rim."""
+    d = ImageDraw.Draw(img)
+    d.ellipse((cx - r, cy - r * 0.62, cx + r, cy + r * 0.62), fill=(150, 82, 30))
+    d.ellipse((cx - r * 0.92, cy - r * 0.56, cx + r * 0.92, cy + r * 0.5), fill=fill)
+    d.ellipse((cx - r * 0.28, cy - r * 0.18, cx + r * 0.28, cy + r * 0.16), fill=(0, 0, 0, 0))
+    for k in range(7):
+        a = k * 2 * math.pi / 7
+        px, py = cx + math.cos(a) * r * 0.62, cy + math.sin(a) * r * 0.36
+        d.ellipse((px - 14, py - 10, px + 14, py + 10), fill=(230, 160, 80))
+
+
+def gold_pot(img, cx, cy, s):
+    """A ghado (round water pot) brimming with gold coins."""
+    d = ImageDraw.Draw(img)
+    d.ellipse((cx - s, cy - s * 0.7, cx + s, cy + s), fill=GOLD)
+    d.rectangle((cx - s * 0.45, cy - s * 1.0, cx + s * 0.45, cy - s * 0.55), fill=GOLD)
+    d.ellipse((cx - s * 0.62, cy - s * 1.15, cx + s * 0.62, cy - s * 0.85), fill=(200, 140, 60))
+    for k, (dx, dy) in enumerate(((-0.35, -1.18), (0.0, -1.3), (0.32, -1.2), (-0.15, -1.42), (0.18, -1.5))):
+        x, y = cx + s * dx, cy + s * dy
+        d.ellipse((x - s * 0.17, y - s * 0.09, x + s * 0.17, y + s * 0.09), fill=MARIGOLD, outline=(150, 90, 20), width=8)
+    d.arc((cx - s * 0.8, cy - s * 0.2, cx + s * 0.8, cy + s * 0.5), 200, 340, fill=(255, 236, 180), width=max(10, s // 14))
+    for a in range(0, 360, 45):  # sparkle
+        x, y = cx + s * 1.25 * math.cos(math.radians(a)), cy - s * 0.9 + s * 0.5 * math.sin(math.radians(a))
+        if a in (0, 135, 225):
+            d.regular_polygon((x, y, 34), 4, rotation=45, fill=CREAM)
+
+
+def bukhari(img, cx, cy, s):
+    """The pahadi bukhari: a black iron wood stove, glowing window, chimney pipe, a kettle on top."""
+    d = ImageDraw.Draw(img)
+    iron, edge = (62, 64, 74), CREAM
+    d.rounded_rectangle((cx - s, cy - s * 0.55, cx + s, cy + s * 0.75), radius=s // 10, fill=iron, outline=edge, width=max(10, s // 30))
+    d.rounded_rectangle((cx - s * 0.62, cy - s * 0.25, cx + s * 0.62, cy + s * 0.5), radius=s // 14, fill=(30, 18, 12), outline=GOLD, width=12)
+    for k, col in enumerate(((214, 60, 30), MARIGOLD, (255, 220, 120))):  # flames
+        f = 1 - k * 0.28
+        d.polygon([(cx - s * 0.5 * f, cy + s * 0.45), (cx - s * 0.28 * f, cy - s * 0.05 * f), (cx - s * 0.1 * f, cy + s * 0.15),
+                   (cx + s * 0.05 * f, cy - s * 0.2 * f), (cx + s * 0.22 * f, cy + s * 0.12), (cx + s * 0.4 * f, cy - s * 0.02 * f), (cx + s * 0.5 * f, cy + s * 0.45)], fill=col)
+    for lx in (-0.75, 0.75):
+        d.rectangle((cx + s * lx - 22, cy + s * 0.75, cx + s * lx + 22, cy + s * 1.0), fill=edge)
+    d.rectangle((cx + s * 0.55, cy - s * 1.6, cx + s * 0.78, cy - s * 0.55), fill=iron, outline=edge, width=10)  # chimney
+    x = cx + s * 0.66  # smoke curling up
+    d.line([(x, cy - s * 1.7), (x - s * 0.2, cy - s * 1.95), (x + s * 0.1, cy - s * 2.2), (x - s * 0.1, cy - s * 2.45)],
+           fill=(170, 170, 185), width=max(8, s // 28), joint='curve')
+    d.chord((cx - s * 0.55, cy - s * 0.95, cx - s * 0.05, cy - s * 0.45), 180, 360, fill=COPPER)  # kettle
+    d.rectangle((cx - s * 0.55, cy - s * 0.7, cx - s * 0.05, cy - s * 0.55), fill=COPPER)
+    d.line((cx - s * 0.05, cy - s * 0.7, cx + s * 0.12, cy - s * 0.85), fill=COPPER, width=18)
+    d.arc((cx - s * 0.45, cy - s * 1.1, cx - s * 0.15, cy - s * 0.8), 180, 360, fill=COPPER, width=12)
+
+
+def arrow(img, cx, cy, s, fill=MARIGOLD):
+    """A hand-drawn arrow pointing right (the couple 'that one' arrow)."""
+    d = ImageDraw.Draw(img)
+    pts = [(cx - s, cy + s * 0.12), (cx - s * 0.5, cy - s * 0.1), (cx, cy + s * 0.05), (cx + s * 0.7, cy - s * 0.02)]
+    d.line(pts, fill=fill, width=max(18, s // 9), joint='curve')
+    d.polygon([(cx + s, cy - s * 0.04), (cx + s * 0.55, cy - s * 0.32), (cx + s * 0.62, cy + s * 0.24)], fill=fill)
+
+
+def d_pahadi_perks():
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((300, 260, W - 300, 2050), radius=70, outline=CREAM, width=24)
+    d.rectangle((312, 272, W - 312, 520), fill=CREAM)
+    text(img, 'OFFER LETTER · PAHAD PVT. LTD.', fit_font('bebas', 'OFFER LETTER · PAHAD PVT. LTD.', 2100, 200), 320, (20, 22, 34))
+    rows = [('✓', 'Desk view: Himalaya', LEAF), ('✓', 'Chai: unlimited', LEAF), ('✓', 'Commute: bas 2 km', LEAF),
+            ('✓', 'Salary: sukoon', LEAF), ('✗', 'Wi-Fi: kabhi kabhi', BURANSH)]
+    f = F('kalam', 190)
+    for k, (mark, line, col) in enumerate(rows):
+        y = 640 + k * 270
+        d.rounded_rectangle((450, y, 640, y + 190), radius=36, outline=col, width=16)
+        if mark == '✓':
+            d.line([(495, y + 100), (535, y + 140), (600, y + 50)], fill=col, width=26, joint='curve')
+        else:
+            d.line([(500, y + 50), (590, y + 140)], fill=col, width=26); d.line([(590, y + 50), (500, y + 140)], fill=col, width=26)
+        d.text((720, y + 95), line, font=f, fill=CREAM, anchor='lm')
+    y = text(img, 'PAHADI PERKS', fit_font('bungee', 'PAHADI PERKS', 2600, 600), 2250, CREAM, shadow=(0, 24, GERU))
+    y = text(img, 'corporate could never.', fit_font('pacifico', 'corporate could never.', 2200), y + 50, MARIGOLD)
+    return img, y
+
+
+def d_le_kauva_bado():
+    img = canvas()
+    crow(img, W // 2 - 380, 640, 360)
+    vada(img, W // 2 + 520, 560, 250)
+    arrow(img, W // 2 + 120, 1120, 300, CREAM)
+    gold_pot(img, W // 2 + 800, 1180, 230)
+    y = text(img, 'ले कौवा बड़ो,', fit_font('yatra', 'ले कौवा बड़ो,', 2600, lang='hi'), 1560, CREAM, lang='hi')
+    y = text(img, 'मकें दिजा सुनौक घड़ो', fit_font('yatra', 'मकें दिजा सुनौक घड़ो', 2600, lang='hi'), y + 30, MARIGOLD, shadow=(0, 18, GERU), lang='hi')
+    y = text(img, 'GHUGHUTIYA · BEST DEAL OF THE YEAR', fit_font('bebas', 'GHUGHUTIYA · BEST DEAL OF THE YEAR', 2500), y + 120, GOLD)
+    return img, y
+
+
+def d_bukhari_season():
+    img = canvas()
+    stars(img, 26, (300, 200, W - 300, 700), CREAM, seed=21)
+    bukhari(img, W // 2, 1150, 560)
+    y = text(img, 'BUKHARI SEASON', fit_font('bebas', 'BUKHARI SEASON', 2700, 900), 1960, MARIGOLD, shadow=(0, 26, GERU))
+    y = text(img, 'भ्यार जाड़ छ, भितेर ऐजा', fit_font('rozha', 'भ्यार जाड़ छ, भितेर ऐजा', 2500, lang='hi'), y + 70, CREAM, lang='hi')
+    y = text(img, 'heater? blower? na. bukhari.', F('kalam', 160), y + 90, GOLD)
+    return img, y
+
+
+def d_saal_naya():
+    img = canvas()
+    y = text(img, 'BYE 2026 · HI 2027', fit_font('bebas', 'BYE 2026 · HI 2027', 1900, 500), 260, (130, 135, 160))
+    y = text(img, 'SAAL NAYA.', fit_font('abril', 'SAAL NAYA.', 2600), y + 80, CREAM)
+    mountains(img, y + 60, 560, 2500, fill=CREAM, snow=WHITE)
+    sun(img, W // 2 + 700, y + 220, 120, MARIGOLD, rays=False)
+    y = text(img, 'Pahad wahi.', fit_font('pacifico', 'Pahad wahi.', 2400), y + 720, MARIGOLD, shadow=(14, 14, GERU))
+    y = text(img, 'new year. same mountains. new excuses to go.', F('kalam', 130), y + 90, GOLD)
+    return img, y
+
+
+def d_myar_pahadi():
+    img = canvas()
+    y = text(img, 'HARD LAUNCH', fit_font('bebas', 'HARD LAUNCH', 2000, 500), 300, GOLD)
+    y = text(img, 'म्यर पहाड़ी', fit_font('rozha', 'म्यर पहाड़ी', 2700, lang='hi'), y + 80, CREAM, shadow=(0, 26, (196, 30, 46)), lang='hi')
+    arrow(img, W // 2, y + 380, 820, MARIGOLD)
+    y = text(img, 'MYAR PAHADI · AT 2,000 M', fit_font('bebas', 'MYAR PAHADI · AT 2,000 M', 2300), y + 700, CREAM)
+    return img, y
+
+
+# ---------------------------------------------------------------- 14 Dec 2026 weekly trend run
+
+def goat(img, cx, cy, s, color=CREAM, horn=GOLD):
+    """A pahadi bakri in profile, walking right (towards the mountains), made of simple shapes."""
+    d = ImageDraw.Draw(img)
+    lw = max(10, int(s // 9))
+    for k, (lx, ph) in enumerate(((-0.62, 0.18), (-0.38, -0.12), (0.42, -0.15), (0.66, 0.16))):  # legs mid-stride
+        x = cx + s * lx
+        d.line([(x, cy + s * 0.3), (x + s * ph, cy + s * 0.78), (x + s * ph * 1.2, cy + s * 1.15)], fill=color, width=lw, joint='curve')
+        d.ellipse((x + s * ph * 1.2 - lw, cy + s * 1.12 - lw * 0.6, x + s * ph * 1.2 + lw, cy + s * 1.15 + lw * 0.6), fill=(110, 110, 120))
+    d.ellipse((cx - s * 0.95, cy - s * 0.42, cx + s * 0.9, cy + s * 0.48), fill=color)                  # body
+    d.polygon([(cx + s * 0.55, cy - s * 0.25), (cx + s * 0.98, cy - s * 0.82), (cx + s * 1.18, cy - s * 0.62), (cx + s * 0.85, cy + s * 0.05)], fill=color)  # neck
+    d.ellipse((cx + s * 0.86, cy - s * 1.0, cx + s * 1.34, cy - s * 0.58), fill=color)                   # head
+    d.polygon([(cx + s * 1.2, cy - s * 0.86), (cx + s * 1.58, cy - s * 0.6), (cx + s * 1.5, cy - s * 0.46), (cx + s * 1.18, cy - s * 0.6)], fill=color)  # muzzle
+    d.polygon([(cx + s * 1.38, cy - s * 0.5), (cx + s * 1.5, cy - s * 0.5), (cx + s * 1.42, cy - s * 0.22)], fill=color)  # beard
+    d.arc((cx + s * 0.62, cy - s * 1.42, cx + s * 1.2, cy - s * 0.78), 200, 330, fill=horn, width=lw)   # horn, swept back
+    d.polygon([(cx + s * 0.9, cy - s * 0.86), (cx + s * 0.66, cy - s * 0.66), (cx + s * 0.92, cy - s * 0.72)], fill=(200, 190, 175))  # ear
+    d.ellipse((cx + s * 1.13, cy - s * 0.86, cx + s * 1.2, cy - s * 0.79), fill=(20, 22, 34))             # eye
+    d.polygon([(cx - s * 0.9, cy - s * 0.2), (cx - s * 1.15, cy - s * 0.5), (cx - s * 1.05, cy - s * 0.12)], fill=color)  # tail up
+
+
+def skyline(img, x0, x1, base, color=(96, 100, 118), seed=7):
+    """A flat grey city of towers and cranes: what the bakri is walking away from."""
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(seed)
+    x = x0
+    while x < x1:
+        w = rnd.randint(90, 170)
+        h = rnd.randint(260, 640)
+        d.rectangle((x, base - h, min(x1, x + w), base), fill=color)
+        for wy in range(base - h + 40, base - 40, 70):  # dim windows
+            for wx in range(x + 22, min(x1, x + w) - 30, 46):
+                if rnd.random() < 0.35:
+                    d.rectangle((wx, wy, wx + 20, wy + 30), fill=(70, 72, 86))
+        x += w + rnd.randint(6, 26)
+    d.line((x0, base, x1, base), fill=color, width=12)
+
+
+def harmonium(img, cx, cy, s, wood=(120, 64, 34)):
+    """A hand harmonium: wooden case, a row of white and black keys, folded bellows behind, stops on top."""
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((cx - s, cy - s * 0.42, cx + s, cy + s * 0.42), radius=s // 14, fill=wood, outline=GOLD, width=max(8, s // 40))
+    for k in range(7):  # bellows folds
+        y = cy - s * 0.38 + k * s * 0.11
+        d.line((cx - s * 0.92, y, cx - s * 0.6, y + s * 0.05), fill=(80, 40, 22), width=10)
+    d.rectangle((cx - s * 0.55, cy - s * 0.05, cx + s * 0.92, cy + s * 0.3), fill=CREAM)
+    n = 16
+    kw = s * 1.47 / n
+    for k in range(n + 1):
+        x = cx - s * 0.55 + k * kw
+        d.line((x, cy - s * 0.05, x, cy + s * 0.3), fill=(60, 50, 40), width=5)
+    for k in range(n):
+        if k % 7 in (0, 1, 3, 4, 5):
+            x = cx - s * 0.55 + (k + 1) * kw
+            d.rectangle((x - kw * 0.3, cy - s * 0.05, x + kw * 0.3, cy + s * 0.14), fill=(30, 26, 26))
+    for k in range(6):  # drone stops
+        x = cx - s * 0.4 + k * s * 0.22
+        d.ellipse((x - s * 0.05, cy - s * 0.32, x + s * 0.05, cy - s * 0.22), fill=GOLD)
+
+
+def tabla(img, cx, cy, s):
+    """The pair: the wooden dayan (tall) and the metal bayan (round), black syahi circles on top."""
+    d = ImageDraw.Draw(img)
+    x = cx - s * 0.6  # bayan
+    d.chord((x - s * 0.55, cy - s * 0.5, x + s * 0.55, cy + s * 0.75), 0, 360, fill=COPPER)
+    d.ellipse((x - s * 0.5, cy - s * 0.52, x + s * 0.5, cy - s * 0.22), fill=CREAM)
+    d.ellipse((x - s * 0.08, cy - s * 0.44, x + s * 0.22, cy - s * 0.3), fill=(30, 26, 26))
+    x = cx + s * 0.55  # dayan
+    d.polygon([(x - s * 0.36, cy - s * 0.55), (x + s * 0.36, cy - s * 0.55), (x + s * 0.42, cy + s * 0.75), (x - s * 0.42, cy + s * 0.75)], fill=(120, 64, 34))
+    for k in range(6):  # straps
+        xx = x - s * 0.34 + k * s * 0.136
+        d.line((xx, cy - s * 0.5, xx + (k - 2.5) * s * 0.02, cy + s * 0.72), fill=CREAM, width=8)
+    d.ellipse((x - s * 0.38, cy - s * 0.68, x + s * 0.38, cy - s * 0.44), fill=CREAM)
+    d.ellipse((x - s * 0.13, cy - s * 0.6, x + s * 0.13, cy - s * 0.52), fill=(30, 26, 26))
+
+
+def sangam(img, cx, top, w, h):
+    """Bageshwar: the Saryu and the Gomti meeting under a rising Makar sun, the ridge behind."""
+    d = ImageDraw.Draw(img)
+    sun(img, cx, top + h * 0.3, int(h * 0.2), MARIGOLD)
+    mountains(img, int(top + h * 0.2), int(h * 0.4), w, fill=(70, 80, 110), snow=CREAM, cx=cx)
+    lw = int(h * 0.09)
+    left = [(cx - w * 0.48, top + h * 0.62), (cx - w * 0.3, top + h * 0.7), (cx - w * 0.12, top + h * 0.8), (cx, top + h * 0.92)]
+    right = [(cx + w * 0.48, top + h * 0.6), (cx + w * 0.3, top + h * 0.72), (cx + w * 0.12, top + h * 0.8), (cx, top + h * 0.92)]
+    for pts, col in ((left, SKY), (right, TEAL)):
+        d.line(pts, fill=col, width=lw, joint='curve')
+    d.line([(cx, top + h * 0.92), (cx, top + h * 1.02)], fill=(110, 200, 230), width=int(lw * 1.4))
+    f = F('mukta', int(h * 0.07))
+    d.text((cx - w * 0.3, top + h * 0.82), 'सरयू', font=f, fill=SKY, anchor='mt', language='hi')
+    d.text((cx + w * 0.3, top + h * 0.82), 'गोमती', font=f, fill=TEAL, anchor='mt', language='hi')
+
+
+def plank_table(img, x0, x1, y, color=(150, 96, 54)):
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((x0, y, x1, y + 90), radius=20, fill=color)
+    d.line((x0 + 30, y + 30, x1 - 30, y + 30), fill=(120, 74, 40), width=8)
+    for x in (x0 + 140, x1 - 180):
+        d.rectangle((x, y + 90, x + 50, y + 520), fill=(120, 74, 40))
+
+
+def d_uttaraini_kautik():
+    img = canvas()
+    sangam(img, W // 2, 160, 2600, 1500)
+    y = text(img, 'उत्तरैणी कौतिक', fit_font('rozha', 'उत्तरैणी कौतिक', 2700, lang='hi'), 1760, CREAM, shadow=(0, 26, GERU), lang='hi')
+    y = text(img, 'BAGESHWAR · SARYU–GOMTI SANGAM', fit_font('bebas', 'BAGESHWAR · SARYU–GOMTI SANGAM', 2500), y + 90, GOLD)
+    y = text(img, 'the sun turns north. the hills come to the fair.', fit_font('kalam', 'the sun turns north. the hills come to the fair.', 2500, 170), y + 80, MARIGOLD)
+    return img, y
+
+
+def d_hit_pahad():
+    img = canvas()
+    mountains(img, 480, 960, 2100, fill=(70, 80, 110), snow=CREAM, cx=W // 2 + 380)
+    skyline(img, 220, 1100, 1430)
+    d = ImageDraw.Draw(img)
+    d.line([(560, 1440), (1300, 1440), (1900, 1420), (2700, 1400)], fill=(150, 120, 90), width=16, joint='curve')  # the path out
+    goat(img, W // 2 + 60, 1440 - 1.15 * 330, 330)
+    y = text(img, 'हिट पहाड़', fit_font('rozha', 'हिट पहाड़', 2500, lang='hi'), 1660, CREAM, shadow=(0, 26, GERU), lang='hi')
+    y = text(img, 'BYE, PLAINS. NOT LOOKING BACK.', fit_font('bebas', 'BYE, PLAINS. NOT LOOKING BACK.', 2500), y + 90, MARIGOLD)
+    y = text(img, 'one bakri. one direction. upar.', F('kalam', 170), y + 80, GOLD)
+    return img, y
+
+
+def d_bring_to_the_table():
+    img = canvas()
+    y = text(img, 'WHAT I BRING', fit_font('bebas', 'WHAT I BRING', 2600, 900), 160, CREAM)
+    y = text(img, 'to the table', fit_font('pacifico', 'to the table', 2200), y + 10, MARIGOLD, shadow=(12, 12, GERU))
+    top = y + 620
+    bowl(img, 760, top - 270, 330)
+    baal_mithai(img, 1250, top - 230, 520, 200)
+    chai(img, 2120, top - 360, 240)
+    singori(img, 2560, top - 250, 200)
+    plank_table(img, 300, W - 300, top)
+    f = F('kalam', 120)
+    d = ImageDraw.Draw(img)
+    for x, label in ((760, 'bhatt'), (1510, 'baal mithai'), (2120, 'chai'), (2560, 'singori')):
+        d.text((x, top + 600), label, font=f, fill=GOLD, anchor='mt')
+    y = text(img, '+ sukoon, free with every order', F('kalam', 170), top + 820, CREAM)
+    return img, y
+
+
+def d_baithki_holi():
+    img = canvas()
+    harmonium(img, W // 2 - 420, 900, 560)
+    tabla(img, W // 2 + 780, 860, 380)
+    stars(img, 22, (300, 160, W - 300, 420), GOLD, seed=33)
+    y = text(img, 'बैठकी होली', fit_font('rozha', 'बैठकी होली', 2700, lang='hi'), 1480, CREAM, shadow=(0, 26, (196, 30, 46)), lang='hi')
+    y = text(img, 'PAUSH KE ITWAAR SE PHAGUN TAK', fit_font('bebas', 'PAUSH KE ITWAAR SE PHAGUN TAK', 2500), y + 90, MARIGOLD)
+    y = text(img, 'harmonium on. raag kafi. chai on repeat.', fit_font('kalam', 'harmonium on. raag kafi. chai on repeat.', 2500, 170), y + 80, GOLD)
+    return img, y
+
+
 AI = OUT / 'ai'  # cinematic art made in Suno (Visuals) or ChatGPT: shop/curated-src/slogans/ai/<short>.jpg, no text in it
 
 
@@ -814,8 +1089,31 @@ DESIGNS = {
     'auto-20261205-slogan-dhaba-noodles': (lambda: ai_hero('dhaba-noodles', AI_LINES['dhaba-noodles']), 'Noodles At 3,000 M Hit Different', 'Snow outside, a kettle on the stove and the best bowl of your life at a pass-top dhaba.', True),
     'auto-20261205-slogan-pahadi-gps': (lambda: ai_hero('pahadi-gps', AI_LINES['pahadi-gps']), 'Pahadi GPS', '“Bas aage se left, phir seedha upar.” Every direction in the hills, in one signpost.', True),
     'auto-20261205-slogan-rave-in-the-clouds': (lambda: ai_hero('rave-in-the-clouds', AI_LINES['rave-in-the-clouds']), 'Rave In The Clouds', 'Lasers over snow peaks, the drop at 3,000 m. The Rave Series goes high.', False),
+    'auto-20261208-slogan-shaadi-pahadon-mein': (lambda: ai_hero('shaadi-pahadon-mein', AI_LINES['shaadi-pahadon-mein']), 'Shaadi Pahadon Mein', 'Mandap in a meadow, marigolds on every pillar and snow peaks on the guest list. The destination wedding, pahadi style.', False),
+    'auto-20261208-slogan-pichhaura-bride': (lambda: ai_hero('pichhaura-bride', AI_LINES['pichhaura-bride']), 'Rangwali Pichhaura', 'Saffron, red dots and a gold border: the drape every Kumaoni bride waits for.', False),
+    'auto-20261208-slogan-team-bride': (lambda: ai_hero('team-bride', AI_LINES['team-bride']), 'Team Bride', 'Bangles, mehndi and marigolds. Here for her, the photos and the dance floor.', False),
+    'auto-20261208-slogan-team-groom': (lambda: ai_hero('team-groom', AI_LINES['team-groom']), 'Team Groom', 'Safa tied, garland ready. Here for him, the baraat and second helpings.', False),
+    'auto-20261208-slogan-honeymoon-mode': (lambda: ai_hero('honeymoon-mode', AI_LINES['honeymoon-mode']), 'Honeymoon Mode: On', 'Two cups of chai, one blanket, one valley at sunrise. Phones on silent.', False),
+    'auto-20261208-slogan-just-married': (lambda: ai_hero('just-married', AI_LINES['just-married']), 'Just Married', 'A scooter in marigolds, two helmets and a hill road at sunset. First trip as two.', False),
+    'auto-20261208-slogan-chhota-pahadi': (lambda: ai_hero('chhota-pahadi', AI_LINES['chhota-pahadi']), 'Chhota Pahadi', 'Small size, full mountain. For the littlest pahadi in the house.', False),
+    'auto-20261208-slogan-aama-favourite': (lambda: ai_hero('aama-favourite', AI_LINES['aama-favourite']), "Aama's Favourite", 'Every grandmother has one. This one is wearing it.', False),
+    'auto-20261208-slogan-little-explorer': (lambda: ai_hero('little-explorer', AI_LINES['little-explorer']), 'Little Explorer', 'Backpack, binoculars, a map and somewhere to be. Next stop: Kumaon.', False),
+    'auto-20261208-slogan-bas-2-km-aur': (lambda: ai_hero('bas-2-km-aur', AI_LINES['bas-2-km-aur']), 'Are We There Yet?', 'Every hill road trip, every five minutes. The answer never changes: bas 2 km aur.', False),
+    'auto-20261208-slogan-ghar-ka-superstar': (lambda: ai_hero('ghar-ka-superstar', AI_LINES['ghar-ka-superstar']), 'Ghar Ka Superstar', 'The star of every family function. Makes an entry only after nap time.', False),
+    'auto-20261208-slogan-phool-dei': (lambda: ai_hero('phool-dei', AI_LINES['phool-dei']), 'Phool Dei', 'Spring morning, a basket of flowers and a blessing for every doorstep.', False),
     'auto-20261206-slogan-thand-nahi-lagti': (lambda: ai_hero('thand-nahi-lagti', AI_LINES['thand-nahi-lagti']), 'Thand Nahi Lagti', 'Minus five, snowing, everyone in jackets. The pahadi? T-shirt. Obviously.', True),
     'auto-20261206-slogan-bandar-chashma': (lambda: ai_hero('bandar-chashma', AI_LINES['bandar-chashma']), 'Bandar Le Gaya Chashma', 'Every hill-station trip has one villain, and he looks great in your sunglasses.', True),
+    # 7 Dec 2026 weekly trend run: drawn in code now; drop the cinematic art (PROMPTS.md) to upgrade each one
+    'auto-20261207-slogan-le-kauva-bado': (d_le_kauva_bado, 'Le Kauva Bado', 'The Ghughutiya bargain every Kumaoni child makes: one bado for the crow, a pot of gold for me.', True),
+    'auto-20261207-slogan-bukhari-season': (d_bukhari_season, 'Bukhari Season', '“It’s cold outside, come in”: the iron stove, the kettle and the whole family round it.', True),
+    'auto-20261207-slogan-pahadi-perks': (d_pahadi_perks, 'Pahadi Perks', 'The offer letter from Pahad Pvt. Ltd.: Himalaya desk view, unlimited chai, salary paid in sukoon.', True),
+    'auto-20261207-slogan-saal-naya-pahad-wahi': (d_saal_naya, 'Saal Naya, Pahad Wahi', 'New year, same mountains, new excuses to go. The 2027 resolution that actually sticks.', True),
+    'auto-20261207-slogan-myar-pahadi': (d_myar_pahadi, 'Myar Pahadi', 'The hard launch, Kumaoni style: म्यर पहाड़ी (my pahadi), with an arrow. Buy two.', False),
+    # 14 Dec 2026 weekly trend run: drawn in code now; drop the cinematic art (PROMPTS.md) to upgrade each one
+    'auto-20261214-slogan-uttaraini-kautik': (d_uttaraini_kautik, 'Uttaraini Kautik', 'Bageshwar’s Uttarayani fair, where the Saryu meets the Gomti under the Makar sun. The hills come to the fair.', True),
+    'auto-20261214-slogan-hit-pahad': (d_hit_pahad, 'Hit Pahad', 'One bakri, walking away from the city towards the snow, not looking back. हिट पहाड़: come on, to the hills.', True),
+    'auto-20261214-slogan-bring-to-the-table': (d_bring_to_the_table, 'What I Bring To The Table', 'Bhatt, baal mithai, chai and singori on a wooden plank. Sukoon free with every order.', True),
+    'auto-20261214-slogan-baithki-holi': (d_baithki_holi, 'Baithki Holi Season', 'Harmonium, tabla and raag kafi from the first Sunday of Paush to Phagun: Kumaon’s sitting Holi.', True),
 }
 
 
@@ -829,6 +1127,20 @@ AI_LINES = {
     'maal-baal-pataal': [('माल · बाल · पटाल', 'rozha', 640, CREAM, GERU), ('MAAL  ·  BAAL  ·  PATAAL', 'bebas', 300, MARIGOLD, None)],
     'bedu-pako': [('बेड़ु पाको बारामासा', 'yatra', 520, CREAM, (120, 50, 110)), ('THE FOLK SONG OF THE HILLS', 'bebas', 200, GOLD, None)],
     'kafal-pako': [('काफल पाको,', 'yatra', 480, CREAM, None), ('मैंल नि चाखो', 'yatra', 480, (230, 70, 90), None)],
+    # Wedding and honeymoon range (7 Dec 2026, founder: "same we can have for wedding and honeymoon"; art from the free cloud bridge, our own words)
+    'shaadi-pahadon-mein': [('शादी पहाड़ों में', 'rozha', 560, CREAM, GERU), ('mandap · mountains · marigold', 'kalam', 190, GOLD, None)],
+    'pichhaura-bride': [('रंगवाली पिछौड़ा', 'rozha', 560, CREAM, GERU), ('the bride wore tradition', 'kalam', 210, MARIGOLD, None)],
+    'team-bride': [('TEAM BRIDE', 'bebas', 700, CREAM, (110, 30, 30)), ('ladkiwale · here for the dance floor', 'kalam', 190, MARIGOLD, None)],
+    'team-groom': [('TEAM GROOM', 'bebas', 700, CREAM, (70, 45, 20)), ('baraati · here for the food', 'kalam', 200, MARIGOLD, None)],
+    'honeymoon-mode': [('Honeymoon', 'pacifico', 460, CREAM, (60, 30, 10)), ('MODE: ON', 'bebas', 420, MARIGOLD, (110, 50, 20)), ('do chai · ek pahad', 'kalam', 190, GOLD, None)],
+    'just-married': [('JUST MARRIED', 'bebas', 660, CREAM, (30, 60, 110)), ('first trip as two', 'kalam', 220, MARIGOLD, None)],
+    # Kids' range (7 Dec 2026, founder: Kumaoni, travel and filmi-style originals for children; art from the free cloud bridge)
+    'chhota-pahadi': [('छोटा पहाड़ी', 'rozha', 600, CREAM, GERU), ('small size · full mountain', 'kalam', 190, GOLD, None)],
+    'aama-favourite': [("Aama's favourite", 'pacifico', 420, CREAM, (60, 30, 10)), ('आमा की जान', 'mukta', 260, MARIGOLD, None)],
+    'little-explorer': [('LITTLE EXPLORER', 'bebas', 600, CREAM, (30, 60, 110)), ('next stop: Kumaon', 'kalam', 220, GOLD, None)],
+    'bas-2-km-aur': [('ARE WE THERE YET?', 'bebas', 540, CREAM, (20, 70, 40)), ('“bas 2 km aur.”', 'kalam', 260, MARIGOLD, None)],
+    'ghar-ka-superstar': [('GHAR KA', 'bebas', 420, CREAM, (70, 45, 20)), ('Superstar', 'pacifico', 520, MARIGOLD, (110, 50, 20)), ('entry after nap time', 'kalam', 180, GOLD, None)],
+    'phool-dei': [('फूलदेई', 'rozha', 620, CREAM, GERU), ('छम्मा देई · flowers on every doorstep', 'mukta', 170, GOLD, None)],
     'ghughuti-basuti': [('घुघुती बासूती', 'rozha', 560, CREAM, GERU), ('ama’s lullaby, still playing in my head', 'kalam', 150, GOLD, None)],
     'pahadi-chhu': [('मैं पहाड़ी छूँ', 'rozha', 640, CREAM, (60, 64, 90)), ('PAHADI BY BIRTH.  PAHADI BY HEART.', 'bebas', 220, MARIGOLD, None)],
     'altitude-attitude': [('ALTITUDE > ATTITUDE', 'bungee', 300, CREAM, (60, 64, 90)), ('ALMORA · 1,642 M ABOVE YOUR PROBLEMS', 'bebas', 190, GOLD, None)],
@@ -856,6 +1168,15 @@ AI_LINES = {
     'rave-in-the-clouds': [('RAVE IN THE CLOUDS', 'bebas', 560, (200, 170, 255), (60, 20, 110)), ('KUMAIONYX · RAVE SERIES', 'bebas', 200, GOLD, None)],
     'thand-nahi-lagti': [('THAND NAHI LAGTI', 'bebas', 640, CREAM, (30, 60, 110)), ('−5°C · snowing · still in a t-shirt', 'kalam', 190, SKY, None)],
     'bandar-chashma': [('BANDAR LE GAYA', 'bebas', 600, CREAM, (70, 45, 20)), ('mera chashma.', 'pacifico', 330, MARIGOLD, (110, 50, 20))],
+    'le-kauva-bado': [('ले कौवा बड़ो,', 'yatra', 480, CREAM, None), ('मकें दिजा सुनौक घड़ो', 'yatra', 440, MARIGOLD, GERU), ('GHUGHUTIYA · BEST DEAL OF THE YEAR', 'bebas', 190, GOLD, None)],
+    'bukhari-season': [('BUKHARI SEASON', 'bebas', 680, MARIGOLD, GERU), ('भ्यार जाड़ छ, भितेर ऐजा', 'rozha', 300, CREAM, None)],
+    'pahadi-perks': [('PAHADI PERKS', 'bungee', 420, CREAM, GERU), ('corporate could never.', 'pacifico', 300, MARIGOLD, None)],
+    'saal-naya-pahad-wahi': [('SAAL NAYA.', 'abril', 460, CREAM, None), ('Pahad wahi.', 'pacifico', 420, MARIGOLD, GERU)],
+    'myar-pahadi': [('म्यर पहाड़ी', 'rozha', 640, CREAM, (196, 30, 46)), ('HARD LAUNCH · AT 2,000 M', 'bebas', 230, GOLD, None)],
+    'uttaraini-kautik': [('उत्तरैणी कौतिक', 'rozha', 600, CREAM, GERU), ('BAGESHWAR · SARYU–GOMTI SANGAM', 'bebas', 220, GOLD, None)],
+    'hit-pahad': [('हिट पहाड़', 'rozha', 680, CREAM, GERU), ('BYE, PLAINS. NOT LOOKING BACK.', 'bebas', 230, MARIGOLD, None)],
+    'bring-to-the-table': [('WHAT I BRING', 'bebas', 620, CREAM, None), ('to the table', 'pacifico', 380, MARIGOLD, GERU)],
+    'baithki-holi': [('बैठकी होली', 'rozha', 640, CREAM, (196, 30, 46)), ('PAUSH KE ITWAAR SE PHAGUN TAK', 'bebas', 220, MARIGOLD, None)],
 }
 
 

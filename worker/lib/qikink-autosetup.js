@@ -23,6 +23,7 @@ const APPAREL_PT = ['1', '17'];
 const MORE_PT = ['2', '5', '23', '17', '1'];
 const PT = (...first) => [...new Set([...first, ...APPAREL_PT, ...MORE_PT])];
 const W6 = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const POCKETS = ['lp', 'rp', 'pk', 'fr']; // pocket placement codes to try for bottomwear, most likely first
 export const CANDIDATES = Object.freeze({
   'oversized-tee': [{ code: 'UOsMRnHs', label: 'Black', printTypes: APPAREL_PT }],           // Oversized Classic T-Shirt | UC22
   'hoodie': [{ code: 'UOsHd', label: 'Black', printTypes: APPAREL_PT }],                     // TriLayer Comfort Oversized Hoodie | UH32
@@ -48,7 +49,10 @@ export const CANDIDATES = Object.freeze({
   'headband': [{ code: 'UAOPHdBnd', label: 'Headband', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', also: ['bk'], extra: 'headband' }], // Front + Back   // Headband
   'scrunchie': [{ code: 'UAOPScrn', label: 'Scrunchie', colour: 'Wh', sizes: ['NA'], printTypes: PT('2'), placement: 'fr', extra: 'scrunchie' }], // AOP Womens Scrunchies
   'bucket-hat': [{ code: 'UBktht', label: 'Black bucket hat', sizes: ['NA'], printTypes: PT('1', '17'), placement: 'fr', extra: 'hat' }],        // Classic Bucket Hat | BH35
-  'beanie': [{ code: 'UUBneCap', label: 'Black beanie', sizes: ['Onesize'], printTypes: ['3', '17', '1'], placement: 'fr', extra: 'beanie' }], // Beanie | UB08: embroidery only (Qikink, Dec 2026); off-white proven as a colour
+  /* Beanie | UB08: embroidery only, up to 5 x 2 in (Qikink product page, 8 Dec 2026). The SKU sheet lists it in Off White
+   * and White only (no Black), which is why the Black SKU was refused; the wordmark is stitched in dark thread. */
+  'beanie': [{ code: 'UUBneCap', colour: 'OFw', label: 'Off-white beanie', sizes: ['Onesize'], printTypes: ['3'], placement: 'fr', extra: 'beanie' },
+    { code: 'UUBneCap', colour: 'Wh', label: 'White beanie', sizes: ['Onesize'], printTypes: ['3'], placement: 'fr', extra: 'beanie' }],
   /* Batch B (3 Dec 2026), codes from the SKU sheet */
   'kids-tee': [{ code: 'BRnHs', label: 'Black', sizes: ['5Yrs', '7Yrs', '9Yrs', '11Yrs', '13Yrs'], printTypes: APPAREL_PT, placement: 'fr' }],     // Boy Classic Crew T-Shirt
   'kids-hoodie': [{ code: 'KHd', label: 'Black', sizes: ['5Yrs', '7Yrs', '9Yrs', '11Yrs', '13Yrs'], printTypes: APPAREL_PT, placement: 'fr' }],    // Kids TriLayer Comfort Hoodie
@@ -61,6 +65,21 @@ export const CANDIDATES = Object.freeze({
   'cushion': [{ code: 'UAopCuCvr', label: 'Cushion cover · 16 in', colour: 'Wh', sizes: ['16x16'], printTypes: PT('2', '23'), placement: 'fr', extra: 'cushion' }],
   'canvas': [{ code: 'UCanvas', label: 'Canvas · 8 x 12 in', colour: 'Wh', sizes: ['8X12'], printTypes: PT('5', '23', '2'), placement: 'fr', extra: 'canvas' }],
   'white-mug': [{ code: 'UWCM', label: 'White · 11 oz', colour: 'Wh', sizes: ['11 OZ'], printTypes: PT('23', '5'), placement: 'fr', extra: 'wmug' }],
+  /* Batch C (7 Dec 2026): codes from sku_descriptions.xlsx. */
+  'girls-tee': [{ code: 'GRnHs', label: 'Black', sizes: ['5Yrs', '7Yrs', '9Yrs', '11Yrs', '13Yrs'], printTypes: APPAREL_PT, placement: 'fr' }],          // Girl Classic Crew T-Shirt
+  'romper': [{ code: 'KRp', label: 'Black', sizes: ['0_5M', '6_12M'], printTypes: APPAREL_PT, placement: 'fr' }],                                     // Kids Rompers | KR23
+  'acid-wash-tee': [{ code: 'UAOsMrnhs', label: 'Black acid wash', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], printTypes: APPAREL_PT }],             // Acid Wash Oversized Tee | UC61
+  'trucker-cap': [{ code: 'UTrkCap', label: 'Black trucker', sizes: ['NA'], printTypes: ['1', '17', '5', '23'], placement: 'fr', extra: 'tcap' }],   // Classic Trucker Cap | TC55
+  'tumbler': [{ code: 'UTumb', label: 'White · 20 oz', colour: 'Wh', sizes: ['20oz'], printTypes: PT('5', '23'), placement: 'fr', extra: 'tumbler' }], // Tumbler Bottle
+  'sipper': [{ code: 'USSBl', label: 'White · 750 ml', colour: 'Wh', sizes: ['750ml'], printTypes: PT('5', '23'), placement: 'fr', extra: 'sipper' }], // Sipper Bottle
+  'enamel-mug': [{ code: 'UWECM', label: 'White enamel · 11 oz', colour: 'Wh', sizes: ['11oz'], printTypes: PT('23', '5'), placement: 'fr', extra: 'emug' }], // White Enamel Mugs
+  /* Bottomwear (7 Dec 2026): Qikink prints on the pockets only ("Left Pocket, Right Pocket" in its product sheet). The pocket's
+   * placement code is not in the sheet, so each likely code is tried in turn and the one the sandbox accepts is saved with the blank.
+   * Qikink's product pages (8 Dec 2026) confirm DTG and DTF on a 4 x 4 in pocket for all three. */
+
+  'joggers': POCKETS.map((placement) => ({ code: 'UJog', label: 'Black', sizes: ['S', 'M', 'L', 'XL', 'XXL'], printTypes: APPAREL_PT, placement, extra: 'legpocket' })),       // TriLayer Comfort Joggers | UJ29
+  'sweatpants': POCKETS.map((placement) => ({ code: 'USwtpt', label: 'Black', sizes: ['S', 'M', 'L', 'XL', 'XXL'], printTypes: APPAREL_PT, placement, extra: 'legpocket' })), // TriLayer Comfort Sweatpants | US52
+  'terry-shorts': POCKETS.map((placement) => ({ code: 'UTShorts', label: 'Black', sizes: ['S', 'M', 'L', 'XL', 'XXL'], printTypes: APPAREL_PT, placement, extra: 'legpocket' })), // Terry Shorts | MT45
   'steel-bottle': [{ code: 'UWtrbtl', label: 'Black · 750 ml', sizes: ['750ml'], printTypes: PT('5', '23'), placement: 'fr', extra: 'bottle' }],
   'notebook': [{ code: 'UNotebook', label: 'Unruled', colour: 'Wh', sizes: ['Notebook Unruled'], printTypes: PT('5', '23'), placement: 'fr', extra: 'notebook' }],
   'cap': [{ code: 'USbcap', label: 'Black snapback', sizes: ['NA'], printTypes: ['1', '17', '5', '23'], placement: 'fr', extra: 'cap' }, { code: 'UBsCap', label: 'Black baseball cap', sizes: ['NA'], printTypes: ['1', '17', '5', '23'], placement: 'fr', extra: 'cap' }],
@@ -69,10 +88,13 @@ const EXTRA_FILES = { mug: ['mug.png', 'mug-mockup.jpg', 9, 3.5], poster: ['post
   scarf: ['scarf.png', 'mockup-sf.jpg', 21.65, 21.65], stole: ['stole.png', 'mockup-st.jpg', 20, 70], bandana: ['bandana.png', 'mockup-bd.jpg', 20, 20], headband: ['headband.png', 'mockup-hb.jpg', 20, 4],
   scrunchie: ['scrunchie.png', 'mockup-sc.jpg', 20, 4], hat: ['hat.png', 'mockup-bh.jpg', 4, 2.5], beanie: ['beanie.png', 'mockup-bn.jpg', 3, 2],
   petbandana: ['petbandana.png', 'mockup-pb.jpg', 10, 10], cushion: ['cushion.png', 'mockup-cu.jpg', 16, 16], canvas: ['canvas.png', 'mockup-cv.jpg', 8, 12],
-  wmug: ['wmug.png', 'mockup-wm.jpg', 9, 3.5], bottle: ['bottle.png', 'mockup-sb.jpg', 2.5, 7], notebook: ['notebook.png', 'mockup-nb.jpg', 5.8, 8.3] };
+  wmug: ['wmug.png', 'mockup-wm.jpg', 9, 3.5], bottle: ['bottle.png', 'mockup-sb.jpg', 2.5, 7], notebook: ['notebook.png', 'mockup-nb.jpg', 5.8, 8.3],
+  tcap: ['tcap.png', 'mockup-tc.jpg', 4, 2.5], tumbler: ['tumbler.png', 'mockup-tu.jpg', 2.5, 7], sipper: ['sipper.png', 'mockup-sp.jpg', 2.5, 7], emug: ['emug.png', 'mockup-em.jpg', 9, 3.5],
+  legpocket: ['legpocket.png', 'mockup-jg.jpg', 3.5, 3.5] };
 /* Women's tops print the design's big art on the front, scaled to the garment. */
 const APPAREL_DIMS = { 'womens-tee': [10, 11.7], 'crop-top': [9, 10.5], 'crop-tank': [9, 10.5], 'baby-tee': [9, 10.5], 'cropped-hoodie': [9, 10.5],
-  'kids-tee': [8, 9.3], 'kids-hoodie': [8, 9.3], 'polo': [9, 10.5], 'full-sleeve-tee': [12, 14], 'varsity': [12, 14], 'womens-tank': [9, 10.5], 'dog-tee': [6, 7] };
+  'kids-tee': [8, 9.3], 'kids-hoodie': [8, 9.3], 'polo': [9, 10.5], 'full-sleeve-tee': [12, 14], 'varsity': [12, 14], 'womens-tank': [9, 10.5], 'dog-tee': [6, 7],
+  'girls-tee': [8, 9.3], 'romper': [5, 5.8], 'acid-wash-tee': [12, 14] };
 /* 'Iphone13Pro' -> 'iPhone 13 Pro' for the size picker */
 const pretty = (s) => String(s).replace(/^i?phone\s?/i, 'iPhone ').replace(/(Pro|Plus|Max|Mini)/g, ' $1').replace(/\s+/g, ' ').trim();
 const skuOf = (c, size) => c.code + '-' + (/^[A-Za-z]{1,4}$/.test(c.colour || '') ? c.colour : 'Bk') + '-' + size;
@@ -110,7 +132,7 @@ export function withColours(list, proven, pts = {}) {
   }
   return out;
 }
-const VERSION = 7; // bump when the probe changes, so a fixed probe re-runs without waiting a day
+const VERSION = 10; // bump when the probe changes, so a fixed probe re-runs without waiting a day
 const MAX_ORDERS_PER_RUN = 45;
 
 let cache = null;
@@ -245,7 +267,7 @@ export async function runQikinkAutosetup(env, deps = {}) {
     if (design && APPAREL_DIMS[type]) design = { ...design, w: APPAREL_DIMS[type][0], h: APPAREL_DIMS[type][1] };
     if (!design) { status['missing_design_' + type] = true; continue; }
     let found = null;
-    const tried = new Set((status.orders || []).filter((o) => !o.ok && o.v === VERSION && /invalid.*sku|sku.*invalid/i.test(o.error) && !/print.?type/i.test(o.error)).map((o) => o.sku));
+    const tried = new Set((status.orders || []).filter((o) => !o.ok && o.v === VERSION && /invalid.*sku|sku.*invalid/i.test(o.error) && !/print.?type|placement/i.test(o.error)).map((o) => o.sku));
     const ptFailed = status.ptFailed || (status.ptFailed = {});
     /* 'Invalid value for print_type_id' = Qikink has no such print type at all: never try it again for anything. */
     const badPt = new Set(status.badPt || []);
@@ -268,7 +290,8 @@ export async function runQikinkAutosetup(env, deps = {}) {
       }
     }
     if (!found) continue;
-    const entry = (s) => ({ id: 'black-' + slug(s), label: found.sizes.length > 1 ? found.c.label + ' · ' + (found.c.extra === 'case' ? pretty(s) : s) : found.c.label, sku: skuOf(found.c, s), printTypeId: found.pt });
+    const entry = (s) => ({ id: 'black-' + slug(s), label: found.sizes.length > 1 ? found.c.label + ' · ' + (found.c.extra === 'case' ? pretty(s) : s) : found.c.label, sku: skuOf(found.c, s), printTypeId: found.pt,
+      ...(found.c.placement && !['fr', 'bk'].includes(found.c.placement) ? { placementSku: found.c.placement } : {}) });
     let list = [entry(found.sizes[0])];
     for (const sz of found.sizes.slice(1)) {
       const r = await place(skuOf(found.c, sz), design, found.pt, found.c.placement || 'bk');

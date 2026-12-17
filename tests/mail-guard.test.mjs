@@ -97,3 +97,14 @@ test('pickNext with maxKm: better local creators rank first; no star means only 
   assert.equal(quality(big) > quality(small), true);
   assert.deepEqual(pickNext([small, big, cr('far', 'delhi')], 3, camp).map((x) => x.id), ['local-big', 'local-small']);
 });
+
+test('guard: team update HTML version is checked like the text, and team-only internals are blocked', () => {
+  const sig = '<p>Regards,<br>RoamWise Operations<br>On behalf of Mohit Pandey, Founder</p><p>Internal: for the RoamWise team only.</p>';
+  const ok = team(); ok.html = '<div><h2>Who does what today</h2><ul><li><b>Febin</b>: retest items 1 to 4</li></ul><a href="https://roamwise.co.in/shop/">Shop</a><a href="mailto:support@roamwise.co.in">Support</a>' + sig + '</div>';
+  assert.deepEqual(checkTeamUpdate(ok).problems, []);
+  const bad = team(); bad.html = '<div onclick="x()"><script>1</script>Shop margin is 30%, profit Rs 260 per tee via Qikink. <img src="https://evil.example/p.png"><a href="mailto:boss@gmail.com">x</a></div>';
+  const r = rules(checkTeamUpdate(bad));
+  ['html-active-content', 'team-confidential-word', 'confidential-word', 'money', 'external-link', 'email-address', 'signature'].forEach((x) => assert.ok(r.includes(x), x));
+  const txt = team(); txt.body = txt.body.replace('SHIPPED', 'MRR and EBITDA from the admin dashboard. The autopilot scheduled task wrote this.\nSHIPPED');
+  assert.ok(rules(checkTeamUpdate(txt)).includes('team-confidential-word'));
+});

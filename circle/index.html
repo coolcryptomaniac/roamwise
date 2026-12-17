@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoamWise Creator Circle · One ambassador per city</title>
+<meta name="description" content="Be the RoamWise ambassador for your city. Free to join: ₹2,000 of RoamWise Cash every month for your reels, your own code, and 10% of every order it brings.">
+<meta property="og:title" content="RoamWise Creator Circle · One ambassador per city">
+<meta property="og:description" content="Free to join. ₹2,000 RoamWise Cash a month for your reels, your own code, 10% of every order it brings.">
+<meta property="og:image" content="https://roamwise.co.in/shop/curated-src/slogans/ai/out-of-office.jpg">
+<link rel="canonical" href="https://roamwise.co.in/circle/">
+<link rel="stylesheet" href="circle.css">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script></head>
+<body>
+<main>
+  <section class="hero">
+    <p class="eyebrow">RoamWise Creator Circle</p>
+    <h1>One city.<br>One ambassador.<br><em>Is it you?</em></h1>
+    <p class="lede">We are a small travel and merch brand from Almora. We don't buy ads. We work with one creator in each city who loves the hills as much as we do, and we share what we earn with them.</p>
+    <a class="cta" href="#apply">Apply for your city</a>
+    <p class="free">Free to join. Nothing to buy, ever.</p>
+  </section>
+
+  <section class="deal" aria-label="What you get">
+    <h2>What you get</h2>
+    <div class="cards">
+      <article><b>₹2,000</b><h3>RoamWise Cash every month</h3><p>For 2 reels and 4 stories about RoamWise in that month. Spend it on anything in our shop.</p></article>
+      <article><b>10%</b><h3>Of every order on your code</h3><p>Your own code gives your followers 10% off. You earn 10% of what those orders come to, as RoamWise Cash.</p></article>
+      <article><b>Pro</b><h3>RoamWise Pro, free</h3><p>The full travel planner for as long as you are our ambassador.</p></article>
+      <article><b>1</b><h3>Your city is yours</h3><p>Only one ambassador per city. While you hold the seat, nobody else can.</p></article>
+    </div>
+  </section>
+
+  <section class="terms" id="terms">
+    <h2>The deal, in plain words</h2>
+    <ol>
+      <li><b>It is free.</b> You never pay to join, and you never earn for bringing in other creators.</li>
+      <li><b>Each month:</b> at least 2 reels and 4 stories about RoamWise earns ₹2,000 of RoamWise Cash. A month without them earns no monthly credit; orders on your code still count.</li>
+      <li><b>RoamWise Cash</b> is credit for our merch shop. It cannot be turned into money, it does not work on stays or the Atelier, and it lapses 60 days after it is credited.</li>
+      <li><b>Your code</b> works once per customer. Orders you place yourself do not earn commission.</li>
+      <li><b>Be honest with your followers.</b> Every post about us carries a clear label such as #Collaboration, #Ad or #FreeGift, and says only what you really think.</li>
+      <li><b>Your content stays yours.</b> You allow RoamWise to repost it on our own pages and shop, with credit to you.</li>
+      <li><b>Either side can end it</b> any time with a message. Credit already earned stays until it lapses; the city seat then opens for someone else.</li>
+    </ol>
+  </section>
+
+  <section class="apply" id="apply">
+    <h2>Apply for your city</h2>
+    <p id="city-note" class="note" role="status"></p>
+    <form id="form" novalidate>
+      <label>Your name<input name="name" required maxlength="60" autocomplete="name"></label>
+      <label>City you want to represent<input name="city" required maxlength="60" autocomplete="address-level2" id="city"></label>
+      <label>Instagram handle<input name="handle" required maxlength="60" placeholder="@yourname" autocapitalize="none"></label>
+      <label>Followers (roughly)<input name="followers" maxlength="20" inputmode="numeric" placeholder="12,000"></label>
+      <label>Email (the one you use, or will use, on RoamWise)<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+      <label>WhatsApp number<input name="phone" required inputmode="tel" maxlength="16" autocomplete="tel"></label>
+      <label>Why you and this city? (optional)<textarea name="about" maxlength="500" rows="3"></textarea></label>
+      <label class="check"><input type="checkbox" name="agree" required> I have read the deal above and agree to it.</label>
+      <button type="submit" class="cta" id="send">Send my application</button>
+      <p id="out" role="status"></p>
+    </form>
+  </section>
+  <footer><p>RoamWise · Almora, Uttarakhand · <a href="/shop/">Shop</a> · <a href="/">Home</a></p></footer>
+</main>
+<script src="circle.js" defer></script>
+</body>
+</html>

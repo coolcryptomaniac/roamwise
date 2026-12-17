@@ -16,6 +16,7 @@
      WhatsApp:  WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET
      Optional:  BOT_HASH_SALT (extra salt for the chat hash)
    ========================================================================= */
+import { voiceConsentCommand, processTravelVoice } from '../lib/sarvam-bot-voice.js';
 import { json } from '../lib/http.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
 import { getDoc, updateDoc, createDocIfAbsent, listDocs } from '../lib/firestore-rest.js';
@@ -143,9 +144,19 @@ export async function handleBot(request, env, path, deps) {
     const raw = await readRaw(request);
     let upd = null; try { upd = raw && JSON.parse(raw); } catch (_) { /* ignore */ }
     const m = upd && upd.message;
-    if (!m || !m.chat || typeof m.text !== 'string') return json({ ok: true });
+    if (!m || !m.chat || (typeof m.text !== 'string' && !m.voice)) return json({ ok: true });
     let reply;
-    try { reply = await answer(env, deps, 'telegram', String(m.chat.id), m.text); } catch (_) { reply = 'Something went wrong on our side. Please try again shortly.'; }
+    try {
+      const chat=String(m.chat.id);
+      if(m.voice){
+        if(m.chat.type!=='private'||m.from?.is_bot||!Number.isSafeInteger(m.message_id))return json({ok:true});
+        reply=await processTravelVoice(env,'telegram',chat,String(m.message_id),m.voice,deps.fetch,cmd=>answer(env,deps,'telegram',chat,cmd));
+        if(reply==null)return json({ok:true});
+      }else{
+        reply=m.chat.type==='private'?await voiceConsentCommand(env,'telegram',chat,m.text):undefined;
+        if(reply===undefined)reply=await answer(env,deps,'telegram',chat,m.text);
+      }
+    } catch (_) { reply = 'Something went wrong on our side. Please try again shortly.'; }
     await deps.fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ chat_id: m.chat.id, text: reply, disable_web_page_preview: true }),
@@ -172,11 +183,21 @@ export async function handleBot(request, env, path, deps) {
     let body = null; try { body = JSON.parse(raw); } catch (_) { return json({ ok: true }); }
     const msgs = [];
     ((body && body.entry) || []).forEach((e) => (e.changes || []).forEach((c) => ((c.value && c.value.messages) || []).forEach((x) => {
-      if (x && x.type === 'text' && x.text && typeof x.text.body === 'string' && /^\d{6,15}$/.test(String(x.from))) msgs.push({ from: String(x.from), text: x.text.body });
+      if(!x||!/^\d{6,15}$/.test(String(x.from)))return;
+      if(x.type==='text'&&x.text&&typeof x.text.body==='string')msgs.push({from:String(x.from),text:x.text.body});
+      else if(x.type==='audio'&&x.audio&&c.value.metadata?.phone_number_id===env.WHATSAPP_PHONE_NUMBER_ID&&typeof x.id==='string')msgs.push({from:String(x.from),id:x.id,audio:x.audio});
     })));
     for (const x of msgs.slice(0, 5)) {
       let reply;
-      try { reply = await answer(env, deps, 'whatsapp', x.from, x.text); } catch (_) { reply = 'Something went wrong on our side. Please try again shortly.'; }
+      try {
+        if(x.audio){
+          reply=await processTravelVoice(env,'whatsapp',x.from,x.id,x.audio,deps.fetch,cmd=>answer(env,deps,'whatsapp',x.from,cmd));
+          if(reply==null)continue;
+        }else{
+          reply=await voiceConsentCommand(env,'whatsapp',x.from,x.text);
+          if(reply===undefined)reply=await answer(env,deps,'whatsapp',x.from,x.text);
+        }
+      } catch (_) { reply = 'Something went wrong on our side. Please try again shortly.'; }
       await deps.fetch('https://graph.facebook.com/v20.0/' + env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
         method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.WHATSAPP_TOKEN },
         body: JSON.stringify({ messaging_product: 'whatsapp', to: x.from, type: 'text', text: { preview_url: false, body: reply.slice(0, 3800) } }),

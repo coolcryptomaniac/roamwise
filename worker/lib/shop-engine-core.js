@@ -43,7 +43,12 @@ export const COST_MODEL = Object.freeze({
     'scarf': [74, 'inc', 1, 0], 'stole': [197, 'inc', 1, 0], 'bandana': [88, 'inc', 1, 0], 'headband': [60, 'inc', 1, 0], 'scrunchie': [38, 'inc', 1, 0], 'bucket-hat': [291, 'dtf', 1, 0],
     'beanie': [137, 'emb', 1, 0], 'kids-tee': [150, 'dtg', 1, 0], 'kids-hoodie': [310, 'dtg', 2, 0], 'polo': [320, 'dtg', 1, 0], 'full-sleeve-tee': [270, 'dtg', 1, 1], 'varsity': [690, 'dtg', 3, 1],
     'womens-tank': [160, 'dtg', 1, 0], 'dog-tee': [180, 'dtg', 1, 0], 'pet-bandana': [88, 'inc', 1, 0], 'cushion': [156, 'inc', 1, 0], 'canvas': [245, 'inc', 2, 0], 'white-mug': [115, 'inc', 1, 0],
-    'steel-bottle': [213, 'inc', 1, 0], 'notebook': [162, 'inc', 1, 0] }),
+    'steel-bottle': [213, 'inc', 1, 0], 'notebook': [162, 'inc', 1, 0],
+    // 7 Dec 2026 batch C (Qikink sku_descriptions.xlsx base prices): girls' tee, baby romper, acid-wash tee, trucker cap, tumbler, sipper, enamel mug
+    'girls-tee': [100, 'dtg', 1, 0], 'romper': [105, 'dtg', 1, 0], 'acid-wash-tee': [430, 'dtg', 1, 1], 'trucker-cap': [224, 'dtf', 1, 0],
+    'tumbler': [408, 'inc', 1, 0], 'sipper': [216, 'inc', 1, 0], 'enamel-mug': [254, 'inc', 1, 0],
+    // 7 Dec 2026 bottomwear (Qikink prints these on the pocket only: one small print, billed at the DTG minimum)
+    'joggers': [440, 'dtg', 2, 0], 'sweatpants': [480, 'dtg', 2, 0], 'terry-shorts': [360, 'dtg', 1, 0] }),
 });
 /* printW x printH come from PRODUCT_TYPES (defined below); called lazily. */
 export function modelCost(type, dims) {
@@ -62,6 +67,9 @@ const COST = Object.freeze({ // unit cost in rupees (>= modelCost, see above), o
   'kids-tee': [367, 0.05], 'kids-hoodie': [598, 0.05], 'polo': [545, 0.05], 'full-sleeve-tee': [679, 0.05], 'varsity': [1247, 0.05],
   'womens-tank': [377, 0.05], 'dog-tee': [398, 0.05], 'pet-bandana': [222, 0.05],
   'cushion': [309, 0.18], 'canvas': [437, 0.18], 'white-mug': [237, 0.18], 'steel-bottle': [340, 0.18], 'notebook': [287, 0.18],
+  'girls-tee': [320, 0.05], 'romper': [325, 0.05], 'acid-wash-tee': [860, 0.05], 'trucker-cap': [447, 0.05],
+  'tumbler': [545, 0.18], 'sipper': [343, 0.18], 'enamel-mug': [383, 0.18],
+  'joggers': [735, 0.05], 'sweatpants': [777, 0.05], 'terry-shorts': [587, 0.05],
 });
 export const costOf = (type) => (COST[type] ? COST[type][0] : null);
 const netOf = (rupees, gst) => rupees * (1 / (1 + gst) - PRICING.paymentFee);
@@ -71,6 +79,9 @@ export function priceFor(type, tier = 'standard') {
   const c = COST[type];
   if (!c) return null;
   const [cost, gst] = c;
+  /* Staff range (founder, 15 Dec 2026): the team's own price, the lowest that still keeps the 20% profit floor after
+   * printing, GST, courier and the payment fee. No code, member price or Coins can take it lower (maxDiscount 0). */
+  if (tier === 'staff') return tidy((1 + PRICING.floorMargin) * cost / (1 / (1 + gst) - PRICING.paymentFee)) * 100;
   const std = tidy((1 + PRICING.minMarginAtSafe) * cost / ((1 - PRICING.safeDiscount) * (1 / (1 + gst) - PRICING.paymentFee)));
   const want = tier === 'hot' ? tidy(std * PRICING.hot) : tier === 'premium' ? tidy(std * PRICING.premium) : std;
   const ceiling = Math.floor(PRICING.maxMarkup * cost / (1 / (1 + gst) - PRICING.paymentFee));
@@ -131,21 +142,38 @@ const TYPE_DEFS = Object.freeze({
   'white-mug': Object.freeze({ label: 'White coffee mug (11 oz)', pricePaise: 49900, maxQty: 50, printW: 9, printH: 3.5, file: 'wmug.png', mockup: 'wmug-mockup.jpg', placement: 'front', extra: 'wmug' }),
   'steel-bottle': Object.freeze({ label: 'Steel water bottle (750 ml)', pricePaise: 74900, maxQty: 50, printW: 2.5, printH: 7, file: 'bottle.png', mockup: 'bottle-mockup.jpg', placement: 'front', extra: 'bottle' }),
   'notebook': Object.freeze({ label: 'A5 notebook', pricePaise: 59900, maxQty: 50, printW: 5.8, printH: 8.3, file: 'notebook.png', mockup: 'notebook-mockup.jpg', placement: 'front', extra: 'notebook' }),
+  /* Batch C (7 Dec 2026, founder: carry Qikink's full range, kids first). */
+  'girls-tee': Object.freeze({ label: "Girls' tee", pricePaise: 59900, maxQty: 50, printW: 8, printH: 9.3, placement: 'front' }),
+  'romper': Object.freeze({ label: 'Baby romper (0 to 12 months)', pricePaise: 59900, maxQty: 50, printW: 5, printH: 5.8, placement: 'front' }),
+  'acid-wash-tee': Object.freeze({ label: 'Acid-wash oversized tee', pricePaise: 129900, maxQty: 50, printW: 12, printH: 14 }),
+  'trucker-cap': Object.freeze({ label: 'Trucker cap', pricePaise: 69900, maxQty: 50, printW: 4, printH: 2.5, file: 'tcap.png', mockup: 'tcap-mockup.jpg', placement: 'front', extra: 'tcap' }),
+  'tumbler': Object.freeze({ label: 'Insulated tumbler (20 oz)', pricePaise: 109900, maxQty: 50, printW: 2.5, printH: 7, file: 'tumbler.png', mockup: 'tumbler-mockup.jpg', placement: 'front', extra: 'tumbler' }),
+  'sipper': Object.freeze({ label: 'Sipper bottle (750 ml)', pricePaise: 74900, maxQty: 50, printW: 2.5, printH: 7, file: 'sipper.png', mockup: 'sipper-mockup.jpg', placement: 'front', extra: 'sipper' }),
+  /* Bottomwear (7 Dec 2026, founder: "if it only prints in the pocket then create pocket friendly designs"). Qikink prints
+   * joggers, sweatpants and shorts on the pocket only, so these carry their own small emblem (legpocket.png, 3.5 in) and are
+   * listed only on the pocket designs (tools/shop-engine/pockets.py). placementSku is whichever pocket code Qikink's sandbox accepts. */
+  'joggers': Object.freeze({ label: 'Joggers (pocket print)', pricePaise: 139900, maxQty: 50, printW: 3.5, printH: 3.5, file: 'legpocket.png', mockup: 'legpocket-mockup.jpg', placement: 'front', extra: 'legpocket' }),
+  'sweatpants': Object.freeze({ label: 'Sweatpants (pocket print)', pricePaise: 149900, maxQty: 50, printW: 3.5, printH: 3.5, file: 'legpocket.png', mockup: 'legpocket-mockup.jpg', placement: 'front', extra: 'legpocket' }),
+  'terry-shorts': Object.freeze({ label: 'Terry shorts (pocket print)', pricePaise: 109900, maxQty: 50, printW: 3.5, printH: 3.5, file: 'legpocket.png', mockup: 'legpocket-mockup.jpg', placement: 'front', extra: 'legpocket' }),
+  'enamel-mug': Object.freeze({ label: 'Enamel camping mug', pricePaise: 69900, maxQty: 50, printW: 9, printH: 3.5, file: 'emug.png', mockup: 'emug-mockup.jpg', placement: 'front', extra: 'emug' }),
   'beanie': Object.freeze({ label: 'Embroidered beanie', pricePaise: 59900, maxQty: 50, printW: 5, printH: 2, file: 'beanie.png', mockup: 'beanie-mockup.jpg', placement: 'front', extra: 'beanie' }),
 });
 /* Standard prices from the cost model above (premium / best-seller prices: productFromDesign). */
 export const PRODUCT_TYPES = Object.freeze(Object.fromEntries(Object.entries(TYPE_DEFS).map(([k, v]) => [k, Object.freeze({ ...v, pricePaise: priceFor(k) || v.pricePaise })])));
 export const EXTRAS = Object.freeze(['mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie',
-  'pet-bandana', 'cushion', 'canvas', 'white-mug', 'steel-bottle', 'notebook']);
+  'pet-bandana', 'cushion', 'canvas', 'white-mug', 'steel-bottle', 'notebook', 'trucker-cap', 'tumbler', 'sipper', 'enamel-mug',
+  'joggers', 'sweatpants', 'terry-shorts']);
 
 /* One apparel design is offered on every apparel blank that has proven SKUs (same print file), so each
  * design becomes up to 4 products. Companion product id = <design id>--<short>. Totes keep their own art. */
 export const APPAREL = Object.freeze(['oversized-tee', 'hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie',
-  'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee']);
+  'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'girls-tee', 'romper', 'acid-wash-tee']);
 const SHORT = Object.freeze({ 'oversized-tee': 'ot', 'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb',
   'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st', 'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn',
   'kids-tee': 'kt', 'kids-hoodie': 'kh', 'polo': 'po', 'full-sleeve-tee': 'fs', 'varsity': 'vj', 'womens-tank': 'tk', 'dog-tee': 'dg', 'pet-bandana': 'pb',
-  'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb' });
+  'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb',
+  'girls-tee': 'gt', 'romper': 'rp', 'acid-wash-tee': 'aw', 'trucker-cap': 'tc', 'tumbler': 'tu', 'sipper': 'sp', 'enamel-mug': 'em',
+  'joggers': 'jg', 'sweatpants': 'pt', 'terry-shorts': 'ts' });
 export const shortOf = (type) => SHORT[type] || '';
 /* Lifestyle photos (curated.py + shop/curated-src/lifestyle.json): key -> product types it shows. */
 const LIFESTYLE = Object.freeze({ tm: ['oversized-tee', 'classic-tee'], tf: ['oversized-tee', 'womens-tee'], hd: ['hoodie', 'sweatshirt'],
@@ -156,6 +184,11 @@ const hasPhoto = (row, typeKey) => String(row.extras || '').split(',').includes(
 /* Same folder, another file; keeps a ?v= cache-busting version (curated publish) so new art shows at once. */
 const sibling = (u, f) => { const s = String(u || ''), q = s.indexOf('?'); return (q < 0 ? s : s.slice(0, q)).replace(/[^/]+$/, f) + (q < 0 ? '' : s.slice(q)); };
 export const designOf = (productId) => String(productId || '').split('--')[0];
+/* Staff range (founder, 15 Dec 2026): designs with collection 'staff' are sold only to signed-in, active RoamWise team
+ * members (worker/lib/shop-staff.js). They never appear in the public catalogue, feed, search, clicks or Popular now. */
+export const STAFF_COLLECTION = 'staff';
+export const STAFF_MAX_QTY = 3; // per product per order: team kit, not stock for resale
+export const isStaffRow = (row) => String((row && row.collection) || '') === STAFF_COLLECTION;
 export const isCurated = (row) => /^curated:/.test(String((row && row.source) || ''));
 
 export const LIMITS = Object.freeze({
@@ -223,13 +256,17 @@ export function productFromDesign(row, blanks, opts = {}) {
         widthIn: (companion ? type.printW : Number(row.print_w_in)) || type.printW, heightIn: (companion ? type.printH : Number(row.print_h_in)) || type.printH,
         ...(/^\d{1,2}$/.test(String(b.printTypeId || '')) ? { printTypeId: String(b.printTypeId) } : {}),
         ...(type.also ? { also: type.also } : {}),
+        /* pocket-only garments: the panel code the sandbox proved for this blank (qikink-autosetup.js), e.g. a pocket */
+        ...(/^[a-z]{2,5}$/.test(String(b.placementSku || '')) ? { placementSku: b.placementSku } : {}),
       }),
     }));
   if (!variants.length) return null;
   const productId = companion ? row.id + '--' + SHORT[typeKey] : row.id;
   /* Price tier: this week's best sellers (opts.hot, from real sales and clicks) > premium designs ('premium' in
    * extras, set by the founder in designs.json) > standard. */
-  const tier = opts.hot && opts.hot.has && opts.hot.has(productId) ? 'hot' : String(row.extras || '').split(',').includes('premium') ? 'premium' : 'standard';
+  /* Staff range rows (collection 'staff', shop-staff.js): always the staff price, never hot or premium. */
+  const staff = isStaffRow(row);
+  const tier = staff ? 'staff' : opts.hot && opts.hot.has && opts.hot.has(productId) ? 'hot' : String(row.extras || '').split(',').includes('premium') ? 'premium' : 'standard';
   return Object.freeze({
     id: productId,
     design: row.id,
@@ -241,9 +278,10 @@ export function productFromDesign(row, blanks, opts = {}) {
     tier,
     gallery: Object.freeze(String(row.extras || '').split(',').filter((t) => /^ls-[a-z]{2}$/.test(t) && (LIFESTYLE[t.slice(3)] || []).includes(typeKey))
       .map((t) => sibling(row.mockup_url, 'lifestyle-' + t.slice(3) + '.jpg'))),
-    maxDiscount: maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
+    maxDiscount: staff ? 0 : maxDiscountFor(typeKey, priceFor(typeKey, tier) || type.pricePaise), // server-side only (not in publicCatalogue)
     gstRate: (COST[typeKey] || [0, 0.05])[1], // server-side only: the invoice works GST out of the price at this rate
-    maxQty: type.maxQty,
+    maxQty: staff ? Math.min(type.maxQty, STAFF_MAX_QTY) : type.maxQty,
+    ...(staff ? { staff: true } : {}),
     fulfilment: 'qikink',
     auto: true,
     collection: String(row.collection || 'drops').slice(0, 20),
@@ -258,6 +296,7 @@ export function mergeCatalogue(base, rows, blanks, opts = {}) {
   let designs = 0;
   for (const r of rows || []) {
     if (ids.has(r && r.id)) continue;
+    if (isStaffRow(r) && !opts.staff && !opts.includeRetired) continue; // team-only range (shop-staff.js)
     if (!opts.includeRetired && designs >= LIMITS.maxLive) break;
     const types = [...(APPAREL.includes(r && r.product_type) ? [r.product_type, ...APPAREL.filter((t) => t !== r.product_type)] : [r && r.product_type]), ...EXTRAS];
     let any = false;

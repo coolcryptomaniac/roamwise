@@ -74,7 +74,7 @@ test('a buyer with older pack credit pays for a shop order with it; not enough c
   const { h, env, docs } = harness();
   const { saveWallet } = await import('../worker/handlers/wallet.js');
   await saveWallet(env, await W.walletKey('asha@example.com'), W.creditPrepaid(W.emptyWallet('asha@example.com'), { refId: 'pk', orderId: 'rwstay_x', paid: 500, bonus: 0 }, NOW.getTime()).wallet);
-  const token = await W.walletLinkToken('sec', await W.walletKey('asha@example.com'), NOW.getTime());
+  const token = await W.walletLinkToken('sec', await W.walletKey('asha@example.com'), Date.now()); /* the order handler checks the link against the real clock */
   const r = await (await h.handleShopOrder(req('shop/order', body({ method: 'wallet', wallet: token })), env)).json();
   assert.equal(r.status, 'paid');
   const d = docs.get('shopOrders/' + r.orderId);
@@ -100,7 +100,7 @@ test('Coins on a shop order: capped (10% and the profit floor), spent only once 
   const { saveWallet } = await import('../worker/handlers/wallet.js');
   const key = await W.walletKey('asha@example.com');
   await saveWallet(env, key, W.creditCoins(W.emptyWallet('asha@example.com'), { refId: 'signup', coins: 500 }, NOW.getTime()).wallet);
-  const token = await W.walletLinkToken('sec', key, NOW.getTime());
+  const token = await W.walletLinkToken('sec', key, Date.now());
   /* headband Rs 349 (+ Rs 99 delivery): 10% cap of 349 = 34 coins; profit floor (39%) leaves room */
   const q = await (await h.handleShopQuote(req('shop/quote', { items: body().items, pin: '263601', useCoins: true, wallet: token, method: 'cashfree' }), env)).json();
   assert.equal(q.coinsPaise, 3400); assert.equal(q.totalPaise, 44800 - 3400); assert.equal(q.coinWalletKey, undefined, 'wallet key never sent to the browser');

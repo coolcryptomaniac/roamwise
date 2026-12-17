@@ -5,9 +5,16 @@
   reel-pahadi-vs-plains.mp4  meme format: "Plains wale" vs "Pahadi" in four quick beats
   carousel-which-one-*.jpg Instagram carousel: "Which one are you?" (cover + 6 designs + call to action)
   banner-ghughutiya.webp, ad-ghughutiya.webp, reel-ghughutiya.mp4   the Ghughutiya / Uttarayani festival drop
+    (15 Jan 2027: the sun enters Makar at 21:17 IST on 14 Jan, after sunset, so the festival is the 15th;
+     the drop stays up to 17 Jan for the across-the-Saryu day and late shoppers)
+  carousel-saal-ka-hisaab-*.jpg, reel-saal-ka-hisaab.mp4   (7 Dec 2026) year-end recap, built from the slogan art alone
 
 Needs curated.py builds of the designs below (shop/curated/<id>/lifestyle-*.jpg); outputs go to shop/ads/.
-usage: python3 tools/shop-engine/viral.py"""
+  carousel-pahadi-matrix-*.jpg, reel-pahadi-matrix.mp4   (14 Dec 2026) "tag yourself" 2x2 grid, built from the slogan art alone
+
+usage: python3 tools/shop-engine/viral.py            (carousel + pahadi vs plains)
+       python3 tools/shop-engine/viral.py hisaab     (Saal Ka Hisaab only; needs no curated build)
+       python3 tools/shop-engine/viral.py matrix     (The Pahadi Matrix only; needs no curated build)"""
 import math, os, pathlib, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFilter
 import ads  # same folder: fonts, colours, card(), cover(), pill(), txt(), render_reel()
@@ -157,19 +164,205 @@ def carousel():
 
 def ghughutiya():
     kk = L('kale-kauva', 'cs')
-    image_ad(CUR / (S + 'kale-kauva') / 'lifestyle-ms.jpg', 'GHUGHUTIYA · UTTARAYANI', ['Kale kauva', 'kale!'], 'Festival drop · order by 5 Jan to wear it on 14 Jan',
+    image_ad(CUR / (S + 'kale-kauva') / 'lifestyle-ms.jpg', 'GHUGHUTIYA · UTTARAYANI', ['Kale kauva', 'kale!'], 'Festival drop · order by 5 Jan to wear it on 15 Jan',
              cy=0.2).save(OUT / 'ad-ghughutiya.webp', quality=82)
-    ads.fashion_banner(CUR / (S + 'kale-kauva') / 'lifestyle-bd.jpg', 'GHUGHUTIYA DROP', 'Kale kauva', 'kale!', 'ORDER BY 5 JAN · 14 JAN', cy=0.25).save(OUT / 'banner-ghughutiya.webp', quality=82)
-    scenes = [card(L('kale-kauva', 'ms'), [('Ghughutiya', 'abril', 120, CREAM), ('is coming.', 'pacifico', 120, MARIGOLD)], kicker='UTTARAYANI · 14 JAN'),
+    ads.fashion_banner(CUR / (S + 'kale-kauva') / 'lifestyle-bd.jpg', 'GHUGHUTIYA DROP', 'Kale kauva', 'kale!', 'ORDER BY 5 JAN · 15 JAN', cy=0.25).save(OUT / 'banner-ghughutiya.webp', quality=82)
+    scenes = [card(L('kale-kauva', 'ms'), [('Ghughutiya', 'abril', 120, CREAM), ('is coming.', 'pacifico', 120, MARIGOLD)], kicker='UTTARAYANI · 15 JAN'),
               card(L('ghughuti-basuti', 'fs'), [('Ghughuti', 'abril', 120, CREAM), ('basuti', 'pacifico', 120, MARIGOLD)], kicker='FESTIVAL DROP'),
               card(L('kale-kauva', 'cb'), [('Matching sets', 'abril', 110, CREAM), ('for the mela', 'pacifico', 110, MARIGOLD)], kicker='COUPLE GOALS', cy=0.3),
               card(kk, [('Kids, crop tops,', 'abril', 104, CREAM), ('hoodies & mugs', 'pacifico', 104, MARIGOLD)], kicker='FOR THE WHOLE FAMILY'),
-              card(L('kale-kauva', 'sq'), [('Order by 5 Jan', 'abril', 110, CREAM), ('wear it on 14 Jan', 'pacifico', 100, MARIGOLD), ('roamwise.co.in/shop', 'bebas', 96, GOLD)], kicker='GHUGHUTIYA DROP', cy=0.3, code=True)]
+              card(L('kale-kauva', 'sq'), [('Order by 5 Jan', 'abril', 110, CREAM), ('wear it on 15 Jan', 'pacifico', 100, MARIGOLD), ('roamwise.co.in/shop', 'bebas', 96, GOLD)], kicker='GHUGHUTIYA DROP', cy=0.3, code=True)]
     render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-ghughutiya.mp4', dur=2.6)
+
+
+# ---------------------------------------------------------------- 5. "Saal Ka Hisaab 2026" year-end recap (7 Dec 2026)
+# Rides December's year-in-review / "audio twin" season with our own name and look (no streaming-app branding).
+# Built straight from the slogan art (shop/curated-src/slogans/*.png), so it needs no curated.py build or model photos.
+SRC_ART = ROOT / 'shop/curated-src/slogans'
+HISAAB = [  # slogan id, the stat label, the number, the small print
+    ('auto-20261205-slogan-just-2-km', 'Km walked after "bas 2 km aur"', '412', 'every pahadi said it. None of them meant it.'),
+    ('auto-20261203-slogan-chai-chill-chotiyan', 'Cups of chai', '1,095', 'three a day, minimum. Four if it snowed.'),
+    ('auto-20261203-slogan-pahadi-wifi', 'Days the network worked', '11', 'and sukoon was full on all 365.'),
+    ('auto-20261206-slogan-bandar-chashma', 'Villain of the year', 'BANDAR', 'took two chashmas and one aloo paratha.'),
+    ('auto-20261206-slogan-thand-nahi-lagti', 'Jackets worn at -5°C', '0', '"thand nahi lagti." (It did.)'),
+    ('auto-20261203-slogan-kumaon-is-heaven', 'Your pahadi twin lives in', 'ALMORA', 'tag them. They already know.'),
+    ('auto-20261207-slogan-saal-naya-pahad-wahi', 'Plan for 2027', 'PAHAD', 'saal naya, pahad wahi.'),
+]
+
+
+def _margin(w, h):
+    """Top/bottom safe margin: the reel's slow push-in crops ~5 % off each edge of the 9:16 frames."""
+    return int(46 * w / 1080) if h / w < 1.5 else int(h * 0.075)
+
+
+def _art(i, box_w, box_h):
+    a = Image.open(SRC_ART / f'{i}.png').convert('RGBA')
+    a.thumbnail((box_w, box_h), Image.LANCZOS)
+    return a
+
+
+def hisaab_slide(k, w=1080, h=1350):
+    i, label, big, small = HISAAB[k]
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    pill(d, w // 2, m, f'SAAL KA HISAAB 2026  ·  {k + 1}/{len(HISAAB)}', F('bebas', int(48 * s)))
+    top, bot = m + int(110 * s), int(h - 560 * s - m + 40 * s)
+    a = _art(i, int(w * 0.8), bot - top)
+    img.paste(a, ((w - a.width) // 2, top + (bot - top - a.height) // 2), a)
+    y = int(h - 440 * s - m + 40 * s)
+    txt(d, (w // 2, y), label, F('abril', int(70 * s)), CREAM)
+    big_f = F('bungee', int(150 * s))
+    while d.textbbox((0, 0), big, font=big_f)[2] > w * 0.9:
+        big_f = F('bungee', int(big_f.size * 0.92))
+    txt(d, (w // 2, y + int(180 * s)), big, big_f, MARIGOLD)
+    txt(d, (w // 2, y + int(270 * s)), small, F('mukta', int(44 * s)), GOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def hisaab_cover(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    s = w / 1080
+    picks = [HISAAB[n][0] for n in (0, 1, 3, 4)]
+    tw, th = w // 2, int(h * 0.56) // 2
+    for n, i in enumerate(picks):
+        a = _art(i, tw - int(130 * s), th - int(40 * s))  # side room: the reel push-in trims the edges
+        img.paste(a, ((n % 2) * tw + (tw - a.width) // 2, _margin(w, h) + (n // 2) * th + (th - a.height) // 2), a)
+    d = ImageDraw.Draw(img)
+    y = int(h * 0.66)
+    txt(d, (w // 2, y), 'Saal ka hisaab', F('abril', int(124 * s)), CREAM)
+    txt(d, (w // 2, y + int(150 * s)), '2026, pahadi edition', F('pacifico', int(96 * s)), MARIGOLD)
+    pill(d, w // 2, y + int(210 * s), 'SWIPE  >>', F('bebas', int(56 * s)))
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def hisaab_end(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    y = int(h * 0.3)
+    txt(d, (w // 2, y), 'Your turn.', F('abril', int(120 * s)), CREAM)
+    txt(d, (w // 2, y + int(150 * s)), 'Post your hisaab.', F('pacifico', int(100 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(290 * s)), 'Comment: how many km was your "bas 2 km"?', F('mukta', int(46 * s)), CREAM)
+    txt(d, (w // 2, y + int(360 * s)), 'Tag your pahadi twin.', F('mukta', int(46 * s)), CREAM)
+    pill(d, w // 2, y + int(430 * s), '10% OFF · CODE ROAMWISE10', F('bebas', int(64 * s)), RED, CREAM)
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(56 * s)), GOLD)
+    return img
+
+
+def saal_ka_hisaab():
+    """Instagram carousel (1080x1350, 9 slides) + a 9:16 reel of the same beats."""
+    slides = [hisaab_cover()] + [hisaab_slide(k) for k in range(len(HISAAB))] + [hisaab_end()]
+    for n, im in enumerate(slides):
+        im.save(OUT / f'carousel-saal-ka-hisaab-{n}.jpg', quality=88)
+    RW, RH = int(1080 * 1.12), int(1920 * 1.12)  # render_reel pushes in from 1.12x, like card()
+    scenes = [hisaab_cover(RW, RH)] + [hisaab_slide(k, RW, RH) for k in range(len(HISAAB))] + [hisaab_end(RW, RH)]
+    render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-saal-ka-hisaab.mp4', dur=2.4)
+
+
+# ---------------------------------------------------------------- 6. "The Pahadi Matrix" tag-yourself grid (14 Dec 2026)
+# Rides December's "niche matrix" format (a 2x2 grid of contrasting traits; people tag themselves and their friends)
+# with our own axes and our own slogan art. Built straight from the slogan PNGs: no curated build, no model photos.
+MATRIX_X = ('THAND LAGTI', 'THAND NAHI LAGTI')
+MATRIX_Y = ('CHAI PERSON', 'KHAANA PERSON')
+MATRIX = [  # (column, row), slogan id, the box, who lives there, the small print
+    ((0, 0), 'auto-20261203-slogan-chai-chill-chotiyan', 'Chai + thand lagti', 'The blanket-and-chai one', 'three layers, fourth cup, not leaving the bukhari.'),
+    ((1, 0), 'auto-20261206-slogan-thand-nahi-lagti', 'Chai + thand nahi lagti', 'The t-shirt-in-snow one', '−5°C, chai in hand, "thand nahi lagti." (It does.)'),
+    ((0, 1), 'auto-20261203-slogan-bhatt-ki-daal', 'Khaana + thand lagti', 'The second-helping one', 'bhatt ki churkani, mandua roti, then a nap.'),
+    ((1, 1), 'auto-20261205-slogan-dhaba-noodles', 'Khaana + thand nahi lagti', 'The 3,000-metre noodles one', 'snow outside, maggi inside, jacket in the bag.'),
+]
+
+
+def matrix_cover(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    txt(d, (w // 2, m + int(80 * s)), 'The Pahadi Matrix', F('abril', int(100 * s)), CREAM)
+    txt(d, (w // 2, m + int(150 * s)), 'tag yourself. then tag your friends.', F('pacifico', int(50 * s)), MARIGOLD)
+    top, bot = m + int(300 * s), h - m - int(130 * s)
+    left, right = int(110 * s), w - int(110 * s)
+    cx, cy = (left + right) // 2, (top + bot) // 2
+    cw, ch = (right - left) // 2, (bot - top) // 2
+    for n, ((c, r), i, *_) in enumerate(MATRIX, 1):
+        a = _art(i, cw - int(70 * s), ch - int(70 * s))
+        img.paste(a, (left + c * cw + (cw - a.width) // 2, top + r * ch + (ch - a.height) // 2), a)
+        bx, by, br = left + c * cw + int(40 * s), top + r * ch + int(40 * s), int(30 * s)  # box number, for the comments
+        d.ellipse((bx - br, by - br, bx + br, by + br), fill=MARIGOLD)
+        d.text((bx, by), str(n), font=F('bungee', int(34 * s)), fill=NIGHT, anchor='mm')
+    lw = max(4, int(8 * s))
+    d.line((left - int(40 * s), cy, right + int(40 * s), cy), fill=GOLD, width=lw)
+    d.line((cx, top - int(40 * s), cx, bot + int(40 * s)), fill=GOLD, width=lw)
+    f = F('bebas', int(46 * s))
+    pill(d, cx, top - int(86 * s), MATRIX_Y[0], f)
+    pill(d, cx, bot + int(16 * s), MATRIX_Y[1], f)
+    for k, lab in enumerate(MATRIX_X):  # side labels, turned to run along the edges
+        b = d.textbbox((0, 0), lab, font=f)
+        t = Image.new('RGBA', (b[2] + 40, b[3] + 20), (0, 0, 0, 0))
+        ImageDraw.Draw(t).text((20, 10), lab, font=f, fill=GOLD)
+        t = t.rotate(90 if k == 0 else -90, expand=True)
+        img.paste(t, (int(20 * s) if k == 0 else w - t.width - int(20 * s), cy - t.height // 2), t)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def matrix_slide(k, w=1080, h=1350):
+    (c, r), i, box, who, small = MATRIX[k]
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    pill(d, w // 2, m, f'THE PAHADI MATRIX  ·  {box.upper()}', F('bebas', int(46 * s)))
+    top, bot = m + int(110 * s), int(h - 520 * s - m + 40 * s)
+    a = _art(i, int(w * 0.8), bot - top)
+    img.paste(a, ((w - a.width) // 2, top + (bot - top - a.height) // 2), a)
+    mini, x0, y0 = int(120 * s), w - int(170 * s), m + int(10 * s)  # a tiny map of the grid, this box lit
+    for cc in (0, 1):
+        for rr in (0, 1):
+            box_xy = (x0 + cc * mini // 2, y0 + rr * mini // 2, x0 + (cc + 1) * mini // 2 - 4, y0 + (rr + 1) * mini // 2 - 4)
+            d.rectangle(box_xy, fill=MARIGOLD if (cc, rr) == (c, r) else (40, 44, 60))
+    y = int(h - 400 * s - m + 40 * s)
+    txt(d, (w // 2, y), who, F('abril', int(76 * s)), CREAM)
+    txt(d, (w // 2, y + int(110 * s)), 'Tag them.', F('pacifico', int(80 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(200 * s)), small, F('mukta', int(42 * s)), GOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def matrix_end(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    y = int(h * 0.3)
+    txt(d, (w // 2, y), 'Which box?', F('abril', int(120 * s)), CREAM)
+    txt(d, (w // 2, y + int(150 * s)), 'Comment 1, 2, 3 or 4.', F('pacifico', int(84 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(280 * s)), 'Tag the friend who is lying about box 2.', F('mukta', int(46 * s)), CREAM)
+    pill(d, w // 2, y + int(360 * s), '10% OFF · CODE ROAMWISE10', F('bebas', int(64 * s)), RED, CREAM)
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(56 * s)), GOLD)
+    return img
+
+
+def pahadi_matrix():
+    """Instagram carousel (1080x1350, 6 slides) + a 9:16 reel of the same beats."""
+    slides = [matrix_cover()] + [matrix_slide(k) for k in range(len(MATRIX))] + [matrix_end()]
+    for n, im in enumerate(slides):
+        im.save(OUT / f'carousel-pahadi-matrix-{n}.jpg', quality=88)
+    RW, RH = int(1080 * 1.12), int(1920 * 1.12)
+    scenes = [matrix_cover(RW, RH)] + [matrix_slide(k, RW, RH) for k in range(len(MATRIX))] + [matrix_end(RW, RH)]
+    render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-pahadi-matrix.mp4', dur=2.6)
 
 
 if __name__ == '__main__':
     import sys
+    only = sys.argv[1:]
     sys.argv = [sys.argv[0]]
-    carousel(); pahadi_vs_plains()
+    if only == ['hisaab']:
+        saal_ka_hisaab()
+    elif only == ['matrix']:
+        pahadi_matrix()
+    else:
+        carousel(); pahadi_vs_plains()
     print('viral pieces written')

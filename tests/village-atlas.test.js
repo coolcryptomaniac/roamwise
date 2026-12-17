@@ -66,7 +66,8 @@ test('Village Corner: big-card rail after the destination rows, filters and sear
   assert.match(sec.querySelector('h2').textContent, /2,6\d\d Himalayan villages/);
   assert.ok(d.querySelectorAll('.rw-vc-card').length >= 10, 'cards'); assert.ok(sec.querySelector('.rw-vc-track').classList.contains('rw-spot'), 'spotlight like Where next');
   assert.ok(!asked.some(u => /photos\.json/.test(u)), 'no photo request before the pipeline has run');
-  assert.equal(sec.querySelector('a.rw-vc-host').getAttribute('href'), '/partner/join/?source=village');
+  assert.equal(sec.querySelector('a.rw-vc-host:not(.rw-vc-all)').getAttribute('href'), '/partner/join/?source=village');
+  assert.equal(sec.querySelector('a.rw-vc-all').getAttribute('href'), '/villages/', 'link to the Village Corner pages');
   sec.querySelector('.rw-vc-purpose button[data-v="less-visited"]').click(); await new Promise(r => setTimeout(r, 50));
   const byId = new Map(all.map(v => [v.id, v]));
   assert.ok([...d.querySelectorAll('.rw-vc-card')].every(c => byId.get(c.dataset.id).tags.includes('less-visited')), 'only less-visited villages');

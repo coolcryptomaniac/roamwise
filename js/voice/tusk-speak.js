@@ -46,7 +46,7 @@ function tuskSpeak(text,skipByok){
   /* Explicit BYOK voice only. The user pays the provider; on network/credit
      errors we gracefully return to the free installed device voice. */
   var optional=window.RWTuskVoiceProvider;
-  if(!skipByok && optional && optional.selected()==='sarvam'){
+  if(!skipByok && optional && ['sarvam','startup'].includes(optional.selected())){
     optional.speak(spoken,rwSpeechOutputLang(say)).then(function(success){
       if(!success) tuskSpeak(say,true);
     });

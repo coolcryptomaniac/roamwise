@@ -38,13 +38,16 @@
      POST /cashfree/order              create a Cashfree order (secrets stay server-side) -> handlers/cashfree.js
      GET  /cashfree/order/:id/status   confirm order_status with Cashfree     -> handlers/cashfree.js
      GET  /shop/catalogue              public merchandise catalogue (no prices accepted from clients) -> handlers/shop-order.js
+     POST /shop/staff/catalogue        team-only staff merch range for an active team member (idToken) -> handlers/shop-order.js
      POST /shop/quote | /shop/order    server-priced merchandise quote / order (Cashfree or direct UPI) -> handlers/shop-order.js
+     GET  /shop/pin/:pin               PIN code -> town/city + state for checkout autofill (edge-cached) -> lib/shop-pin.js
      GET  /shop/feed.xml               product feed for Google Merchant Center / Meta catalogue -> lib/shop-feed.js
      POST /shop/request                custom-design / bulk-order request (multipart) -> lib/shop-requests.js
      POST /shop/click                  anonymous product click counter for on-site "Popular now" -> lib/shop-engine.js
      GET  /shop/order/:id/status       buyer status (order token); verifies Cashfree before marking paid
      POST /shop/orders/mine            buyer's orders: signed-in account, or order number + mobile
      GET  /shop/invoice?o=&k=&t=       buyer's GST invoice / credit note (signed link) -> handlers/shop-order.js
+     GET  /shop/referrers/report?r=&t= founder's monthly report for a shop referral link (signed link) -> lib/shop-referrers.js
      POST /shop/cashfree/webhook       signed Cashfree callback for shop orders
      POST /partner/cashfree/order      confirmed direct-stay checkout          -> handlers/partner-cashfree.js
      POST /partner/self-list           MOU-signed host auto-checks + enquiry-only listing -> handlers/partner-self-list.js
@@ -54,6 +57,7 @@
      POST /admin/creator/public-check  admin-only: YouTube Data API numbers + web footprint links -> handlers/creator-public-check.js
      POST /nomad/advise                public: Workers AI explains Nomad Match picks (cached, capped) -> handlers/nomad-ai.js
      GET  /admin/ledger, POST /admin/ledger/run   admin-only read-only company ledger -> handlers/company-ledger.js
+     GET  /admin/shop/kpis              admin-only shop revenue, cost and profit per order -> handlers/company-ledger.js + lib/shop-kpi.js
      POST /admin/ai-ca/review          admin-only redacted finance/compliance review -> handlers/ai-ca.js
      POST /admin/invoices/sweep        admin-only: issue invoices for paid orders with none yet -> handlers/invoices.js
      POST /admin/advisory-alerts/run   admin-only: advisory alerts + team digest (dry-run default) -> handlers/advisory-alerts.js
@@ -66,6 +70,8 @@
    decides whether the app talks to the Worker at all.
    ========================================================================= */
 
+import { handleCreators } from './lib/shop-creators.js';
+import { handleAtelier } from './lib/shop-atelier.js';
 import { handleArtInbox as handleArtDrop } from './handlers/art-inbox.js';
 import { CORS, json } from './lib/http.js';
 import { handleDesignCatalogue } from './handlers/design-catalogue.js';
@@ -79,6 +85,7 @@ import { handleCompanyLedger, runCompanyLedger } from './handlers/company-ledger
 import { handleReferral, runReferralRewards } from './handlers/referrals.js';
 import { handleContests, runContests } from './handlers/contests.js';
 import { handleEarnings } from './handlers/earnings.js';
+import { handlePayrun, runMonthlyPayrun } from './handlers/payrun.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
@@ -108,6 +115,9 @@ import { handleAgentMail } from './handlers/agentmail-outreach.js';
 import {handleCreatorAutopilot,runCreatorAutopilot} from './handlers/creator-autopilot.js';
 import { handleHealth } from './handlers/health.js';
 import { handleOpenAIAppsChallenge } from './lib/openai-apps-challenge.js';
+import { handleRateCard } from './handlers/sarvam-rate-card.js';
+import { handleSarvamStartup } from './handlers/sarvam-startup.js';
+export { SarvamStartupBudget } from './lib/sarvam-startup-budget.js';
 import { handleSarvamVoice } from './handlers/sarvam-voice.js';
 import { handlePahariVoice, pahariVoiceStatus } from './handlers/pahari-voice.js';
 import { handleAI } from './handlers/ai.js';
@@ -168,6 +178,7 @@ import { handleShopRequest, handleShopRequestArt } from './lib/shop-requests.js'
 import { runQikinkAutosetup, qikinkStatus } from './lib/qikink-autosetup.js';
 import { buildFeed, feedResponse } from './lib/shop-feed.js';
 import { openAIFeedResponse } from './lib/shop-openai-feed.js';
+import { handleShopPin } from './lib/shop-pin.js';
 import { overLimit, sha256Hex } from './lib/rate-limit.js';
 import { SHOP_CATALOGUE } from './lib/shop-catalogue.js';
 import { handleMouSigned } from './handlers/b2b-mou.js';
@@ -180,11 +191,12 @@ const { handleCashfreeOrder, handleCashfreeOrderStatus, handleBhaktiAccess } = c
 });
 
 // Merchandise checkout: Cashfree calls go through the same diagnostic transport; nothing else is shared.
-import { handleShopCode, handleShopGift } from './lib/shop-discount.js';
+import { handleShopCode, handleShopGift, handleShopAdminCodes } from './lib/shop-discount.js';
+import { handleCapitalAdmin, runCapitalGuard } from './lib/capital-guard.js';
 import { handleShopPersonal } from './lib/shop-personal.js';
 import { blanksFor } from './lib/qikink-autosetup.js';
 import { SHOP_ENGINE_BLANKS } from './lib/shop-engine-blanks.js';
-const { handleShopCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide } = createShopHandlers({
+const { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide, handleShopReferrerReport } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
 
@@ -214,6 +226,8 @@ export default {
     if(path === 'tusk/mcp' && request.method !== 'OPTIONS') return handleTuskMcp(request,env);
     if(path === 'tusk/openapi.json') return handleTuskOpenApi(request);
     { const m=/^public-cache\/(destinations|publicProperties|publicCreators|publicExperiences)\/([A-Za-z0-9_-]{1,100})$/.exec(path); if(m) return handlePublicDisplayCache(request,env,m[1],m[2]); }
+    if(path.startsWith('admin/sarvam/rate-card/')) return handleRateCard(request, env, path);
+    if(path.startsWith('voice/sarvam/startup/')) return handleSarvamStartup(request, env, path);
     if(path === 'voice/sarvam/byok' && request.method === 'POST') return handleSarvamVoice(request);
     // Server-to-server endpoint; no public CORS or booking confirmation until atomic persistence is integrated.
     if(path === 'booking/cashfree/webhook') return handleBookingCashfreeWebhook(request, env);
@@ -238,7 +252,7 @@ export default {
     if(refused) return json({ error: refused.error }, refused.status);
 
     // Public, read-only AI discovery: same catalog for MCP and REST.
-    if(path === 'mcp') return handleRoamwiseMcp(request,env,{stayQuote,shopQuote:handleShopQuote,shopCatalogue:handleShopCatalogue});
+    if(path === 'mcp') return handleRoamwiseMcp(request,env,{stayQuote,shopQuote:handleShopQuote,shopCatalogue:handleShopCatalogue,stayLead:(r,e)=>handleStayLead(r,e)});
     if(path === 'v1/discovery/search' || path === 'v1/discovery/capabilities' || path === 'v1/discovery/openapi.json' || /^v1\/discovery\/items\/[a-z0-9-]{1,80}$/.test(path)) return handleRoamwiseDiscovery(request, path);
 
     if(path.startsWith('treks/')) return handleTrekMarketplace(request, env, path);
@@ -297,8 +311,9 @@ export default {
     if(path === 'stays/decide' && request.method === 'GET') return handleStayDecide(request, env);
     if(path === 'shop/decide' && request.method === 'GET') return handleShopDecide(request, env);
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
-    if(path === 'referral/me' || path === 'referral/claim') return handleReferral(request, env, path);
+    if(path === 'referral/me' || path === 'referral/claim' || path === 'referral/welcome') return handleReferral(request, env, path);
     if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
+    if(path === 'earnings/payee' || path === 'admin/payrun' || path.startsWith('admin/payrun/')) return handlePayrun(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);
     if(path === 'wallet/topup' && request.method === 'POST') return createTripOrder(request, env, 'topup');
@@ -329,8 +344,12 @@ export default {
       isAdmin: async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } } });
     if(path.startsWith('support/')) return handleSupport(request, env, path);
     if(path === 'shop/catalogue' && request.method === 'GET') return handleShopCatalogue(request, env);
+    if(path === 'shop/staff/catalogue' && request.method === 'POST') return handleShopStaffCatalogue(request, env); // team-only range (lib/shop-staff.js)
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
     if(path === 'shop/openai-feed.jsonl' && request.method === 'GET') return openAIFeedResponse(request,env,handleShopCatalogue,e=>shopCatalogueFor(e,SHOP_CATALOGUE));
+    if(path === 'shop/referrers/report' && request.method === 'GET') return handleShopReferrerReport(request, env); // founder's signed referral-link report
+    const shopPin=path.match(/^shop\/pin\/(\d{6})$/);
+    if(shopPin && request.method === 'GET') return handleShopPin(request, env, shopPin[1]);
     if(path === 'shop/feed.xml' && request.method === 'GET') return feedResponse(buildFeed(await shopCatalogueFor(env, SHOP_CATALOGUE)));
     if(path === 'shop/engine/art' && request.method === 'POST') return handleShopArt(request, env);
     if(path === 'shop/admin/art') return handleArtInbox(request, env,
@@ -345,7 +364,13 @@ export default {
     if(path === 'shop/invoice' && request.method === 'GET') return handleShopInvoice(request, env);
     if(path === 'shop/code' && request.method === 'GET') return handleShopCode(request, env);
     if(path === 'shop/code/new' && (request.method === 'GET' || request.method === 'POST')) return handleShopGift(request, env);
-    if(path === 'shop/personal' && request.method === 'POST') return handleShopPersonal(request, env, { overLimit, hash: sha256Hex, blanks: (e) => blanksFor(e, SHOP_ENGINE_BLANKS) });
+    if(path === 'admin/capital') return handleCapitalAdmin(request, env,
+      async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
+    if(path === 'shop/admin/codes') return handleShopAdminCodes(request, env,
+      async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } });
+    if(path.startsWith('shop/atelier/')) return handleAtelier(request, env, path);
+    if(path.startsWith('shop/creators/')) return handleCreators(request, env, path);
+    if(path === 'shop/personal' && request.method === 'POST') return handleShopPersonal(request, env, { overLimit, hash: sha256Hex, blanks: (e) => blanksFor(e, SHOP_ENGINE_BLANKS), staffOf: (e, t) => staffFromToken(e, t) });
     if(path === 'shop/personal/decide' && request.method === 'GET') return handleShopPersonalDecide(request, env);
     const shopStatus = path.match(/^shop\/order\/([^/]+)\/status$/);
     if(shopStatus && request.method === 'GET') return handleShopStatus(request, env, shopStatus[1]);
@@ -401,7 +426,7 @@ export default {
     if(path === 'admin/onboarding' || path.startsWith('admin/onboarding/')) return handleOnboardAdmin(request, env, path);
 
     if(path === 'admin/ai-ca/review' && request.method === 'POST') return handleAICAReview(request, env);
-    if(path === 'admin/ledger' || path === 'admin/ledger/run') return handleCompanyLedger(request, env, path);
+    if(path === 'admin/ledger' || path === 'admin/ledger/run' || path === 'admin/shop/kpis') return handleCompanyLedger(request, env, path);
 
     if(path === 'admin/invoices/sweep' && request.method === 'POST') return handleInvoiceSweep(request, env);
 
@@ -447,6 +472,9 @@ export default {
       try{ await runWalletReleases(env); }catch(e){ /* retried next hour */ }
       /* Partner net-rate payouts after acceptance, and invoice records waiting for Firestore. */
       try{ await runPartnerPayouts(env); }catch(e){ /* retried next hour */ }
+      /* Monthly creator/artist/partner payouts with TDS. Does nothing while the admin switch (payrun:cfg) is off. */
+      try{ await runCapitalGuard(env); }catch(e){ /* retried next hour */ }
+      try{ await runMonthlyPayrun(env); }catch(e){ /* retried next hour */ }
       try{ await runKvBackup(env); }catch(e){ /* resumes next hour */ }
       /* Group "pay your share": pots past their deadline refund every paid member to their own wallet. */
       try{ await runGroupPots(env); }catch(e){ /* retried next hour */ }

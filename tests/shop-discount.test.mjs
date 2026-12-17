@@ -80,19 +80,30 @@ test('codes: once per person (mobile and email), counted only when paid; gift co
   assert.equal((await lookupCode(env, friend, deps, asha)).error, 'code_used_by_you');
   assert.equal((await lookupCode(env, friend, deps, { phone: '9123456789', email: 'asha@example.com' })).error, 'code_used_by_you', 'same email, new number');
   assert.equal((await lookupCode(env, friend, deps, { phone: '9123456789' })).pct, 0.3, 'a different person can still use it');
-  /* gift code from the signed link */
-  const link = await giftLink(env);
-  const t = new URL(link).searchParams.get('t');
-  assert.match(await (await handleShopGift(new Request(link), env, deps)).text(), /Make a gift code/);
-  const fd = new FormData(); Object.entries({ t, name: 'Riya Sharma', phone: '98123 45678', pct: '30', uses: '1', expires: '2027-01-15', occasion: 'birthday' }).forEach(([k, v]) => fd.append(k, v));
-  const page = await (await handleShopGift(new Request('https://w/shop/code/new', { method: 'POST', body: fd }), env, deps)).text();
-  const code = /letter-spacing:.08em">([A-Z0-9]+)</.exec(page)[1];
-  assert.match(code, /^RIYA30[A-Z2-9]{4}$/); assert.match(page, /wa\.me\/919812345678\?text=/); assert.match(page, /Happy birthday in advance/);
+  /* gift codes: made only through the admin API (10 Dec 2026); old signed links just point to the admin page */
+  const { handleShopAdminCodes, GIFT_PAGE } = await import('../worker/lib/shop-discount.js');
+  assert.equal(await giftLink(env), 'https://roamwise.co.in/admin/gift/'); assert.equal(GIFT_PAGE, await giftLink(env));
+  assert.equal((await handleShopGift(new Request('https://w/shop/code/new?t=anything'), env, deps)).status, 410);
+  const admin = async () => true, nobody = async () => false;
+  const call = (body, who = admin) => handleShopAdminCodes(new Request('https://w/shop/admin/codes', body ? { method: 'POST', body: JSON.stringify(body) } : {}), env, who, deps);
+  assert.equal((await call(null, nobody)).status, 403);
+  assert.equal((await call({ action: 'gift', name: 'Riya' }, nobody)).status, 403);
+  const made = await (await call({ action: 'gift', name: 'Riya Sharma', phone: '98123 45678', pct: '30', uses: '1', expires: '2099-01-15', occasion: 'birthday' })).json();
+  const code = made.code;
+  assert.match(code, /^RIYA30[A-Z2-9]{4}$/); assert.match(made.whatsapp, /wa\.me\/919812345678\?text=/); assert.match(made.message, /Happy birthday in advance/);
   assert.equal((await lookupCode(env, code, deps, { phone: '9000000000' })).error, 'code_not_yours');
   const ok = await lookupCode(env, code, deps, { phone: '9812345678' }); assert.equal(ok.pct, 0.3); assert.equal(ok.label, 'Gift for Riya Sharma');
   assert.equal((await lookupCode(env, code, deps, null)).pct, 0.3, 'quote before the mobile is typed still shows the price');
+  /* one code off/on, then every gift code off at once */
+  await call({ action: 'toggle', code, off: true }); assert.equal((await lookupCode(env, code, deps, null)).error, 'code_off');
+  await call({ action: 'toggle', code, off: false }); assert.equal((await lookupCode(env, code, deps, null)).pct, 0.3);
+  await call({ action: 'gifts', on: false }); assert.equal((await lookupCode(env, code, deps, null)).error, 'code_off');
+  assert.equal((await lookupCode(env, friend, deps, { phone: '9111111111' })).pct, 0.3, 'master switch leaves non-gift codes alone');
+  assert.equal((await call({ action: 'gift', name: 'Asha' })).status, 409, 'no new gift codes while switched off');
+  const listed = await (await call(null)).json(); assert.equal(listed.giftsOn, false); assert.equal(listed.codes[0].code, code);
+  await call({ action: 'gifts', on: true }); assert.equal((await lookupCode(env, code, deps, null)).pct, 0.3);
   await countCodeUse(env, code, { phone: '9812345678' });
   assert.equal((await lookupCode(env, code, deps, { phone: '9812345678' })).error, 'code_used_up');
-  assert.equal((await handleShopGift(new Request('https://w/shop/code/new?t=forged'), env, deps)).status, 403);
+  assert.equal((await call({ action: 'gift', name: 'x' })).status, 422);
   assert.match(giftMessage({ name: 'Riya', pct: 30, code: 'RIYA30ABCD', expires: '2027-01-15T18:29:59Z', occasion: 'birthday' }), /RIYA30ABCD[\s\S]*Valid till 15 Jan 2027[\s\S]*personal=birthday/);
 });

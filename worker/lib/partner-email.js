@@ -6,6 +6,7 @@
    prices, supplier rates, phone numbers or other partners' contacts in mail.
    Named exports only. */
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { brandEmail, para, infoBox } from './brand-email.js';
 const SITE = 'https://roamwise.co.in';
 
 /* The promotion strip rotates weekly so repeat readers see something new. */
@@ -35,17 +36,12 @@ export function partnerEmail({ kind, name, propertyName, unsubUrl, now = new Dat
     body: 'We match creators with partner stays nearest them first, and your profile has no home town yet. Reply with your town (and your WhatsApp number if you would like quicker updates), and we will start sending you collaborations that fit.',
     cta: 'Reply with your town', ctaUrl: 'mailto:support@roamwise.co.in?subject=' + encodeURIComponent('My home town'),
   };
-  const html = `<!doctype html><html><body style="margin:0;background:#f4efe6;font-family:Arial,Helvetica,sans-serif;color:#1d1d1f">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe6;padding:24px 0"><tr><td align="center">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#0b0f14;padding:18px 24px"><span style="color:#E8BA6C;font-size:20px;font-weight:bold;letter-spacing:.3px">Roam<span style="color:#ffffff">Wise</span></span><br><span style="color:#b9b2a6;font-size:12px">Travel the Himalaya, smarter</span></td></tr>
-<tr><td style="padding:26px 24px 8px;font-size:17px;line-height:1.5;font-weight:bold">${esc(copy.lead)}</td></tr>
-<tr><td style="padding:4px 24px 18px;font-size:15px;line-height:1.6;color:#3a3a3c">${esc(copy.body)}</td></tr>
-<tr><td style="padding:0 24px 24px"><a href="${esc(copy.ctaUrl)}" style="display:inline-block;background:#C8913E;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">${esc(copy.cta)}</a></td></tr>
-<tr><td style="padding:0 24px 22px"><table role="presentation" width="100%" style="background:#fbf6ec;border:1px solid #efe2c8;border-radius:10px"><tr><td style="padding:14px 16px;font-size:13px;line-height:1.5"><b style="color:#8a5a14">${esc(promo.title)}</b><br>${esc(promo.text)} <a href="${esc(promo.url)}" style="color:#8a5a14">Take a look</a></td></tr></table></td></tr>
-<tr><td style="padding:0 24px 22px;font-size:14px;line-height:1.5">Regards,<br><b>Mohit Pandey</b><br>Founder, RoamWise<br><a href="${SITE}" style="color:#8a5a14">roamwise.co.in</a> · support@roamwise.co.in</td></tr>
-<tr><td style="background:#f7f5f1;padding:14px 24px;font-size:11px;line-height:1.5;color:#6e6e73">You are receiving this because you applied to the RoamWise creator network and agreed to be contacted.${unsubUrl ? ` <a href="${esc(unsubUrl)}" style="color:#6e6e73">Unsubscribe</a>.` : ''}</td></tr>
-</table></td></tr></table></body></html>`;
+  /* Dec 2026: one RoamWise look for every email (lib/brand-email.js). */
+  const html = brandEmail({ subject: copy.subject, headline: kind === 'match' ? 'A stay collaboration for you' : 'Welcome to the creator network',
+    kicker: 'Creator network', accent: 'gold', greeting: `Hi ${hi},`,
+    bodyHtml: para(esc(copy.lead)) + para(esc(copy.body)) + infoBox(`<b style="color:#9B1B30">${esc(promo.title)}</b><br>${esc(promo.text)} <a href="${esc(promo.url)}" style="color:#9B1B30">Take a look</a>`, 'gold'),
+    cta: { label: copy.cta, url: copy.ctaUrl }, signoff: 'Regards,',
+    footNote: 'You are receiving this because you applied to the RoamWise creator network and agreed to be contacted.', unsubUrl });
   const text = `${copy.lead}\n\n${copy.body}\n\n${copy.cta}: reply to this email or write to support@roamwise.co.in\n\n${promo.title}: ${promo.text} ${promo.url}\n\nRegards,\nMohit Pandey\nFounder, RoamWise\nroamwise.co.in\n\nYou are receiving this because you applied to the RoamWise creator network and agreed to be contacted.${unsubUrl ? ' Unsubscribe: ' + unsubUrl : ''}`;
   return { subject: copy.subject, html, text };
 }

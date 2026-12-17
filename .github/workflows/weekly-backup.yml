@@ -41,6 +41,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node tools/backup/export.mjs "$RUNNER_TEMP/rw-backup"
+      - name: Export the D1 database
+        # D1 (roamwise-db) is not covered by the Firestore/KV export. A failure here is a warning, not a lost backup.
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: worker
+        run: |
+          npx --yes wrangler@4 d1 export roamwise-db --remote --output "$RUNNER_TEMP/rw-backup/d1-roamwise-db.sql" \
+            && ls -la "$RUNNER_TEMP/rw-backup/d1-roamwise-db.sql" \
+            || echo "::warning::D1 export failed (check that CLOUDFLARE_API_TOKEN has D1 read access)."
       - name: Encrypt and remove the plain copy
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -52,6 +63,18 @@ jobs:
           rm -f "$RUNNER_TEMP/rw.tgz"
           ls -la "$RUNNER_TEMP"/roamwise-backup-*.enc
           echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+      - name: Keep an off-GitHub copy in R2 (no expiry)
+        # GitHub keeps artifacts for 90 days only. The encrypted file also goes to the private roamwise-records
+        # bucket under backups/, so years of weekly backups survive even if the GitHub account is lost.
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: worker
+        run: |
+          F="roamwise-backup-$STAMP.tgz.enc"
+          npx --yes wrangler@4 r2 object put "roamwise-records/backups/$F" --file "$RUNNER_TEMP/$F" --remote \
+            || echo "::warning::Copy to R2 failed (check that CLOUDFLARE_API_TOKEN has R2 write access)."
       - uses: actions/upload-artifact@v4
         with:
           name: roamwise-backup-${{ env.STAMP }}

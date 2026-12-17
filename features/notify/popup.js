@@ -8,7 +8,7 @@
   var D = W.document, q = [], showing = false;
   var CSS = '.rwp{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:2147483000;width:min(440px,calc(100vw - 20px));transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,1.3,.4,1),opacity .3s;opacity:0;'
     + 'display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:rgba(24,20,36,.94);backdrop-filter:blur(14px);color:#f6f1e7;box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);font-family:Outfit,system-ui,sans-serif;cursor:pointer;touch-action:pan-x}'
-    + '.rwp.on{transform:translate(-50%,0);opacity:1}.rwp i{font-style:normal;font-size:26px;flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#f5c542,#ff6b8b)}'
+    + '.rwp-logo{width:42px;height:42px;object-fit:contain;border-radius:11px;flex:none;border:1px solid #d9a85f;background:#101323}.rwp.on{transform:translate(-50%,0);opacity:1}.rwp i{font-style:normal;font-size:26px;flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#f5c542,#ff6b8b)}'
     + '.rwp b{display:block;font-size:14.5px}.rwp span{display:block;font-size:13px;color:#cfc7dc;line-height:1.35;margin-top:2px}.rwp em{margin-left:auto;font-style:normal;color:#f5c542;font-weight:700;font-size:13px;flex:none}'
     + '.rwp::after{content:"";position:absolute;left:14px;right:14px;bottom:5px;height:2px;border-radius:2px;background:#f5c542;transform-origin:left;animation:rwp-t var(--d,6s) linear forwards;opacity:.6}@keyframes rwp-t{to{transform:scaleX(0)}}'
     + '@media (prefers-reduced-motion:reduce){.rwp{transition:none}.rwp::after{animation:none}}';
@@ -23,7 +23,7 @@
     showing = true; style();
     var m = q.shift(), n = D.createElement('div'), dur = m.ms || 6000;
     n.className = 'rwp'; n.setAttribute('role', 'status'); n.style.setProperty('--d', dur + 'ms');
-    var ic = D.createElement('i'); ic.textContent = m.icon || '🔔';
+    var ic = D.createElement(m.branded?'img':'i'); if(m.branded){ic.className='rwp-logo';ic.src='/assets/img/roamwise-logo-176.webp';ic.alt='RoamWise';}else ic.textContent=m.icon||'🔔';
     var tx = D.createElement('div'), b = D.createElement('b'), s = D.createElement('span');
     b.textContent = String(m.title || 'RoamWise').slice(0, 90); s.textContent = String(m.body || '').slice(0, 160);
     tx.appendChild(b); if (m.body) tx.appendChild(s);
@@ -31,7 +31,7 @@
     var href = safe(m.url);
     if (href) { var e = D.createElement('em'); e.textContent = m.cta || 'Open'; n.appendChild(e); }
     D.body.appendChild(n);
-    try { if (W.navigator.vibrate) W.navigator.vibrate(12); } catch (x) { /* no haptics */ }
+    try { if (m.urgent && W.navigator.vibrate) W.navigator.vibrate(12); } catch (x) { /* no haptics */ }
     var gone = false, y0 = null;
     function done() { if (gone) return; gone = true; n.classList.remove('on'); W.setTimeout(function () { n.remove(); showing = false; next(); }, 350); }
     n.addEventListener('click', function () { done(); if (href) W.location.href = href; });
@@ -45,7 +45,7 @@
   function fromPush(n) {
     n = n || {}; var data = n.data || {}, note = n.notification || n;
     var cat = data.rw_category || '';
-    show({ title: note.title, body: note.body, url: data.rw_url || data.url, icon: cat === 'partner' ? '🤝' : cat === 'travel' ? '🧭' : cat === 'offers' ? '🎁' : cat === 'safety' ? '⚠️' : cat === 'booking' ? '🧾' : '🔔' });
+    show({ branded:true, urgent:cat==='safety', title: note.title, body: note.body, url: data.rw_url || data.url, icon: cat === 'partner' ? '🤝' : cat === 'travel' ? '🧭' : cat === 'offers' ? '🎁' : cat === 'safety' ? '⚠️' : cat === 'booking' ? '🧾' : '🔔' });
   }
   W.RWPopup = { show: show, fromPush: fromPush, _safe: safe };
 

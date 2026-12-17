@@ -1,7 +1,7 @@
 /* worker/lib/contests-core.mjs — monthly RoamWise contests: rules only (no I/O; unit-tested).
 
    Four contests run every calendar month (India time) and roll over by themselves:
-     referral-race   most friends who finished a paid stay through your referral link (from referrals.js)
+     referral-race   most friends whose first paid stay or shop order became final through your referral link (from referrals.js)
      best-itinerary  best trip plan made with RoamWise, chosen by public votes
      village-story   best photo/reel/story of an Uttarakhand village, chosen by public votes
      creator-reel    best reel or video featuring a RoamWise stay, chosen by public votes
@@ -25,8 +25,8 @@ const RW = ['roamwise.co.in', 'www.roamwise.co.in'];
 const SOCIAL = ['instagram.com', 'www.instagram.com', 'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'facebook.com', 'www.facebook.com'];
 
 export const CONTESTS = Object.freeze([
-  { id: 'referral-race', kind: 'referral', title: 'Referral race', short: 'Bring friends who travel',
-    how: 'Share your referral link. Each friend who finishes a paid stay counts. Most friends this month wins.',
+  { id: 'referral-race', kind: 'referral', title: 'Referral race', short: 'Bring friends who travel or shop',
+    how: 'Share your invite link. Each friend whose first paid stay or shop order is complete counts. Most friends this month wins.',
     prizes: [3000, 1500, 750], minScore: 1 },
   { id: 'best-itinerary', kind: 'vote', title: 'Best itinerary challenge', short: 'Plan the trip everyone wants',
     how: 'Plan a trip with RoamWise, share it, and post the link here. The plan with the most votes this month wins.',

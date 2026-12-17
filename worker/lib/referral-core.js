@@ -6,7 +6,13 @@
  * check: bots and duplicate accounts cannot fake them for free.
  *
  * Rewards start high and step down as more referrals are rewarded. Coins are bonus credit:
- * spendable on RoamWise, spent after cash, never paid out. */
+ * spendable on RoamWise, spent after cash, never paid out.
+ *
+ * Growth loop (Dec 2026): a friend's first paid SHOP order also qualifies (14 days after delivery, or 21 days
+ * after payment if delivery is not tracked, and never if refunded), so referrals do not wait for a stay. Each side
+ * gets at most 10% of what the friend actually paid (VALUE_SHARE), so every reward is funded by the order that
+ * earned it. Referrers also get one-time milestone bonuses at 3, 10 and 25 rewarded friends. All of it is closed-loop
+ * bonus credit inside the monthly promo cap. */
 export const TIERS = [
   { upTo: 100, coins: 300 },
   { upTo: 500, coins: 200 },
@@ -14,6 +20,11 @@ export const TIERS = [
   { upTo: Infinity, coins: 50 },
 ];
 export const MIN_ORDER = 1000;            // friend's first stay must be at least this much paid
+export const MIN_SHOP_ORDER = 499;        // or a first shop order of at least this much
+export const VALUE_SHARE = 0.10;          // each side gets at most this share of what the friend paid
+export const SHOP_SETTLE_DAYS = 14;       // after delivery (no return or refund left)
+export const SHOP_UNTRACKED_DAYS = 21;    // after payment when delivery is not tracked
+export const MILESTONES = [{ at: 3, coins: 150, name: 'Trailblazer' }, { at: 10, coins: 500, name: 'Pathfinder' }, { at: 25, coins: 1500, name: 'RoamWise Ambassador' }];
 export const REFERRER_MONTHLY_MAX = 10;   // rewarded referrals per referrer per month
 export const CLAIM_TTL_DAYS = 180;        // a claim with no finished stay expires
 export const COIN_VALID_DAYS = 180;
@@ -58,24 +69,44 @@ export function checkClaim({ friendEmail, referrerEmail, emailVerified, existing
 }
 
 const outMs = (o) => Date.parse((o.checkout || '') + 'T06:30:00Z');
+const isShop = (o) => o && o.kind === 'shop';
+const minFor = (o) => (isShop(o) ? MIN_SHOP_ORDER : MIN_ORDER);
+/* When the first order is final: a stay 2 days after check-out; a shop order after its return window. */
+export function settledAt(o) {
+  if (!isShop(o)) return outMs(o) + 2 * DAY;
+  const d = Date.parse(o.deliveredAt || '');
+  return Number.isFinite(d) ? d + SHOP_SETTLE_DAYS * DAY : Date.parse(o.paidAt || o.createdAt) + SHOP_UNTRACKED_DAYS * DAY;
+}
+/* Reward for each side: the current tier, but never more than VALUE_SHARE of what the friend paid. */
+export const coinsFor = (granted, amount) => Math.max(0, Math.min(rewardFor(granted), Math.floor((Number(amount) || 0) * VALUE_SHARE)));
+/* One-time bonus when a referrer reaches a milestone (count = their rewarded friends after this one). */
+export const milestoneAt = (count) => MILESTONES.find((m) => m.at === count) || null;
+export function nextMilestone(count) {
+  const m = MILESTONES.find((x) => x.at > (Number(count) || 0));
+  return m ? { ...m, left: m.at - (Number(count) || 0) } : null;
+}
 
 /* Decide one pending claim against the friend's stay orders. 'wait' keeps it pending. */
 export function decideClaim({ claim, orders = [], referrerPhones = [], usedPhones = [], usedDevices = [], referrerMonthCount = 0, promoLeft = Infinity, granted = 0, nowMs }) {
   const claimedAt = Date.parse(claim.at);
   if (orders.some((o) => o.status !== 'payment_pending' && Date.parse(o.createdAt) < claimedAt)) return { action: 'reject', reason: 'existing_customer' };
-  const live = orders.filter((o) => LIVE.has(o.status) && o.kind !== 'balance').sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-  const first = live[0];
-  if (!first) return nowMs - claimedAt > CLAIM_TTL_DAYS * DAY ? { action: 'reject', reason: 'expired' } : { action: 'wait', reason: 'no_paid_stay' };
-  if (!(Number(first.amount) >= MIN_ORDER)) return { action: 'wait', reason: 'below_minimum' };
-  if (!(nowMs >= outMs(first) + 2 * DAY)) return { action: 'wait', reason: 'stay_not_finished' };
+  const live = orders.filter((o) => LIVE.has(o.status) && o.kind !== 'balance' && Number(o.amount) >= minFor(o) && !o.refunded)
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  /* the first qualifying order that is final; a refunded or small order never qualifies */
+  const first = live.find((o) => nowMs >= settledAt(o));
+  if (!first) {
+    if (live.length) return { action: 'wait', reason: isShop(live[0]) ? 'order_not_settled' : 'stay_not_finished' };
+    return nowMs - claimedAt > CLAIM_TTL_DAYS * DAY ? { action: 'reject', reason: 'expired' } : { action: 'wait', reason: 'no_paid_order' };
+  }
   const phone = phoneKey(first.phone);
   if (phone && referrerPhones.map(phoneKey).includes(phone)) return { action: 'reject', reason: 'same_phone_as_referrer' };
   if (phone && usedPhones.includes(phone)) return { action: 'reject', reason: 'phone_already_rewarded' };
   if (claim.device && usedDevices.includes(claim.device)) return { action: 'reject', reason: 'device_already_rewarded' };
   if (referrerMonthCount >= REFERRER_MONTHLY_MAX) return { action: 'wait', reason: 'referrer_monthly_limit' };
-  const coins = rewardFor(granted);
+  const coins = coinsFor(granted, first.amount);
+  if (!(coins > 0)) return { action: 'wait', reason: 'below_minimum' };
   if (promoLeft < coins * 2) return { action: 'wait', reason: 'promo_budget_used' };
-  return { action: 'grant', coins, orderId: first.id, phone };
+  return { action: 'grant', coins, orderId: first.id, phone, kind: isShop(first) ? 'shop' : 'stay' };
 }
 
 /* Add bonus coins to a wallet. Idempotent per refId. */

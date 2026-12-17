@@ -12,7 +12,7 @@ const slogans = designs.filter((d) => /^auto-\d{8}-slogan-/.test(d.id));
 test('slogan collection is listed with art on disk', () => {
   assert.ok(slogans.length >= 25);
   for (const d of slogans) {
-    assert.strictEqual(d.collection, 'slogans');
+    assert.ok(['slogans', 'wedding'].includes(d.collection), d.id + ' is in the slogans shelf or the wedding and honeymoon shelf (7 Dec 2026)');
     assert.strictEqual(d.keep, 'all', d.id + ' keeps every letter, not just the largest shape');
     assert.ok(fs.existsSync(path.join(root, 'shop/curated-src', d.src)), d.src);
   }
@@ -35,6 +35,26 @@ test('devotional designs stay off playful accessories; edgy lines stay off kids 
     const d = slogans.find((x) => x.id.endsWith(id));
     assert.ok(!d.products.includes('kids-tee') && !d.products.includes('kids-hoodie'), id);
   }
+});
+
+test('7 Dec 2026 trend-run designs: listed, on disk, romantic line kept off kids items', () => {
+  for (const s of ['le-kauva-bado', 'bukhari-season', 'pahadi-perks', 'saal-naya-pahad-wahi', 'myar-pahadi']) {
+    assert.ok(slogans.some((d) => d.id === 'auto-20261207-slogan-' + s), s);
+  }
+  const myar = slogans.find((d) => d.id.endsWith('slogan-myar-pahadi'));
+  assert.ok(!myar.products.some((p) => p.startsWith('kids-')), 'couple hard-launch line stays off kids items');
+});
+
+test('14 Dec 2026 trend-run designs: listed, on disk, kids-safe, Pahadi Matrix format built', () => {
+  for (const s of ['uttaraini-kautik', 'hit-pahad', 'bring-to-the-table', 'baithki-holi']) {
+    const d = slogans.find((x) => x.id === 'auto-20261214-slogan-' + s);
+    assert.ok(d, s);
+    assert.strictEqual(d.collection, 'slogans', s);
+  }
+  const viral = fs.readFileSync(path.join(root, 'tools/shop-engine/viral.py'), 'utf8');
+  assert.match(viral, /def pahadi_matrix\(/);
+  for (const n of [0, 1, 2, 3, 4, 5]) assert.ok(fs.existsSync(path.join(root, 'shop/ads/carousel-pahadi-matrix-' + n + '.jpg')), 'slide ' + n);
+  assert.ok(fs.existsSync(path.join(root, 'shop/ads/reel-pahadi-matrix.mp4')));
 });
 
 test('shop shows the collection chip and rail', () => {

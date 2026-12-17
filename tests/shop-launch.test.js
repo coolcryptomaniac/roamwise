@@ -104,8 +104,12 @@ test('findability: chip counts, filters kept in the URL, clear filters, and a li
   mugs.click();
   assert.match(w.location.search, /cat=mugs/, 'filter written to the address bar');
   assert.equal(d.getElementById('clear').hidden, false);
+  assert.ok(d.body.classList.contains('rw-focus'), 'a filter switches on the focus view (banners and shelves step aside)');
+  assert.match(d.getElementById('all-h').textContent, /Mugs & bottles/, 'the heading names what is being shown');
   d.getElementById('clear').click();
   assert.equal(w.location.search, '');
+  assert.equal(d.body.classList.contains('rw-focus'), false, 'clearing filters brings the whole shop back');
+  assert.equal(d.getElementById('all-h').textContent, 'Shop the drop');
   assert.equal(d.querySelectorAll('#grid .card').length, 5);
   dom.window.close();
   const two = setup({ url: 'https://www.roamwise.co.in/shop/?cat=mugs' }); await tick();

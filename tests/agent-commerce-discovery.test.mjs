@@ -14,5 +14,5 @@ test('empty or failed feed fails closed',async()=>{const r=await openAIFeedRespo
 test('MCP searches beyond initial items, with price cap and exact product links',async()=>{
  const products=Array.from({length:30},(_,i)=>({...p,id:'other-'+i,name:'Plain tee',description:'Cotton',type:'Tee'})).concat(p);
  const r=await runCommercePreview('browse_roamwise_shop',{q:'monkey hoodies',maxPricePaise:90000},{},{shopCatalogue:async()=>Response.json({products,checkoutOpen:true})});
- assert.equal(r.totalMatches,1);assert.equal(r.products[0].id,p.id);assert.match(r.products[0].url,/buy=auto-/);assert.equal(r.products[0].maxQty,10);assert.equal(validateCommerceArgs('browse_roamwise_shop',{limit:13}),false);
+ assert.equal(r.totalMatches,1);assert.equal(r.products[0].id,p.id);assert.match(r.products[0].url,/buy=auto-/);assert.equal(r.products[0].maxQty,10);assert.equal(validateCommerceArgs('browse_roamwise_shop',{limit:25}),false);assert.equal(validateCommerceArgs('browse_roamwise_shop',{limit:24}),true);
 });

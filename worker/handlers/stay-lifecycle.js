@@ -12,6 +12,7 @@
  * refund. The guest's status page settles an overdue 20-minute decision the moment it is opened (settleIfOverdue),
  * and the hourly job catches the rest. */
 import { sendMail } from '../lib/mailer.js';
+import { inviteLineFor } from './referrals.js';
 import { signLink, verifyLink, spendCoins } from '../lib/wallet-core.js';
 import { creditWallet, walletLinkFor, loadWallet, saveWallet } from './wallet.js';
 import { recordStayInvoice, queuePayout, onStayRefunded } from './stay-finance.js';
@@ -162,12 +163,14 @@ export async function confirmStay(env, record, by, nowMs, deps = {}) {
   /* The partner accepted: queue its net rate for what the guest has paid (stay-finance.js; same day by default). */
   try { await queuePayout(env, record, nowMs, deps); } catch (_) { /* founder sees it in /admin/payouts */ }
   await env.RW_KV.delete('staydue:' + record.id);
+  const invite = await inviteLineFor(env, record.email);
   await (deps.sendMail || sendMail)(env, { to: record.email, subject: 'Confirmed: ' + record.property, text: [
     'Your stay at ' + record.property + ' is confirmed: ' + record.checkin + ' to ' + record.checkout + '.',
     'Reference: ' + record.id + (record.kind === 'advance' ? '. Your ' + rs(record.amount) + ' advance is adjusted in the final bill.' : '.'),
     ...(record.balance > 0 ? ['Balance ' + rs(record.balance) + ' is due by ' + record.balanceDueBy + '. Pay it here (use the email you booked with): ' + SITE + '/packages/amor-checkout.html?balance=' + record.id] : []),
     ...(record.checkinCode ? ['', 'Your check-in code: ' + record.checkinCode + '. Give it to the host when you arrive; it confirms your stay with RoamWise.',
       'Please keep all payments and changes on RoamWise. If anyone offers you a cheaper "direct" deal or asks you to cancel, tell us at support@roamwise.co.in and we will add ₹500 RoamWise Coins to your wallet as thanks.'] : []),
+    ...(invite ? ['', invite] : []),
     '', 'Have a lovely trip! — RoamWise',
   ].join('\n') });
   return true;

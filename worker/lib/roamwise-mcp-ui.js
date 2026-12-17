@@ -62,7 +62,7 @@ h2{margin:0;font-size:18px;letter-spacing:-.035em;line-height:1.17;color:#242039
 (()=>{'use strict';
 const rail=document.getElementById('rail'),panel=document.getElementById('panel');
 const requests=new Map();let serial=10;
-const HOSTS=new Set(['www.roamwise.co.in','roamwise.co.in']);
+const HOSTS=new Set(['www.roamwise.co.in','roamwise.co.in','roamwise-api.founder-f53.workers.dev']);
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function send(method,params,id){parent.postMessage({jsonrpc:'2.0',method,params,...(id!==undefined?{id}:{})},'*')}
 function allowedUrl(raw){try{const u=new URL(raw);return u.protocol==='https:'&&HOSTS.has(u.hostname)?u.href:null}catch{return null}}
@@ -121,11 +121,12 @@ async function sharePublic(i){
  }catch(e){if(e?.name==='AbortError')return}
  open(url);
 }
+function showPlan(i){showPanel();titleLine(i.title,(i.days?i.days+' days · ':'')+'Editorial outline; recheck weather, roads and permits.');for(const d of i.plan){const box=el('div','outcome');box.append(el('b','','Day '+d.day+' · '+d.title));for(const k of ['morning','afternoon','evening','focus','tip'])if(d[k])box.append(el('div','small',(k==='tip'?'Tip':k[0].toUpperCase()+k.slice(1))+': '+d[k]));panel.append(box)}}
 function drawCard(i){
  const card=el('article','card'),visual=el('div','visual');
  if(eligibleImage(i.image_url)){const img=el('img');img.src=i.image_url;img.alt=i.title+' picture';img.loading='lazy';visual.append(img)}
- else{visual.append(el('span','placeholder',i.category==='artist'?'🎨':i.category==='stay'?'🏡':i.category==='product'?'🛍️':i.category==='package'?'🌄':i.category==='itinerary'?'🗺️':'✦'))}
- visual.append(el('span','corner',i.category==='stay'?'Enquiry only':i.category==='product'?'New quote required':i.category==='artist'?'Artist profile':i.category==='itinerary'?'Ready-made route':'Explore'));
+ else{visual.append(el('span','placeholder',i.category==='artist'?'🎨':i.category==='stay'?'🏡':i.category==='product'?'🛍️':i.category==='package'?'🌄':i.category==='itinerary'?'🗺️':i.category==='village'?'🏔️':'✦'))}
+ visual.append(el('span','corner',i.category==='stay'?'Enquiry only':i.category==='product'?'New quote required':i.category==='artist'?'Artist profile':i.category==='itinerary'?'Ready-made route':i.category==='village'?'Village guide':'Explore'));
  const body=el('div','content');body.append(el('div','kind',kind(i)),el('h2','',i.title||'RoamWise listing'),el('div','location','⌖ '+(i.subtitle||i.region||'India')));
  if(i.description)body.append(el('p','desc',i.description));
  const tags=el('div','pills');
@@ -133,7 +134,9 @@ function drawCard(i){
  if(i.category==='stay')tags.append(el('span','pill','Availability unconfirmed'));
  if(i.category==='itinerary'){tags.append(el('span','pill',String(i.days||'?')+'-day plan'));tags.append(el('span','pill','Routes need rechecking'))}
  if(i.category==='product')tags.append(el('span','pill','Delivery varies'));
+ if(i.category==='village')tags.append(el('span','pill','Open-data facts'));
  body.append(tags);
+ if(i.credit)body.append(el('div','small',i.credit));
  if(i.price_text)body.append(el('div','price',i.price_text));
  else if(i.category==='stay')body.append(el('div','small','Quote and dates required'));
  const actions=el('div','actions'),view=el('button','secondary','View details');view.onclick=()=>open(i.url);actions.append(view);
@@ -142,7 +145,8 @@ function drawCard(i){
  }else if(i.category==='product'){
   const check=el('button','primary','Check total');check.onclick=()=>shopQuote(i);actions.append(check);
  }else if(i.category==='artist'){view.textContent='Explore portfolio'}
- else if(i.category==='itinerary'){view.textContent='View itinerary';const share=el('button','primary','Share');share.onclick=()=>sharePublic(i);actions.append(share)}
+ else if(i.category==='itinerary'){view.textContent='Open on RoamWise';if(Array.isArray(i.plan)&&i.plan.length){const days=el('button','primary','See day by day');days.onclick=()=>showPlan(i);actions.append(days)}const share=el('button','secondary','Share');share.onclick=()=>sharePublic(i);actions.append(share)}
+ else if(i.category==='village'){view.textContent='Open village guide'}
  else if(i.category==='package'){view.textContent='Enquire'}
  body.append(actions);card.append(visual,body);return card;
 }

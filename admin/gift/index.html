@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gift codes · RoamWise admin</title>
+<link rel="stylesheet" href="../../onboard/onboard.css">
+<style>
+.gc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:var(--card)}
+.gc-row b{letter-spacing:.06em}.gc-row small{color:var(--mut)}.gc-row .ob-btn{margin-left:auto}
+.gc-off{opacity:.55}.gc-pill{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);padding:14px;border-radius:12px}
+.gc-code{font-size:28px;letter-spacing:.08em;font-weight:800}
+.gc-master{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<nav class="ob-nav"><a class="ob-brand" href="../"><img src="/assets/img/roamwise-logo-176.webp" width="34" height="34" alt="">ROAMWISE · ADMIN</a><small id="who"></small></nav>
+<main>
+  <span class="ob-kicker">Shop</span>
+  <h1>Gift <em>codes.</em></h1>
+  <p class="ob-sub">Make a personal discount code for one friend and send it on WhatsApp. Switch any code, or all gift codes at once, on or off. Admins only.</p>
+  <section class="ob-card" id="signin" hidden><button class="ob-btn" id="g">Sign in with Google (admin)</button></section>
+  <p id="msg" class="ob-msg"></p>
+  <section id="ed" hidden>
+    <section class="ob-card gc-master"><span>All gift codes: <b id="giftsState">…</b></span><button class="ob-btn alt small" id="giftsToggle">…</button><button class="ob-btn alt small" id="mail">Email me the codes list</button></section>
+
+    <section class="ob-card">
+      <h2>New gift code</h2>
+      <form id="f" class="ob-fields">
+        <label class="ob-f">Friend's name<input name="name" required maxlength="40" placeholder="Riya"></label>
+        <label class="ob-f">Their mobile (optional, locks the code to them)<input name="phone" inputmode="tel" maxlength="16" placeholder="98765 43210"></label>
+        <label class="ob-f">Discount %<select name="pct"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>40</option><option>50</option></select></label>
+        <label class="ob-f">Uses (orders)<select name="uses"><option selected>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
+        <label class="ob-f">Valid till<input type="date" name="expires" id="expires"></label>
+        <label class="ob-f">Occasion<select name="occasion"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="festival">Festival</option><option value="thanks" selected>Thank you</option><option value="staff">Staff / team</option><option value="welcome">Welcome</option></select></label>
+      </form>
+      <p class="ob-sub" style="font-size:14px">20% suits most people; keep 30% and above for the closest ones. Once per person (mobile and email). A product is never discounted below 20% profit, so a big code is capped per product automatically.</p>
+      <div class="ob-btns"><button class="ob-btn" id="make">Create code</button></div>
+      <div id="out"></div>
+    </section>
+
+    <h2>Codes</h2>
+    <div class="ob-btns"><button class="ob-btn alt small" data-show="gift">Gift codes</button><button class="ob-btn alt small" data-show="all">All codes</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="../../partner/config.js"></script>
+<script type="module">
+import { $, esc, onUser, googleSignIn, initAuth, api } from '../../onboard/client.js';
+initAuth();
+let codes = [], giftsOn = true, show = 'gift';
+const say = (t, ok) => { $('msg').className = 'ob-msg ' + (ok ? 'ok' : 'bad'); $('msg').textContent = t; };
+$('expires').value = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+
+function draw() {
+  $('giftsState').textContent = giftsOn ? 'ON' : 'OFF';
+  $('giftsToggle').textContent = giftsOn ? 'Switch all gift codes OFF' : 'Switch all gift codes ON';
+  $('make').disabled = !giftsOn;
+  const rows = codes.filter((c) => show === 'all' || c.kind === 'gift');
+  $('list').innerHTML = rows.length ? rows.map((c) => {
+    const live = !c.off && !(c.kind === 'gift' && !giftsOn);
+    return '<div class="gc-row' + (live ? '' : ' gc-off') + '"><b>' + esc(c.code) + '</b><span class="gc-pill">' + c.pct + '%</span><span class="gc-pill">' + esc(c.kind) + '</span>'
+      + '<small>' + (c.for ? 'for ' + esc(c.for) + ' · ' : '') + 'used ' + c.used + (c.maxUses ? ' of ' + c.maxUses : '') + (c.expires ? ' · till ' + esc(c.expires.slice(0, 10)) : '') + (c.phoneLocked ? ' · mobile-locked' : '') + '</small>'
+      + '<button class="ob-btn ' + (c.off ? '' : 'alt ') + 'small" data-code="' + esc(c.code) + '" data-off="' + (c.off ? '0' : '1') + '">' + (c.off ? 'Turn on' : 'Turn off') + '</button></div>';
+  }).join('') : '<p class="ob-sub">No codes here yet.</p>';
+}
+async function load() {
+  const r = await api('shop/admin/codes', { fresh: true });
+  if (!r.ok) { $('ed').hidden = true; return say(r.status === 403 ? 'This account is not an admin.' : (r.data.message || 'Could not load the codes.')); }
+  codes = r.data.codes || []; giftsOn = r.data.giftsOn !== false; $('ed').hidden = false; draw();
+}
+$('make').onclick = async () => {
+  const f = Object.fromEntries(new FormData($('f')));
+  if (String(f.name || '').trim().length < 2) return say("Add your friend's name.");
+  $('make').disabled = true;
+  const r = await api('shop/admin/codes', { method: 'POST', body: { action: 'gift', ...f } });
+  $('make').disabled = !giftsOn;
+  if (!r.ok) return say(r.data.message || 'Could not make the code.');
+  const e = r.data.entry;
+  $('out').innerHTML = '<p><span class="gc-code">' + esc(r.data.code) + '</span><br>' + Math.round(e.pct * 100) + '% off · ' + e.maxUses + ' use' + (e.maxUses > 1 ? 's' : '') + ' · once per person · till ' + esc(e.expires.slice(0, 10)) + (e.phone ? ' · only for their mobile' : '') + '</p>'
+    + '<div class="ob-btns"><a class="ob-btn" style="background:#25D366;color:#fff" target="_blank" rel="noopener" href="' + esc(r.data.whatsapp) + '">Send on WhatsApp</a><button class="ob-btn alt" id="copy">Copy message</button></div><pre id="m">' + esc(r.data.message) + '</pre>';
+  $('copy').onclick = () => navigator.clipboard.writeText(r.data.message).then(() => say('Message copied.', true));
+  say('Gift code ready.', true); $('f').name.value = ''; $('f').phone.value = ''; load();
+};
+$('list').addEventListener('click', async (ev) => {
+  const d = ev.target.dataset; if (!d.code) return;
+  const r = await api('shop/admin/codes', { method: 'POST', body: { action: 'toggle', code: d.code, off: d.off === '1' } });
+  if (!r.ok) return say(r.data.message || 'Could not switch it.');
+  say(d.code + (d.off === '1' ? ' is off.' : ' is on again.'), true); load();
+});
+$('giftsToggle').onclick = async () => {
+  if (giftsOn && !confirm('Switch off every gift code? Buyers who type one will be told it is not active.')) return;
+  const r = await api('shop/admin/codes', { method: 'POST', body: { action: 'gifts', on: !giftsOn } });
+  if (!r.ok) return say(r.data.message || 'Could not switch.');
+  say('All gift codes are ' + (r.data.giftsOn ? 'ON' : 'OFF') + '.', true); load();
+};
+$('mail').onclick = async () => { const r = await api('shop/admin/codes', { method: 'POST', body: { action: 'email' } }); say(r.data.message || (r.ok ? 'Sent.' : 'Not sent.'), r.ok); };
+document.querySelectorAll('[data-show]').forEach((b) => { b.onclick = () => { show = b.dataset.show; draw(); }; });
+$('g').onclick = () => googleSignIn().catch((e) => say(e.message));
+onUser((u) => { $('signin').hidden = !!u; $('who').textContent = u ? u.email : ''; if (!u) { $('ed').hidden = true; return; } load(); });
+</script>
+</body>
+</html>

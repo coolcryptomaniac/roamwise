@@ -98,7 +98,7 @@ function rwPushOpenTarget(event){
     var raw = String(d.rw_url || d.url || '');
     if(!raw){ tabGo('home'); return; }
     var u = new URL(raw, 'https://www.roamwise.co.in');
-    if(!['roamwise.co.in','www.roamwise.co.in'].includes(u.hostname) || u.protocol !== 'https:') return;
+    if(!['roamwise.co.in','www.roamwise.co.in'].includes(u.hostname) || u.protocol !== 'https:' || u.username || u.password || u.port) return;
     // Browser/Capacitor use the same local route. Admin is not bundled into APK.
     if(u.pathname.startsWith('/admin/')) window.open(u.href,'_blank','noopener');
     else window.location.assign(u.pathname + u.search + u.hash);
@@ -155,26 +155,30 @@ function rwPushClearToken(){
 function rwPushNativeChannels(PN){
   if(!PN || !PN.createChannel) return Promise.resolve();
   var channels = [
-    {id:'rw_booking',name:'Bookings & trips',description:'Bookings, payments and check-in reminders',importance:4},
-    {id:'rw_account',name:'Account',description:'Security and membership updates',importance:4},
+    {id:'rw_booking',name:'Bookings & trips',description:'Bookings, payments and check-in reminders',importance:3},
+    {id:'rw_account',name:'Account',description:'Security and membership updates',importance:3},
     {id:'rw_safety',name:'Travel safety',description:'Relevant safety and route alerts',importance:4},
-    {id:'rw_partner',name:'Partner & creator work',description:'New bookings for your property or trek, and creator matches',importance:4},
+    {id:'rw_partner',name:'Partner & creator work',description:'New bookings for your property or trek, and creator matches',importance:3},
     {id:'rw_travel',name:'Travel inspiration',description:'Opt-in guides and destination ideas',importance:2},
-    {id:'rw_offers',name:'Offers & benefits',description:'Opt-in offers and verified perks',importance:2},
-    {id:'rw_shop',name:'RoamWise shop',description:'Opt-in new merch and featured picks',importance:2},
+    {id:'rw_offers',name:'Offers & benefits',description:'Opt-in offers and verified perks',importance:1},
+    {id:'rw_shop',name:'RoamWise shop',description:'Opt-in new merch and featured picks',importance:1},
     {id:'rw_operations',name:'RoamWise team',description:'Staff-only operational digests',importance:2}
   ];
   return Promise.all(channels.map(function(c){ return PN.createChannel(c).catch(function(){}); }));
 }
 
 /* -------------------------- ANDROID (Capacitor) -------------------------- */
+var rwPushNativeBusy=false,rwPushNativeListeners=false;
 function rwPushRegisterNative(){
   if(!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.PushNotifications)) return;
   if(!rwPushOptedIn()) return;
   var PN = Capacitor.Plugins.PushNotifications;
+  if(rwPushNativeBusy)return;
+  rwPushNativeBusy=true;
   try{
     PN.checkPermissions().then(function(p){
       if(p.receive === 'granted') return true;
+      if(p.receive === 'denied') return false;
       return PN.requestPermissions().then(function(r){ return r.receive === 'granted'; });
     }).then(function(ok){
       if(!ok){
@@ -183,7 +187,10 @@ function rwPushRegisterNative(){
         rwPushSyncToggleUi();
         return;
       }
+      if(!rwPushOptedIn())return;
+      if(!rwPushNativeListeners){rwPushNativeListeners=true;
       PN.addListener('registration', function(tok){
+        if(!rwPushOptedIn())return;
         try{ rwPushSaveToken(tok.value, 'android'); }catch(e){ /* best-effort, ignore */ }
       });
       PN.addListener('registrationError', function(){ /* silent — push is a bonus, never blocks the app */ });
@@ -191,9 +198,10 @@ function rwPushRegisterNative(){
         try{ if(window.RWPopup) window.RWPopup.fromPush(n); else showToast('📣 '+(n.title||'RoamWise')+(n.body?': '+n.body:'')); }catch(e){ /* pop-up is a nice-to-have, ignore */ }
       });
       PN.addListener('pushNotificationActionPerformed', rwPushOpenTarget);
-      rwPushNativeChannels(PN).then(function(){ return PN.register(); }).catch(function(){ /* app remains usable without push */ });
-    }).catch(function(){});
-  }catch(e){ /* best-effort, ignore */ }
+      }
+      return rwPushNativeChannels(PN).then(function(){ if(rwPushOptedIn())return PN.register(); }).catch(function(){ /* app remains usable without push */ });
+    }).catch(function(){}).finally(function(){rwPushNativeBusy=false;});
+  }catch(e){ rwPushNativeBusy=false; }
 }
 
 /* ----------------------------- WEB (FCM) ---------------------------------- */
@@ -215,7 +223,7 @@ function rwPushRegisterWeb(){
       return m.requestPermission ? m.requestPermission().then(function(){ return m.getToken({vapidKey:C.vapidKey, serviceWorkerRegistration:reg}); })
                                  : m.getToken({vapidKey:C.vapidKey, serviceWorkerRegistration:reg});
     }).then(function(tok){
-      if(tok) rwPushSaveToken(tok, 'web');
+      if(tok && rwPushOptedIn()) rwPushSaveToken(tok, 'web');
       else if(typeof Notification !== 'undefined' && Notification.permission === 'denied'){
         lsSet(RW_PUSH_OPTIN_KEY, '0'); rwPushSyncToggleUi();
       }
@@ -240,6 +248,7 @@ function rwPushSetOptIn(on){
     try{ showToast('🔔 Push notifications on'); }catch(e){ /* toast is a nice-to-have, ignore */ }
   } else {
     rwPushClearToken();
+    try{var pn=window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.PushNotifications;if(pn&&pn.removeAllDeliveredNotifications)pn.removeAllDeliveredNotifications().catch(function(){});if(pn&&pn.unregister)pn.unregister().catch(function(){});}catch(e){}
     try{ showToast('Push notifications off'); }catch(e){ /* toast is a nice-to-have, ignore */ }
   }
   rwPushSyncToggleUi();
@@ -258,11 +267,11 @@ function rwPushMountToggle(){
   var box = document.createElement('div');
   box.id = 'rwPushConsent';
   box.className = 'key-section';
-  box.innerHTML = '<div class="key-sec-title">Push notifications <small style="font-size:10px;font-weight:400;color:var(--t3);text-transform:none;letter-spacing:0">— on by default</small></div>'
+  box.innerHTML = '<div class="key-sec-title">Push notifications <small style="font-size:10px;font-weight:400;color:var(--t3);text-transform:none;letter-spacing:0">— your choice</small></div>'
     + '<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--b2);border-radius:12px;background:var(--bg3);cursor:pointer">'
     + '<input id="rwPushToggle" type="checkbox" style="margin-top:3px;width:18px;height:18px;accent-color:var(--gold)"' + (supported ? '' : ' disabled') + '>'
     + '<span><b style="display:block;font-size:12.5px">Trip reminders &amp; alerts</b>'
-    + '<small style="display:block;color:var(--t2);line-height:1.55;margin-top:3px">Get notified about trip countdowns, price drops, crowd alerts and new guides. Turn off anytime — no repeated prompts.</small></span></label>'
+    + '<small style="display:block;color:var(--t2);line-height:1.55;margin-top:3px">Enable timely booking and journey alerts. Without permission, updates remain available in the app. Optional travel ideas, offers and shop updates have their own switches.</small></span></label>'
     + (supported ? '' : '<div style="font-size:10px;color:var(--t3);margin-top:6px">Not supported in this browser/app right now.</div>');
   box.innerHTML += '<details style="margin-top:12px;border:1px solid var(--b2);border-radius:12px;padding:10px 12px"><summary style="cursor:pointer;font-weight:650;font-size:12.5px">Choose notification topics</summary>'
     + '<div style="display:grid;gap:7px">' + Object.keys(RW_PUSH_CATEGORY_DEFAULTS).map(function(key){
@@ -289,17 +298,7 @@ function rwPushSyncToggleUi(){
 
 /* Boot entry point, called from js/boot/init.js's central boot handler.
 
-   DEFAULT ON: anyone who has never made a choice on this device (stored flag
-   is '') is opted in automatically, so new users get reminders without
-   hunting through Settings. This does NOT bypass the OS/browser: the real
-   permission prompt still appears, and a "no" there (or the Settings toggle
-   set to off, stored as '0') is respected permanently and never re-asked.
-   - Android: after sign-in, a few seconds in, the system permission dialog.
-   - Web: browsers only allow the prompt after a user gesture, so it appears
-     on the first tap/click/keypress after sign-in (or silently re-registers
-     if permission was already granted).
-   Nothing is switched on while push is unsupported (no VAPID key / no
-   plugin), so it turns itself on the day support ships. */
+   New installs start undecided. Explain the benefit in Settings and request OS permission only after an affirmative choice. Returning opted-in users retain their choice. */
 function rwPushWhenSignedIn(fn, delayMs){
   var tries = 0;
   (function wait(){
@@ -324,7 +323,7 @@ function rwPushRegisterWhenReady(){
 
 function rwPushInit(){
   try{
-    if(lsGet(RW_PUSH_OPTIN_KEY) === '' && rwPushSupported()) lsSet(RW_PUSH_OPTIN_KEY, '1');   /* default on */
+    /* New installs must opt in from the contextual Settings control. Existing choices are preserved. */
     if(rwPushOptedIn()) rwPushRegisterWhenReady();
   }catch(e){ /* best-effort, ignore */ }
   try{ rwPushMountToggle(); }catch(e){ /* best-effort, ignore */ }

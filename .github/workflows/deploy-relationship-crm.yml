@@ -1,0 +1,65 @@
+name: Deploy private Relationship Atlas
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/relationship-crm/**'
+      - '.github/workflows/deploy-relationship-crm.yml'
+permissions:
+  contents: read
+concurrency:
+  group: relationship-crm-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify CRM tests
+        run: node --test tests/relationship-crm.test.mjs worker/relationship-crm/integration.test.mjs worker/relationship-crm/scale.test.mjs
+      - name: Validate deployment credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Cloudflare deployment credentials missing"; exit 1; }
+      - name: Provision isolated CRM database under existing Cloudflare plan
+        working-directory: worker/relationship-crm
+        shell: bash
+        run: |
+          set -euo pipefail
+          find_id() {
+            npx --yes wrangler@4 d1 list --json | python3 -c 'import sys,json; print(next((d.get("uuid") or d.get("database_id") or "" for d in json.load(sys.stdin) if d.get("name")=="roamwise-relationship-private"),""))'
+          }
+          DB="$(find_id)"
+          if [ -z "$DB" ]; then
+            npx --yes wrangler@4 d1 create roamwise-relationship-private >/dev/null
+            DB="$(find_id)"
+          fi
+          [[ "$DB" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::CRM D1 ID not found"; exit 1; }
+          # No existing commerce database, payment, mail secret or plan change.
+          sed -e "s/REPLACE_WITH_PRIVATE_DATABASE_ID/$DB/" -e 's/workers_dev = false/workers_dev = true/' -e '/^\[vars\]/a CRM_AUTH_MODE = "firebase"' wrangler.example.toml > wrangler.toml
+          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/crm-dry
+          npx --yes wrangler@4 d1 migrations apply roamwise-relationship-private --remote
+      - name: Deploy separate private-data Worker
+        working-directory: worker/relationship-crm
+        run: npx --yes wrangler@4 deploy
+      - name: Verify public shell and unauthorized API rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT=https://roamwise-relationship-crm.founder-f53.workers.dev
+          curl --retry 3 --retry-delay 5 --max-time 20 -fsS -D /tmp/crm-headers "$ROOT/" -o /tmp/crm-shell
+          grep -q 'Relationship Atlas' /tmp/crm-shell
+          grep -qi 'frame-ancestors https://roamwise.co.in' /tmp/crm-headers
+          for endpoint in /api/config /api/contacts /api/overview /api/priority /api/history?id=1; do
+            code="$(curl --max-time 20 -sS -o /dev/null -w '%{http_code}' "$ROOT$endpoint")"
+            test "$code" = 401 || { echo "::error::Unexpected unauthorized status at $endpoint: $code"; exit 1; }
+          done
+          echo "CRM shell reachable; private API rejects unauthenticated requests."

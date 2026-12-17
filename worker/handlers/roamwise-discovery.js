@@ -1,20 +1,22 @@
 /* Read-only public discovery REST + remote MCP for ChatGPT/Claude.
  * Runs inside the EXISTING RoamWise Worker; no new paid service or API key.
- * Protocols: stateless 2026-07-28 and legacy 2025-11-25/2025-03-26.
+ * Protocols: stateless 2026-07-28 and legacy 2025-11-25/2025-06-18/2025-03-26.
  */
 import {publicSearch,publicItem,toCard,CATALOG_VERSION} from '../lib/roamwise-discovery-catalog.js';
 import {ROAMWISE_CARDS_URI,ROAMWISE_CARDS_HTML} from '../lib/roamwise-mcp-ui.js';
 import {publicCapabilities} from '../lib/roamwise-mcp-capabilities.js';
-import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs} from '../lib/roamwise-commerce-preview.js';
+import {ACTION_TOOLS,actionsEnabled,runAction} from '../lib/roamwise-mcp-actions.js';
+import {EXPLORE_TOOLS,runExplore} from '../lib/roamwise-mcp-explore.js';
+import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs,explainCommerceArgs} from '../lib/roamwise-commerce-preview.js';
 const BASE='https://roamwise.co.in';
 const SERVER={name:'roamwise-discovery',version:'1.0.0',title:'RoamWise · Himalayan travel and art'};
 const MODERN='2026-07-28';
-const LEGACY=['2025-11-25','2025-03-26'];
+const LEGACY=['2025-11-25','2025-06-18','2025-03-26'];
 const MIME={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const REST_HEADERS={...MIME,'Access-Control-Allow-Origin':'*','Cache-Control':'public, max-age=300'};
 const TYPES=['artist','stay','package','assistant','itinerary'];
 const descriptions={
- search:'Search reviewed public RoamWise artist profiles, stays and Ailon Tusk. Return cards with canonical RoamWise links. No live availability, prices or reservation guarantees.',
+ search:'Search RoamWise in plain language: hand-picked Himalayan stays (Almora, Tirthan Valley), ready-made trip itineraries (Kumaon, Rishikesh-Mussoorie, Ladakh), Himalayan artists, corporate offsite and destination-wedding packages, and the Ailon Tusk AI copilot. Returns cards with official RoamWise links; if nothing matches, returns the closest options and the areas covered. No live availability, prices or reservation guarantees.',
  detail:'Get a single public RoamWise listing and its canonical link by ID; no private contacts, payment details or inventory.',
  handoff:'Get the official RoamWise link for a public listing. This does NOT open a payment page, create a lead or confirm a reservation.'
 };
@@ -23,7 +25,7 @@ export const DISCOVERY_TOOLS=[
  {name:'get_roamwise_listing',title:'Get RoamWise listing',description:descriptions.detail,inputSchema:{type:'object',properties:{id:{type:'string',pattern:'^[a-z0-9-]{1,80}$'}},required:['id'],additionalProperties:false}},
  {name:'roamwise_enquiry_link',title:'Continue on RoamWise',description:descriptions.handoff,inputSchema:{type:'object',properties:{id:{type:'string',pattern:'^[a-z0-9-]{1,80}$'}},required:['id'],additionalProperties:false}},
  {name:'roamwise_capabilities',title:'RoamWise capabilities',description:'Read what this public RoamWise connector can do today: search public stays, artists, trip routes and packages, share itinerary links, and quote stay booking advances and merchandise delivery. It never accesses a private account or starts a payment.',inputSchema:{type:'object',properties:{},additionalProperties:false}}
-,...COMMERCE_TOOLS].map(t=>({...t,...(['search_roamwise','browse_roamwise_shop','quote_roamwise_stay','quote_roamwise_shop'].includes(t.name)?{_meta:{ui:{resourceUri:ROAMWISE_CARDS_URI},'openai/outputTemplate':ROAMWISE_CARDS_URI}}:{}),annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}));
+,...EXPLORE_TOOLS,...COMMERCE_TOOLS].map(t=>({...t,...(['search_roamwise','browse_roamwise_shop','quote_roamwise_stay','quote_roamwise_shop','plan_roamwise_trip','explore_roamwise_villages'].includes(t.name)?{_meta:{ui:{resourceUri:ROAMWISE_CARDS_URI},'openai/outputTemplate':ROAMWISE_CARDS_URI}}:{}),annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}));
 const allowedFields={
  search_roamwise:new Set(['q','type','region','limit']),
  get_roamwise_listing:new Set(['id']),
@@ -49,6 +51,18 @@ function rpcError(id,code,message,status=200){
 function toolResult(data,isError=false){
  return {content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data,isError};
 }
+function explainToolArgs(name,args){
+ if(COMMERCE_TOOLS.some(t=>t.name===name))return explainCommerceArgs(name,args);
+ if(!args||typeof args!=='object'||Array.isArray(args))return 'Arguments must be an object.';
+ const extra=Object.keys(args).filter(k=>!allowedFields[name].has(k));
+ if(extra.length)return 'Unknown argument(s): '+extra.join(', ')+'. Allowed: '+([...allowedFields[name]].join(', ')||'none')+'.';
+ if(name==='search_roamwise'){
+  if(args.type!==undefined&&!TYPES.includes(args.type))return 'type must be one of: '+TYPES.join(', ')+'.';
+  if(args.limit!==undefined)return 'limit must be a whole number from 1 to 12.';
+  return 'q must be text of at most 120 characters and region at most 100.';
+ }
+ return 'id must be a lowercase listing id such as "milan-heights" (letters, numbers and hyphens). Use search_roamwise to find ids.';
+}
 function validateToolArgs(name,args){
  if(COMMERCE_TOOLS.some(t=>t.name===name))return validateCommerceArgs(name,args);
  if(!allowedFields[name]||!args||typeof args!=='object'||Array.isArray(args))return false;
@@ -68,13 +82,14 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  if(Number(request.headers.get('content-length')||0)>8192)return rpcError(null,-32600,'Request too large',413);
  let body;try{const raw=await request.text();if(raw.length>8192)return rpcError(null,-32600,'Request too large',413);body=JSON.parse(raw);}catch{return rpcError(null,-32700,'Parse error',400);}
  if(!body||body.jsonrpc!=='2.0'||Array.isArray(body)||typeof body.method!=='string')return rpcError(body?.id??null,-32600,'Invalid Request',400);
+ // Notifications are acknowledged without executing tools or requiring an RPC ID.
+ if(body.id===undefined&&body.method.startsWith('notifications/'))return new Response(null,{status:202,headers:{'Cache-Control':'no-store'}});
  const modern=request.headers.get('MCP-Protocol-Version')===MODERN;
  if(modern){
   const meta=body.params?._meta;
   if(meta?.['io.modelcontextprotocol/protocolVersion']!==MODERN||request.headers.get('Mcp-Method')!==body.method|| (body.method==='tools/call'&&request.headers.get('Mcp-Name')!==body.params?.name))
    return rpcError(body.id??null,-32600,'HeaderMismatch',400);
  }
- if(body.method==='notifications/initialized')return new Response(null,{status:202});
  if(body.id===undefined||body.id===null)return rpcError(null,-32600,'Request ID required',400);
  if(body.method==='server/discover'){
   if(!modern)return rpcError(body.id,-32601,'Method not found');
@@ -85,7 +100,8 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
   return rpc(body.id,{protocolVersion:LEGACY.includes(requested)?requested:LEGACY[0],capabilities:{tools:{listChanged:false},resources:{listChanged:false}},serverInfo:SERVER});
  }
  if(body.method==='ping')return rpc(body.id,{},modern);
- if(body.method==='tools/list')return rpc(body.id,{tools:DISCOVERY_TOOLS},modern);
+ const tools=actionsEnabled(env)?[...DISCOVERY_TOOLS,...ACTION_TOOLS]:DISCOVERY_TOOLS;
+ if(body.method==='tools/list')return rpc(body.id,{tools},modern);
  if(body.method==='resources/list')return rpc(body.id,{resources:[{uri:ROAMWISE_CARDS_URI,name:'RoamWise listing carousel',description:'Image-first, swipeable public discovery cards',mimeType:'text/html;profile=mcp-app'}]},modern);
  if(body.method==='resources/read'){
   if(body.params?.uri!==ROAMWISE_CARDS_URI)return rpcError(body.id,-32602,'Unknown resource');
@@ -93,10 +109,13 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  }
  if(body.method!=='tools/call')return rpcError(body.id,-32601,'Method not found');
  const name=body.params?.name,args=body.params?.arguments??{};
- if(!validateToolArgs(name,args))return rpcError(body.id,-32602,'Invalid tool or arguments');
+ if(ACTION_TOOLS.some(t=>t.name===name)&&actionsEnabled(env)){const out=await runAction(name,args,env,deps);return rpc(body.id,toolResult(out,out.ok===false),modern);}
+ if(EXPLORE_TOOLS.some(t=>t.name===name)){const out=await runExplore(name,args,deps);return rpc(body.id,toolResult(out,out.ok===false),modern);}
+ if(!DISCOVERY_TOOLS.some(t=>t.name===name))return rpcError(body.id,-32602,'Unknown tool: '+String(name).slice(0,64)+'. Call tools/list for the available tools.');
+ if(!validateToolArgs(name,args))return rpc(body.id,toolResult({ok:false,error:'invalid_arguments',message:explainToolArgs(name,args)},true),modern);
  try{
   if(name==='roamwise_capabilities')return rpc(body.id,toolResult(publicCapabilities()),modern);
-  if(COMMERCE_TOOLS.some(t=>t.name===name))return rpc(body.id,toolResult(await runCommercePreview(name,args,env,deps)),modern);
+  if(COMMERCE_TOOLS.some(t=>t.name===name)){const out=await runCommercePreview(name,args,env,deps);return rpc(body.id,toolResult(out,out?.ok===false),modern);}
   if(name==='search_roamwise'){
    const data=publicSearch(args);
    return rpc(body.id,toolResult({...data,cards:data.items.map(toCard)}),modern);

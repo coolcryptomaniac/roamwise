@@ -255,3 +255,20 @@ test('bulk price: 10 hoodies get 10% off automatically', async () => {
   const q = await (await h.handleShopQuote(req({ items: [{ ...item, qty: 10 }], pin: '263601' }), env)).json();
   assert.equal(q.discount.kind, 'bulk'); assert.equal(q.discountPaise, 239900); assert.equal(q.totalPaise, 2399000 - 239900 + 9900);
 });
+
+test('referred friend: signed in with a pending referral gets the welcome price, capped like any discount', async () => {
+  const docs = new Map([['config/shop', { enabled: true, environment: 'sandbox', cashfreeEnabled: true, upiEnabled: true }]]);
+  const env = { CASHFREE_APP_ID: 'app', CASHFREE_SECRET_KEY: 'x'.repeat(32), CASHFREE_ENV: 'sandbox', FIREBASE_SERVICE_ACCOUNT_JSON: '{}' };
+  const mk = (pending, verified = true) => createShopHandlers({
+    context: async () => ({ accessToken: 't', projectId: 'roamwisepro' }),
+    getDoc: async (_e, _t, _p, path) => docs.get(path) ?? null,
+    verifyIdToken: async () => ({ uid: 'u1', email: 'friend@gmail.com', email_verified: verified }),
+    pendingReferral: async () => (pending ? { status: 'pending' } : null),
+  });
+  const quote = async (h, body) => (await h.handleShopQuote(req({ items: [item], pin: '263601', ...body }), env)).json();
+  const q = await quote(mk(true), { idToken: 'tok' });
+  assert.equal(q.discount.kind, 'referral'); assert.ok(q.discountPaise > 0 && q.discountPaise <= Math.round(239900 * 0.10));
+  assert.equal((await quote(mk(false), { idToken: 'tok' })).discountPaise, 0);
+  assert.equal((await quote(mk(true, false), { idToken: 'tok' })).discountPaise, 0);
+  assert.equal((await quote(mk(true), {})).discountPaise, 0);
+});

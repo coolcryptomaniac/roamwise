@@ -39,3 +39,4 @@ Disallow: /knowledge/
 Disallow: /tools/
 
 Sitemap: https://roamwise.co.in/sitemap.xml
+Sitemap: https://roamwise.co.in/villages/sitemap.xml

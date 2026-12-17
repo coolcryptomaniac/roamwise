@@ -32,7 +32,7 @@ test('MCP legacy handshake and public tool list work',async()=>{
  const init=await (await call('initialize',{protocolVersion:'2025-11-25'})).json();
  assert.equal(init.result.protocolVersion,'2025-11-25');
  const list=await (await call('tools/list')).json();
- assert.deepEqual(list.result.tools.map(t=>t.name),['search_roamwise','get_roamwise_listing','roamwise_enquiry_link','roamwise_capabilities','browse_roamwise_shop','quote_roamwise_stay','quote_roamwise_shop']);
+ assert.deepEqual(list.result.tools.map(t=>t.name),['search_roamwise','get_roamwise_listing','roamwise_enquiry_link','roamwise_capabilities','plan_roamwise_trip','explore_roamwise_villages','browse_roamwise_shop','quote_roamwise_stay','quote_roamwise_shop']);
  assert.ok(list.result.tools.every(t=>t.annotations.readOnlyHint));
 });
 test('MCP modern discover and tool-call metadata work',async()=>{
@@ -47,7 +47,11 @@ test('MCP rejects missing metadata and malicious parameter injection',async()=>{
  const bad=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json','MCP-Protocol-Version':'2026-07-28','Mcp-Method':'tools/list'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}));
  assert.equal(bad.status,400);
  const evil=await (await call('tools/call',{name:'search_roamwise',arguments:{q:'stay',admin:true}})).json();
- assert.equal(evil.error.code,-32602);
+ // Rejected without running, as a tool error the assistant can read and fix.
+ assert.equal(evil.result.isError,true);
+ assert.equal(evil.result.structuredContent.error,'invalid_arguments');
+ assert.match(evil.result.structuredContent.message,/admin/);
+ assert.equal(evil.result.structuredContent.items,undefined);
 });
 test('MCP enquiry is link-only without initiating payment',async()=>{
  const response=await (await call('tools/call',{name:'roamwise_enquiry_link',arguments:{id:'milan-heights'}})).json();
@@ -80,7 +84,8 @@ test('MCP Apps resource exposes a licensed-image safe swipeable view',async()=>{
  assert.equal(file.mimeType,'text/html;profile=mcp-app');
  assert.ok(file.text.includes('ui/notifications/tool-result'));
  assert.ok(file.text.includes('ui/open-link'));
- assert.deepEqual(file._meta.ui.csp.resourceDomains,['https://www.roamwise.co.in','https://roamwise.co.in']);
+ // Images only from RoamWise's own site and its API media route (shop mockups, credited village photos).
+ assert.deepEqual(file._meta.ui.csp.resourceDomains,['https://www.roamwise.co.in','https://roamwise.co.in','https://roamwise-api.founder-f53.workers.dev']);
 });
 test('package categories are enquiry only and REST OpenAPI is described',async()=>{
  const packages=publicSearch({type:'package'});
@@ -114,7 +119,9 @@ test('MCP capabilities are versioned and keep account/wallet data behind authent
 });
 test('Capabilities tool refuses extraneous and private account arguments',async()=>{
  const wrong=await (await call('tools/call',{name:'roamwise_capabilities',arguments:{token:'private'}})).json();
- assert.equal(wrong.error.code,-32602);
+ assert.equal(wrong.result.isError,true);
+ assert.match(wrong.result.structuredContent.message,/token/);
+ assert.equal(wrong.result.structuredContent.modules,undefined);
 });
 
 test('OpenAI domain ownership challenge returns exact plaintext at public origin',async()=>{
@@ -147,4 +154,27 @@ test('MCP 2026-07-28 cache hints satisfy OpenAI resources/read validation',async
  assert.match(read.result.contents[0].text,/RoamWise/);
  const invocation=await (await call('tools/call',{name:'search_roamwise',arguments:{q:'Kumaon'}},true)).json();
  assert.equal('cacheScope' in invocation.result,false);
+});
+
+test('cross-client legacy negotiation preserves the same public tool surface',async()=>{
+ const expected=(await (await call('tools/list')).json()).result.tools;
+ for(const protocolVersion of ['2025-03-26','2025-06-18','2025-11-25']){
+  const init=await (await call('initialize',{protocolVersion})).json();
+  assert.equal(init.result.protocolVersion,protocolVersion);
+  const res=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json, text/event-stream','MCP-Protocol-Version':protocolVersion},body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{}})}));
+  assert.deepEqual((await res.json()).result.tools,expected);
+ }
+ assert.equal(expected.length,9);
+ assert.ok(expected.every(t=>t.annotations.readOnlyHint===true&&t.annotations.destructiveHint===false));
+});
+test('stateless notification POSTs are acknowledged without executing tools',async()=>{
+ for(const method of ['notifications/initialized','notifications/cancelled','notifications/progress']){
+  for(const version of ['2025-06-18','2026-07-28']){
+   const res=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json','MCP-Protocol-Version':version},body:JSON.stringify({jsonrpc:'2.0',method,params:{}})}));
+   assert.equal(res.status,202);
+   assert.equal(await res.text(),'');
+  }
+ }
+ const noId=await handleRoamwiseMcp(new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'search_roamwise',arguments:{}}})}));
+ assert.equal(noId.status,400);
 });

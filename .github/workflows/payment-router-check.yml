@@ -6,6 +6,9 @@ on:
   push:
     paths: ['payments/**','.github/workflows/payment-router-check.yml']
 
+permissions:
+  contents: read
+
 jobs:
   payments:
     runs-on: ubuntu-latest

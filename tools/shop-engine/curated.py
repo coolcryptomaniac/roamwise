@@ -97,18 +97,7 @@ def mockup(print_png, side='front'):
     tee = Image.open(SRC / f'_blank/tee-black-{side}.png').convert('RGB')
     tee = tee.resize((tee.width * MOCK_SCALE, tee.height * MOCK_SCALE), Image.LANCZOS)
     x, y, w, h = (v * MOCK_SCALE for v in AREA)
-    art = print_png.resize((w, h), Image.LANCZOS)
-    # fabric shading: modulate the print by the garment's own light/fold pattern
-    shade = np.array(tee.crop((x, y, x + w, y + h)).convert('L').filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
-    shade = 0.82 + 0.18 * (shade - shade.min()) / max(1.0, shade.max() - shade.min())
-    a = np.array(art).astype(np.float32)
-    a[:, :, :3] *= shade[:, :, None]
-    a[:, :, 3] *= 0.97  # ink sits in the cotton
-    tex = np.random.default_rng(7).normal(0, 4, a.shape[:2])[:, :, None]
-    a[:, :, :3] = np.clip(a[:, :, :3] + tex, 0, 255)
-    art = Image.fromarray(a.astype(np.uint8))
-    tee.paste(art, (x, y), art)
-    return tee
+    return fabric_print(tee, print_png.resize((w, h), Image.LANCZOS).convert('RGBA'), (x, y, w, h))
 
 
 def listing(back, front):
@@ -132,28 +121,39 @@ SIZES = {'mug': (2700, 1050), 'framed-poster': (3508, 4961), 'phone-case': (960,
          'scarf': (3248, 3248), 'stole': (1800, 6300), 'bandana': (3000, 3000), 'headband': (3000, 600), 'scrunchie': (3000, 600),
          'bucket-hat': (1200, 750), 'beanie': (1500, 600),
          # batch B: inches in shop-engine-core.js
-         'pet-bandana': (1500, 1500), 'cushion': (2400, 2400), 'canvas': (2400, 3600), 'white-mug': (2700, 1050), 'steel-bottle': (750, 2100), 'notebook': (1740, 2490)}
+         'pet-bandana': (1500, 1500), 'cushion': (2400, 2400), 'canvas': (2400, 3600), 'white-mug': (2700, 1050), 'steel-bottle': (750, 2100), 'notebook': (1740, 2490),
+         'trucker-cap': (1200, 750), 'tumbler': (750, 2100), 'sipper': (750, 2100), 'enamel-mug': (2700, 1050),
+         'joggers': (1050, 1050), 'sweatpants': (1050, 1050), 'terry-shorts': (1050, 1050)}
 FILES = {'mug': 'mug.png', 'framed-poster': 'poster.png', 'phone-case': 'case.png', 'cap': 'cap.png', 'tote-bag': 'tote.png',
          'scarf': 'scarf.png', 'stole': 'stole.png', 'bandana': 'bandana.png', 'headband': 'headband.png', 'scrunchie': 'scrunchie.png',
          'bucket-hat': 'hat.png', 'beanie': 'beanie.png',
-         'pet-bandana': 'petbandana.png', 'cushion': 'cushion.png', 'canvas': 'canvas.png', 'white-mug': 'wmug.png', 'steel-bottle': 'bottle.png', 'notebook': 'notebook.png'}
+         'pet-bandana': 'petbandana.png', 'cushion': 'cushion.png', 'canvas': 'canvas.png', 'white-mug': 'wmug.png', 'steel-bottle': 'bottle.png', 'notebook': 'notebook.png',
+         'trucker-cap': 'tcap.png', 'tumbler': 'tumbler.png', 'sipper': 'sipper.png', 'enamel-mug': 'emug.png',
+         'joggers': 'legpocket.png', 'sweatpants': 'legpocket.png', 'terry-shorts': 'legpocket.png'}
 # extras token the Worker checks (PRODUCT_TYPES[type].extra)
 TOKEN = {'mug': 'mug', 'framed-poster': 'poster', 'phone-case': 'case', 'cap': 'cap', 'tote-bag': 'tote', 'scarf': 'scarf', 'stole': 'stole',
          'bandana': 'bandana', 'headband': 'headband', 'scrunchie': 'scrunchie', 'bucket-hat': 'hat', 'beanie': 'beanie',
-         'pet-bandana': 'petbandana', 'cushion': 'cushion', 'canvas': 'canvas', 'white-mug': 'wmug', 'steel-bottle': 'bottle', 'notebook': 'notebook'}
+         'pet-bandana': 'petbandana', 'cushion': 'cushion', 'canvas': 'canvas', 'white-mug': 'wmug', 'steel-bottle': 'bottle', 'notebook': 'notebook',
+         'trucker-cap': 'tcap', 'tumbler': 'tumbler', 'sipper': 'sipper', 'enamel-mug': 'emug',
+         'joggers': 'legpocket', 'sweatpants': 'legpocket', 'terry-shorts': 'legpocket'}
 SHORT = {'hoodie': 'hd', 'sweatshirt': 'sw', 'classic-tee': 'ct', 'mug': 'mg', 'framed-poster': 'fp', 'phone-case': 'pc', 'cap': 'cp', 'tote-bag': 'tb',
          'womens-tee': 'wt', 'crop-top': 'cr', 'crop-tank': 'ck', 'baby-tee': 'bt', 'cropped-hoodie': 'ch', 'scarf': 'sf', 'stole': 'st',
          'bandana': 'bd', 'headband': 'hb', 'scrunchie': 'sc', 'bucket-hat': 'bh', 'beanie': 'bn',
          'kids-tee': 'kt', 'kids-hoodie': 'kh', 'polo': 'po', 'full-sleeve-tee': 'fs', 'varsity': 'vj', 'womens-tank': 'tk', 'dog-tee': 'dg', 'pet-bandana': 'pb',
-         'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb'}
+         'cushion': 'cu', 'canvas': 'cv', 'white-mug': 'wm', 'steel-bottle': 'sb', 'notebook': 'nb',
+         'girls-tee': 'gt', 'romper': 'rp', 'acid-wash-tee': 'aw', 'trucker-cap': 'tc', 'tumbler': 'tu', 'sipper': 'sp', 'enamel-mug': 'em',
+         'joggers': 'jg', 'sweatpants': 'pt', 'terry-shorts': 'ts'}
 # garments that print the design's big art (print.png) as it is: shown by placing it in the photo's print area
 GARMENTS = ('hoodie', 'sweatshirt', 'classic-tee', 'womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie',
-            'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee')
+            'kids-tee', 'kids-hoodie', 'polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'girls-tee', 'romper', 'acid-wash-tee')
 AOP = ('scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'pet-bandana', 'cushion')  # white-base sublimation: the print covers the whole item
-HATS = ('cap', 'bucket-hat', 'beanie')
+HATS = ('cap', 'bucket-hat', 'beanie', 'trucker-cap')
+# 7 Dec 2026: Qikink prints these on the pocket only; they carry a small emblem (pockets.py) and are listed only where designs.json names them
+BOTTOMS = ('joggers', 'sweatpants', 'terry-shorts')
 WEAR = ('womens-tee', 'crop-top', 'crop-tank', 'baby-tee', 'cropped-hoodie', 'scarf', 'stole', 'bandana', 'headband', 'scrunchie', 'bucket-hat', 'beanie')
-ADULT_B = ('polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'pet-bandana', 'cushion', 'white-mug', 'steel-bottle', 'notebook', 'canvas')
-KIDS = ('kids-tee', 'kids-hoodie')  # only on gentle designs (designs.json lists them explicitly)
+ADULT_B = ('polo', 'full-sleeve-tee', 'varsity', 'womens-tank', 'dog-tee', 'pet-bandana', 'cushion', 'white-mug', 'steel-bottle', 'notebook', 'canvas',
+           'acid-wash-tee', 'trucker-cap', 'tumbler', 'sipper', 'enamel-mug')  # batch C, 7 Dec 2026
+KIDS = ('kids-tee', 'kids-hoodie', 'girls-tee', 'romper')  # only on gentle designs (designs.json lists them explicitly)
 ALL = ['hoodie', 'sweatshirt', 'classic-tee', 'mug', 'framed-poster', 'phone-case', 'cap', 'tote-bag', *WEAR, *ADULT_B]
 ALL = [t for t in ALL if t != 'beanie']  # 5 Dec 2026: the beanie is embroidery only; just the wordmark designs (beanies.py) list it
 NIGHT = (14, 16, 30, 255)  # RoamWise night blue, behind transparent art on white-base all-over prints
@@ -273,17 +273,64 @@ def place_on_fabric(photo, art, box, holes=(), convex=False, poly=None):
     return out
 
 
+def garment_mask(photo, box):
+    """0..1 mask of the garment inside the print box, or None when the box is not mostly one fabric colour (a mug
+    with a handle, a patterned item). The garment colour is read from the middle of the box; anything clearly
+    another colour (an arm or hair across the shirt, the backdrop beside a narrow body) takes no ink.
+    7 Dec 2026, founder: "design was outflowing the tshirt"."""
+    x, y, w, h = box
+    crop = cv2.cvtColor(np.array(photo.crop((x, y, x + w, y + h)).convert('RGB')), cv2.COLOR_RGB2LAB).astype(np.float32)
+    mid = crop[h // 4: 3 * h // 4, w // 4: 3 * w // 4].reshape(-1, 3)
+    ref = np.median(mid, axis=0)
+    # lightness may vary a lot across folds; colour (a, b) must stay close
+    d = np.sqrt(((crop[:, :, 1] - ref[1]) ** 2 + (crop[:, :, 2] - ref[2]) ** 2) + (0.35 * (crop[:, :, 0] - ref[0])) ** 2)
+    spread = float(np.percentile(np.sqrt(((mid[:, 1] - ref[1]) ** 2 + (mid[:, 2] - ref[2]) ** 2) + (0.35 * (mid[:, 0] - ref[0])) ** 2), 97))
+    m = (d < max(14.0, spread * 1.6)).astype(np.uint8) * 255
+    k = max(3, (min(w, h) // 60) | 1)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k * 3, k * 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m)
+    if n > 1:  # the fabric under the middle of the box, not a same-coloured thing elsewhere
+        c = lab[h // 2, w // 2] or (1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA])))
+        m = np.where(lab == c, 255, 0).astype(np.uint8)
+    if m.mean() / 255 < 0.55:
+        return None
+    return cv2.GaussianBlur(m, (0, 0), max(1.0, k / 2)).astype(np.float32) / 255
+
+
+def fabric_print(photo, a, box):
+    """RGBA art `a` (already box-sized) printed INTO the fabric at `box`: it bends with the folds (displacement from
+    the garment's own light), takes the folds' shadows and highlights at full strength, shows the weave, and never
+    leaves the garment. 7 Dec 2026, founder: the print "looks like a pic placed over the tshirt"."""
+    x, y, w, h = box
+    lum = np.array(photo.crop((x, y, x + w, y + h)).convert('L')).astype(np.float32)
+    soft = cv2.GaussianBlur(lum, (0, 0), max(2.0, min(w, h) / 90))
+    broad = cv2.GaussianBlur(lum, (0, 0), max(8.0, min(w, h) / 6))
+    # folds: where the cloth turns away from the light the print is pulled sideways a little, as real ink is
+    gx, gy = cv2.Sobel(soft, cv2.CV_32F, 1, 0, ksize=5), cv2.Sobel(soft, cv2.CV_32F, 0, 1, ksize=5)
+    g = max(1.0, float(np.percentile(np.hypot(gx, gy), 98)))
+    amp = min(w, h) * 0.012
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    arr = cv2.remap(np.array(a), xx + np.clip(gx / g, -1, 1) * amp, yy + np.clip(gy / g, -1, 1) * amp, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0).astype(np.float32)
+    # light: local fold shading relative to the cloth around it (works on black and on white garments)
+    shade = np.clip((soft + 14) / (broad + 14), 0.55, 1.35)
+    weave = np.clip((lum + 14) / (soft + 14), 0.9, 1.1)
+    arr[:, :, :3] = np.clip(arr[:, :, :3] * (shade * weave)[:, :, None], 0, 255)
+    arr[:, :, 3] *= 0.96  # ink sits in the cotton, not on top of it
+    m = garment_mask(photo, box)
+    if m is not None:
+        arr[:, :, 3] *= m
+    layer = Image.fromarray(arr.astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))
+    out = photo.copy()
+    out.paste(layer, (x, y), layer)
+    return out
+
+
 def place(photo, art, box, cover_fit=True):
-    """Art into the blank photo's print area with the photo's own light and folds (as mockup())."""
+    """Art into the blank photo's print area with the photo's own light and folds."""
     x, y, w, h = box
     a = (cover(art.convert('RGBA'), w, h) if cover_fit else on((0, 0, 0, 0), art, w, h, margin=0)).convert('RGBA')
-    shade = np.array(photo.crop((x, y, x + w, y + h)).convert('L').filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
-    shade = 0.80 + 0.20 * (shade - shade.min()) / max(1.0, shade.max() - shade.min())
-    arr = np.array(a).astype(np.float32)
-    arr[:, :, :3] *= shade[:, :, None]
-    out = photo.copy()
-    out.paste(Image.fromarray(arr.astype(np.uint8)), (x, y), Image.fromarray(arr.astype(np.uint8)))
-    return out
+    return fabric_print(photo, a, (x, y, w, h))
 
 
 def products(d, od, pr, pk, painting, badge):
@@ -310,7 +357,11 @@ def products(d, od, pr, pk, painting, badge):
                 # each cap carries its own design (a soft-edged patch of the painting, or the art itself), not the shared brand badge
                 # beanie: embroidered wordmark, so the art itself fills the cuff panel (crop to the ink, not the tee canvas)
                 art_only = pr.crop(pr.getbbox()) if t == 'beanie' and pr.getbbox() else pr
+                if t == 'beanie' and b.get('thread') == 'dark':
+                    art_only = dark_thread(art_only)  # Qikink's beanie comes in off-white and white only: stitch in dark thread
                 f = feather(cover(painting, w, h, cx), frac=0.12) if painting is not None else on((0, 0, 0, 0), art_only, w, h, margin=0.04)
+            elif t in BOTTOMS:
+                f = on((0, 0, 0, 0), pr.crop(pr.getbbox()) if pr.getbbox() else pr, w, h, margin=0.02)
             elif t in AOP:
                 f = aop(painting, pr, t, w, h, cx)
             elif painting is not None:
@@ -318,10 +369,11 @@ def products(d, od, pr, pk, painting, badge):
             elif t == 'tote-bag':
                 f = on((0, 0, 0, 0), pr, w, h, margin=0.04)
             else:
-                bg = {'framed-poster': NIGHT, 'canvas': NIGHT, 'notebook': NIGHT, 'white-mug': (255, 255, 255, 255), 'steel-bottle': (0, 0, 0, 0)}.get(t, (0, 0, 0, 255))
-                f = on(bg, pr, w, h, margin=0.06 if t not in ('phone-case', 'steel-bottle') else 0.03)
-            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', 'canvas', 'white-mug', 'notebook', *AOP) else f).save(od / FILES[t], optimize=True)
-            view = place_on_fabric(photo, f, b['box'], b.get('holes', ()), b.get('convex', False), b.get('poly')) if t in AOP else place(photo, f, b['box'], cover_fit=t not in HATS)
+                bg = {'framed-poster': NIGHT, 'canvas': NIGHT, 'notebook': NIGHT, 'white-mug': (255, 255, 255, 255), 'steel-bottle': (0, 0, 0, 0),
+                      'tumbler': NIGHT, 'sipper': NIGHT, 'enamel-mug': NIGHT}.get(t, (0, 0, 0, 255))
+                f = on(bg, pr, w, h, margin=0.06 if t not in ('phone-case', 'steel-bottle', 'tumbler', 'sipper') else 0.03)
+            (f.convert('RGB') if t in ('mug', 'framed-poster', 'phone-case', 'canvas', 'white-mug', 'notebook', 'tumbler', 'sipper', 'enamel-mug', *AOP) else f).save(od / FILES[t], optimize=True)
+            view = place_on_fabric(photo, f, b['box'], b.get('holes', ()), b.get('convex', False), b.get('poly')) if t in AOP else place(photo, f, b['box'], cover_fit=t not in HATS and t not in BOTTOMS)
             for kx, ky, kw, kh in b.get('keep', []):  # parts of the blank that sit above the print (camera module)
                 view.paste(photo.crop((kx, ky, kx + kw, ky + kh)), (kx, ky))
         view.convert('RGB').save(od / f'mockup-{SHORT[t]}.jpg', quality=88, optimize=True, progressive=True)
@@ -392,8 +444,8 @@ def build(d):
     made = products(d, od, pr, pk, painting, badge)
     looks = lifestyle(od, pr, made)
     (od / 'products.json').write_text(json.dumps({'badge': bool(res.get('pocket')), 'back': bool(box), 'products': made, 'short': [SHORT[t] for t in made],
-                                                  'files': [FILES[t] for t in made if t in FILES] + [f'mockup-{SHORT[t]}.jpg' for t in made],
-                                                  'tokens': [TOKEN[t] for t in made if t in TOKEN] + ['ph-' + SHORT[t] for t in made] + ['ls-' + k for k in looks]}))
+                                                  'files': list(dict.fromkeys(FILES[t] for t in made if t in FILES)) + [f'mockup-{SHORT[t]}.jpg' for t in made],
+                                                  'tokens': list(dict.fromkeys(TOKEN[t] for t in made if t in TOKEN)) + ['ph-' + SHORT[t] for t in made] + ['ls-' + k for k in looks]}))
     for k in looks:
         pj = json.loads((od / 'products.json').read_text()); pj['files'].append(f'lifestyle-{k}.jpg'); (od / 'products.json').write_text(json.dumps(pj))
     res['products'] = made
@@ -402,10 +454,44 @@ def build(d):
     return res
 
 
+def dark_thread(img):
+    """Light-on-dark wordmark -> dark thread for a light beanie: pale ink becomes charcoal, warm accents become geru red."""
+    import numpy as np
+    a = np.array(img.convert('RGBA')).astype(np.int16)
+    r, g, bl = a[..., 0], a[..., 1], a[..., 2]
+    pale = (np.minimum(np.minimum(r, g), bl) > 150)
+    warm = ~pale & (r > 150) & (r - bl > 60)
+    a[pale, :3] = (30, 27, 24)
+    a[warm, :3] = (168, 52, 34)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def _blank_files(entry):
+    """Photo files one blanks.json entry points at (its own and any nested view's)."""
+    out = []
+    if isinstance(entry, dict):
+        if isinstance(entry.get('file'), str):
+            out.append(entry['file'])
+        for v in entry.values():
+            out += _blank_files(v)
+    return out
+
+
 def fingerprint(d, tooling):
-    """Changes when the design entry, its art, its badge sheet or the tooling (this script, blanks) changes."""
+    """Changes when the design entry, its art, its badge sheet, the tooling (this script, shared photos) or the blanks
+    of the products this design is sold on change. A new photo for one product rebuilds only the designs that use it
+    (8 Dec 2026: before this, any blank change rebuilt all 155 designs, a three-hour run that held back new designs)."""
     import hashlib
     h = hashlib.sha256(tooling.encode())
+    blanks = json.loads((SRC / 'blanks.json').read_text())
+    for t in sorted(set(d.get('products') or ALL)):
+        e = blanks.get(t)
+        if e is None:
+            continue
+        h.update(t.encode()); h.update(json.dumps(e, sort_keys=True).encode())
+        for f in _blank_files(e):
+            if (SRC / '_blank' / f).is_file():
+                h.update(hashlib.sha256((SRC / '_blank' / f).read_bytes()).digest())
     h.update(json.dumps(d, sort_keys=True).encode())
     for f in (d.get('src'), d.get('pocketFrom')):
         if f and (SRC / f).exists():
@@ -416,8 +502,10 @@ def fingerprint(d, tooling):
 def tooling_hash():
     import hashlib
     h = hashlib.sha256(Path(__file__).read_bytes())
-    for f in sorted((SRC / '_blank').rglob('*')) + [SRC / 'blanks.json', SRC / 'lifestyle.json']:
-        if f.is_file():
+    blanks = json.loads((SRC / 'blanks.json').read_text())
+    per_product = {f for e in blanks.values() for f in _blank_files(e)}  # these are hashed per design, in fingerprint()
+    for f in sorted((SRC / '_blank').rglob('*')) + [SRC / 'lifestyle.json']:
+        if f.is_file() and not (f.parent.name == '_blank' and f.name in per_product):
             h.update(f.name.encode()); h.update(hashlib.sha256(f.read_bytes()).digest())
     return h.hexdigest()
 

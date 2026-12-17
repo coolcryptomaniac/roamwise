@@ -64,7 +64,8 @@
     var track = el('div', 'rw-vc-track'); track.setAttribute('role', 'list'); track.setAttribute('aria-label', t('kicker'));
     var host = el('a', 'rw-vc-host'); host.href = '/partner/join/?source=village';
     host.append(el('b', '', '🏡'), el('span', '', t('hostShort')), el('em', '', '→'));
-    sec.append(head, chips((W.RWVillageTaste && W.RWVillageTaste.ready() ? ['foryou'] : []).concat(A.REGIONS, ['all']), 'region', 'rw-vc-regions'), chips(PURPOSE, 'purpose', 'rw-vc-purpose'), search, el('p', 'rw-vc-count'), track, el('p', 'rw-vc-empty', t('none')), host,
+    var all = el('a', 'rw-vc-host rw-vc-all'); all.href = '/villages/'; all.append(el('b', '', '🏔️'), el('span', '', t('all')));
+    sec.append(head, chips((W.RWVillageTaste && W.RWVillageTaste.ready() ? ['foryou'] : []).concat(A.REGIONS, ['all']), 'region', 'rw-vc-regions'), chips(PURPOSE, 'purpose', 'rw-vc-purpose'), search, el('p', 'rw-vc-count'), track, el('p', 'rw-vc-empty', t('none')), all, host,
       el('p', 'rw-vc-src', 'Villages: GeoNames (CC BY 4.0) · photos: Wikimedia Commons, credited per photo · distances are straight-line.'));
     sec.querySelector('.rw-vc-empty').hidden = true;
     return sec;

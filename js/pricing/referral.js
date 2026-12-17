@@ -214,6 +214,8 @@ function rwOwnRefCode(){
       if((r.uid && user.uid && r.uid===user.uid) || (r.email && em && String(r.email).toLowerCase()===em)) return rwSanitizeRefCode(r.code);
     }
   }catch(e){ /* best-effort, ignore */ }
+  /* Every signed-in user's own invite code (js/social/invite-loop.js caches it), so any shared link brings friends back to them. */
+  try{ if(window.user && typeof window.rwMyRefCode==='function'){ var mine=window.rwMyRefCode(); if(/^RW[A-Z2-7]{8}$/.test(mine)) return mine; } }catch(e){ /* optional */ }
   return '';
 }
 function rwShareLink(url, channel){

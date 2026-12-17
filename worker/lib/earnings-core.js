@@ -32,6 +32,7 @@ export function summary(acct, nowMs, caps = {}) {
   const capped = CAPPED.has(acct && acct.role);
   return {
     available: sum(e.filter((x) => x.status === 'available')), paid: sum(e.filter((x) => x.status === 'paid')),
+    processing: sum(e.filter((x) => x.status === 'processing')),
     thisMonth, thisYear, capped, monthlyCap: capped ? cap : null, capLeft: capped ? Math.max(0, cap - thisMonth) : null,
     taxWatch: thisYear >= watch, taxWatchAt: watch,
   };
@@ -69,4 +70,18 @@ export function markPaid(acct, { ids, ref }, nowMs) {
 export function publicEarnings(acct, nowMs, caps = {}) {
   return { role: acct.role, name: acct.name, summary: summary(acct, nowMs, caps),
     entries: (acct.entries || []).slice(-30).reverse().map((x) => ({ at: x.at, amount: x.amount, note: x.note, status: x.status, paidAt: x.paidAt || null, ref: x.ref || null })) };
+}
+
+/* Monthly payout run (lib/payrun-core.js): entries picked for a run are held as "processing" so nothing can be
+ * paid twice (markPaid above only touches "available"). A cancelled line releases them; a paid line settles them. */
+export function reserveForRun(acct, ids, runId) {
+  const want = new Set(ids || []);
+  return { ...acct, entries: (acct.entries || []).map((x) => (x.status === 'available' && want.has(x.id) ? { ...x, status: 'processing', run: runId } : x)) };
+}
+export function releaseRun(acct, runId) {
+  return { ...acct, entries: (acct.entries || []).map((x) => (x.status === 'processing' && x.run === runId ? { ...x, status: 'available', run: undefined } : x)) };
+}
+export function settleRun(acct, runId, ref, nowMs) {
+  const r = String(ref || '').trim().slice(0, 60);
+  return { ...acct, entries: (acct.entries || []).map((x) => (x.status === 'processing' && x.run === runId ? { ...x, status: 'paid', paidAt: new Date(nowMs).toISOString(), ref: r } : x)) };
 }

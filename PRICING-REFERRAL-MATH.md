@@ -319,3 +319,17 @@ In other words, the pricing ladder is correctly *priced* and *sold*, but not
 yet *enforced* anywhere in the product. Wiring `RWPricing.hasFeature()` into
 those four call sites is the natural follow-up — flagged here, out of scope
 for this pass.
+
+## Referral growth loop (Dec 2026)
+
+Goal: referrals that pay for themselves, so growth does not depend on ad spend.
+
+| Lever | Rule | Where |
+|---|---|---|
+| Friend's instant reason to join | 10% welcome price on their first shop orders while the referral is pending, capped per product by the profit floor (same cap as every discount) | `worker/handlers/shop-order.js` (`referralWelcome`) |
+| What qualifies | Friend's first paid stay of ₹1,000+ (2 days after check-out) **or** first shop order of ₹499+ (14 days after delivery, or 21 days after payment if delivery is not tracked). Refunded orders never qualify | `worker/lib/referral-core.js` (`decideClaim`, `settledAt`) |
+| Reward size | Each side gets the current tier (300 → 200 → 100 → 50) but never more than 10% of what the friend actually paid, so every reward is funded by the order that earned it | `coinsFor` |
+| Inviter ladder | One-time bonuses at 3 (150), 10 (500) and 25 (1,500) rewarded friends, inside the monthly promo cap | `MILESTONES`, `runReferralRewards` |
+| Distribution | Every share link a signed-in user creates carries their own code; invite sheet with WhatsApp/share/copy; one nudge a week at most, after a trip plan is built or a shop order is confirmed; drawer link; friend welcome bar | `js/social/invite-loop.js`, `js/pricing/referral.js` (`rwOwnRefCode`) |
+
+Unchanged safeguards: verified email, no self/duplicate/disposable accounts, same-phone and same-device checks, 10 rewarded referrals per inviter per month, monthly promo cap (`PROMO_MONTHLY_CAP`), coins are spend-only credit valid 180 days, never cash.

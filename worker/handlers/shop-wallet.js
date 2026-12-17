@@ -4,6 +4,7 @@
  *                the full amount goes to the guest's wallet at once, then back to the original payment by itself.
  *   wallet    -> a signed-in guest with enough credit can pay for a shop order with it.
  * Shop orders live in Firestore shopOrders/<id>; money in the wallet is whole rupees, shop totals are paise. */
+import { inviteLineFor } from './referrals.js';
 import { sendMail } from '../lib/mailer.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
 import { creditWallet, walletLinkFor } from './wallet.js';
@@ -45,6 +46,7 @@ export function createShopWallet(deps) {
     if (c.email) {
       try {
         const inv = deps.invoiceLink ? await deps.invoiceLink(env, id).catch(() => '') : '';
+        const invite = await inviteLineFor(env, c.email);
         const r = await send(env, { to: c.email, subject: 'Order confirmed: RoamWise ' + id, text: [
           'Namaste ' + (String(c.name || '').split(' ')[0] || 'there') + ',', '',
           'Thank you for shopping with RoamWise! We have your payment of ' + rs(order.totalPaise) + ' and your order ' + id + ' is confirmed.', '',
@@ -54,7 +56,8 @@ export function createShopWallet(deps) {
           'Track it any time under "My orders" at https://roamwise.co.in/shop (sign in, or use your order number and mobile).',
           inv ? 'Your invoice: ' + inv : '',
           'If we cannot fulfil it, the full amount goes straight back to the way you paid. Questions? Just reply to this email.', '',
-          '— Mohit Pandey, Founder, RoamWise'].filter((x) => x !== '').join('\n') });
+          invite, invite ? '' : null,
+          '— Mohit Pandey, Founder, RoamWise'].filter((x) => x !== '' && x !== null).join('\n') });
         v.confirmMail = r && r.ok ? 'sent' : 'failed: ' + ((r && r.reason) || 'error');
       } catch (_) { v.confirmMail = 'failed: error'; }
     }

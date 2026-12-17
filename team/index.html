@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Team | RoamWise</title>
-  <meta name="description" content="Meet the small team building RoamWise — an India-first travel platform with Himalayan roots.">
+  <meta name="description" content="RoamWise is founded and run by Mohit Pandey from Almora, Uttarakhand. Official contacts, a thank-you to past interns, and internships in Kumaon.">
   <link rel="canonical" href="https://roamwise.co.in/team/">
-  <meta property="og:title" content="Meet the RoamWise team">
-  <meta property="og:description" content="Product, content and partnerships — built with Himalayan roots and global ambition.">
+  <meta property="og:title" content="The RoamWise founder and team">
+  <meta property="og:description" content="Founded and run by Mohit Pandey from Almora. Internships now open in Kumaon.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#090814">
   <style>
@@ -210,6 +210,26 @@
     .contact-inner p{margin:0;color:var(--muted);font-size:.94rem}
     .primary{display:inline-flex;align-items:center;gap:9px;padding:13px 17px;border-radius:14px;background:linear-gradient(135deg,#f3cb7f,var(--gold-2));color:#120d07;font-size:.9rem;font-weight:850;box-shadow:0 12px 30px rgba(201,139,48,.2);transition:transform .2s,box-shadow .2s}
     .primary:hover{transform:translateY(-2px);box-shadow:0 17px 36px rgba(201,139,48,.29)}
+    .grid.solo{grid-template-columns:1fr}
+    .grid.solo .card{display:grid;grid-template-columns:minmax(260px,.62fr) 1fr}
+    .grid.solo .portrait{aspect-ratio:auto;min-height:380px;margin:10px}
+    .grid.solo .card-body{align-self:center;padding:30px 34px}
+    .grid.solo .bio{min-height:0}
+    .alumni{margin-top:34px;padding:26px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(150deg,rgba(28,28,51,.7),rgba(14,15,28,.8))}
+    .alumni h2,.interns h2{margin:0 0 8px;font-size:clamp(1.35rem,2.6vw,1.9rem);letter-spacing:-.035em}
+    .alumni>p{margin:0 0 18px;max-width:760px;color:#bebdcb;font-size:.98rem}
+    .alumni-list{display:flex;flex-wrap:wrap;gap:14px;list-style:none;margin:0;padding:0}
+    .alumni-list li{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}
+    .alumni-list img,.alumni-list .mono{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+    .alumni-list .mono{display:grid;place-items:center;background:linear-gradient(145deg,#271a3d,#5e3aa5);font-weight:850}
+    .alumni-list b{display:block;font-size:1rem}
+    .alumni-list span{display:block;color:var(--muted);font-size:.82rem}
+    .alumni-list em{display:inline-block;margin-top:3px;font-style:normal;color:var(--gold);font-size:.74rem;font-weight:780;letter-spacing:.04em;text-transform:uppercase}
+    .interns{margin-top:34px;padding:26px;border:1px solid rgba(139,92,246,.35);border-radius:24px;background:linear-gradient(150deg,rgba(139,92,246,.1),rgba(59,130,246,.06))}
+    .interns>p{margin:0 0 14px;max-width:760px;color:#bebdcb}
+    .interns ul{margin:0 0 18px;padding-left:20px;color:#d6d4de}
+    .interns li{margin:6px 0}
+    .interns .apply{margin:0 0 16px;color:var(--muted);font-size:.94rem}
     .rope-link{margin:28px 0 0;font-weight:700}.rope-link a{color:var(--gold);text-underline-offset:4px}
     footer{display:flex;justify-content:space-between;gap:22px;align-items:flex-start;margin-top:58px;padding:25px 0 38px;border-top:1px solid var(--line);color:#858493;font-size:.78rem}
     footer a{color:#aaa9b6;margin-left:15px}footer a:hover{color:var(--gold)}
@@ -229,6 +249,11 @@
       .card:first-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(270px,.78fr) 1fr}
       .card:first-child .portrait{aspect-ratio:auto;min-height:390px}
       .card:first-child .card-body{align-self:center;padding:30px}
+    }
+    @media (max-width:760px){
+      .grid.solo .card{display:block}
+      .grid.solo .portrait{aspect-ratio:4/4.55;min-height:0;margin:10px 10px 0}
+      .grid.solo .card-body{padding:22px 23px 24px}
     }
     @media (max-width:650px){
       .shell{width:min(100% - 26px,var(--max))}
@@ -260,9 +285,9 @@
       <section class="hero" aria-labelledby="page-title">
         <div>
           <div class="eyebrow">The RoamWise team</div>
-          <h1 id="page-title">Small team.<span>Wide horizon.</span></h1>
+          <h1 id="page-title">One founder.<span>Wide horizon.</span></h1>
           <p class="intro" id="intro"></p>
-          <div class="signals" aria-label="How we work"><span class="signal">Founder-led</span><span class="signal">India-first</span><span class="signal">Himalayan roots</span></div>
+          <div class="signals" aria-label="How we work"><span class="signal">Solo founder</span><span class="signal">India-first</span><span class="signal">Himalayan roots</span></div>
         </div>
         <aside class="hero-note" aria-label="General support">
           <b id="supportLabel">General support</b>
@@ -272,8 +297,22 @@
       </section>
 
       <section aria-labelledby="team-heading">
-        <div class="section-head"><h2 id="team-heading">People behind the journey</h2><p>One accountable team, three focused disciplines.</p></div>
+        <div class="section-head"><h2 id="team-heading">The founder</h2><p>One person accountable for all of RoamWise.</p></div>
         <div id="teamOut"></div>
+      </section>
+
+      <section class="alumni" id="alumni" aria-labelledby="alumni-heading" hidden>
+        <h2 id="alumni-heading">Thank you, Febin and Deepanshi</h2>
+        <p id="alumniNote"></p>
+        <ul class="alumni-list" id="alumniOut"></ul>
+      </section>
+
+      <section class="interns" id="interns" aria-labelledby="interns-heading" hidden>
+        <h2 id="interns-heading">Internships in Kumaon</h2>
+        <p id="internsLede"></p>
+        <ul id="internsList"></ul>
+        <p class="apply" id="internsApply"></p>
+        <a class="primary" id="internsMail" href="mailto:founder@roamwise.co.in?subject=Internship%20in%20Kumaon">Apply by email <span aria-hidden="true">↗</span></a>
       </section>
 
       <section class="official" aria-labelledby="official-heading">
@@ -329,10 +368,28 @@
       document.getElementById('noticeText').textContent=window.RW_CONTACT_NOTICE||'';
       document.getElementById('officialOut').innerHTML=oc.map(function(c){return '<li><b>'+esc(c.name)+'</b><span>'+esc(c.role)+'</span><a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a></li>';}).join('');
       var host=document.getElementById('teamOut'), team=window.RW_TEAM||[], inv=window.RW_INVESTORS||[];
-      var html=team.length?'<div class="grid">'+team.map(card).join('')+'</div>':'<p>Team details coming soon.</p>';
+      var html=team.length?'<div class="grid'+(team.length===1?' solo':'')+'">'+team.map(card).join('')+'</div>':'<p>Team details coming soon.</p>';
       if(inv.length)html+='<div class="section-head"><h2>Investors &amp; advisors</h2></div><div class="grid">'+inv.map(card).join('')+'</div>';
       html+='<p class="rope-link"><a href="/rope/">Meet our investors and advisors on The Rope Team</a></p>';
       host.innerHTML=html;
+      var alumni=window.RW_ALUMNI||[];
+      if(alumni.length){
+        document.getElementById('alumniNote').textContent=window.RW_ALUMNI_NOTE||'';
+        document.getElementById('alumniOut').innerHTML=alumni.map(function(a){
+          var pic=a.photo?'<img src="'+esc(a.photo)+'" alt="Portrait of '+esc(a.name)+'" loading="lazy" decoding="async" style="object-position:'+esc(a.photoPosition||'50% 35%')+'">':'<span class="mono" aria-hidden="true">'+esc(initials(a.name))+'</span>';
+          return '<li>'+pic+'<div><b>'+esc(a.name)+'</b><span>'+esc(a.role||'')+'</span><em>Internship completed</em></div></li>';
+        }).join('');
+        document.getElementById('alumni').hidden=false;
+      }
+      var call=window.RW_INTERNSHIP_CALL;
+      if(call){
+        if(call.title)document.getElementById('interns-heading').textContent=call.title;
+        document.getElementById('internsLede').textContent=call.lede||'';
+        document.getElementById('internsList').innerHTML=(call.lookingFor||[]).map(function(t){return '<li>'+esc(t)+'</li>';}).join('');
+        document.getElementById('internsApply').textContent=call.apply||'';
+        if(call.email)document.getElementById('internsMail').href='mailto:'+call.email+'?subject='+encodeURIComponent('Internship in Kumaon');
+        document.getElementById('interns').hidden=false;
+      }
     })();
   </script>
 <script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>

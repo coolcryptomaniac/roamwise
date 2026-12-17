@@ -44,7 +44,7 @@ export async function catalogueFor(env, base, opts = {}) {
   try {
     const rows = await designs(env, (opts.now || Date.now)(), !!opts.includeRetired);
     const hot = await hotSet(env, (opts.now || Date.now)());
-    return mergeCatalogue(base, rows, opts.blanks || await blanksFor(env, SHOP_ENGINE_BLANKS), { includeRetired: !!opts.includeRetired, curatedOnly: curatedOnly(env), hot });
+    return mergeCatalogue(base, rows, opts.blanks || await blanksFor(env, SHOP_ENGINE_BLANKS), { includeRetired: !!opts.includeRetired, staff: opts.staff === true, curatedOnly: curatedOnly(env), hot });
   } catch (_) {
     return base; // D1 trouble never breaks the static shop
   }

@@ -6,7 +6,7 @@ import {
 } from '../worker/lib/tusk-hybrid-knowledge.js';
 import { handleTuskWebSearch } from '../worker/handlers/tusk-web-search.js';
 
-const today = new Date('2026-11-16T00:00:00Z');
+const today = new Date('2026-12-06T00:00:00Z');
 test('refuses personal identifiers and tokens in a public retrieval request',()=>{
  assert.equal(parsePublicQuery('mail me at person@example.com'),null);
  assert.equal(parsePublicQuery('lookup +91 9876543210'),null);

@@ -113,7 +113,7 @@ export async function onStayRefunded(env, record, nowMs = Date.now(), deps = {})
 }
 
 /* ---- Cashfree Payouts v2 (signature auth: Cloudflare has no fixed IP) ---- */
-const pBase = (env) => (env.CF_PAYOUT_ENV === 'sandbox' ? 'https://sandbox.cashfree.com/payout' : 'https://api.cashfree.com/payout');
+export const pBase = (env) => (env.CF_PAYOUT_ENV === 'sandbox' ? 'https://sandbox.cashfree.com/payout' : 'https://api.cashfree.com/payout');
 export const payoutsReady = (env) => !!(env.CF_PAYOUT_CLIENT_ID && env.CF_PAYOUT_CLIENT_SECRET && env.CF_PAYOUT_PUBLIC_KEY && env.PAYOUTS_AUTO === 'true');
 export async function payoutSignature(clientId, pem, nowMs = Date.now()) {
   const der = Uint8Array.from(atob(String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
@@ -121,7 +121,7 @@ export async function payoutSignature(clientId, pem, nowMs = Date.now()) {
   const enc = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(clientId + '.' + Math.floor(nowMs / 1000)));
   return btoa(String.fromCharCode(...new Uint8Array(enc)));
 }
-async function pHeaders(env, nowMs) {
+export async function pHeaders(env, nowMs) {
   return { 'content-type': 'application/json', 'x-api-version': '2024-01-01', 'x-client-id': env.CF_PAYOUT_CLIENT_ID, 'x-client-secret': env.CF_PAYOUT_CLIENT_SECRET,
     'x-cf-signature': await payoutSignature(env.CF_PAYOUT_CLIENT_ID, env.CF_PAYOUT_PUBLIC_KEY, nowMs) };
 }

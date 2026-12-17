@@ -8,6 +8,14 @@
  * Server text is written with textContent only. */
 (function () {
   'use strict';
+  /* Shop referral link (?via=<slug>, 15 Dec 2026): remembered on this device for 30 days and sent with the order so
+   * the Worker can tag the sale. It never changes the price; the Worker ignores a slug that is not a live referrer. */
+  const VIA_KEY = 'rwShopVia', VIA_DAYS = 30;
+  try {
+    const v = String(new URLSearchParams(location.search).get('via') || '').trim().toLowerCase();
+    if (/^[a-z0-9][a-z0-9-]{2,39}$/.test(v)) localStorage.setItem(VIA_KEY, JSON.stringify({ v, until: Date.now() + VIA_DAYS * 86400000 }));
+  } catch (_) { /* private mode */ }
+  const viaNow = () => { try { const o = JSON.parse(localStorage.getItem(VIA_KEY) || 'null'); return o && o.until > Date.now() ? o.v : ''; } catch (_) { return ''; } };
   const root = document.getElementById('buy');
   if (!root || !window.RWShop) return;
   const S = window.RWShop;
@@ -84,6 +92,22 @@
     $(id).addEventListener('input', () => { if ($(id).getAttribute('aria-invalid') === 'true') check(id); schedule(); });
     $(id).addEventListener('change', schedule);
   });
+
+  /* ---------- PIN autofill (10 Dec 2026): Flipkart / Amazon style, a valid PIN fills Town/city and State.
+   * Only empty fields (or ones we filled for an earlier PIN) are touched, so a buyer's own typing always wins. */
+  const pinFilled = new Set(); let pinSeq = 0;
+  async function pinFill() {
+    if (!check('buy-pin', true)) return;
+    const pin = val('buy-pin'), seq = ++pinSeq;
+    const r = await api('/shop/pin/' + pin).catch(() => null);
+    if (seq !== pinSeq || !r || !r.ok || val('buy-pin') !== pin) return;
+    const put = (id, v) => { if (!v || (val(id) && !pinFilled.has(id))) return; $(id).value = v; pinFilled.add(id); check(id); };
+    put('buy-city', String(r.data.city || '').slice(0, 60));
+    if (STATES.includes(r.data.state)) put('buy-state', r.data.state);
+    schedule(0);
+  }
+  $('buy-pin').addEventListener('input', () => { if (/^\d{6}$/.test(val('buy-pin'))) pinFill(); });
+  ['buy-city', 'buy-state'].forEach((id) => $(id).addEventListener('input', () => pinFilled.delete(id)));
 
   /* ---------- saved addresses (5 Dec 2026): up to 5 on this device, one tap to switch ---------- */
   const FIELDS = { name: 'buy-name', phone: 'buy-phone', email: 'buy-email', line1: 'buy-line1', line2: 'buy-line2', pin: 'buy-pin', city: 'buy-city', state: 'buy-state' };
@@ -240,7 +264,7 @@
       items: cart(),
       customer: { name: val('buy-name'), phone: val('buy-phone'), email: val('buy-email') },
       ship: { line1: val('buy-line1'), line2: val('buy-line2'), city: val('buy-city'), state: val('buy-state'), pin: val('buy-pin') },
-      method, ...(method === 'wallet' ? { wallet: walletT } : {}), ...offer(), expectedAmountPaise: quote.totalPaise,
+      method, ...(method === 'wallet' ? { wallet: walletT } : {}), ...offer(), ...(viaNow() ? { via: viaNow() } : {}), expectedAmountPaise: quote.totalPaise,
     }).catch(() => null);
     $('buy-pay').disabled = false;
     if (!r || !r.ok) { say('buy-status', (r && r.data.message) || 'Could not create the order. No payment was taken.'); return; }

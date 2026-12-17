@@ -219,6 +219,7 @@ fieldset input[aria-invalid=true]{border-color:#ff8a8a}
 .pv-plus .offers{display:grid;gap:6px;width:100%;box-sizing:border-box;list-style:none;padding:10px 12px;margin:0 0 8px;border:1px dashed rgba(232,186,108,.45);border-radius:12px;font-size:13px;color:var(--t2)}
 .pv-plus .offers li{display:flex;gap:8px;align-items:flex-start;margin:0;padding:0;font-size:13px;line-height:1.4;width:auto;white-space:normal;word-break:normal}
 .pv-plus .offers li span{flex:0 0 auto}
+.pv-plus .eta-fest{display:inline-block;margin-left:2px;padding:1px 8px;border-radius:999px;background:rgba(232,186,108,.16);color:var(--gold,#e8ba6c);font-weight:600;white-space:nowrap}
 .pv-plus p{margin:0 0 6px;font-size:12.5px}
 .pv-mini{display:flex;flex-wrap:wrap;gap:16px;margin:6px 0 8px}
 .pv-mini .linkish{font-size:13.5px;white-space:nowrap}
@@ -429,3 +430,26 @@ html,body{overflow-x:clip}
 #popular-shelf{display:none!important} /* the Top 10 rail covers it */
 .browse-h{font:800 22px Outfit,system-ui;margin:34px 0 4px}
 @media(max-width:720px){.slide{padding:16px 16px 34px;gap:10px}.slide .art img{max-height:170px}.slide h2,.slide h1{font-size:24px}.spot-card{padding:16px}}
+
+/* Atelier entry points (7 Dec 2026): a thin ivory-and-gold strip under the category bar, and a card lower down */
+.atelier-strip{position:relative;display:flex;align-items:center;gap:14px;margin:10px 0 0;padding:13px 18px;border:1px solid rgba(214,175,96,.7);background:linear-gradient(100deg,#5c0d1a 0%,#2a0a1c 38%,#0d1a44 100%);color:#f6ecd6;text-decoration:none;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,225,160,.18)}
+.atelier-strip::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,225,160,.16) 50%,transparent 60%);transform:translateX(-100%);animation:atelier-sheen 6s ease-in-out infinite}
+@keyframes atelier-sheen{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.atelier-strip>*{position:relative}
+.atelier-strip span{font:600 12px Outfit,system-ui;letter-spacing:.3em;white-space:nowrap}
+.atelier-strip span::before{content:"♛ ";letter-spacing:0;color:#e2bd6e}
+.atelier-strip i{font:italic 400 18px Georgia,serif;letter-spacing:0;color:#e2bd6e}
+.atelier-strip em{flex:1;font:400 13.5px Georgia,serif;color:#e9dcc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atelier-strip b{font:600 11.5px Outfit,system-ui;letter-spacing:.18em;color:#1a1005;background:linear-gradient(180deg,#f0d28c,#c9a252);padding:7px 12px;border-radius:3px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.atelier-strip::before{animation:none}}
+.atelier-card{text-decoration:none;color:#f6ecd6!important;border-color:rgba(214,175,96,.7)!important;background:linear-gradient(135deg,#5c0d1a,#0d1a44)!important}
+.atelier-card small{color:#e9dcc0!important}
+@media(max-width:560px){.atelier-strip em{display:none}.atelier-strip{justify-content:space-between}}
+
+/* Focus view: a filter or a shared filter link shows only the matching products; the rest returns with "See the whole shop". */
+body.rw-focus .rw-editorial,body.rw-focus .atelier-strip,body.rw-focus #rw-hero-shelf,body.rw-focus main>.hero,body.rw-focus .perks,body.rw-focus .pz-shelf,body.rw-focus #popular-shelf,body.rw-focus #rail-seen,body.rw-focus #rail-wish{display:none!important}
+body.rw-focus .catbar{margin-top:-16px}
+body.rw-focus #all-h{font-size:1.5rem}
+body.rw-focus .filters-bar{margin:6px 0 10px}
+body.rw-focus #clear{display:inline-block;padding:7px 14px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);text-decoration:none;font-weight:600}
+body.rw-focus .spot,body.rw-focus .cine-rail{display:none!important}

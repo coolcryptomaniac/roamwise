@@ -11,32 +11,39 @@
 window.RW_TEAM = [
   {
     name: "Mohit Pandey",
-    role: "Founder",
+    role: "Solo Founder",
     funRole: "Operating behind the scenes",
     photo: "/team/mohit-pandey.webp",
     photoPosition: "50% 50%",
-    bio: "Leads RoamWise across product, technology, partnerships and day-to-day operations — building quietly from the Himalayas.",
+    bio: "Founded RoamWise and runs it alone across product, technology, partnerships and day-to-day operations, building quietly from Almora in the Himalayas.",
     links: { linkedin: "https://www.linkedin.com/in/rockermohit/", website: "/about.html#founder", email: "founder@roamwise.co.in" }
-  },
-  {
-    name: "Febin",
-    role: "Content & Growth",
-    funRole: "Content Ninja",
-    photo: "/team/febin.webp",
-    photoPosition: "50% 28%",
-    bio: "Turns travel insight into useful stories, campaigns and community feedback that help RoamWise grow with clarity.",
-    links: { linkedin: "", email: "febin@roamwise.co.in" }
-  },
-  {
-    name: "Deepanshi",
-    role: "B2B Partnerships",
-    funRole: "B2B Legal Ninja",
-    photo: "/team/deepanshi.webp",
-    photoPosition: "50% 34%",
-    bio: "Builds thoughtful property and institutional partnerships, from the first conversation to fair, clearly documented agreements.",
-    links: { linkedin: "", email: "deepanshi@roamwise.co.in" }
   }
 ];
+
+/* Former interns. Shown in a thank-you section on /team/. They do NOT speak for
+   RoamWise any more, so never add them to RW_OFFICIAL_CONTACTS and never show
+   their RoamWise email addresses here. */
+window.RW_ALUMNI_NOTE =
+  "Febin and Deepanshi have completed their internships with RoamWise and no longer work with us. Thank you both for your time, effort and care. You helped shape RoamWise in its early months, and we wish you the very best for what comes next.";
+
+window.RW_ALUMNI = [
+  { name: "Febin", role: "Content & Growth intern", photo: "/team/febin.webp", photoPosition: "50% 28%" },
+  { name: "Deepanshi", role: "B2B Partnerships intern", photo: "/team/deepanshi.webp", photoPosition: "50% 34%" }
+];
+
+/* Internship call on /team/. Set to null to hide the section. */
+window.RW_INTERNSHIP_CALL = {
+  title: "Internships in Kumaon",
+  lede: "We are looking for interns based in the Kumaon region of Uttarakhand. Students and freshers of any gender are welcome to apply. Remote internships are open only to very high achievers who are honest and deliver their work on time, without excuses.",
+  lookingFor: [
+    "You live in Kumaon: Almora, Nainital, Pithoragarh, Bageshwar, Champawat or Udham Singh Nagar.",
+    "You are happy to travel across the hills to meet homestay owners, guides and partners.",
+    "You take on the work you are given and see it through to the end.",
+    "You are frugal and down-to-earth, and you value simple living and careful spending over show."
+  ],
+  apply: "Write to founder@roamwise.co.in with a few lines about yourself, where you live in Kumaon and what you would like to work on.",
+  email: "founder@roamwise.co.in"
+};
 
 /* Investors & advisors. Same shape. Leave the array empty [] to hide the whole
    section automatically. They also appear on The Rope Team page (/rope/),
@@ -70,7 +77,7 @@ window.RW_ROPE_SEATS = [
 
 /* Page-level content kept here so future team updates stay in one place. */
 window.RW_TEAM_INTRO =
-  "A founder-led team combining product, content and partnerships to make travel planning more useful, honest and human.";
+  "RoamWise is founded and run by one person, Mohit Pandey, from Almora in Kumaon. Interns join for focused, time-bound projects.";
 
 window.RW_TEAM_CONTACT = {
   label: "General support",
@@ -81,9 +88,9 @@ window.RW_TEAM_CONTACT = {
 /* Official contacts. ONLY the people listed here speak for RoamWise.
    Keep this in step with RW_TEAM: when someone leaves, remove them here too. */
 window.RW_OFFICIAL_CONTACTS = [
-  { name: "Febin", role: "Content & Growth (intern)", email: "febin@roamwise.co.in" },
-  { name: "Deepanshi", role: "B2B Partnerships (intern)", email: "deepanshi@roamwise.co.in" }
+  { name: "Mohit Pandey", role: "Founder", email: "founder@roamwise.co.in" },
+  { name: "Support", role: "Accounts, bookings, payments and product help", email: "support@roamwise.co.in" }
 ];
 
 window.RW_CONTACT_NOTICE =
-  "Be cautious. RoamWise only works with the people listed on this page. We never ask for payment, OTPs, passwords or advance deposits over WhatsApp, Telegram, Instagram or a personal email. If someone claims to represent RoamWise and is not listed here, treat it as unofficial and write to support@roamwise.co.in to check.";
+  "Be cautious. Only the official contacts in this box speak for RoamWise. Former interns no longer represent RoamWise. We never ask for payment, OTPs, passwords or advance deposits over WhatsApp, Telegram, Instagram or a personal email. If someone claims to represent RoamWise and is not listed in this box, treat it as unofficial and write to support@roamwise.co.in to check.";
