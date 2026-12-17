@@ -93,26 +93,32 @@
       "cta": "https://roamwise.co.in/circle/",
       "posts": {
         "youtube": {
-          "buffer_id": "6b237e13df101201b0d9c118",
+          "buffer_id": "6b2384959e2b71323a1ebc3f",
           "status": "error: YouTube daily posting limit reached (not published)"
         },
         "linkedin": {
-          "buffer_id": "6b237e147f34d5a51fdd7278",
-          "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7539211823036743680",
-          "status": "sent"
+          "buffer_id": "6b23848a4de1011d29023026",
+          "status": "shareNow, music version",
+          "replaced": "6b237e147f34d5a51fdd7278 urn:li:ugcPost:7539211823036743680"
         },
         "instagram": {
-          "buffer_id": "6b237e087f34d5a51fdd6ed3",
-          "url": "https://www.instagram.com/reel/DhCgyFmzNfN/",
-          "status": "sent"
+          "buffer_id": "6b238480df101201b0dbac9c",
+          "status": "shareNow, music version",
+          "replaced": "6b237e087f34d5a51fdd6ed3 https://www.instagram.com/reel/DhCgyFmzNfN/"
         },
         "x": {
           "typefully_draft_id": 12741954,
-          "status": "scheduled 2026-12-17T12:00+05:30"
+          "status": "scheduled 2026-12-17T12:00+05:30 (text only)"
         }
       },
-      "buffer_asset_id": "6b237df5a1932889a0355156",
-      "drive_backup_id": "1Q_ZRBCh-ahv93aX9jquU7Kj8RuTKpLdu"
+      "buffer_asset_id": "6b23846ca3b84fb78d721734",
+      "drive_backup_id": "1GUeFdahc15xenLAz-6rovEXJr6CC33bu",
+      "music": {
+        "title": "Hit Dagadi (हिट दगड़ी)",
+        "suno_id": "8451db59-233b-4de3-89a3-e304bc78899a",
+        "section": "33.5s-58.5s"
+      },
+      "note": "First versions (generated ambient bed) replaced at Mohit's request 17 Dec; old IG reel + LinkedIn post to be deleted by hand in the apps."
     }
   ]
 }
