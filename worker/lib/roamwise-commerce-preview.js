@@ -55,7 +55,7 @@ export async function runCommercePreview(name,args,env,deps={}){
     variants:(Array.isArray(p.variants)?p.variants:[]).slice(0,100).map(v=>({id:v.id,label:v.label})),
     maxQty:Math.min(10,p.maxQty||1),url:SITE+'/shop/?buy='+encodeURIComponent(p.id),
     price_verified:false,stock_verified:false,requiresFreshQuote:true
-   })):[];
+   }));
    return {ok:true,products,totalMatches:candidates.length,nextOffset:offset+limit<candidates.length?offset+limit:null,checkoutOpen:data.checkoutOpen===true,cards:products.map(p=>({
     id:p.id,title:p.name,subtitle:p.type,description:p.description,category:'product',image_url:p.image_url,
     url:p.url,price_text:p.pricePaise===null?'Check price':'₹'+(p.pricePaise/100).toLocaleString('en-IN'),
