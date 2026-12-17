@@ -376,6 +376,7 @@ export function createShopHandlers(overrides) {
     const id = newOrderId(deps.randomBytes(10));
     const token = hex(deps.randomBytes(24));
     const at = deps.now().toISOString();
+    const via = staff ? '' : await viaFor(env, body.via);
     const order = {
       orderId: id, status: method === 'upi' ? 'awaiting_upi_payment' : 'awaiting_payment', method, currency: 'INR',
       lines: priced.lines.map((l) => { const p = cat.products.find((x) => x.id === l.id) || {}; return { ...l, ...(typeof p.gstRate === 'number' ? { gstRate: p.gstRate } : {}), ...(/^https:\/\/\S+$/.test(p.image || '') ? { image: p.image } : {}), ...(p.pzFlag ? { pzFlag: p.pzFlag } : {}) }; }),
@@ -384,7 +385,7 @@ export function createShopHandlers(overrides) {
       ...(priced.coinsPaise ? { coinsPaise: priced.coinsPaise, coinWalletKey: priced.coinWalletKey } : {}),
       customer: customer.value, ship: ship.value, tokenHash: await sha256Hex(token),
       environment: isLive(env) ? 'live' : 'sandbox', fulfilmentState: 'not_started', createdAt: at, updatedAt: at, ...(uid ? { uid } : {}),
-      ...(!staff && viaFor(env, body.via) ? { via: viaFor(env, body.via) } : {}), // shop referral link: tags the sale, never changes the price (team orders are never commissioned)
+      ...(via ? { via } : {}), // shop referral link: tags the sale, never changes the price (team orders are never commissioned)
       ...(staff ? { staffUid: staff.uid } : {}),
     };
     let created;

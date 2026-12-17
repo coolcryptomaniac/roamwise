@@ -5,10 +5,12 @@
  * orders, leaves out refunded orders and the referrer's own orders, and works out what is due at the
  * referrer's rate, up to their monthly cap. Payment (money or RoamWise Cash) is done by hand from that report.
  *
- * Who is a referrer: the SHOP_REFERRERS Worker secret (JSON), so names, emails and phones never sit in this
- * public repo. Example (one line in `wrangler secret put SHOP_REFERRERS`):
- *   [{"slug":"priyanshu","name":"Priyanshu Queera","emails":["..."],"phones":["98xxxxxxxx"],"ratePct":20,"capRupees":20000}]
- * A slug not in the secret, or with "active": false, tags nothing.
+ * Who is a referrer: the founder adds them on the admin page (Referrals → Shop sales links), which saves the list
+ * in private R2 (shop-referrers/list.json) through GET/POST /admin/shop/referrers, so names, emails and phones
+ * never sit in this public repo or in GitHub. The optional SHOP_REFERRERS Worker secret (same JSON shape) still
+ * works; an admin-page entry with the same slug wins. Shape:
+ *   [{"slug":"priyanshu","name":"...","emails":["..."],"phones":["98xxxxxxxx"],"ratePct":20,"capRupees":20000}]
+ * A slug on neither list, or with "active": false, tags nothing.
  *
  * Storage (private R2 RECORDS): shop-referrers/sales.json = { sales: [{ order, via, rupees, at, own? }] }.
  * Commission base: what the buyer paid for the goods (order total minus delivery), in whole rupees. */
@@ -16,6 +18,7 @@ import { signLink, verifyLink } from './wallet-core.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const STORE = 'shop-referrers/sales.json';
+const LIST = 'shop-referrers/list.json';
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,39}$/;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const REPORT_DAYS = 90;
@@ -31,30 +34,51 @@ export function cleanVia(v) {
   return SLUG_RE.test(s) ? s : '';
 }
 
-/* The SHOP_REFERRERS secret as { slug: referrer }. Bad entries are skipped, never thrown. */
+/* A raw referrer entry, cleaned, or null when it can't be used. */
+function cleanRef(r) {
+  const slug = cleanVia(r && r.slug);
+  if (!slug) return null;
+  const rate = Number(r.ratePct), cap = Number(r.capRupees);
+  return {
+    slug, name: String(r.name || slug).trim().slice(0, 80) || slug,
+    emails: (Array.isArray(r.emails) ? r.emails : []).map(normEmail).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)).slice(0, 5),
+    phones: (Array.isArray(r.phones) ? r.phones : []).map(digits10).filter((p) => p.length === 10).slice(0, 5),
+    ratePct: rate > 0 && rate <= 50 ? rate : 20,
+    capRupees: cap > 0 && cap <= 1000000 ? Math.floor(cap) : 20000,
+    active: r.active !== false,
+  };
+}
+
+function parseList(raw) {
+  let list = raw;
+  if (typeof raw === 'string') { try { list = JSON.parse(raw || '[]'); } catch (_) { list = []; } }
+  return (Array.isArray(list) ? list : []).map(cleanRef).filter(Boolean);
+}
+
+const live = (rows) => { const out = {}; for (const r of rows) if (r.active) out[r.slug] = r; return out; };
+
+/* The SHOP_REFERRERS secret alone as { slug: referrer }. Bad entries are skipped, never thrown. */
 export function referrersFrom(env) {
-  let list = [];
-  try { list = JSON.parse((env && env.SHOP_REFERRERS) || '[]'); } catch (_) { list = []; }
-  const out = {};
-  for (const r of Array.isArray(list) ? list : []) {
-    const slug = cleanVia(r && r.slug);
-    if (!slug || r.active === false) continue;
-    const rate = Number(r.ratePct), cap = Number(r.capRupees);
-    out[slug] = {
-      slug, name: String(r.name || slug).slice(0, 80),
-      emails: (Array.isArray(r.emails) ? r.emails : []).map(normEmail).filter(Boolean),
-      phones: (Array.isArray(r.phones) ? r.phones : []).map(digits10).filter((p) => p.length === 10),
-      ratePct: rate > 0 && rate <= 50 ? rate : 20,
-      capRupees: cap > 0 ? Math.floor(cap) : 20000,
-    };
-  }
-  return out;
+  return live(parseList((env && env.SHOP_REFERRERS) || '[]'));
+}
+
+/* The admin-page list (private R2). null when it can't be read. */
+async function readList(env) {
+  try { const o = env.RECORDS ? await env.RECORDS.get(LIST) : null; return o ? parseList((JSON.parse(await o.text()) || {}).list) : []; } catch (_) { return null; }
+}
+
+/* Every live referrer: the secret, then the admin-page list on top (same slug: the admin page wins). */
+export async function loadReferrers(env) {
+  const byslug = {};
+  for (const r of parseList((env && env.SHOP_REFERRERS) || '[]')) byslug[r.slug] = r;
+  for (const r of (await readList(env)) || []) byslug[r.slug] = r;
+  return live(Object.values(byslug));
 }
 
 /* The slug to store on a new order, or '' when the link is not a live referrer. */
-export function viaFor(env, raw) {
+export async function viaFor(env, raw) {
   const slug = cleanVia(raw);
-  return slug && referrersFrom(env)[slug] ? slug : '';
+  return slug && (await loadReferrers(env))[slug] ? slug : '';
 }
 
 export const isOwnOrder = (ref, customer) => {
@@ -72,7 +96,7 @@ export const reportLink = async (env, slug, nowMs) => API + '/shop/referrers/rep
 export async function referrerSale(env, order, deps = {}) {
   try {
     const via = cleanVia(order && order.via);
-    const ref = via ? referrersFrom(env)[via] : null;
+    const ref = via ? (await loadReferrers(env))[via] : null;
     if (!ref || !env.RECORDS || !order.id) return false;
     const d = await readStore(env);
     if (!d || d.sales.some((s) => s.order === order.id)) return false;
@@ -116,8 +140,8 @@ export async function handleReferrerReport(request, env, deps = {}) {
   const u = new URL(request.url), slug = cleanVia(u.searchParams.get('r')), t = u.searchParams.get('t') || '';
   const now = deps.now ? deps.now() : new Date();
   if (!slug || !env.WALLET_LINK_SECRET || !(await verifyLink(env.WALLET_LINK_SECRET, 'referrer-report', slug, t, now.getTime()))) return page('Link not valid', '<p>This report link has expired or is wrong. A fresh one comes with the next tagged sale.</p>', 403);
-  const ref = referrersFrom(env)[slug];
-  if (!ref) return page('Not a referrer', '<p>' + esc(slug) + ' is not in SHOP_REFERRERS or is switched off.</p>', 404);
+  const ref = (await loadReferrers(env))[slug];
+  if (!ref) return page('Not a referrer', '<p>' + esc(slug) + ' is not on the shop sales links list, or is switched off.</p>', 404);
   const month = MONTH_RE.test(u.searchParams.get('m') || '') ? u.searchParams.get('m') : istMonthOf(now);
   const d = await readStore(env);
   if (!d) return page('Not available', '<p>The sales record could not be read. Try again in a minute.</p>', 503);
@@ -134,4 +158,36 @@ export async function handleReferrerReport(request, env, deps = {}) {
     + '<p class="big">Due for ' + esc(month) + ': ' + inr(r.due) + '</p>'
     + '<p><small>Pay it by hand, as money or as RoamWise Cash. Check the month again before paying, since a late refund lowers it.</small></p>'
     + '<p><a href="' + esc(link(prev)) + '">← ' + esc(prev) + '</a></p>');
+}
+
+/* GET/POST /admin/shop/referrers (admin only): the founder's list of shop sales links.
+ * GET -> { referrers: [{ ...referrer, link, reportLink }] }
+ * POST { save: {slug,name,emails,phones,ratePct,capRupees,active} } or { remove: slug } -> the same as GET.
+ * deps.isAdmin(request, env) -> boolean. Only the admin-page list is shown or changed here. */
+export async function handleReferrersAdmin(request, env, deps = {}) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(deps.cors || {}) } });
+  if (!deps.isAdmin || !(await deps.isAdmin(request, env))) return j({ error: 'forbidden', message: 'Founder/admin sign-in required.' }, 403);
+  if (!env.RECORDS) return j({ error: 'not_configured' }, 501);
+  const now = deps.now ? deps.now() : new Date();
+  let list = await readList(env);
+  if (list === null) return j({ error: 'unavailable', message: 'The list could not be read. Try again in a minute.' }, 503);
+  if (request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch (_) { return j({ error: 'bad_request' }, 400); }
+    if (body && body.remove) {
+      const slug = cleanVia(body.remove);
+      list = list.filter((r) => r.slug !== slug);
+    } else {
+      const r = cleanRef(body && body.save);
+      if (!r) return j({ error: 'bad_slug', message: 'Link name: 3 to 40 lower-case letters, numbers or hyphens.' }, 400);
+      list = list.filter((x) => x.slug !== r.slug).concat(r);
+    }
+    try { await env.RECORDS.put(LIST, JSON.stringify({ list, updatedAt: now.toISOString() }), { httpMetadata: { contentType: 'application/json' } }); }
+    catch (_) { return j({ error: 'not_saved', message: 'Could not save. Nothing changed.' }, 503); }
+  } else if (request.method !== 'GET') return j({ error: 'method_not_allowed' }, 405);
+  const out = [];
+  for (const r of list.slice().sort((a, b) => a.name.localeCompare(b.name))) {
+    out.push({ ...r, link: 'https://roamwise.co.in/shop/?via=' + r.slug, ...(env.WALLET_LINK_SECRET ? { reportLink: await reportLink(env, r.slug, now.getTime()) } : {}) });
+  }
+  return j({ ok: true, referrers: out });
 }

@@ -58,6 +58,7 @@
      POST /nomad/advise                public: Workers AI explains Nomad Match picks (cached, capped) -> handlers/nomad-ai.js
      GET  /admin/ledger, POST /admin/ledger/run   admin-only read-only company ledger -> handlers/company-ledger.js
      GET  /admin/shop/kpis              admin-only shop revenue, cost and profit per order -> handlers/company-ledger.js + lib/shop-kpi.js
+     GET/POST /admin/shop/referrers     admin-only shop sales links list (private R2) -> lib/shop-referrers.js
      POST /admin/ai-ca/review          admin-only redacted finance/compliance review -> handlers/ai-ca.js
      POST /admin/invoices/sweep        admin-only: issue invoices for paid orders with none yet -> handlers/invoices.js
      POST /admin/advisory-alerts/run   admin-only: advisory alerts + team digest (dry-run default) -> handlers/advisory-alerts.js
@@ -108,6 +109,7 @@ import { handleShopCatalog } from './handlers/shop-catalog-admin.js';
 import { handleSupport } from './handlers/support.js';
 import { handleTeam } from './handlers/team-portal.js';
 import { requireAdmin } from './handlers/push.js';
+import { handleReferrersAdmin } from './lib/shop-referrers.js';
 import { handleArtInbox } from './lib/shop-art-inbox.js';
 import { parseServiceAccount } from './lib/service-account.js';
 import { handleShopDecide, runShopRefundCron } from './handlers/shop-order.js';
@@ -346,6 +348,8 @@ export default {
     if(path === 'shop/staff/catalogue' && request.method === 'POST') return handleShopStaffCatalogue(request, env); // team-only range (lib/shop-staff.js)
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
     if(path === 'shop/referrers/report' && request.method === 'GET') return handleShopReferrerReport(request, env); // founder's signed referral-link report
+    if(path === 'admin/shop/referrers') return handleReferrersAdmin(request, env, { cors: CORS, // admin page: add/edit shop sales links
+      isAdmin: async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } } });
     const shopPin=path.match(/^shop\/pin\/(\d{6})$/);
     if(shopPin && request.method === 'GET') return handleShopPin(request, env, shopPin[1]);
     if(path === 'shop/feed.xml' && request.method === 'GET') return feedResponse(buildFeed(await shopCatalogueFor(env, SHOP_CATALOGUE)));
