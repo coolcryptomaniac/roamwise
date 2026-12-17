@@ -482,6 +482,44 @@
       "biographySource": "https://www.aipanartrakhi.com/",
       "listedAt": "2026-10-28",
       "artworkNote": "Images © Aipan Art Rakhi, from the artist’s official shop. Prices checked 28 October 2026; confirm size units, materials, framing, shipping and availability directly before paying."
+    },
+    {
+      "id": "art-by-joy",
+      "name": "Joy Mukhopadhyay",
+      "studio": "ARTBYJOY",
+      "role": "RoamWise Founding Artist",
+      "state": "Baidyabati, West Bengal",
+      "website": "https://www.artbyjoy.shop/en/gallery",
+      "instagram": "https://www.instagram.com/watercolor_by_j/",
+      "themes": [
+        "Shiva",
+        "Himalaya",
+        "Landscape",
+        "Cityscape",
+        "Watercolour"
+      ],
+      "bio": "Joy Mukhopadhyay is an independent watercolour artist from Baidyabati, West Bengal, behind Art by Joy. He paints the Himalayas, Indian landscapes and everyday city scenes, working directly with collectors and travellers. He offers original hand-painted artworks, custom commissions of favourite places and art prints. Contact Joy directly to browse his work or discuss a commission.",
+      "shipping": null,
+      "returns": null,
+      "plan": "founding",
+      "page": "/creators/art-by-joy/",
+      "photo": null,
+      "whatsapp": "918777344779",
+      "social": {},
+      "artworks": [
+        {
+          "id": "morning-in-kumaon-2",
+          "title": "Morning in Kumaon 2",
+          "status": "Confirm availability",
+          "type": "Original",
+          "price": "Price on request",
+          "image": "/assets/img/artbyjoy/morning-in-kumaon-2.jpg",
+          "url": null,
+          "medium": "Watercolour on paper",
+          "size": "10 x 14 in"
+        }
+      ],
+      "consentGivenAt": "2026-12-17"
     }
   ],
   "properties": [
