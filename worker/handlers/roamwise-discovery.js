@@ -3,13 +3,29 @@
  * Protocols: stateless 2026-07-28 and legacy 2025-11-25/2025-06-18/2025-03-26.
  */
 import {publicSearch,publicItem,toCard,CATALOG_VERSION} from '../lib/roamwise-discovery-catalog.js';
-import {ROAMWISE_CARDS_URI,ROAMWISE_CARDS_HTML} from '../lib/roamwise-mcp-ui.js';
+import {ROAMWISE_CARDS_URI,ROAMWISE_CARDS_HTML,ROAMWISE_UI_DOMAINS} from '../lib/roamwise-mcp-ui.js';
+import {ROAMWISE_CARDS_V2_URI,ROAMWISE_CARDS_V2_HTML} from '../lib/roamwise-mcp-ui-v2.js';
+// v3 card view: tools point here. v2 stays readable for the ChatGPT version that was approved/frozen against it.
+const UI_RESOURCES=[
+ {uri:ROAMWISE_CARDS_URI,html:ROAMWISE_CARDS_HTML,name:'RoamWise cards v3',description:'Interactive RoamWise cards: search, filters, saved picks, quotes and day-by-day routes, in light or dark mode'},
+ {uri:ROAMWISE_CARDS_V2_URI,html:ROAMWISE_CARDS_V2_HTML,name:'RoamWise listing carousel (v2)',description:'Previous swipeable discovery cards, kept for clients approved against v2'}
+];
+const UI_STATUS={
+ search_roamwise:['Searching RoamWise…','Here is what RoamWise found'],
+ browse_roamwise_shop:['Opening the RoamWise shop…','RoamWise shop picks'],
+ quote_roamwise_stay:['Checking the stay price…','Stay price preview ready'],
+ quote_roamwise_shop:['Working out delivery…','Delivery quote ready'],
+ plan_roamwise_trip:['Building your route…','Your RoamWise route'],
+ explore_roamwise_villages:['Finding villages…','Villages worth the detour']
+};
+function uiMeta(name){const [invoking,invoked]=UI_STATUS[name];return {ui:{resourceUri:ROAMWISE_CARDS_URI,visibility:['model','app']},'openai/outputTemplate':ROAMWISE_CARDS_URI,'openai/widgetAccessible':true,'openai/toolInvocation/invoking':invoking,'openai/toolInvocation/invoked':invoked};}
+const UI_META={ui:{prefersBorder:true,csp:{resourceDomains:ROAMWISE_UI_DOMAINS,connectDomains:[]}},'openai/widgetPrefersBorder':true,'openai/widgetDescription':'Interactive RoamWise cards. The user can filter, save and compare picks, get server price previews and open RoamWise pages; nothing is booked or paid inside the card.','openai/widgetCSP':{connect_domains:[],resource_domains:ROAMWISE_UI_DOMAINS}};
 import {publicCapabilities} from '../lib/roamwise-mcp-capabilities.js';
 import {ACTION_TOOLS,actionsEnabled,runAction} from '../lib/roamwise-mcp-actions.js';
 import {EXPLORE_TOOLS,runExplore} from '../lib/roamwise-mcp-explore.js';
 import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs,explainCommerceArgs} from '../lib/roamwise-commerce-preview.js';
 const BASE='https://roamwise.co.in';
-const SERVER={name:'roamwise-discovery',version:'1.0.0',title:'RoamWise · Himalayan travel and art'};
+const SERVER={name:'roamwise-discovery',version:'3.0.0',title:'RoamWise · Himalayan travel and art'};
 const MODERN='2026-07-28';
 const LEGACY=['2025-11-25','2025-06-18','2025-03-26'];
 const MIME={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -25,7 +41,7 @@ export const DISCOVERY_TOOLS=[
  {name:'get_roamwise_listing',title:'Get RoamWise listing',description:descriptions.detail,inputSchema:{type:'object',properties:{id:{type:'string',pattern:'^[a-z0-9-]{1,80}$'}},required:['id'],additionalProperties:false}},
  {name:'roamwise_enquiry_link',title:'Continue on RoamWise',description:descriptions.handoff,inputSchema:{type:'object',properties:{id:{type:'string',pattern:'^[a-z0-9-]{1,80}$'}},required:['id'],additionalProperties:false}},
  {name:'roamwise_capabilities',title:'RoamWise capabilities',description:'Read what this public RoamWise connector can do today: search public stays, artists, trip routes and packages, share itinerary links, and quote stay booking advances and merchandise delivery. It never accesses a private account or starts a payment.',inputSchema:{type:'object',properties:{},additionalProperties:false}}
-,...EXPLORE_TOOLS,...COMMERCE_TOOLS].map(t=>({...t,...(['search_roamwise','browse_roamwise_shop','quote_roamwise_stay','quote_roamwise_shop','plan_roamwise_trip','explore_roamwise_villages'].includes(t.name)?{_meta:{ui:{resourceUri:ROAMWISE_CARDS_URI},'openai/outputTemplate':ROAMWISE_CARDS_URI}}:{}),annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}));
+,...EXPLORE_TOOLS,...COMMERCE_TOOLS].map(t=>({...t,...(UI_STATUS[t.name]?{_meta:uiMeta(t.name)}:{}),annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}));
 const allowedFields={
  search_roamwise:new Set(['q','type','region','limit']),
  get_roamwise_listing:new Set(['id']),
@@ -102,10 +118,11 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  if(body.method==='ping')return rpc(body.id,{},modern);
  const tools=actionsEnabled(env)?[...DISCOVERY_TOOLS,...ACTION_TOOLS]:DISCOVERY_TOOLS;
  if(body.method==='tools/list')return rpc(body.id,{tools},modern);
- if(body.method==='resources/list')return rpc(body.id,{resources:[{uri:ROAMWISE_CARDS_URI,name:'RoamWise listing carousel',description:'Image-first, swipeable public discovery cards',mimeType:'text/html;profile=mcp-app'}]},modern);
+ if(body.method==='resources/list')return rpc(body.id,{resources:UI_RESOURCES.map(r=>({uri:r.uri,name:r.name,description:r.description,mimeType:'text/html;profile=mcp-app',_meta:UI_META}))},modern);
  if(body.method==='resources/read'){
-  if(body.params?.uri!==ROAMWISE_CARDS_URI)return rpcError(body.id,-32602,'Unknown resource');
-  return rpc(body.id,{contents:[{uri:ROAMWISE_CARDS_URI,mimeType:'text/html;profile=mcp-app',text:ROAMWISE_CARDS_HTML,_meta:{ui:{prefersBorder:true,csp:{resourceDomains:['https://www.roamwise.co.in','https://roamwise.co.in','https://roamwise-api.founder-f53.workers.dev']}}}}]},modern);
+  const ui=UI_RESOURCES.find(r=>r.uri===body.params?.uri);
+  if(!ui)return rpcError(body.id,-32602,'Unknown resource');
+  return rpc(body.id,{contents:[{uri:ui.uri,mimeType:'text/html;profile=mcp-app',text:ui.html,_meta:UI_META}]},modern);
  }
  if(body.method!=='tools/call')return rpcError(body.id,-32601,'Method not found');
  const name=body.params?.name,args=body.params?.arguments??{};
