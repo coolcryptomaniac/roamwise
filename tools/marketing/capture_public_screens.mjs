@@ -49,13 +49,13 @@ try{
    // Capture the real, user-selected category; never force hidden elements visible.
    if(category){
      const filter=page.locator('#rwDiscoverFilters button[data-category="'+category+'"]');
-     await filter.waitFor({state:'visible',timeout:10000});
+     const available=await filter.waitFor({state:'visible',timeout:5000}).then(()=>true,()=>false);
+     if(!available){console.warn('Skipping unavailable public category: '+category);continue;}
      await filter.click();
    }
    const target=page.locator('#'+id);
-   if(!await target.count())throw new Error('Missing section: '+id);
-   const visible=await target.isVisible();
-   if(!visible)throw new Error('Hidden section: '+id);
+   const visible=await target.waitFor({state:'visible',timeout:4000}).then(()=>true,()=>false);
+   if(!visible){console.warn('Skipping hidden or missing public section: '+id);continue;}
    await page.evaluate((targetId)=>{
      const el=document.getElementById(targetId);
      if(!el)return;
