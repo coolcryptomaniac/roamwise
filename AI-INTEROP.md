@@ -74,11 +74,16 @@ behaviour and no cost; changing which model a path uses is a separate, deliberat
 ## Backups
 
 Every Sunday the weekly job exports Firestore, the durable KV records and the D1 database, encrypts them, keeps one
-copy in GitHub for 90 days and one in the private records bucket with no expiry, then proves the file opens again.
+copy in GitHub for 90 days and one in the private records bucket, then proves the file opens again.
 Autopilot checks daily that a fresh backup is there. Restore steps: `tools/backup/RESTORE.md`.
+
+Backups are kept small on purpose: a fixed number of database copies (weekly for 13 weeks, monthly for two years,
+yearly after that), an early notice when stored files pass 15% of the free allowance, and second homes that copy only
+what is new (a git mirror for the site code; Google Drive, encrypted, for uploaded and record files). All packing and
+copying runs on GitHub's runners; the Worker only lists names and sizes.
 
 ### Open decisions (founder)
 
-1. **A second home for large files.** Uploaded files in the media bucket and the site code exist in one place each. Choosing one destination (for example Google Drive, with a one-time sign-in) lets the weekly job copy both there.
+1. **Switching the two second homes on.** Both jobs exist and stay off until their secrets are saved (`tools/backup/RESTORE.md`). Until then, uploaded files and the site code each exist in one place.
 2. **Which paths move to newer models.** The older models still named in the code are listed in `KEPT_OLD` in the model list, each with the reason it was kept.
 3. **Who keeps the handoff note.** It works only if every assistant is asked to write to the same one.

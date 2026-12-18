@@ -88,3 +88,72 @@ jobs:
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: node tools/backup/verify.mjs "$RUNNER_TEMP/roamwise-backup-$STAMP.tgz.enc"
+
+  # ---- Second homes: each copies only what is new, and each stays off until its secrets exist (tools/backup/RESTORE.md) ----
+
+  mirror:
+    name: Second home for the site code (git mirror)
+    # Git sends only the commits the mirror does not have yet, so this never re-uploads the site. It keeps a second
+    # complete copy of main and the tags on another git host, in case the GitHub account is ever lost.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Is the mirror set up?
+        id: gate
+        env:
+          MIRROR_GIT_URL: ${{ secrets.MIRROR_GIT_URL }}
+        run: |
+          if [ -n "$MIRROR_GIT_URL" ]; then echo "on=true" >> "$GITHUB_OUTPUT"; else echo "on=false" >> "$GITHUB_OUTPUT"; echo "::notice::No code mirror is set up yet (MIRROR_GIT_URL). Nothing pushed."; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.on == 'true'
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push main and the tags to the mirror
+        if: steps.gate.outputs.on == 'true'
+        env:
+          MIRROR_GIT_URL: ${{ secrets.MIRROR_GIT_URL }}
+        run: |
+          git push --force --quiet "$MIRROR_GIT_URL" "refs/remotes/origin/main:refs/heads/main"
+          git push --force --quiet "$MIRROR_GIT_URL" --tags
+          echo "Mirror is at $(git rev-parse --short origin/main)."
+
+  offsite:
+    name: Second home for uploaded and record files (Google Drive)
+    # Only new or changed files are copied, encrypted first, inside a size budget (tools/backup/offsite.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Is the second home set up?
+        id: gate
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] && [ -n "$GDRIVE_CLIENT_ID" ] && [ -n "$GDRIVE_CLIENT_SECRET" ] && [ -n "$GDRIVE_REFRESH_TOKEN" ] && [ -n "$BACKUP_PASSPHRASE" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=false" >> "$GITHUB_OUTPUT"; echo "::notice::The Google Drive second home is not set up yet. Nothing copied."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.on == 'true'
+      - name: Install rclone
+        if: steps.gate.outputs.on == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone && rclone version | head -1
+      - name: Copy only what is new, encrypted, inside the size budget
+        if: steps.gate.outputs.on == 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash tools/backup/offsite.sh

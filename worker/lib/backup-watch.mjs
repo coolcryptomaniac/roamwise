@@ -45,3 +45,59 @@ export function backupSection(b) {
       : ['The newest backup (' + b.newest + ') is less than half the size of the one before. ' + where + ' and read that run before trusting it.'];
   return { title: 'Backups', sig: b.level + ':' + (b.newest || ''), urgent: true, daily: b.level !== 'shrunk', items };
 }
+
+/* ---------- keeping backups small ----------
+ * Three rules keep backups from growing without limit:
+ *   1. a fixed number of copies: every weekly backup for 13 weeks, then the first of each month for two years,
+ *      then the first of each year for good (retentionPlan);
+ *   2. a storage budget: speak up when stored files pass 15% of the free allowance, long before it is full (storageNote);
+ *   3. second homes copy only what is new (the weekly workflow), so nothing is uploaded twice.
+ * The Worker only lists names and sizes. It never downloads, packs or encrypts anything. */
+
+export const KEEP = Object.freeze({ weeklyDays: 91, monthlyDays: 730, newest: 4, maxDropPerRun: 8 });
+
+export function retentionPlan(objects, today, keep = KEEP) {
+  const list = (objects || []).map((o) => { const hit = NAME.exec(String((o && o.key) || '')); return hit ? { key: o.key, day: hit[1] } : null; })
+    .filter(Boolean).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const age = (d) => Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 86400000);
+  const firstOfMonth = new Set(), firstOfYear = new Set(), seenM = new Set(), seenY = new Set();
+  for (const b of list) {   // oldest first, so the first one seen in a month or a year is the one kept
+    const mm = b.day.slice(0, 7), yy = b.day.slice(0, 4);
+    if (!seenM.has(mm)) { seenM.add(mm); firstOfMonth.add(b.key); }
+    if (!seenY.has(yy)) { seenY.add(yy); firstOfYear.add(b.key); }
+  }
+  const newest = new Set(list.slice(-keep.newest).map((b) => b.key));
+  const out = { keep: [], drop: [] };
+  for (const b of list) {
+    const a = age(b.day);
+    const kept = newest.has(b.key) || a <= keep.weeklyDays || (firstOfMonth.has(b.key) && a <= keep.monthlyDays) || firstOfYear.has(b.key);
+    (kept ? out.keep : out.drop).push(b.key);
+  }
+  out.drop = out.drop.slice(0, keep.maxDropPerRun);   // a wrong clock or a bug can never empty the folder in one run
+  return out;
+}
+
+/* Sum what a bucket holds. Reads names and sizes only, a few pages at most. */
+export async function bucketUse(bucket, { pages = 5 } = {}) {
+  let bytes = 0, objects = 0, cursor, partial = false;
+  for (let i = 0; i < pages; i++) {
+    const r = await bucket.list({ cursor, limit: 1000 });
+    for (const o of (r && r.objects) || []) { bytes += Number(o.size) || 0; objects++; }
+    if (!r || !r.truncated || !r.cursor) return { bytes, objects, partial: false };
+    cursor = r.cursor; partial = true;
+  }
+  return { bytes, objects, partial };
+}
+
+export const FREE_BYTES = 10 * 1024 * 1024 * 1024;   // Cloudflare R2 free allowance: 10 GB across all buckets
+export const BUDGET_SHARE = 0.15;                     // the founder's rule: automated use stays near 15% of a free allowance
+const mb = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1048576)) + ' MB');
+
+export function storageNote(use) {
+  if (!use) return null;
+  const total = Object.values(use).reduce((s, u) => s + ((u && u.bytes) || 0), 0), share = total / FREE_BYTES;
+  if (share < BUDGET_SHARE) return null;
+  const parts = Object.entries(use).map(([k, u]) => k + ' ' + mb(u.bytes) + (u.partial ? ' or more' : ''));
+  const urgent = share >= 0.7;
+  return { title: 'Storage', sig: String(Math.floor(share * 10)), urgent, items: ['Stored files now use ' + mb(total) + ' of the free 10 GB (' + parts.join(', ') + '). ' + (urgent ? 'Past 10 GB storage is charged: clear old files or decide what to move.' : 'Nothing is charged yet. This is the early notice at 15%, so there is time to decide what to keep.')] };
+}
