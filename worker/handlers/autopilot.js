@@ -45,6 +45,7 @@ import { REGISTER, SEASONS, EVENTS, AI_STAFF, MILESTONES, HAZARDS, reviewsDue, e
 import { fyLabel, fyMonths, addDecision, yearInReview, yearLetter } from '../lib/chronicle.mjs';
 import { mergeConfig, internPlan, monthlyPnl, pnlText, complianceDue, complianceItems, fyOf, gstWatch, digest, digestDue, istDay, istMonth, prevMonth } from '../lib/autopilot-core.mjs';
 import { createExitInvite } from './exit-feedback.js';
+import { AI_CREDIT_RATES_UNTIL } from '../lib/ai-credit-policy.js';
 import { realDeps as onboardDeps } from '../lib/onboard-store.js';
 
 const FOUNDER = 'founder@roamwise.co.in', SITE = 'https://roamwise.co.in', API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -277,6 +278,15 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
   const done = await getJ(env, 'autopilot:done', {});
   out.compliance = await relevantCompliance(env, complianceDue(today, cfg.compliance, done, 7), today);
   if (out.compliance.length) sections.push({ title: 'Compliance due (mark done in Admin > Autopilot)', sig: out.compliance.map((c) => c.id).join(','), daily: out.compliance.some((c) => c.inDays === 0 || c.inDays === 1), urgent: out.compliance.some((c) => c.overdue || c.inDays <= 1), items: out.compliance.map((c) => (c.overdue ? 'OVERDUE ' : 'In ' + c.inDays + ' day(s) ') + c.due + ': ' + c.title + ' (' + c.who + ')' + (c.why ? ' ' + c.why : '')) });
+  /* Paid AI credits switch themselves off after the monthly price-review date (lib/ai-credit-policy.js). When the
+   * feature is on, say so a week ahead instead of letting it lapse unnoticed. */
+  if (env.AI_CREDITS_ENABLED === 'true') {
+    const until = new Date(AI_CREDIT_RATES_UNTIL).toISOString().slice(0, 10), left = Math.ceil((AI_CREDIT_RATES_UNTIL - nowMs) / 86400000);
+    out.aiRates = { until, daysLeft: left };
+    if (left <= 7) sections.push({ title: 'Paid AI credits: monthly price check', sig: until + (left <= 0 ? ':off' : ''), urgent: left <= 0, daily: left === 1,
+      items: [left > 0 ? 'The published AI prices are valid until ' + until + ' (' + left + ' day(s) left). After that, paid AI answers and top-ups stop by themselves until the model prices and the exchange rate are re-checked and the date is renewed.'
+        : 'The price-check date (' + until + ') has passed, so paid AI answers and top-ups are switched off; balances are safe. Re-check the model prices and the exchange rate, then renew the rate card.'] });
+  }
   if (cfg.compliance.entity === 'unknown') sections.push({ title: 'Setup', items: ['Set your business type (proprietorship, LLP or private limited) in Admin > Autopilot so the ROC dates are right.'] });
 
   /* horizon: reviews by cadence, events coming up, 13-week cash, fraud (lib/horizon.mjs) */

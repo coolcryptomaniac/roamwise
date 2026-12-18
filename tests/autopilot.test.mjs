@@ -344,3 +344,16 @@ test('a TDS deposit reminder appears only when tax was actually deducted that mo
   const some = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
   assert.ok(some.compliance.some((c) => c.id === 'tdspay:2026-12-07' && c.overdue));
 });
+
+test('paid AI credits: the monthly price-check date is flagged a week ahead, only while the feature is on', async () => {
+  const { AI_CREDIT_RATES_UNTIL } = await import('../worker/lib/ai-credit-policy.js');
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const run = (env, at) => runAutopilot({ RW_KV: kv(), WALLET_LINK_SECRET: 's', ...env }, { nowMs: at, dry: true, deps });
+  const has = (r) => r.sections.find((s) => /Paid AI credits/.test(s.title));
+  assert.equal(has(await run({ AI_CREDITS_ENABLED: 'false' }, AI_CREDIT_RATES_UNTIL - 3 * 86400000)), undefined);
+  assert.equal(has(await run({ AI_CREDITS_ENABLED: 'true' }, AI_CREDIT_RATES_UNTIL - 20 * 86400000)), undefined);
+  const soon = has(await run({ AI_CREDITS_ENABLED: 'true' }, AI_CREDIT_RATES_UNTIL - 3 * 86400000));
+  assert.match(soon.items[0], /3 day\(s\) left/); assert.ok(!soon.urgent);
+  const off = has(await run({ AI_CREDITS_ENABLED: 'true' }, AI_CREDIT_RATES_UNTIL + 86400000));
+  assert.match(off.items[0], /switched off; balances are safe/); assert.ok(off.urgent);
+});
