@@ -50,7 +50,7 @@ export const REGISTER = Object.freeze([
   { id: 'connectors', area: 'technology', cadence: 'monthly', by: 'review', title: 'Connectors and plugins: still free tier, still working, anything better', where: 'Admin > Autopilot' },
   /* quarterly */
   { id: 'agent-commerce', area: 'technology', cadence: 'quarterly', by: 'review', title: 'AI agents that book and pay for people (MCP connector, agent checkout protocols, UPI agent payments): stay discoverable and bookable by them', where: 'worker MCP server, payments' },
-  { id: 'ai-models', area: 'technology', cadence: 'quarterly', by: 'review', title: 'AI models and providers: price, quality, free quotas, new abilities (agents, voice, video)', where: 'worker AI routing' },
+  { id: 'ai-models', area: 'technology', cadence: 'quarterly', by: 'review', title: 'AI models and providers: price, quality, free quotas, new abilities (agents, voice, video)', where: 'worker/lib/model-register.mjs' },
   { id: 'pricing', area: 'sales', cadence: 'quarterly', by: 'founder', title: 'Plan prices, commission and season rates', where: 'PRICING docs' },
   { id: 'supporters', area: 'people', cadence: 'quarterly', by: 'founder', title: 'Key people: advisors, angels, supporters, media, officials and community elders: who helps, who has gone quiet, who to thank', where: 'private project docs: supporter charter, key people map' },
   { id: 'access-review', area: 'risk', cadence: 'quarterly', by: 'review', title: 'Who can sign in to admin, GitHub, Cloudflare, Google; remove leavers', where: 'SECURITY.md' },

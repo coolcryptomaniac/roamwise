@@ -357,3 +357,28 @@ test('paid AI credits: the monthly price-check date is flagged a week ahead, onl
   const off = has(await run({ AI_CREDITS_ENABLED: 'true' }, AI_CREDIT_RATES_UNTIL + 86400000));
   assert.match(off.items[0], /switched off; balances are safe/); assert.ok(off.urgent);
 });
+
+test('backups: Autopilot lists the records bucket and speaks only when a backup is missing, late or far smaller', async () => {
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const obj = (day, size) => ({ key: 'backups/roamwise-backup-' + day + '.tgz.enc', size });
+  const run = (env, extra = {}) => runAutopilot({ RW_KV: kv(), WALLET_LINK_SECRET: 's', ...env }, { nowMs: NOW, dry: true, deps: { ...deps, ...extra } });
+  const has = (r) => r.sections.find((s) => s.title === 'Backups');
+  const fine = await run({}, { backups: async () => [obj('2026-12-05', 900), obj('2026-12-12', 1000)] });
+  assert.equal(fine.backup.level, 'ok'); assert.equal(has(fine), undefined);
+  const late = await run({}, { backups: async () => [obj('2026-12-05', 1000)] });
+  assert.equal(late.backup.level, 'old'); assert.ok(has(late).urgent); assert.match(has(late).items[0], /13 days ago/);
+  const bucket = { put: async () => {}, list: async () => ({ objects: [], truncated: false }) };
+  assert.equal((await run({ RECORDS: bucket })).backup.level, 'none', 'reads the real bucket when no test list is given');
+  assert.equal((await run({ RECORDS: { put: async () => {} } })).backup, undefined, 'a bucket that cannot be listed is skipped, not reported');
+  assert.equal((await run({}, { backups: async () => { throw new Error('r2 down'); } })).backup, undefined, 'a listing error never stops the run');
+});
+
+test('AI model list: silent while fresh, asks for a re-check after five weeks', async () => {
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const run = (at) => runAutopilot({ RW_KV: kv(), WALLET_LINK_SECRET: 's' }, { nowMs: at, dry: true, deps });
+  const has = (r) => r.sections.find((s) => /AI model list/.test(s.title));
+  const now = await run(NOW);
+  assert.equal(now.models.due, false); assert.deepEqual(now.models.retired, []); assert.equal(has(now), undefined);
+  const later = await run(Date.parse('2027-02-01T03:30:00Z'));
+  assert.equal(later.models.due, true); assert.match(has(later).items[0], /last checked on 2026-12-18/); assert.ok(!has(later).urgent);
+});

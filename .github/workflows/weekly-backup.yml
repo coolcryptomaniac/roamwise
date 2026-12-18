@@ -81,3 +81,10 @@ jobs:
           path: ${{ runner.temp }}/roamwise-backup-*.tgz.enc
           retention-days: 90
           if-no-files-found: error
+      - name: Prove the backup opens again
+        # A backup nobody can decrypt is not a backup. This decrypts the file just made into a pipe (nothing readable is
+        # written), lists what is inside and fails the run if the passphrase is wrong, the archive is damaged or an
+        # expected file is missing. It runs last, so a failure here never loses the upload or the R2 copy.
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: node tools/backup/verify.mjs "$RUNNER_TEMP/roamwise-backup-$STAMP.tgz.enc"

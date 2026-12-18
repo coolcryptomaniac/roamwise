@@ -6,9 +6,9 @@ const ROUTES=Object.freeze({
  lead_scoring:{model:'gpt-6.1-terra',risk:'medium',write:false},
  marketing_draft:{model:'gpt-6.1-terra',risk:'medium',write:false},
  itinerary_draft:{model:'gpt-6.1-terra',risk:'medium',write:false},
- code_review:{model:'gpt-6.1-sol',risk:'high',write:false},
- operations_exception:{model:'gpt-6.1-sol',risk:'high',write:false},
- complex_audit:{model:'gpt-6-astra',risk:'high',write:false},
+ code_review:{model:'gpt-6.2-sol',risk:'high',write:false},
+ operations_exception:{model:'gpt-6.2-sol',risk:'high',write:false},
+ complex_audit:{model:'gpt-6.3-astra',risk:'high',write:false},
 });
 const BLOCKED=new Set(['wallet_transfer','refund','partner_payout','supplier_order','expense_payment','publish_unverified_offer','credential_rotation','production_deploy']);
 export function routeAiTask({task,requestedAction='draft',verified=false}={}){
