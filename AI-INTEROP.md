@@ -11,7 +11,7 @@ rules and deployment settings each get their own reviewed change). This page add
 
 | Assistant | Main job here | Never does |
 |---|---|---|
-| **ChatGPT** | Product and integration decisions, research, marketing copy, pictures and covers | Merge to `main`, publish or send without the founder |
+| **ChatGPT** | Product and integration decisions, research, marketing copy, pictures and covers; **browser work** on other sites (sign-ups, forms, dashboard steps) | Merge to `main`, publish or send without the founder; type a password or a one-time code |
 | **Claude** | Works in the repository: builds, tests, debugs, opens pull requests; reads the business records through connectors | Merge, deploy, send or pay without the founder's yes in that conversation |
 | **Gemini** | Independent second opinion, and reading the founder's Google Drive files where they already live | Write to the repository or the live systems |
 | **Media tools** (image, video, music) | Make assets from a brief | Publish; every post is approved by the founder |
@@ -44,6 +44,17 @@ Two consequences:
 3. **Everything else:** one running handoff note in Google Drive. Each assistant adds a dated line when it finishes something another assistant will need: what it did, where the result is, what is still open. The founder owns the note; an assistant writes to it only when asked.
 
 An assistant starting a task reads, in order: this page, `DOCS-INDEX.md`, the open pull requests, then the handoff note.
+
+## Browser work
+
+Steps that need someone at a website (applying to a partner programme, filling a form, clicking through a dashboard,
+a one-time sign-in that connects two services) go to ChatGPT, which works in a browser. Each job is handed over as one
+written brief: the goal, the exact steps, what to bring back, and where to stop.
+
+- **The founder types every password and one-time code personally.** No assistant is given one.
+- **A key or token made during the job goes straight from the provider's page into the secret store it is meant for.** It is never pasted into a chat, a document or this repository.
+- **Creating an account, accepting terms, and anything that pays or moves money wait for the founder's yes at that step.**
+- **What comes back is public detail only** (an account name, a tracking link, a folder name), added as a dated line in the handoff note. Claude then makes the matching code change through a pull request.
 
 ## Rules that hold for every assistant
 
