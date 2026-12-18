@@ -45,6 +45,20 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   <h2>Compliance calendar (next 60 days)</h2>
   <p class="ap-muted">Usual due dates; your CA confirms the exact ones and any extensions. Not legal or tax advice.</p>
   <div class="ap-scroll"><table><thead><tr><th>Due</th><th>What</th><th>Who</th><th></th></tr></thead><tbody id="aComp"></tbody></table></div>
+  <h2>Cash: next 13 weeks</h2>
+  <p class="ap-muted">From your balance and costs in Admin &gt; Capital, team pay due, recent gross profit and the season. A guide, not a promise.</p>
+  <div class="ap-scroll"><table><thead><tr><th>Week of</th><th class="n">In</th><th class="n">Out</th><th class="n">Balance</th></tr></thead><tbody id="aCash"></tbody></table></div>
+  <h2>Long view: what changes, and how often</h2>
+  <p class="ap-muted">Every outside thing RoamWise depends on, by how fast it changes. Items marked "auto" are refreshed by a job; the rest come up for review on their own cadence. Fixed items change only by your decision.</p>
+  <p><label class="ap-muted">Show <select id="hCad"><option value="">Everything</option><option>daily</option><option>weekly</option><option>monthly</option><option>quarterly</option><option>yearly</option><option>decadal</option><option>fixed</option></select></label></p>
+  <div class="ap-scroll"><table><thead><tr><th>Cadence</th><th>What</th><th>Who keeps it fresh</th><th>Last review</th><th></th></tr></thead><tbody id="hReg"></tbody></table></div>
+  <h2>Big events and seasons</h2>
+  <div class="ap-scroll"><table><thead><tr><th>Event</th><th>Dates</th><th>Packages live by</th></tr></thead><tbody id="hEvents"></tbody></table></div>
+  <p class="ap-muted" id="hSeasonSrc"></p>
+  <div class="ap-scroll"><table><thead><tr><th>Month</th><th class="n">Demand</th><th>What happens</th><th>Prepare</th></tr></thead><tbody id="hSeasons"></tbody></table></div>
+  <h2>AI staff</h2>
+  <p class="ap-muted">What each automated role may do alone, and what always waits for you.</p>
+  <div class="ap-grid" id="hStaff"></div>
   <h2>Settings</h2>
   <div class="ap-card">
     <div class="ap-form">

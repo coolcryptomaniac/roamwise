@@ -17,6 +17,7 @@
  *   POST /admin/autopilot/run         admin: run now (body { dry: true } decides without acting)
  *   POST /admin/autopilot/config      admin: { interns?, compliance?, digest? }
  *   POST /admin/autopilot/done        admin: { id } marks a compliance item done
+ *   POST /admin/autopilot/reviewed    admin: { id } marks a horizon register item reviewed today (lib/horizon.mjs)
  *   GET  /team/certificate?m=&k=      public: the internship certificate behind a signed link
  * Storage: RW_KV autopilot:cfg, autopilot:last, autopilot:nudged, autopilot:done, autopilot:digest:<day>, pnl:<YYYY-MM>. */
 import { json } from '../lib/http.js';
@@ -28,6 +29,7 @@ import { shopKpis } from '../lib/shop-kpi.js';
 import { readState as capitalState } from '../lib/capital-guard.js';
 import { entries as stayBook } from './stay-books.js';
 import { requireAdmin } from './company-ledger.js';
+import { REGISTER, SEASONS, EVENTS, AI_STAFF, reviewsDue, eventsAhead, cashForecast, fraudSignals, weekAhead, seasonShape } from '../lib/horizon.mjs';
 import { mergeConfig, internPlan, monthlyPnl, pnlText, complianceDue, complianceItems, fyOf, gstWatch, digest, istDay, istMonth, prevMonth } from '../lib/autopilot-core.mjs';
 
 const FOUNDER = 'founder@roamwise.co.in', SITE = 'https://roamwise.co.in', API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -188,6 +190,32 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
   if (out.compliance.length) sections.push({ title: 'Compliance due (mark done in Admin > Autopilot)', urgent: out.compliance.some((c) => c.overdue || c.inDays <= 1), items: out.compliance.map((c) => (c.overdue ? 'OVERDUE ' : 'In ' + c.inDays + ' day(s) ') + c.due + ': ' + c.title + ' (' + c.who + ')' + (c.why ? ' ' + c.why : '')) });
   if (cfg.compliance.entity === 'unknown') sections.push({ title: 'Setup', items: ['Set your business type (proprietorship, LLP or private limited) in Admin > Autopilot so the ROC dates are right.'] });
 
+  /* horizon: reviews by cadence, events coming up, 13-week cash, fraud (lib/horizon.mjs) */
+  const reviewed = await getJ(env, 'horizon:reviewed', {});
+  out.reviews = reviewsDue(today, reviewed, { within: 7 });
+  out.events = eventsAhead(today, 30);
+  const closed = []; for (let i = 1, m = last; i <= 24; i++, m = prevMonth(m)) { const p = await getJ(env, 'pnl:' + m, null); if (p) closed.push(p); }
+  out.season = seasonShape(closed);
+  try {
+    const cap = await capitalState(env);
+    const listed = (cap.costs || []).reduce((a, c) => a + (Number(c.monthly) || 0), 0);
+    const recent = closed.slice(0, 3), avgIn = recent.length ? recent.reduce((a, p) => a + (Number(p.grossProfit) || 0), 0) / recent.length : 0;
+    const dues = (await (env.DB ? rows(env.DB, "SELECT amount FROM team_pay WHERE status = 'due'") : null) || []).map((d) => ({ date: today, amount: d.amount, what: 'team pay' }));
+    out.cash = cashForecast({ today, balance: cap.balance, monthlyCost: listed || (cap.lastEval && cap.lastEval.monthly) || 0, monthlyIn: Math.max(0, avgIn), idx: out.season.idx, dues, floor: cap.floor || 0 });
+    if (out.cash.firstShort) sections.push({ title: 'Cash in the next 13 weeks', urgent: out.cash.firstShort <= istDay(nowMs + 28 * 86400000), items: ['On current costs and the season, cash falls under your floor in the week of ' + out.cash.firstShort + ' (lowest about Rs ' + Math.round(out.cash.low).toLocaleString('en-IN') + '). Cut an avoidable cost, chase dues, or line up funding now (Admin > Capital).'] });
+  } catch (_) { out.cash = null; }
+  try {
+    const apps = await firestoreList(env, deps, 'onboarding');
+    const accounts = apps.map((a) => ({ id: a.id || a.appId || a.uid, phone: a.phone, email: a.email, handle: a.handle, createdAt: a.createdAt }));
+    const pays = await firestoreList(env, deps, 'payments');
+    const refunds = pays.filter((p) => p && p.refundedAt).map((p) => ({ email: p.email || p.customerEmail, at: p.refundedAt }));
+    out.fraud = fraudSignals({ accounts, refunds, today });
+    if (out.fraud.length) sections.push({ title: 'Possible fraud to look at (nothing was blocked)', items: out.fraud.map((f) => f.kind.replace(/_/g, ' ') + ': ' + f.count + ' (' + f.hint + ')') });
+  } catch (_) { out.fraud = null; }
+  const monday = new Date(nowMs + 19800000).getUTCDay() === 1;
+  if (monday) sections.push({ title: 'Week ahead', items: weekAhead(today, { compliance: complianceDue(today, cfg.compliance, done, 14), reviews: out.reviews, events: out.events }) });
+  else if (out.reviews.some((r) => r.overdue)) sections.push({ title: 'Reviews overdue (mark reviewed in Admin > Autopilot)', items: out.reviews.filter((r) => r.overdue).map((r) => r.title + ' (' + r.cadence + ', due ' + r.due + ')') });
+
   /* watch what other automations could not finish */
   try {
     const apps = await firestoreList(env, deps, 'onboarding');
@@ -241,7 +269,9 @@ export async function handleAutopilot(request, env, path, deps = {}, nowMs = Dat
     const upcoming = [...complianceItems(fy, cfg.compliance), ...complianceItems(fy + 1, cfg.compliance)].filter((i) => i.due >= istDay(nowMs - 30 * 86400000) && i.due <= istDay(nowMs + 60 * 86400000)).map((i) => ({ ...i, done: !!done[i.id] }));
     const pnl = []; let cursor;
     do { const pg = await env.RW_KV.list({ prefix: 'pnl:', cursor }); for (const k of pg.keys) { const p = await getJ(env, k.name, null); if (p) pnl.push(p); } cursor = pg.list_complete ? null : pg.cursor; } while (cursor);
-    return json({ ok: true, config: cfg, last: await getJ(env, 'autopilot:last', null), compliance: upcoming, pnl: pnl.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24) });
+    const reviewed = await getJ(env, 'horizon:reviewed', {});
+    const horizon = { register: REGISTER.map((r) => ({ ...r, reviewedOn: reviewed[r.id] || null })), seasons: SEASONS, events: EVENTS, staff: AI_STAFF, due: reviewsDue(today, reviewed, { within: 30 }) };
+    return json({ ok: true, config: cfg, horizon, last: await getJ(env, 'autopilot:last', null), compliance: upcoming, pnl: pnl.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24) });
   }
   if (path === 'admin/autopilot/run' && request.method === 'POST') {
     const out = await runAutopilot(env, { nowMs, dry: body.dry === true, deps });
@@ -269,6 +299,11 @@ export async function handleAutopilot(request, env, path, deps = {}, nowMs = Dat
     const next = { ...cur, ...clean };
     await putJ(env, 'autopilot:cfg', next);
     return json({ ok: true, config: mergeConfig(next) });
+  }
+  if (path === 'admin/autopilot/reviewed' && request.method === 'POST') {
+    const id = String(body.id || ''); if (!REGISTER.some((r) => r.id === id)) return json({ error: 'bad_id' }, 400);
+    const d = await getJ(env, 'horizon:reviewed', {}); d[id] = istDay(nowMs); await putJ(env, 'horizon:reviewed', d);
+    return json({ ok: true, reviewed: d });
   }
   if (path === 'admin/autopilot/done' && request.method === 'POST') {
     const id = String(body.id || '').slice(0, 80); if (!/^[a-z0-9]+:\d{4}-\d{2}-\d{2}$/.test(id)) return json({ error: 'bad_id' }, 400);

@@ -13,6 +13,7 @@
     last: { at: new Date().toISOString(), people: { actions: [{ kind: 'offer', name: 'Sample Applicant', start: '2026-12-21', end: '2027-02-21' }, { kind: 'log_nudge', name: 'Sample Intern', since: '2026-12-14' }] },
       sections: [{ title: 'Partner applications that need a person', items: ['2 waiting in Admin > Onboarding (oldest 2026-12-15).'] }, { title: 'Compliance due', urgent: true, items: ['In 1 day(s) 2026-12-15: Advance tax instalment (CA)'] }] },
     pnl: [{ month: '2026-11', revenue: 48200, costOfSales: 21000, grossProfit: 27200, operating: 9000, netProfit: 18200, missing: [] }],
+    horizon: { register: [{ id: 'ai-models', cadence: 'quarterly', by: 'review', title: 'AI models and providers', where: 'worker AI routing', reviewedOn: null }, { id: 'pnl', cadence: 'monthly', by: 'auto:autopilot', title: 'Profit and loss', where: 'Admin > Autopilot' }, { id: 'mission', cadence: 'fixed', by: 'founder', title: 'Mission', where: 'README' }], seasons: [], events: [{ title: 'Haridwar Ardh Kumbh', start: '2027-01-14', end: '2027-04-20', lead: 90 }], staff: [{ role: 'Finance controller', runs: 'capital guard, books', alone: ['books, P&L'], founder: ['payouts above limits'], kpi: 'books closed by the 3rd' }] },
     compliance: [{ id: 'tdspay:2027-01-07', due: '2027-01-07', title: 'Deposit TDS deducted in 2026-12', who: 'CA', done: false }, { id: 'restore:2027-01-15', due: '2027-01-15', title: 'Test a restore from the weekly backup', who: 'Founder', done: false }]
   };
   function cell(tr, v, cls) { var td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.append(td); return td; }
@@ -56,11 +57,49 @@
       td.append(b); tr.append(td); c.append(tr);
     });
     if (!(s.compliance || []).length) empty(c, 4, 'Nothing due in the next 60 days.');
+    renderHorizon(s);
     var cf = s.config;
     $('cEntity').value = cf.compliance.entity; $('cGst').value = String(cf.compliance.gstRegistered); $('cTds').value = String(cf.compliance.tds);
     $('cAudit').value = String(cf.compliance.taxAudit); $('cDomain').value = cf.compliance.domainRenewal || '';
     $('iAuto').value = String(cf.interns.autoOffer); $('iMax').value = cf.interns.maxActive; $('iMonths').value = cf.interns.defaultMonths; $('dEmail').value = String(cf.digest.email);
   }
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function renderHorizon(s) {
+    var h = s.horizon || { register: [], seasons: [], events: [], staff: [] }, last = s.last || {};
+    var cb = $('aCash'); cb.replaceChildren();
+    var cash = last.cash;
+    if (cash && cash.known) cash.rows.forEach(function (r) { var tr = document.createElement('tr'); cell(tr, r.week); cell(tr, inr(r.inflow), 'n'); cell(tr, inr(r.out), 'n'); cell(tr, inr(r.balance), 'n'); if (cash.firstShort === r.week) tr.className = 'ap-alert'; cb.append(tr); });
+    else empty(cb, 4, 'Add today\u2019s bank balance and monthly costs in Admin > Capital to see this.');
+    var cad = $('hCad').value, rb = $('hReg'); rb.replaceChildren();
+    h.register.filter(function (r) { return !cad || r.cadence === cad; }).forEach(function (r) {
+      var tr = document.createElement('tr'); cell(tr, r.cadence); cell(tr, r.title + ' \u00b7 ' + r.where);
+      cell(tr, r.by.indexOf('auto:') === 0 ? 'auto (' + r.by.slice(5) + ')' : r.by === 'ca' ? 'you + CA' : r.by === 'founder' ? 'you' : 'review');
+      cell(tr, r.reviewedOn || '\u2014');
+      var td = document.createElement('td');
+      if (r.by.indexOf('auto:') !== 0 && r.cadence !== 'fixed') {
+        var b = document.createElement('button'); b.className = 'hb-btn'; b.type = 'button'; b.textContent = 'Reviewed today';
+        b.onclick = function () { if (DEMO) { r.reviewedOn = new Date().toISOString().slice(0, 10); renderHorizon(state); return; } call('admin/autopilot/reviewed', 'POST', { id: r.id }).then(function (x) { if (x.ok) load(); }); };
+        td.append(b);
+      }
+      tr.append(td); rb.append(tr);
+    });
+    var eb = $('hEvents'); eb.replaceChildren();
+    h.events.forEach(function (e) { var tr = document.createElement('tr'); cell(tr, e.title + (e.note ? ' \u2014 ' + e.note : '')); cell(tr, e.start + ' to ' + e.end + (e.approx ? ' (approx.)' : '')); var p = new Date(Date.parse(e.start) - e.lead * 864e5).toISOString().slice(0, 10); cell(tr, p); eb.append(tr); });
+    var shape = last.season;
+    $('hSeasonSrc').textContent = 'Demand by month (1 = average): ' + (shape ? shape.source : 'starting assumptions') + '. Switches to your own books after 12 closed months.';
+    var sb = $('hSeasons'); sb.replaceChildren();
+    h.seasons.forEach(function (x, i) { var tr = document.createElement('tr'); cell(tr, MONTHS[i]); cell(tr, String(shape ? shape.idx[i] : x.idx), 'n'); cell(tr, x.note); cell(tr, x.prep); sb.append(tr); });
+    var st = $('hStaff'); st.replaceChildren();
+    h.staff.forEach(function (a) {
+      var d = document.createElement('div'); d.className = 'ap-card';
+      var t = document.createElement('b'); t.textContent = a.role; var r = document.createElement('small'); r.textContent = a.runs;
+      var p1 = document.createElement('p'); p1.textContent = 'Alone: ' + a.alone.join('; ');
+      var p2 = document.createElement('p'); p2.textContent = 'Asks you: ' + a.founder.join('; ');
+      var k = document.createElement('small'); k.textContent = 'Measured by: ' + a.kpi;
+      d.append(t, r, p1, p2, k); st.append(d);
+    });
+  }
+  $('hCad').onchange = function () { if (state) renderHorizon(state); };
   function call(path, method, body) {
     return fetch(API + '/' + path, { method: method || 'GET', headers: { authorization: 'Bearer ' + idToken, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
   }
