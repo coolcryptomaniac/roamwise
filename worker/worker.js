@@ -106,6 +106,7 @@ import { handleDirectPay, runDirectPayDaily } from './handlers/direct-pay.js';
 import { handleStayRescue, runStayEscalations } from './handlers/stay-rescue.js';
 import { handleCaptcha } from './handlers/captcha.js';
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
+import { handleAutopilot, runAutopilot } from './handlers/autopilot.js';
 import { runKvBackup, handleMediaGet } from './lib/records.js';
 import { handleShopCatalog } from './handlers/shop-catalog-admin.js';
 import { handleSupport } from './handlers/support.js';
@@ -326,6 +327,7 @@ export default {
     if(path === 'payees/submit') return handlePayeeSubmit(request, env);
     if(path === 'books/download' && request.method === 'GET') return handleBooksDownload(request, env);
     if(path.startsWith('media/r2/') && request.method === 'GET') return handleMediaGet(request, env, '/' + path);
+    if(path === 'team/certificate' || path === 'continuity/checkin' || path === 'autopilot/heartbeat' || path === 'admin/autopilot' || path.startsWith('admin/autopilot/')) return handleAutopilot(request, env, path); // ops autopilot + certificates
     if(path.startsWith('team/')) return handleTeam(request, env, path, {
       isAdmin: async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } } });
     if(path === 'admin/payees' || path === 'admin/payouts' || path === 'admin/stays/net') return handlePayoutAdmin(request, env, path,
@@ -502,6 +504,7 @@ export default {
     try{ await runOnboardingAI(env); }catch(e){ /* AI second looks + document expiry; retried tomorrow */ }
     /* 1st of the month: last month's sales, GSTR-1, payouts and margin files for the CA (signed links). */
     try{ await runMonthlyBooks(env); }catch(e){ /* retried tomorrow */ }
+    try{ await runAutopilot(env); }catch(e){ /* the next daily run catches up */ }
     /* Company ledger: read-only daily snapshot of money held for guests and partners. */
     /* Referral rewards: bonus coins to both people once the friend's first paid stay is finished. Off unless REFERRALS_ENABLED. */
     try{ await runReferralRewards(env); }catch(e){ /* retried tomorrow */ }
