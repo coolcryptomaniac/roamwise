@@ -56,3 +56,21 @@ test('week ahead always says what the season needs', () => {
   assert.ok(w.some((x) => /Ardh Kumbh/.test(x)));
   assert.match(w[w.length - 1], /Next month: Push snow/);
 });
+
+import { cleanConfig, stageOf, mailDue, handoverText } from '../worker/lib/continuity.mjs';
+const D = 86400000, T0 = Date.parse('2026-12-18T00:00:00Z');
+test('continuity stages: ok, remind, warn, handover; none without stewards', () => {
+  const cfg = cleanConfig({ enabled: true, quietDays: 21, graceDays: 7, stewards: [{ name: 'A B', email: 'a@x.in', role: 'executor' }, { name: '', email: 'bad' }] });
+  assert.equal(cfg.stewards.length, 1);
+  const st = { lastCheckIn: new Date(T0).toISOString() };
+  assert.equal(stageOf(cfg, st, T0 + 5 * D).stage, 'ok');
+  assert.equal(stageOf(cfg, st, T0 + 15 * D).stage, 'remind');
+  assert.equal(stageOf(cfg, st, T0 + 22 * D).stage, 'warn');
+  assert.equal(stageOf(cfg, st, T0 + 28 * D).stage, 'handover');
+  assert.equal(stageOf({ ...cfg, stewards: [] }, st, T0 + 40 * D).stage, 'warn');
+  assert.equal(stageOf({ ...cfg, enabled: false }, st, T0 + 40 * D).stage, 'off');
+  assert.equal(mailDue(cfg, { ...st, lastMail: new Date(T0 + 14 * D).toISOString() }, { stage: 'remind' }, T0 + 15 * D), false);
+  assert.equal(mailDue(cfg, { ...st, handedOverAt: 'x' }, { stage: 'handover' }, T0 + 30 * D), false);
+  const t = handoverText({ steward: cfg.stewards[0], days: 28, facts: {} });
+  assert.match(t, /safe mode/); assert.doesNotMatch(t, /\bRs\b|₹|password/i);
+});

@@ -133,7 +133,7 @@ test('config merge keeps defaults', () => {
 });
 
 /* ---- handler with fake stores ---- */
-function kv() { const m = new Map(); return { m, get: async (k, t) => { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { m.set(k, v); }, list: async ({ prefix }) => ({ keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) }; }
+function kv() { const m = new Map(); return { m, get: async (k, t) => { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); }, list: async ({ prefix }) => ({ keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) }; }
 function d1(tables) {
   const runs = [];
   return { runs, prepare: (sql) => ({ bind: (...b) => ({
@@ -204,4 +204,30 @@ test('config endpoint clamps and whitelists', async () => {
   const d = await r.json();
   assert.equal(d.config.interns.maxActive, 50); assert.equal(d.config.interns.evil, undefined);
   assert.equal(d.config.compliance.entity, 'pvt_ltd'); assert.equal(d.config.compliance.domainRenewal, '');
+});
+
+test('continuity: silent founder triggers reminders, then handover with payout hold; one check-in reverses it', async () => {
+  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
+  const caps = []; let capState = { hold: { on: false } };
+  const mails = [];
+  const deps = { sendMail: async (_e, m) => { mails.push(m); }, list: async () => [], requireAdmin: async () => ({ uid: 'founder-uid' }) };
+  const t0 = Date.parse('2026-12-18T03:30:00Z');
+  await handleAutopilot(new Request('https://x/admin/autopilot/continuity', { method: 'POST', body: JSON.stringify({ enabled: true, quietDays: 10, graceDays: 3, stewards: [{ name: 'Steward One', email: 's1@x.in', role: 'successor' }] }) }), env, 'admin/autopilot/continuity', deps, t0);
+  /* capital state lives in R2: fake it */
+  env.RECORDS = { get: async () => ({ text: async () => JSON.stringify(capState) }), put: async (_k, v) => { capState = JSON.parse(v); caps.push(capState); } };
+  await runAutopilot(env, { nowMs: t0 + 4 * 86400000, deps });
+  assert.ok(mails.some((m) => /tap to confirm/.test(m.subject)));
+  const r = await runAutopilot(env, { nowMs: t0 + 14 * 86400000, deps });
+  assert.equal(r.continuity.stage, 'handover');
+  assert.ok(mails.some((m) => m.to === 's1@x.in' && /handover/.test(m.subject)));
+  assert.equal(capState.hold.on, true); assert.equal(capState.hold.reason, 'continuity');
+  assert.ok(env.RW_KV.m.has('continuity:safe'));
+  /* a steward signed in as admin cannot check in for the founder */
+  const steward = await handleAutopilot(new Request('https://x/admin/autopilot/checkin', { method: 'POST', body: '{}' }), env, 'admin/autopilot/checkin', { ...deps, requireAdmin: async () => ({ uid: 'other' }) }, t0 + 15 * 86400000);
+  assert.equal(steward.status, 403);
+  /* the one-tap link from the email brings everything back */
+  const link = mails.filter((m) => m.to === 'founder@roamwise.co.in' && /continuity\/checkin/.test(m.text)).pop().text.match(/https:\S+continuity\/checkin\?k=\S+/)[0];
+  const back = await handleAutopilot(new Request(link), env, 'continuity/checkin', deps, t0 + 15 * 86400000);
+  assert.equal(back.status, 200);
+  assert.equal(capState.hold.on, false); assert.ok(!env.RW_KV.m.has('continuity:safe'));
 });

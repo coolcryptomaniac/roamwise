@@ -59,6 +59,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   <h2>AI staff</h2>
   <p class="ap-muted">What each automated role may do alone, and what always waits for you.</p>
   <div class="ap-grid" id="hStaff"></div>
+  <h2>Continuity (if you stop responding)</h2>
+  <div class="ap-card">
+    <p class="ap-muted">Every visit to this page counts as a check-in. If you are silent for the set number of days, you get reminders with a one-tap link. After the extra grace days, RoamWise goes into safe mode (existing bookings and refunds continue, auto-payouts wait) and emails your stewards a handover pack. One check-in reverses it. Stewards are stored privately, never in the code.</p>
+    <p id="cStatus" class="ap-muted"></p>
+    <div class="ap-form">
+      <label>Continuity<select id="cOn"><option value="false">Off</option><option value="true">On</option></select></label>
+      <label>Days without a check-in<input id="cQuiet" type="number" min="7" max="180"></label>
+      <label>Extra grace days before handover<input id="cGrace" type="number" min="2" max="60"></label>
+    </div>
+    <div class="ap-form"><input id="sName0" placeholder="Steward 1 name"><input id="sEmail0" type="email" placeholder="Email"><select id="sRole0"><option value="successor">Successor</option><option value="executor">Executor</option><option value="director">Director</option><option value="ca">CA</option><option value="advisor">Advisor</option></select><input id="sName1" placeholder="Steward 2 name"><input id="sEmail1" type="email" placeholder="Email"><select id="sRole1"><option value="successor">Successor</option><option value="executor">Executor</option><option value="director">Director</option><option value="ca">CA</option><option value="advisor">Advisor</option></select><input id="sName2" placeholder="Steward 3 name"><input id="sEmail2" type="email" placeholder="Email"><select id="sRole2"><option value="successor">Successor</option><option value="executor">Executor</option><option value="director">Director</option><option value="ca">CA</option><option value="advisor">Advisor</option></select></div>
+    <p><button class="hb-btn hb-primary" id="cSave" type="button">Save continuity</button> <button class="hb-btn" id="cHere" type="button">I'm here (check in)</button></p>
+  </div>
   <h2>Settings</h2>
   <div class="ap-card">
     <div class="ap-form">

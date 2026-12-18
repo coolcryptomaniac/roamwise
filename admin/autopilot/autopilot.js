@@ -58,6 +58,11 @@
     });
     if (!(s.compliance || []).length) empty(c, 4, 'Nothing due in the next 60 days.');
     renderHorizon(s);
+    var co = s.continuity || { enabled: false, quietDays: 21, graceDays: 7, stewards: [], state: {} };
+    $('cOn').value = String(co.enabled); $('cQuiet').value = co.quietDays; $('cGrace').value = co.graceDays;
+    for (var i = 0; i < 3; i++) { var st = co.stewards[i] || {}; $('sName' + i).value = st.name || ''; $('sEmail' + i).value = st.email || ''; $('sRole' + i).value = st.role || 'successor'; }
+    var cst = co.state || {};
+    $('cStatus').textContent = !co.enabled ? 'Continuity is off.' : (cst.handedOverAt ? 'SAFE MODE since ' + cst.handedOverAt.slice(0, 10) + '. Stewards have been told.' : 'Last check-in: ' + (cst.lastCheckIn ? new Date(cst.lastCheckIn).toLocaleString('en-IN') : 'now') + '. ' + co.stewards.length + ' steward(s) set.') + (co.you === 'steward' ? ' You are signed in as a steward.' : '');
     var cf = s.config;
     $('cEntity').value = cf.compliance.entity; $('cGst').value = String(cf.compliance.gstRegistered); $('cTds').value = String(cf.compliance.tds);
     $('cAudit').value = String(cf.compliance.taxAudit); $('cDomain').value = cf.compliance.domainRenewal || '';
@@ -123,6 +128,13 @@
       else { $('aMsg').textContent = 'Done.'; load(); }
     });
   }
+  $('cSave').onclick = function () {
+    var stewards = [];
+    for (var i = 0; i < 3; i++) if ($('sName' + i).value && $('sEmail' + i).value) stewards.push({ name: $('sName' + i).value, email: $('sEmail' + i).value, role: $('sRole' + i).value });
+    if (DEMO) { $('aMsg').textContent = 'Sample data: nothing saved.'; return; }
+    call('admin/autopilot/continuity', 'POST', { enabled: $('cOn').value === 'true', quietDays: Number($('cQuiet').value), graceDays: Number($('cGrace').value), stewards: stewards }).then(function (r) { $('aMsg').textContent = r.ok ? 'Continuity saved.' : (r.d.message || 'Could not save.'); if (r.ok) load(); });
+  };
+  $('cHere').onclick = function () { if (DEMO) { $('aMsg').textContent = 'Sample data.'; return; } call('admin/autopilot/checkin', 'POST', {}).then(function (r) { $('aMsg').textContent = r.ok ? (r.d.resumed ? 'Welcome back. Safe mode is off and payouts are released.' : 'Checked in.') : 'Could not check in.'; if (r.ok) load(); }); };
   $('aDry').onclick = function () { run(true); };
   $('aRun').onclick = function () { run(false); };
   $('aClose').onclick = function () { var m = $('aMonth').value; if (!/^\d{4}-\d{2}$/.test(m)) { $('aMsg').textContent = 'Pick a month first.'; return; } run(false, { closeMonth: m }); };

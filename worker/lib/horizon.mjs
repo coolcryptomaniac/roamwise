@@ -59,6 +59,8 @@ export const REGISTER = Object.freeze([
   { id: 'policies', area: 'compliance', cadence: 'yearly', by: 'review', title: 'Privacy, terms, refund and partner agreements against current law', where: 'compliance/registry.mjs' },
   { id: 'season-shape', area: 'sales', cadence: 'yearly', by: 'auto:autopilot', title: 'Demand by month, learned from our own books', where: 'horizon.mjs seasonShape' },
   { id: 'brand-assets', area: 'marketing', cadence: 'yearly', by: 'review', title: 'Photos, videos and copy refreshed; licences still valid', where: 'assets/' },
+  { id: 'succession-drill', area: 'continuity', cadence: 'yearly', by: 'founder', title: 'Succession drill: stewards still right, they can restore a backup, sealed recovery envelope current, will and share nominations up to date', where: 'SUCCESSION.md' },
+  { id: 'domain-prepay', area: 'continuity', cadence: 'yearly', by: 'founder', title: 'Domain prepaid several years ahead; company (not a person) is the owner of every account', where: 'SUCCESSION.md' },
   { id: 'disaster-plan', area: 'risk', cadence: 'yearly', by: 'founder', title: 'Monsoon and disaster plan: guest evacuation contacts, refunds, partner checks before July', where: 'project docs' },
   /* decadal */
   { id: 'census', area: 'data', cadence: 'decadal', by: 'review', title: 'Census village data (Census 2027 replaces 2011 when published)', where: 'data/atlas' },
@@ -69,6 +71,7 @@ export const REGISTER = Object.freeze([
   { id: 'mission', area: 'identity', cadence: 'fixed', by: 'founder', title: 'Mission: safe, honest, India-first travel that sends money to villages', where: 'README' },
   { id: 'founder-control', area: 'identity', cadence: 'fixed', by: 'founder', title: 'Founder keeps control: no investor veto on daily running, no board majority, no personal guarantees', where: 'project doc: supporter charter' },
   { id: 'money-rules', area: 'identity', cadence: 'fixed', by: 'founder', title: 'Guest and partner money is never ours to spend; refunds to source; no hidden fees', where: 'wallet-core.js WALLET_POLICY' },
+  { id: 'perpetual', area: 'identity', cadence: 'fixed', by: 'founder', title: 'RoamWise outlives its founder: company owns everything, stewards named, safe mode before any guess', where: 'SUCCESSION.md' },
   { id: 'data-rules', area: 'identity', cadence: 'fixed', by: 'founder', title: 'Collect the least data, never sell it, delete on request', where: 'compliance/registry.mjs' },
 ]);
 

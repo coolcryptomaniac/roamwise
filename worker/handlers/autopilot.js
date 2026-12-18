@@ -19,6 +19,9 @@
  *   POST /admin/autopilot/done        admin: { id } marks a compliance item done
  *   POST /admin/autopilot/reviewed    admin: { id } marks a horizon register item reviewed today (lib/horizon.mjs)
  *   GET  /team/certificate?m=&k=      public: the internship certificate behind a signed link
+ *   POST /admin/autopilot/checkin     founder: check in (continuity)
+ *   POST /admin/autopilot/continuity  founder: { enabled, quietDays, graceDays, stewards: [{ name, email, role }] }
+ *   GET  /continuity/checkin?k=       public: one-tap founder check-in from the reminder email (signed, 14 days)
  * Storage: RW_KV autopilot:cfg, autopilot:last, autopilot:nudged, autopilot:done, autopilot:digest:<day>, pnl:<YYYY-MM>. */
 import { json } from '../lib/http.js';
 import { sendMail } from '../lib/mailer.js';
@@ -26,7 +29,8 @@ import { signLink, verifyLink } from '../lib/wallet-core.js';
 import { listDocs } from '../lib/firestore-rest.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
 import { shopKpis } from '../lib/shop-kpi.js';
-import { readState as capitalState } from '../lib/capital-guard.js';
+import { readState as capitalState, writeState as writeCapital } from '../lib/capital-guard.js';
+import { cleanConfig as cleanContinuity, stageOf, mailDue, handoverText } from '../lib/continuity.mjs';
 import { entries as stayBook } from './stay-books.js';
 import { requireAdmin } from './company-ledger.js';
 import { REGISTER, SEASONS, EVENTS, AI_STAFF, reviewsDue, eventsAhead, cashForecast, fraudSignals, weekAhead, seasonShape } from '../lib/horizon.mjs';
@@ -157,6 +161,49 @@ export async function closeMonth(env, month, cfg, deps = {}) {
   return monthlyPnl({ month, stays: src.stays, shop: src.shop, payments, refunds, payouts: { creators }, team, costs, bank, gstRegistered: cfg.compliance.gstRegistered });
 }
 
+/* ---------- continuity (lib/continuity.mjs) ---------- */
+const CHECKIN_DAYS = 14;
+export async function checkinLink(env, nowMs) {
+  const k = await signLink(env.WALLET_LINK_SECRET || '', 'checkin', 'founder', nowMs + CHECKIN_DAYS * 86400000);
+  return API + '/continuity/checkin?k=' + encodeURIComponent(k);
+}
+/* A founder check-in: records it and, if a handover had started, reverses safe mode. */
+export async function checkIn(env, nowMs, how) {
+  const st = await getJ(env, 'continuity:state', {});
+  const wasHandover = !!st.handedOverAt;
+  const next = { lastCheckIn: new Date(nowMs).toISOString(), how, lastMail: null, handedOverAt: null };
+  await putJ(env, 'continuity:state', next);
+  if (wasHandover) {
+    try { await env.RW_KV.delete('continuity:safe'); } catch (_) { /* best effort */ }
+    try { const cap = await capitalState(env); if (cap.hold && cap.hold.reason === 'continuity') { cap.hold = { on: false, since: next.lastCheckIn, reason: 'continuity ended: founder checked in' }; await writeCapital(env, cap); } } catch (_) { /* capital not set up */ }
+  }
+  return { ok: true, resumed: wasHandover };
+}
+async function runContinuity(env, nowMs, deps, facts, dry) {
+  const cfg = cleanContinuity(await getJ(env, 'continuity:cfg', {}));
+  const state = await getJ(env, 'continuity:state', {});
+  if (cfg.enabled && !state.lastCheckIn && !dry) { state.lastCheckIn = new Date(nowMs).toISOString(); state.how = 'enabled'; await putJ(env, 'continuity:state', state); }
+  const st = stageOf(cfg, state, nowMs);
+  if (dry || !mailDue(cfg, state, st, nowMs)) return { ...st, stewards: cfg.stewards.length, handedOverAt: state.handedOverAt || null };
+  const send = deps.sendMail || sendMail, link = await checkinLink(env, nowMs);
+  if (st.stage === 'remind' || st.stage === 'warn') {
+    const subject = st.stage === 'remind' ? 'RoamWise: tap to confirm you are around' : 'RoamWise: please check in (' + st.days + ' days)';
+    const text = ['Namaste Mohit,', '', 'RoamWise has not heard from you for ' + st.days + ' days. One tap confirms you are fine and resets the timer:', link, '',
+      st.stage === 'warn' ? (st.noStewards ? 'No stewards are set, so nobody will be told. Add them in Admin > Autopilot.' : 'If there is no check-in within ' + st.handoverIn + ' day(s), RoamWise goes into safe mode and hands over to your named stewards, as you instructed.') : 'Nothing else happens yet.',
+      '', 'Regards,', 'RoamWise Autopilot'].join('\n');
+    await send(env, { to: FOUNDER, subject, text });
+  } else if (st.stage === 'handover') {
+    await env.RW_KV.put('continuity:safe', JSON.stringify({ since: new Date(nowMs).toISOString() }));
+    try { const cap = await capitalState(env); cap.hold = { on: true, since: new Date(nowMs).toISOString(), reason: 'continuity', manual: true }; await writeCapital(env, cap); } catch (_) { /* capital not set up */ }
+    for (const s of cfg.stewards) await send(env, { to: s.email, subject: 'RoamWise handover: action needed', text: handoverText({ steward: s, days: st.days, facts }) });
+    await send(env, { to: FOUNDER, subject: 'RoamWise: stewards have been told', text: 'RoamWise has moved into safe mode and emailed your stewards. If you are reading this, one tap reverses everything:\n' + link });
+    state.handedOverAt = new Date(nowMs).toISOString();
+  }
+  state.lastMail = new Date(nowMs).toISOString();
+  await putJ(env, 'continuity:state', state);
+  return { ...st, stewards: cfg.stewards.length, handedOverAt: state.handedOverAt || null, mailed: true };
+}
+
 /* ---------- the daily cycle ---------- */
 export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps = {} } = {}) {
   if (!env.RW_KV) return { ok: false, error: 'no_kv' };
@@ -235,12 +282,15 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
     if (wait) sections.push({ title: 'Payouts', items: [wait + ' creator/partner payout(s) wait for your approval in Admin > Payrun.'] });
   } catch (_) { /* none */ }
 
+  out.continuity = await runContinuity(env, nowMs, deps, { compliance: out.compliance, cashShort: out.cash && out.cash.firstShort }, dry);
+  if (out.continuity.stage === 'handover') sections.unshift({ title: 'Continuity: safe mode is on', urgent: true, items: ['The founder has not checked in for ' + out.continuity.days + ' days. Stewards have the handover pack. One founder check-in reverses this.'] });
   out.sections = sections;
   out.digest = digest(today, sections);
   if (!dry) {
     await putJ(env, 'autopilot:last', out);
     if (out.digest && cfg.digest.email && !(await env.RW_KV.get('autopilot:digest:' + today))) {
       await (deps.sendMail || sendMail)(env, { to: FOUNDER, subject: out.digest.subject, text: out.digest.text });
+      if (out.continuity && out.continuity.handedOverAt) { for (const st of cleanContinuity(await getJ(env, 'continuity:cfg', {})).stewards) await (deps.sendMail || sendMail)(env, { to: st.email, subject: out.digest.subject, text: out.digest.text }); }
       await env.RW_KV.put('autopilot:digest:' + today, '1', { expirationTtl: 3 * 86400 });
     }
   }
@@ -259,11 +309,31 @@ async function certificate(request, env, nowMs) {
 
 export async function handleAutopilot(request, env, path, deps = {}, nowMs = Date.now()) {
   if (path === 'team/certificate' && request.method === 'GET') return certificate(request, env, nowMs);
+  if (path === 'continuity/checkin' && request.method === 'GET') {
+    const k = String(new URL(request.url).searchParams.get('k') || '');
+    const ok = env.RW_KV && await verifyLink(env.WALLET_LINK_SECRET || '', 'checkin', 'founder', k, nowMs);
+    if (ok) await checkIn(env, nowMs, 'email link');
+    return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>RoamWise</title><body style="font:18px system-ui;margin:40px;text-align:center">' + (ok ? '<h1>Thank you</h1><p>Check-in recorded. RoamWise carries on as normal.</p>' : '<h1>Link expired</h1><p>Open Admin &gt; Autopilot to check in instead.</p>') + '</body>', { status: ok ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
   if (!env.RW_KV) return json({ error: 'unavailable' }, 503);
   const auth = await requireAdmin(request, env, deps);
   if (auth.error) return auth.error;
   let body = {};
   if (request.method === 'POST') { try { body = await request.json(); } catch (_) { body = {}; } }
+  const ccfg = await getJ(env, 'continuity:cfg', {});
+  const isFounder = !ccfg.founderUid || ccfg.founderUid === auth.uid;
+  if (path === 'admin/autopilot/checkin' && request.method === 'POST') {
+    if (!isFounder) return json({ error: 'founder_only' }, 403);
+    return json(await checkIn(env, nowMs, 'admin'));
+  }
+  if (path === 'admin/autopilot/continuity' && request.method === 'POST') {
+    const cstate = await getJ(env, 'continuity:state', {});
+    if (!isFounder && !cstate.handedOverAt) return json({ error: 'founder_only', message: 'Only the founder can change continuity settings.' }, 403);
+    const next = { ...cleanContinuity({ ...cleanContinuity(ccfg), ...body }), founderUid: ccfg.founderUid || auth.uid };
+    await putJ(env, 'continuity:cfg', next);
+    if (isFounder) await checkIn(env, nowMs, 'settings');
+    return json({ ok: true, continuity: { ...next, founderUid: undefined } });
+  }
   if (path === 'admin/autopilot' && request.method === 'GET') {
     const cfg = await loadConfig(env), today = istDay(nowMs), fy = fyOf(today), done = await getJ(env, 'autopilot:done', {});
     const upcoming = [...complianceItems(fy, cfg.compliance), ...complianceItems(fy + 1, cfg.compliance)].filter((i) => i.due >= istDay(nowMs - 30 * 86400000) && i.due <= istDay(nowMs + 60 * 86400000)).map((i) => ({ ...i, done: !!done[i.id] }));
@@ -271,7 +341,9 @@ export async function handleAutopilot(request, env, path, deps = {}, nowMs = Dat
     do { const pg = await env.RW_KV.list({ prefix: 'pnl:', cursor }); for (const k of pg.keys) { const p = await getJ(env, k.name, null); if (p) pnl.push(p); } cursor = pg.list_complete ? null : pg.cursor; } while (cursor);
     const reviewed = await getJ(env, 'horizon:reviewed', {});
     const horizon = { register: REGISTER.map((r) => ({ ...r, reviewedOn: reviewed[r.id] || null })), seasons: SEASONS, events: EVENTS, staff: AI_STAFF, due: reviewsDue(today, reviewed, { within: 30 }) };
-    return json({ ok: true, config: cfg, horizon, last: await getJ(env, 'autopilot:last', null), compliance: upcoming, pnl: pnl.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24) });
+    if (isFounder && ccfg.enabled) await checkIn(env, nowMs, 'admin page');
+    const continuity = { ...cleanContinuity(ccfg), state: await getJ(env, 'continuity:state', {}), you: isFounder ? 'founder' : 'steward' };
+    return json({ ok: true, config: cfg, horizon, continuity, last: await getJ(env, 'autopilot:last', null), compliance: upcoming, pnl: pnl.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24) });
   }
   if (path === 'admin/autopilot/run' && request.method === 'POST') {
     const out = await runAutopilot(env, { nowMs, dry: body.dry === true, deps });
