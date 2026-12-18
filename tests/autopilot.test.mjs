@@ -278,6 +278,17 @@ test('continuity: silent founder triggers reminders, then handover with payout h
   assert.equal((await handleAutopilot(new Request('https://x/continuity/checkin?k=bad', { method: 'POST' }), env, 'continuity/checkin', deps, t0)).status, 400);
 });
 
+test('Mondays: property accounts without a state tourism registration number are counted for the founder', async () => {
+  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
+  const partners = [{ status: 'active', tourismRegNo: 'UK/HS/2026/0042' }, { status: 'pending', tourismRegNo: ' ' }, { status: 'pending' }, { status: 'suspended' }];
+  const deps = { sendMail: async () => {}, list: async (c) => (c === 'partners' ? partners : []) };
+  const monday = await runAutopilot(env, { nowMs: Date.parse('2026-12-21T03:30:00Z'), dry: true, deps });
+  assert.deepEqual(monday.stayRegistration, { total: 3, missing: 2 });
+  assert.match(monday.sections.find((s) => s.title === 'Stay registration numbers').items[0], /^2 of 3 property accounts/);
+  const friday = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
+  assert.equal(friday.stayRegistration, undefined, 'read once a week, not daily');
+});
+
 test('heartbeat is public, says only when Autopilot last ran, and goes stale after 48 hours', async () => {
   const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
   const deps = { sendMail: async () => {}, list: async () => [] };
@@ -332,15 +343,4 @@ test('a TDS deposit reminder appears only when tax was actually deducted that mo
   await env.RW_KV.put('payrun:2026-11', JSON.stringify({ lines: [{ status: 'paid', tds: 500 }, { status: 'cancelled', tds: 900 }] }));
   const some = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
   assert.ok(some.compliance.some((c) => c.id === 'tdspay:2026-12-07' && c.overdue));
-});
-
-test('Mondays: property accounts without a state tourism registration number are counted for the founder', async () => {
-  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
-  const partners = [{ status: 'active', tourismRegNo: 'UK/HS/2026/0042' }, { status: 'pending', tourismRegNo: ' ' }, { status: 'pending' }, { status: 'suspended' }];
-  const deps = { sendMail: async () => {}, list: async (c) => (c === 'partners' ? partners : []) };
-  const monday = await runAutopilot(env, { nowMs: Date.parse('2026-12-21T03:30:00Z'), dry: true, deps });
-  assert.deepEqual(monday.stayRegistration, { total: 3, missing: 2 });
-  assert.match(monday.sections.find((s) => s.title === 'Stay registration numbers').items[0], /^2 of 3 property accounts/);
-  const friday = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
-  assert.equal(friday.stayRegistration, undefined, 'read once a week, not daily');
 });
