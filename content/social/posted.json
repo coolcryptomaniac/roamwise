@@ -119,6 +119,36 @@
         "section": "33.5s-58.5s"
       },
       "note": "First versions (generated ambient bed) replaced at Mohit's request 17 Dec; old IG reel + LinkedIn post to be deleted by hand in the apps."
+    },
+    {
+      "date": "2026-12-18",
+      "theme": "SHOP",
+      "item": "uttaraini-kautik winter range (auto-20261214-slogan-uttaraini-kautik --sw, --hd, --kh)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "Syalde",
+        "suno_id": "7e37e7aa-e245-4372-a8d3-f240cfbbd18b",
+        "section": "174s-199s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b24cef793eccca857b7a047",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b24cef887fe2d6a446f8d32",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b24cef8081fd37b14a79061",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Friday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b24cee5c7ea7828fd60eaf6",
+      "drive_backup_id": "1YoCEwJNSv8z8GeXY8z38X7GPCo6ecHeM"
     }
   ]
 }
