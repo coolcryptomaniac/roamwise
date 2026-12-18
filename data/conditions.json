@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-17",
+ "checked": "2026-12-18",
  "regions": [
   {
    "id": "almora",
@@ -377,24 +377,6 @@
    "regions": [
     "rudraprayag",
     "chamoli"
-   ]
-  },
-  {
-   "id": "auto-20261215-caught-on-camera-massive-rocks-crush-car",
-   "kind": "road",
-   "official": false,
-   "auto": true,
-   "title": "Caught on camera: Massive rocks crush car as landslide hits Gangotri highway, 3 Delhi…",
-   "detail": "India Today reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-15",
-   "until": "2026-12-17",
-   "source": "India Today",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPcUZFX2l4ZGhFTEs4bzU5NzRaV1BhRm9fQWpPRHNuM1Nfdjg4RHJOLThoX3lzSTdsOGlsd3ExLXJROGlkY3l6MnJDbGx1Z2FSa2F2Y0FkMm85SmdnMkpCclJfdGV2OVVpazRpMmpocl9qQmNyWm4zMXNNakR2N1RCNFFZNUxuZmgxbFBFOFN2cG5DMnZBcmZRci1mUlZ1alZsTFRTb3k4VUk1VlFWbGpSUVF4NTRkNXVub3lQVnppVkpXWld5U1ZCQ1NmbzVkTlQ2UUZUetIB2gFBVV95cUxNVTVKWFNNdWdzZWdpRjk4VDFVeDhscWZGMEJxenhXUHBnMzJPQkZDVEF2bTlIM3MzVjJkMlpqdjRMTEFiRWRRbTVDWWtYZ0lRb3V2dWNRUllqYW53X1c4UVJjaUs3MWVPMmFQNEczNFZraXFGM1pJYXkxUm54QThlaVlxdjBMWWJZd1hPNHJvVGtGZ19FZWU2ZVJJektXY19pc2R4RDBCMjlRajBOYXRwRHZkeWlFQnBndWlwem8xaUEzaXFuY1M3ZXBYbVFtWC1FMWFKNlFkcG51dw?oc=5",
-   "match": [
-    "gangotri"
-   ],
-   "regions": [
-    "uttarkashi"
    ]
   },
   {
