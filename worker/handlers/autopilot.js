@@ -320,6 +320,16 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
     if (out.fraud.length) sections.push({ title: 'Possible fraud to look at (nothing was blocked)', items: out.fraud.map((f) => f.kind.replace(/_/g, ' ') + ': ' + f.count + ' (' + f.hint + ')') });
   } catch (_) { out.fraud = null; }
   const monday = new Date(nowMs + 19800000).getUTCDay() === 1;
+  if (monday) {
+    /* Uttarakhand's 2026 tourism rules require every stay to be registered with the state; hosts declare the number
+     * on the join form or their partner page. Count the gaps once a week (one read of the partners collection). */
+    try {
+      const partners = (await fsList('partners')).filter((p) => p && !['suspended', 'rejected'].includes(p.status));
+      const missing = partners.filter((p) => !String(p.tourismRegNo || '').trim()).length;
+      out.stayRegistration = { total: partners.length, missing };
+      if (missing) sections.push({ title: 'Stay registration numbers', sig: missing + '/' + partners.length, items: [missing + ' of ' + partners.length + ' property accounts have no state tourism or homestay registration number on record. Uttarakhand\'s 2026 rules require every stay to be registered: ask hosts to add the number on their partner page, and check the certificate before giving the Verified badge.'] });
+    } catch (_) { /* Firestore not configured */ }
+  }
   if (monday) sections.push({ title: 'Week ahead', daily: true, items: weekAhead(today, { compliance: await relevantCompliance(env, complianceDue(today, cfg.compliance, done, 14), today), reviews: out.reviews, events: out.events, milestones: out.milestones }) });
   else if (out.reviews.some((r) => r.overdue)) sections.push({ title: 'Reviews overdue (mark reviewed in Admin > Autopilot)', items: out.reviews.filter((r) => r.overdue).map((r) => r.title + ' (' + r.cadence + ', due ' + r.due + ')') });
 
