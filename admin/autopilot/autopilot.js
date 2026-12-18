@@ -7,7 +7,7 @@
   var inr = function (n) { n = Number(n || 0); return (n < 0 ? '-₹' : '₹') + Math.abs(n).toLocaleString('en-IN'); };
   var DEMO = new URLSearchParams(location.search).has('demo');
   var idToken = '', state = null;
-  var KIND = { offer: 'Offer sent', ask_details: 'Asked to complete application', waitlist: 'Waitlisted (places full)', offer_lapsed: 'Offer lapsed', onboarding_nudge: 'Reminded to finish joining', log_nudge: 'Reminded about daily log', start_exit: 'Exit started', alumni: 'Alumni, certificate sent', stipend_due: 'Stipend added to pay list' };
+  var KIND = { offer: 'Offer sent', ask_details: 'Asked to complete application', waitlist: 'Waitlisted (places full)', offer_lapsed: 'Offer lapsed', offer_reminder: 'Reminded: offer closing', shortlist: 'Ready for your yes or no', exit_feedback: 'Exit feedback link sent', onboarding_nudge: 'Reminded to finish joining', log_nudge: 'Reminded about daily log', start_exit: 'Exit started', alumni: 'Alumni, certificate sent', stipend_due: 'Stipend added to pay list' };
   var SAMPLE = {
     config: { interns: { autoOffer: true, maxActive: 8, defaultMonths: 2 }, compliance: { entity: 'unknown', gstRegistered: false, tds: true, taxAudit: false, domainRenewal: '' }, digest: { email: true } },
     last: { at: new Date().toISOString(), people: { actions: [{ kind: 'offer', name: 'Sample Applicant', start: '2026-12-21', end: '2027-02-21' }, { kind: 'log_nudge', name: 'Sample Intern', since: '2026-12-14' }] },

@@ -122,7 +122,7 @@ test('built to last: the date logic holds through 2038 and to 2076', async () =>
   assert.equal(new Set(c.map((i) => i.id)).size, c.length);
   assert.ok(c.every((i) => !Number.isNaN(Date.parse(i.due))) && c.some((i) => i.id === 'tdspay:2076-04-30'));
   /* 29 February 2076 exists; an offer made that week ends on a real date */
-  const offer = internPlan([{ id: 'a', name: 'A', email: 'a@x.in', phone: '9', college: 'C', note: 'x'.repeat(80), status: 'applied', created_at: '2076-02-20' }], { today: '2076-02-26', cfg: DEFAULT_CONFIG.interns })[0];
+  const offer = internPlan([{ id: 'a', name: 'A', email: 'a@x.in', phone: '9', college: 'C', note: 'x'.repeat(80), status: 'applied', created_at: '2076-02-20' }], { today: '2076-02-26', cfg: { ...DEFAULT_CONFIG.interns, autoOffer: true } })[0];
   assert.equal(offer.start, '2076-02-29'); assert.equal(offer.end, '2076-04-29');
   const f = cashForecast({ today: '2075-12-20', balance: 100000, monthlyCost: 10000, monthlyIn: 10000 });
   assert.equal(f.rows.length, 13); assert.ok(f.rows[12].week.startsWith('2076-03'));

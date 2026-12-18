@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { internPlan, monthlyPnl, pnlText, complianceItems, complianceDue, gstWatch, digest, streamOf, mergeConfig, DEFAULT_CONFIG, applicationComplete } from '../worker/lib/autopilot-core.mjs';
+import { internPlan, monthlyPnl, pnlText, complianceItems, complianceDue, gstWatch, digest, digestDue, streamOf, mergeConfig, DEFAULT_CONFIG, applicationComplete } from '../worker/lib/autopilot-core.mjs';
 import { handleAutopilot, runAutopilot, certLink } from '../worker/handlers/autopilot.js';
 
-const cfg = DEFAULT_CONFIG.interns;
+const cfg = DEFAULT_CONFIG.interns, auto = { ...cfg, autoOffer: true };
 const app = (id, extra = {}) => ({ id, name: 'Asha ' + id, email: id + '@x.in', phone: '9876543210', college: 'BIAS', note: 'x'.repeat(80), status: 'applied', created_at: '2026-12-01 10:00:00', ...extra });
 
 test('complete applications get offers within capacity, oldest first; the rest waitlist', () => {
   const members = [app('b', { created_at: '2026-12-02' }), app('a', { created_at: '2026-12-01' }), ...Array.from({ length: 7 }, (_, i) => ({ id: 'act' + i, status: 'active', start_date: '2026-12-01', end_date: '2027-02-01' }))];
   const lastLog = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['act' + i, '2026-12-17']));
-  const acts = internPlan(members, { today: '2026-12-18', lastLog, cfg });
+  const acts = internPlan(members, { today: '2026-12-18', lastLog, cfg: auto });
   assert.deepEqual(acts.filter((a) => a.kind === 'offer').map((a) => a.id), ['a']);
   assert.equal(acts.find((a) => a.kind === 'offer').start, '2026-12-21');
   assert.equal(acts.find((a) => a.kind === 'offer').end, '2027-02-21');
@@ -23,8 +23,44 @@ test('incomplete applications are asked for details, and only once a week', () =
   assert.equal(internPlan(m, { today: '2026-12-18', nudged: { 'incomplete:c': '2026-12-15' }, cfg }).length, 0);
 });
 
-test('auto-offer off leaves applications for the founder', () => {
-  assert.equal(internPlan([app('d')], { today: '2026-12-18', cfg: { ...cfg, autoOffer: false } }).length, 0);
+test('by default the founder decides: complete applications are shortlisted, nothing is sent to the applicant', () => {
+  assert.equal(cfg.autoOffer, false);
+  const acts = internPlan([app('d'), app('e', { note: 'hi' })], { today: '2026-12-18', cfg });
+  assert.deepEqual(acts.map((a) => a.kind + ':' + a.id), ['shortlist:d', 'ask_details:e']);
+  assert.equal(acts[0].email, undefined, 'a shortlist entry carries no address to mail');
+});
+
+test('offers get a reminder two days before they lapse, once', () => {
+  const m = [{ id: 'o', status: 'offered', email: 'o@x.in', name: 'O', updated_at: '2026-12-13 09:00:00' }];
+  const r = internPlan(m, { today: '2026-12-18', cfg });
+  assert.equal(r[0].kind, 'offer_reminder'); assert.equal(r[0].daysLeft, 2);
+  assert.equal(internPlan(m, { today: '2026-12-19', nudged: { 'offer:o': '2026-12-18' }, cfg }).length, 0);
+  assert.equal(internPlan(m, { today: '2026-12-20', nudged: { 'offer:o': '2026-12-18' }, cfg })[0].kind, 'offer_lapsed');
+  assert.equal(internPlan(m, { today: '2026-12-16', cfg }).length, 0);
+});
+
+test('exit: a week of notice, the feedback link on the last day (once), alumni the day after', () => {
+  const active = [{ id: 'x', status: 'active', email: 'x@x.in', name: 'X', start_date: '2026-10-01', end_date: '2026-12-25' }];
+  assert.equal(internPlan(active, { today: '2026-12-17', lastLog: { x: '2026-12-16' }, cfg }).length, 0);
+  assert.deepEqual(internPlan(active, { today: '2026-12-18', lastLog: { x: '2026-12-17' }, cfg }).map((a) => a.kind + ':' + a.lastDay), ['start_exit:2026-12-25']);
+  const exiting = [{ id: 'x', status: 'exiting', email: 'x@x.in', name: 'X', kind: 'intern', start_date: '2026-10-01', last_day: '2026-12-25' }];
+  assert.equal(internPlan(exiting, { today: '2026-12-24', cfg }).length, 0);
+  assert.deepEqual(internPlan(exiting, { today: '2026-12-25', cfg }).map((a) => a.kind), ['exit_feedback']);
+  assert.deepEqual(internPlan(exiting, { today: '2026-12-26', nudged: { 'exitfb:x': '2026-12-25' }, cfg }).map((a) => a.kind), ['alumni']);
+  assert.deepEqual(internPlan(exiting, { today: '2026-12-26', cfg }).map((a) => a.kind), ['exit_feedback', 'alumni'], 'a missed link is still sent');
+});
+
+test('the same item is not emailed every day: new or changed, daily-flagged, else weekly', () => {
+  const sec = (over = {}) => [{ title: 'Setup', items: ['Set your business type'], ...over }];
+  const d1 = digestDue(sec(), {}, '2026-12-18');
+  assert.equal(d1.due.length, 1);
+  assert.equal(digestDue(sec(), d1.mailed, '2026-12-19').due.length, 0);
+  assert.equal(digestDue(sec(), d1.mailed, '2026-12-25').due.length, 1, 'weekly');
+  assert.equal(digestDue(sec({ items: ['Something new'] }), d1.mailed, '2026-12-19').due.length, 1, 'changed');
+  assert.equal(digestDue(sec({ daily: true }), d1.mailed, '2026-12-19').due.length, 1, 'daily');
+  /* a stable sig keeps "In 6 days" / "In 5 days" wording from counting as a change */
+  const c1 = digestDue([{ title: 'Compliance', sig: 'tds:1', items: ['In 6 day(s) ...'] }], {}, '2026-12-18');
+  assert.equal(digestDue([{ title: 'Compliance', sig: 'tds:1', items: ['In 5 day(s) ...'] }], c1.mailed, '2026-12-19').due.length, 0);
 });
 
 test('lifecycle: lapsed offer, onboarding nudge, silent log, exit on end date, alumni after last day', () => {
@@ -153,15 +189,20 @@ const NOW = Date.parse('2026-12-18T03:30:00Z');
 test('runAutopilot: dry run changes and sends nothing; real run offers, mails the member and digests the founder once', async () => {
   const tables = { members: [app('a'), { id: 'l', name: 'Leela', email: 'l@x.in', status: 'exiting', start_date: '2026-10-01', last_day: '2026-12-10', role_title: 'Marketing intern' }] };
   const env = { RW_KV: kv(), DB: d1(tables), WALLET_LINK_SECRET: 'test-secret' };
-  const mails = [];
-  const deps = { sendMail: async (_e, m) => { mails.push(m); }, list: async (c) => (c === 'onboarding' ? [{ stage: 'review', updatedAt: '2026-12-10T00:00:00Z' }] : []) };
+  await env.RW_KV.put('autopilot:cfg', JSON.stringify({ interns: { autoOffer: true } }));
+  const mails = [], invites = [], reads = [];
+  const deps = { sendMail: async (_e, m) => { mails.push(m); }, exitInvite: async (x) => { invites.push(x); return { link: 'x' }; },
+    list: async (c) => { reads.push(c); return c === 'onboarding' ? [{ stage: 'review', updatedAt: '2026-12-10T00:00:00Z' }] : []; } };
   const dry = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
-  assert.equal(dry.people.actions.length, 2);
+  assert.deepEqual(dry.people.actions.map((a) => a.kind), ['offer', 'exit_feedback', 'alumni']);
+  assert.equal(reads.filter((c) => c === 'onboarding').length, 1, 'each Firestore collection is read once per run');
+  assert.equal(invites.length, 0);
   assert.equal(mails.length, 0); assert.equal(env.DB.runs.length, 0);
   const out = await runAutopilot(env, { nowMs: NOW, deps });
   assert.ok(env.DB.runs.some((r) => /SET status = 'offered'/.test(r.sql)));
   assert.ok(env.DB.runs.some((r) => /INSERT OR IGNORE INTO team_docs/.test(r.sql)));
   assert.ok(mails.some((m) => m.to === 'a@x.in' && /offer/i.test(m.subject)));
+  assert.deepEqual(invites, [{ email: 'l@x.in', name: 'Leela', kind: 'Intern', by: 'autopilot' }], 'the private exit feedback link goes out once');
   const cert = mails.find((m) => m.to === 'l@x.in');
   assert.match(cert.text, /team\/certificate\?m=l&k=/);
   const founder = mails.filter((m) => m.to === 'founder@roamwise.co.in');
@@ -227,9 +268,14 @@ test('continuity: silent founder triggers reminders, then handover with payout h
   assert.equal(steward.status, 403);
   /* the one-tap link from the email brings everything back */
   const link = mails.filter((m) => m.to === 'founder@roamwise.co.in' && /continuity\/checkin/.test(m.text)).pop().text.match(/https:\S+continuity\/checkin\?k=\S+/)[0];
-  const back = await handleAutopilot(new Request(link), env, 'continuity/checkin', deps, t0 + 15 * 86400000);
-  assert.equal(back.status, 200);
+  /* a mail scanner opening the link changes nothing; pressing the button (POST) does */
+  const opened = await handleAutopilot(new Request(link), env, 'continuity/checkin', deps, t0 + 15 * 86400000);
+  assert.equal(opened.status, 200); assert.match(await opened.text(), /<form method="post">/);
+  assert.equal(capState.hold.on, true); assert.ok(env.RW_KV.m.has('continuity:safe'));
+  const back = await handleAutopilot(new Request(link, { method: 'POST' }), env, 'continuity/checkin', deps, t0 + 15 * 86400000);
+  assert.equal(back.status, 200); assert.match(await back.text(), /Check-in recorded/);
   assert.equal(capState.hold.on, false); assert.ok(!env.RW_KV.m.has('continuity:safe'));
+  assert.equal((await handleAutopilot(new Request('https://x/continuity/checkin?k=bad', { method: 'POST' }), env, 'continuity/checkin', deps, t0)).status, 400);
 });
 
 test('heartbeat is public, says only when Autopilot last ran, and goes stale after 48 hours', async () => {
@@ -275,4 +321,15 @@ test('company memory: decisions are recorded, and April writes the year letter o
   assert.equal(mails.filter((m) => /year in review/.test(m.subject)).length, 1, 'written once');
   const later = await (await handleAutopilot(new Request('https://x/admin/autopilot'), env, 'admin/autopilot', deps, april + 86400000)).json();
   assert.equal(later.chronicle.years[0].fy, 'FY2026-27'); assert.equal(later.chronicle.fy, 'FY2027-28');
+});
+
+test('a TDS deposit reminder appears only when tax was actually deducted that month', async () => {
+  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const none = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
+  assert.ok(!none.compliance.some((c) => c.id === 'tdspay:2026-12-07'));
+  assert.ok(none.compliance.some((c) => c.id === 'advtax:2026-12-15'), 'other deadlines are untouched');
+  await env.RW_KV.put('payrun:2026-11', JSON.stringify({ lines: [{ status: 'paid', tds: 500 }, { status: 'cancelled', tds: 900 }] }));
+  const some = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
+  assert.ok(some.compliance.some((c) => c.id === 'tdspay:2026-12-07' && c.overdue));
 });

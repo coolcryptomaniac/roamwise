@@ -73,7 +73,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   <div class="ap-grid" id="hStaff"></div>
   <h2>Continuity (if you stop responding)</h2>
   <div class="ap-card">
-    <p class="ap-muted">Every visit to this page counts as a check-in. If you are silent for the set number of days, you get reminders with a one-tap link. After the extra grace days, RoamWise goes into safe mode (existing bookings and refunds continue, auto-payouts wait) and emails your stewards a handover pack. One check-in reverses it. Stewards are stored privately, never in the code.</p>
+    <p class="ap-muted">Every visit to this page counts as a check-in. If you are silent for the set number of days, you get reminder emails with a check-in link. After the extra grace days, RoamWise goes into safe mode (existing bookings and refunds continue, auto-payouts wait) and emails your stewards a handover pack. One check-in reverses it. Stewards are stored privately, never in the code.</p>
     <p id="cStatus" class="ap-muted"></p>
     <div class="ap-form">
       <label>Continuity<select id="cOn"><option value="false">Off</option><option value="true">On</option></select></label>
@@ -91,7 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
       <label>Payouts deduct TDS<select id="cTds"><option value="true">Yes</option><option value="false">No</option></select></label>
       <label>Tax audit case<select id="cAudit"><option value="false">No</option><option value="true">Yes</option></select></label>
       <label>Domain renews on<input id="cDomain" type="date"></label>
-      <label>Offer interns automatically<select id="iAuto"><option value="true">Yes</option><option value="false">No, I decide</option></select></label>
+      <label>Offer interns automatically<select id="iAuto"><option value="false">No, I decide (shortlist for me)</option><option value="true">Yes, within the limit</option></select></label>
       <label>Most interns at once<input id="iMax" type="number" min="0" max="50"></label>
       <label>Internship length (months)<input id="iMonths" type="number" min="1" max="12"></label>
       <label>Founder email<select id="dEmail"><option value="true">Only when something needs me</option><option value="false">Off</option></select></label>

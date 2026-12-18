@@ -45,6 +45,21 @@ export function inviteMail({ name, kind, link, expiresAt }) {
   };
 }
 
+/* Makes one invite: stores only sha256(token) and mails the one-time link. Used by the founder route below and by
+ * Autopilot on a team member's last day (handlers/autopilot.js). Returns { link, expiresAt, sent } or { error }. */
+export async function createExitInvite(deps, { email, name, kind, by, send = true }) {
+  email = String(email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return { error: 'bad_email' };
+  name = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
+  kind = KINDS.includes(kind) ? kind : 'Intern';
+  const token = newToken(), hash = await sha256('rw-exit|' + token);
+  const expiresAt = new Date(deps.now() + EXIT_TTL_MS).toISOString();
+  await deps.create('exitInvites', hash, { email, name, kind, createdAt: new Date(deps.now()).toISOString(), expiresAt, by: String(by || 'founder').slice(0, 120) });
+  const link = inviteLink(token);
+  const sent = send ? await safeMail(deps, email, inviteMail({ name, kind, link, expiresAt })) : { ok: false, reason: 'skipped' };
+  return { link, expiresAt, sent };
+}
+
 /* Checks a token and returns { hash, invite } or { status, error }. */
 export async function inviteState(deps, token) {
   if (!TOKEN_RE.test(String(token || ''))) return { status: 404, error: 'invalid' };
@@ -113,16 +128,9 @@ export async function handleExitFeedback(request, env, path, deps) {
   if (path === 'admin/exit/invite' && request.method === 'POST') {
     const b = await readJson(request, 4000);
     if (!b) return json({ error: 'bad_request' }, 400);
-    const email = String(b.email || '').trim().toLowerCase();
-    if (!EMAIL_RE.test(email)) return json({ error: 'bad_email' }, 400);
-    const name = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
-    const kind = KINDS.includes(b.kind) ? b.kind : 'Intern';
-    const token = newToken(), hash = await sha256('rw-exit|' + token);
-    const expiresAt = new Date(deps.now() + EXIT_TTL_MS).toISOString();
-    await deps.create('exitInvites', hash, { email, name, kind, createdAt: now(), expiresAt, by: user.email });
-    const link = inviteLink(token);
-    const sent = b.send === false ? { ok: false, reason: 'skipped' } : await safeMail(deps, email, inviteMail({ name, kind, link, expiresAt }));
-    return json({ ok: true, mailed: !!(sent && sent.ok), mailReason: sent && sent.reason || null, link, expiresAt });
+    const r = await createExitInvite(deps, { email: b.email, name: b.name, kind: b.kind, by: user.email, send: b.send !== false });
+    if (r.error) return json({ error: r.error }, 400);
+    return json({ ok: true, mailed: !!(r.sent && r.sent.ok), mailReason: r.sent && r.sent.reason || null, link: r.link, expiresAt: r.expiresAt });
   }
 
   if (path === 'admin/exit/invites' && request.method === 'GET') {

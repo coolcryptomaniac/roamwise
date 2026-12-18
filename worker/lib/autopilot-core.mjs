@@ -28,7 +28,9 @@ const r = (n) => Math.round(Number(n) || 0);
 
 export const DEFAULT_CONFIG = Object.freeze({
   interns: {
-    autoOffer: true,          // offer complete applications automatically while under capacity
+    autoOffer: false,         // false: complete applications are shortlisted for the founder's yes or no (he hires
+                              // selectively); true: offer them automatically while under capacity
+    exitNoticeDays: 7,        // the exit starts this many days before the end date, so there is time to hand over
     maxActive: 8,             // offered + onboarding + active + exiting
     offerDays: 7,             // an unanswered offer lapses after this
     defaultMonths: 2,         // internship length when the application names none
@@ -69,8 +71,9 @@ export function internPlan(members, { today, lastLog = {}, nudged = {}, dues = n
   const recent = (key, days) => nudged[key] && dayMs(today) - dayMs(nudged[key]) < days * DAY;
   /* oldest applications first, so the queue is fair */
   for (const m of list.filter((x) => x.status === 'applied').sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))) {
-    if (!cfg.autoOffer) break;
     if (!applicationComplete(m, cfg)) { if (!recent('incomplete:' + m.id, 7)) acts.push({ kind: 'ask_details', id: m.id, email: m.email, name: m.name }); continue; }
+    /* information only: nothing is sent to the applicant until the founder decides in Admin > Team */
+    if (!cfg.autoOffer) { acts.push({ kind: 'shortlist', id: m.id, name: m.name, track: m.track || 'general', college: m.college || '' }); continue; }
     if (open >= cfg.maxActive) { if (!recent('waitlist:' + m.id, 14)) acts.push({ kind: 'waitlist', id: m.id, email: m.email, name: m.name }); continue; }
     const start = addDays(today, cfg.startInDays);
     acts.push({ kind: 'offer', id: m.id, email: m.email, name: m.name, start, end: addMonths(start, cfg.defaultMonths), track: m.track || 'general' });
@@ -78,16 +81,20 @@ export function internPlan(members, { today, lastLog = {}, nudged = {}, dues = n
   }
   for (const m of list) {
     const upd = String(m.updated_at || m.created_at || '').slice(0, 10) || today;
-    if (m.status === 'offered' && dayMs(today) - dayMs(upd) >= cfg.offerDays * DAY) acts.push({ kind: 'offer_lapsed', id: m.id, email: m.email, name: m.name });
+    const age = Math.floor((dayMs(today) - dayMs(upd)) / DAY);
+    if (m.status === 'offered' && age >= cfg.offerDays) acts.push({ kind: 'offer_lapsed', id: m.id, email: m.email, name: m.name });
+    else if (m.status === 'offered' && age >= cfg.offerDays - 2) { if (!recent('offer:' + m.id, cfg.offerDays)) acts.push({ kind: 'offer_reminder', id: m.id, email: m.email, name: m.name, daysLeft: cfg.offerDays - age }); }
     else if (m.status === 'onboarding' && dayMs(today) - dayMs(upd) >= 3 * DAY && !recent('onb:' + m.id, 3)) {
       const missing = [!m.offer_accepted_at && 'accept the offer', !m.nda_accepted_at && 'accept the NDA', !m.policy_accepted_at && 'accept the team policy', !m.upi && 'add your UPI ID'].filter(Boolean);
       acts.push({ kind: 'onboarding_nudge', id: m.id, email: m.email, name: m.name, missing });
     } else if (m.status === 'active') {
-      if (m.end_date && m.end_date <= today) { acts.push({ kind: 'start_exit', id: m.id, email: m.email, name: m.name, lastDay: m.end_date }); continue; }
+      if (m.end_date && m.end_date <= addDays(today, cfg.exitNoticeDays == null ? 7 : cfg.exitNoticeDays)) { acts.push({ kind: 'start_exit', id: m.id, email: m.email, name: m.name, lastDay: m.end_date }); continue; }
       const since = lastLog[m.id] || (m.start_date && m.start_date <= today ? addDays(m.start_date, -1) : today);
       if (workingDaysBetween(since, today) >= cfg.nudgeQuietDays && !recent('log:' + m.id, 3)) acts.push({ kind: 'log_nudge', id: m.id, email: m.email, name: m.name, since });
-    } else if (m.status === 'exiting' && m.last_day && m.last_day < today) {
-      acts.push({ kind: 'alumni', id: m.id, email: m.email, name: m.name, start: m.start_date || '', end: m.last_day, role: m.role_title || 'Intern', track: m.track || 'general' });
+    } else if (m.status === 'exiting' && m.last_day && m.last_day <= today) {
+      /* last day: the private one-time exit feedback link (handlers/exit-feedback.js); the day after: alumni + certificate */
+      if (!nudged['exitfb:' + m.id]) acts.push({ kind: 'exit_feedback', id: m.id, email: m.email, name: m.name, memberKind: m.kind || 'intern' });
+      if (m.last_day < today) acts.push({ kind: 'alumni', id: m.id, email: m.email, name: m.name, start: m.start_date || '', end: m.last_day, role: m.role_title || 'Intern', track: m.track || 'general' });
     }
   }
   /* on the 1st: last month's stipend becomes a "due" record for the founder's payout list (never paid from here) */
@@ -190,14 +197,14 @@ export function pnlText(p) {
  * { id, due: 'YYYY-MM-DD', title, who: 'CA' | 'Founder', why } */
 export function complianceItems(fyStart, cfg = DEFAULT_CONFIG.compliance) {
   const y = fyStart, n = y + 1, out = [];
-  const add = (id, due, title, who, why) => out.push({ id: id + ':' + due, due, title, who, why });
+  const add = (id, due, title, who, why, ref) => out.push({ id: id + ':' + due, due, title, who, why, ...(ref ? { ref } : {}) });
   if (cfg.advanceTax) [[y + '-06-15', '15%'], [y + '-09-15', '45%'], [y + '-12-15', '75%'], [n + '-03-15', '100%']].forEach(([d, p]) => add('advtax', d, 'Advance tax instalment (' + p + ' of the year\'s tax)', 'CA', 'Only if the year\'s tax is above Rs 10,000.'));
   add('itr', (cfg.taxAudit || cfg.entity === 'pvt_ltd' ? n + '-10-31' : n + '-07-31'), 'Income tax return for FY ' + y + '-' + String(n).slice(2), 'CA', cfg.taxAudit || cfg.entity === 'pvt_ltd' ? 'Audit case.' : 'Non-audit case.');
   if (cfg.tds) {
     for (let i = 0; i < 12; i++) {
       const mm = ((3 + i) % 12) + 1, yy = mm >= 4 ? y : n;              // the month TDS was deducted
       const due = mm === 3 ? n + '-04-30' : (mm === 12 ? (yy + 1) : yy) + '-' + String(mm === 12 ? 1 : mm + 1).padStart(2, '0') + '-07';
-      add('tdspay', due, 'Deposit TDS deducted in ' + yy + '-' + String(mm).padStart(2, '0'), 'CA', 'From creator, artist and partner payouts (payrun).');
+      add('tdspay', due, 'Deposit TDS deducted in ' + yy + '-' + String(mm).padStart(2, '0'), 'CA', 'From creator, artist and partner payouts (payrun).', yy + '-' + String(mm).padStart(2, '0'));
     }
     [[y + '-07-31', 'Q1'], [y + '-10-31', 'Q2'], [n + '-01-31', 'Q3'], [n + '-05-31', 'Q4']].forEach(([d, q]) => add('tdsret', d, 'TDS return 26Q for ' + q, 'CA', 'Then issue Form 16A within 15 days.'));
   }
@@ -241,6 +248,19 @@ export function gstWatch(turnoverFy, cfg) {
 }
 
 /* ---------------- 4. the founder digest ---------------- */
+/* Which sections go into today's email, so the founder is never sent the same thing every day: a section is mailed
+ * when it is new or its contents changed (sig), when it is marked daily (someone is waiting, or it is due now), and
+ * otherwise at most once a week. mailed: { title: { sig, day } } from the last runs. Admin > Autopilot always shows all. */
+export function digestDue(sections, mailed = {}, today) {
+  const due = [], next = { ...(mailed || {}) };
+  for (const s of sections || []) {
+    if (!s || !s.items || !s.items.length) continue;
+    const sig = String(s.sig != null ? s.sig : s.items.join('|')), prev = next[s.title];
+    if (s.daily || !prev || prev.sig !== sig || dayMs(today) - dayMs(prev.day) >= 7 * DAY) { due.push(s); next[s.title] = { sig, day: today }; }
+  }
+  for (const k of Object.keys(next)) if (dayMs(today) - dayMs(next[k].day) > 60 * DAY) delete next[k];
+  return { due, mailed: next };
+}
 /* sections: [{ title, items: [string], urgent? }]. Returns null when nothing needs the founder. */
 export function digest(day, sections) {
   const real = (sections || []).filter((s) => s && s.items && s.items.length);
