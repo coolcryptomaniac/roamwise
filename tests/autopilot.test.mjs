@@ -1,0 +1,207 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { internPlan, monthlyPnl, pnlText, complianceItems, complianceDue, gstWatch, digest, streamOf, mergeConfig, DEFAULT_CONFIG, applicationComplete } from '../worker/lib/autopilot-core.mjs';
+import { handleAutopilot, runAutopilot, certLink } from '../worker/handlers/autopilot.js';
+
+const cfg = DEFAULT_CONFIG.interns;
+const app = (id, extra = {}) => ({ id, name: 'Asha ' + id, email: id + '@x.in', phone: '9876543210', college: 'BIAS', note: 'x'.repeat(80), status: 'applied', created_at: '2026-12-01 10:00:00', ...extra });
+
+test('complete applications get offers within capacity, oldest first; the rest waitlist', () => {
+  const members = [app('b', { created_at: '2026-12-02' }), app('a', { created_at: '2026-12-01' }), ...Array.from({ length: 7 }, (_, i) => ({ id: 'act' + i, status: 'active', start_date: '2026-12-01', end_date: '2027-02-01' }))];
+  const lastLog = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['act' + i, '2026-12-17']));
+  const acts = internPlan(members, { today: '2026-12-18', lastLog, cfg });
+  assert.deepEqual(acts.filter((a) => a.kind === 'offer').map((a) => a.id), ['a']);
+  assert.equal(acts.find((a) => a.kind === 'offer').start, '2026-12-21');
+  assert.equal(acts.find((a) => a.kind === 'offer').end, '2027-02-21');
+  assert.deepEqual(acts.filter((a) => a.kind === 'waitlist').map((a) => a.id), ['b']);
+});
+
+test('incomplete applications are asked for details, and only once a week', () => {
+  const m = [app('c', { note: 'hi' })];
+  assert.equal(applicationComplete(m[0], cfg), false);
+  assert.equal(internPlan(m, { today: '2026-12-18', cfg })[0].kind, 'ask_details');
+  assert.equal(internPlan(m, { today: '2026-12-18', nudged: { 'incomplete:c': '2026-12-15' }, cfg }).length, 0);
+});
+
+test('auto-offer off leaves applications for the founder', () => {
+  assert.equal(internPlan([app('d')], { today: '2026-12-18', cfg: { ...cfg, autoOffer: false } }).length, 0);
+});
+
+test('lifecycle: lapsed offer, onboarding nudge, silent log, exit on end date, alumni after last day', () => {
+  const members = [
+    { id: 'o', status: 'offered', email: 'o@x.in', updated_at: '2026-12-10 09:00:00' },
+    { id: 'n', status: 'onboarding', email: 'n@x.in', updated_at: '2026-12-10', offer_accepted_at: 'x' },
+    { id: 's', status: 'active', email: 's@x.in', start_date: '2026-12-01', end_date: '2027-01-31' },
+    { id: 'e', status: 'active', email: 'e@x.in', start_date: '2026-10-01', end_date: '2026-12-18' },
+    { id: 'l', status: 'exiting', email: 'l@x.in', start_date: '2026-10-01', last_day: '2026-12-17' },
+  ];
+  const acts = internPlan(members, { today: '2026-12-18', lastLog: { s: '2026-12-12' }, cfg });
+  const k = Object.fromEntries(acts.map((a) => [a.id, a]));
+  assert.equal(k.o.kind, 'offer_lapsed');
+  assert.equal(k.n.kind, 'onboarding_nudge'); assert.deepEqual(k.n.missing, ['accept the NDA', 'accept the team policy', 'add your UPI ID']);
+  assert.equal(k.s.kind, 'log_nudge');
+  assert.equal(k.e.kind, 'start_exit');
+  assert.equal(k.l.kind, 'alumni');
+});
+
+test('weekend days do not count as missed logs', () => {
+  // last log Friday 11 Dec, today Monday 14 Dec: one working day missed
+  assert.equal(internPlan([{ id: 's', status: 'active', start_date: '2026-12-01' }], { today: '2026-12-14', lastLog: { s: '2026-12-11' }, cfg }).length, 0);
+});
+
+test('stipend dues on the 1st, once per member and month, never for the unpaid or before start', () => {
+  const members = [{ id: 'p', status: 'active', stipend_monthly: 5000, upi: 'p@upi', start_date: '2026-11-01' },
+    { id: 'q', status: 'active', stipend_monthly: null, start_date: '2026-11-01' },
+    { id: 'r', status: 'active', stipend_monthly: 3000, start_date: '2026-12-01' },
+    { id: 't', status: 'alumni', stipend_monthly: 3000, start_date: '2026-09-01', last_day: '2026-11-20' }];
+  const lastLog = { p: '2026-11-30', q: '2026-11-30', r: '2026-11-30' };
+  const acts = internPlan(members, { today: '2026-12-01', lastLog, cfg }).filter((a) => a.kind === 'stipend_due');
+  assert.deepEqual(acts.map((a) => a.id + ':' + a.period + ':' + a.amount), ['p:2026-11:5000', 't:2026-11:3000']);
+  assert.equal(internPlan(members, { today: '2026-12-01', lastLog, dues: new Set(['p|2026-11', 't|2026-11']), cfg }).filter((a) => a.kind === 'stipend_due').length, 0);
+});
+
+test('payment streams', () => {
+  assert.equal(streamOf({ id: 'stay_1' }), 'stays');
+  assert.equal(streamOf({ planId: 'pro_monthly' }), 'pro');
+  assert.equal(streamOf({ kind: 'digital_bhakti' }), 'bhakti');
+  assert.equal(streamOf({ id: 'onb_abc' }), 'partner_plans');
+  assert.equal(streamOf({ planId: 'featured_7d' }), 'featured');
+  assert.equal(streamOf({ planId: 'mystery' }), 'other');
+});
+
+test('monthly P&L adds stays, shop and payments, subtracts costs, and names missing sources', () => {
+  const p = monthlyPnl({ month: '2026-11',
+    stays: [{ amountINR: 11800, tax: { lines: [{ tax: 1800 }] }, partnerShare: 7000 }],
+    shop: { revenue: 1050, gst: 50, fee: 20, cost: 600, estimated: true },
+    payments: [{ id: 'stay_x', amountINR: 999 }, { planId: 'pro_monthly', amountINR: 199 }],
+    refunds: 99, payouts: { creators: 500 }, team: 3000, costs: [{ name: 'Hosting', monthly: 400 }], bank: { in: 20000, out: 8000 } });
+  assert.equal(p.revenue, 10000 + 1000 + 199 - 99);
+  assert.equal(p.costOfSales, 7000 + 620 + 500);
+  assert.equal(p.grossProfit, p.revenue - p.costOfSales);
+  assert.equal(p.operating, 3400);
+  assert.equal(p.netProfit, p.grossProfit - 3400);
+  assert.equal(p.gstCollected, 1850);
+  assert.deepEqual(p.missing, []);
+  assert.equal(p.cash.net, 12000);
+  assert.match(pnlText(p), /NET LOSS|NET PROFIT/);
+  const empty = monthlyPnl({ month: '2026-11' });
+  assert.deepEqual(empty.missing, ['stays', 'shop', 'payments', 'team', 'running costs']);
+  assert.equal(empty.netProfit, 0);
+});
+
+test('GST is set aside on own fees only once registered', () => {
+  const pay = [{ planId: 'pro_yearly', amountINR: 1180 }];
+  assert.equal(monthlyPnl({ month: '2026-11', payments: pay }).revenue, 1180);
+  assert.equal(monthlyPnl({ month: '2026-11', payments: pay, gstRegistered: true }).revenue, 1000);
+});
+
+test('compliance calendar follows the config', () => {
+  const base = { ...DEFAULT_CONFIG.compliance };
+  const plain = complianceItems(2026, base);
+  assert.ok(plain.some((i) => i.id === 'itr:2027-07-31'));
+  assert.ok(plain.some((i) => i.id === 'tdspay:2027-04-30'), 'March TDS is due 30 April');
+  assert.ok(plain.some((i) => i.id === 'tdspay:2027-01-07'));
+  assert.ok(!plain.some((i) => i.id.startsWith('gstr')));
+  const gst = complianceItems(2026, { ...base, gstRegistered: true, entity: 'pvt_ltd' });
+  assert.ok(gst.some((i) => i.id === 'gstr3b:2027-01-20'));
+  assert.ok(gst.some((i) => i.id === 'gstr1:2026-05-11'));
+  assert.ok(gst.some((i) => i.id === 'itr:2027-10-31'));
+  assert.ok(gst.some((i) => i.id === 'aoc4:2027-10-30'));
+  assert.equal(new Set(gst.map((i) => i.id)).size, gst.length, 'ids are unique');
+  const due = complianceDue('2026-12-18', base, { 'advtax:2026-12-15': '2026-12-15' }, 7);
+  assert.ok(due.some((i) => i.id === 'tdspay:2026-12-07' && i.overdue));
+  assert.ok(!due.some((i) => i.id === 'advtax:2026-12-15'), 'done items drop off');
+});
+
+test('GST threshold watch', () => {
+  assert.equal(gstWatch(500000, DEFAULT_CONFIG.compliance).level, 'ok');
+  assert.equal(gstWatch(1600000, DEFAULT_CONFIG.compliance).level, 'prepare');
+  assert.equal(gstWatch(1900000, DEFAULT_CONFIG.compliance).level, 'register_now');
+  assert.equal(gstWatch(1900000, { ...DEFAULT_CONFIG.compliance, gstRegistered: true }), null);
+});
+
+test('digest is silent when nothing needs the founder, urgent first otherwise', () => {
+  assert.equal(digest('2026-12-18', [{ title: 'x', items: [] }]), null);
+  const d = digest('2026-12-18', [{ title: 'Later', items: ['a'] }, { title: 'Now', urgent: true, items: ['b', 'c'] }]);
+  assert.match(d.subject, /3 to check/);
+  assert.ok(d.text.indexOf('URGENT: Now') < d.text.indexOf('Later'));
+});
+
+test('config merge keeps defaults', () => {
+  const c = mergeConfig({ interns: { maxActive: 3 } });
+  assert.equal(c.interns.maxActive, 3); assert.equal(c.interns.offerDays, 7); assert.equal(c.compliance.entity, 'unknown');
+});
+
+/* ---- handler with fake stores ---- */
+function kv() { const m = new Map(); return { m, get: async (k, t) => { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { m.set(k, v); }, list: async ({ prefix }) => ({ keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) }; }
+function d1(tables) {
+  const runs = [];
+  return { runs, prepare: (sql) => ({ bind: (...b) => ({
+    all: async () => {
+      if (/FROM team_members WHERE id/.test(sql)) return { results: tables.members.filter((m) => m.id === b[0]) };
+      if (/FROM team_members/.test(sql)) return { results: tables.members };
+      if (/FROM team_logs/.test(sql)) return { results: [] };
+      if (/FROM team_pay p JOIN/.test(sql)) return { results: [] };
+      if (/FROM team_pay/.test(sql)) return { results: [] };
+      return { results: [] };
+    },
+    run: async () => { runs.push({ sql, b }); if (/SET status = 'offered'/.test(sql)) { const m = tables.members.find((x) => x.id === b[3]); if (m) m.status = 'offered'; } if (/SET status = 'alumni'/.test(sql)) { const m = tables.members.find((x) => x.id === b[0]); if (m) m.status = 'alumni'; } return {}; },
+  }), all: async () => ({ results: [] }) }) };
+}
+const NOW = Date.parse('2026-12-18T03:30:00Z');
+
+test('runAutopilot: dry run changes and sends nothing; real run offers, mails the member and digests the founder once', async () => {
+  const tables = { members: [app('a'), { id: 'l', name: 'Leela', email: 'l@x.in', status: 'exiting', start_date: '2026-10-01', last_day: '2026-12-10', role_title: 'Marketing intern' }] };
+  const env = { RW_KV: kv(), DB: d1(tables), WALLET_LINK_SECRET: 'test-secret' };
+  const mails = [];
+  const deps = { sendMail: async (_e, m) => { mails.push(m); }, list: async (c) => (c === 'onboarding' ? [{ stage: 'review', updatedAt: '2026-12-10T00:00:00Z' }] : []) };
+  const dry = await runAutopilot(env, { nowMs: NOW, dry: true, deps });
+  assert.equal(dry.people.actions.length, 2);
+  assert.equal(mails.length, 0); assert.equal(env.DB.runs.length, 0);
+  const out = await runAutopilot(env, { nowMs: NOW, deps });
+  assert.ok(env.DB.runs.some((r) => /SET status = 'offered'/.test(r.sql)));
+  assert.ok(env.DB.runs.some((r) => /INSERT OR IGNORE INTO team_docs/.test(r.sql)));
+  assert.ok(mails.some((m) => m.to === 'a@x.in' && /offer/i.test(m.subject)));
+  const cert = mails.find((m) => m.to === 'l@x.in');
+  assert.match(cert.text, /team\/certificate\?m=l&k=/);
+  const founder = mails.filter((m) => m.to === 'founder@roamwise.co.in');
+  assert.equal(founder.length, 1); assert.match(founder[0].text, /Partner applications that need a person/);
+  assert.ok(out.sections.find((s) => /Partner applications/.test(s.title)).urgent, 'oldest older than 3 days is urgent');
+  await runAutopilot(env, { nowMs: NOW + 3600e3, deps });
+  assert.equal(mails.filter((m) => m.to === 'founder@roamwise.co.in').length, 1, 'one founder digest a day');
+  /* certificate link opens only with a valid signature */
+  const link = new URL(await certLink(env, 'l', NOW));
+  const ok = await handleAutopilot(new Request(link), env, 'team/certificate', {}, NOW);
+  assert.equal(ok.status, 200); assert.match(await ok.text(), /Leela/);
+  const bad = await handleAutopilot(new Request(link.origin + link.pathname + '?m=l&k=nope'), env, 'team/certificate', {}, NOW);
+  assert.equal(bad.status, 404);
+});
+
+test('monthly close on the 1st stores the P&L and emails it', async () => {
+  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
+  const mails = [];
+  const deps = { sendMail: async (_e, m) => { mails.push(m); }, list: async (c) => (c === 'payments' ? [{ status: 'paid', planId: 'pro_monthly', amountINR: 199, paidAt: '2026-11-10T06:00:00Z' }, { status: 'paid', planId: 'pro_monthly', amountINR: 199, paidAt: '2026-11-11T06:00:00Z', environment: 'sandbox' }] : []) };
+  const out = await runAutopilot(env, { nowMs: Date.parse('2026-12-01T03:30:00Z'), deps });
+  assert.equal(out.pnl.month, '2026-11');
+  assert.equal(out.pnl.byStream.pro, 199, 'sandbox payments are not revenue');
+  assert.ok(env.RW_KV.m.has('pnl:2026-11'));
+  assert.ok(mails.some((m) => /RoamWise P&L 2026-11/.test(m.subject)));
+});
+
+test('admin routes refuse without the founder', async () => {
+  const env = { RW_KV: kv() };
+  const deps = { requireAdmin: async () => ({ error: new Response('no', { status: 401 }) }) };
+  for (const p of ['admin/autopilot', 'admin/autopilot/run', 'admin/autopilot/config', 'admin/autopilot/done']) {
+    const r = await handleAutopilot(new Request('https://x/' + p, { method: p === 'admin/autopilot' ? 'GET' : 'POST', body: p === 'admin/autopilot' ? undefined : '{}' }), env, p, deps, NOW);
+    assert.equal(r.status, 401, p);
+  }
+});
+
+test('config endpoint clamps and whitelists', async () => {
+  const env = { RW_KV: kv() };
+  const deps = { requireAdmin: async () => ({ uid: 'f' }) };
+  const r = await handleAutopilot(new Request('https://x/admin/autopilot/config', { method: 'POST', body: JSON.stringify({ interns: { maxActive: 999, evil: 1 }, compliance: { entity: 'pvt_ltd', gstRegistered: true, domainRenewal: 'bad' } }) }), env, 'admin/autopilot/config', deps, NOW);
+  const d = await r.json();
+  assert.equal(d.config.interns.maxActive, 50); assert.equal(d.config.interns.evil, undefined);
+  assert.equal(d.config.compliance.entity, 'pvt_ltd'); assert.equal(d.config.compliance.domainRenewal, '');
+});

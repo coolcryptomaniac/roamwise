@@ -1,0 +1,280 @@
+/* RoamWise Autopilot: one daily cycle that runs the company so the founder only sees real exceptions.
+ * Rules live in lib/autopilot-core.mjs (pure, tested); this file reads the stores, applies the decisions and mails.
+ *
+ * Already automatic elsewhere (this cycle only watches them and reports what is stuck):
+ *   property / artist / creator / transport self-onboarding (onboard.js, decide() + AI checks, ~90% go live alone),
+ *   partner auto-approve, payouts and payrun, capital guard, monthly CA books, shop fulfilment, referrals, contests,
+ *   outreach and the daily team update (scheduled tasks).
+ * New here:
+ *   People      interns from application to alumni (auto-offer within capacity, lapses, nudges, exit, certificate,
+ *               stipend dues): handlers/team-portal.js tables in D1. Emails go to the member, never money.
+ *   Accounting  1st of the month: last month's profit and loss from the books -> KV pnl:<YYYY-MM>, R2
+ *               books/<YYYY-MM>/pnl.json, founder email. Plus the GST threshold watch.
+ *   Compliance  statutory calendar (GST if registered, TDS, advance tax, ITR, ROC by entity) with reminders.
+ *   Digest      one founder email a day, only when something needs a human.
+ *
+ *   GET  /admin/autopilot             admin: last run, config, compliance next 60 days, closed months
+ *   POST /admin/autopilot/run         admin: run now (body { dry: true } decides without acting)
+ *   POST /admin/autopilot/config      admin: { interns?, compliance?, digest? }
+ *   POST /admin/autopilot/done        admin: { id } marks a compliance item done
+ *   GET  /team/certificate?m=&k=      public: the internship certificate behind a signed link
+ * Storage: RW_KV autopilot:cfg, autopilot:last, autopilot:nudged, autopilot:done, autopilot:digest:<day>, pnl:<YYYY-MM>. */
+import { json } from '../lib/http.js';
+import { sendMail } from '../lib/mailer.js';
+import { signLink, verifyLink } from '../lib/wallet-core.js';
+import { listDocs } from '../lib/firestore-rest.js';
+import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
+import { shopKpis } from '../lib/shop-kpi.js';
+import { readState as capitalState } from '../lib/capital-guard.js';
+import { entries as stayBook } from './stay-books.js';
+import { requireAdmin } from './company-ledger.js';
+import { mergeConfig, internPlan, monthlyPnl, pnlText, complianceDue, complianceItems, fyOf, gstWatch, digest, istDay, istMonth, prevMonth } from '../lib/autopilot-core.mjs';
+
+const FOUNDER = 'founder@roamwise.co.in', SITE = 'https://roamwise.co.in', API = 'https://roamwise-api.founder-f53.workers.dev';
+const CERT_YEARS = 50 * 365 * 86400000;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getJ = async (env, k, d) => { try { return (await env.RW_KV.get(k, 'json')) ?? d; } catch (_) { return d; } };
+const putJ = (env, k, v, o) => env.RW_KV.put(k, JSON.stringify(v), o);
+const first = (n) => String(n || '').split(' ')[0] || 'there';
+
+export async function loadConfig(env) {
+  const c = mergeConfig(await getJ(env, 'autopilot:cfg', {}));
+  const saved = await getJ(env, 'autopilot:cfg', {});
+  if (!(saved.compliance && 'gstRegistered' in saved.compliance)) c.compliance.gstRegistered = env.RW_GST_REGISTERED === 'true';
+  return c;
+}
+
+/* ---------- people ---------- */
+async function rows(db, sql, ...b) { try { return (await db.prepare(sql).bind(...b).all()).results || []; } catch (_) { return null; } }
+
+export async function certLink(env, memberId, nowMs) {
+  const k = await signLink(env.WALLET_LINK_SECRET || '', 'cert', memberId, nowMs + CERT_YEARS);
+  return API + '/team/certificate?m=' + encodeURIComponent(memberId) + '&k=' + encodeURIComponent(k);
+}
+
+const MAIL = {
+  offer: (a) => ['Your RoamWise internship offer', 'Namaste ' + first(a.name) + ',', '',
+    'Thank you for applying to RoamWise. We are happy to offer you a ' + a.track + ' internship from ' + a.start + ' to ' + a.end + '.',
+    'To start: sign in at ' + SITE + '/work/ with this Google account, read and accept the offer, the NDA and the team policy, and add your UPI ID.',
+    'The offer stays open for 7 days. Your tasks, daily log and documents will all be in the same place.'],
+  ask_details: (a) => ['Complete your RoamWise application', 'Namaste ' + first(a.name) + ',', '',
+    'Thank you for applying to RoamWise. Your application is missing a few details (phone, college, or a few lines on what you want to work on and why).',
+    'Please complete it at ' + SITE + '/work/ and we will review it automatically.'],
+  waitlist: (a) => ['RoamWise internship: you are on the waitlist', 'Namaste ' + first(a.name) + ',', '',
+    'Thank you for applying. All internship places are full right now, so your application is on the waitlist. You will get an offer email by itself as soon as a place opens.'],
+  offer_lapsed: (a) => ['Your RoamWise offer has lapsed', 'Namaste ' + first(a.name) + ',', '',
+    'Your internship offer was not accepted within 7 days, so it has lapsed. If you still want to join, apply again at ' + SITE + '/work/.'],
+  onboarding_nudge: (a) => ['One step left to start at RoamWise', 'Namaste ' + first(a.name) + ',', '',
+    'To finish joining, please ' + a.missing.join(', ') + ' at ' + SITE + '/work/.'],
+  log_nudge: (a) => ['Your RoamWise daily log', 'Namaste ' + first(a.name) + ',', '',
+    'We have not seen a daily log from you since ' + a.since + '. Please add what you worked on at ' + SITE + '/work/ (two lines is enough). If you are unwell or on leave, write that in the log so your record stays complete.'],
+  start_exit: (a) => ['Your RoamWise internship ends on ' + a.lastDay, 'Namaste ' + first(a.name) + ',', '',
+    'Your internship reaches its end date on ' + a.lastDay + '. Before then: finish or hand over your open tasks, add your final daily log, and send a short handover note in #general.',
+    'Your certificate will be emailed to you automatically the day after your last day.'],
+  alumni: (a) => ['Your RoamWise internship certificate', 'Namaste ' + first(a.name) + ',', '',
+    'Thank you for your work with RoamWise. Your internship certificate is here (it is also in your documents at ' + SITE + '/work/):', a.link, '',
+    'Anyone can open the link to check it is genuine. All the best for what comes next.'],
+};
+async function mailMember(env, deps, a) {
+  const m = MAIL[a.kind]; if (!m || !a.email) return;
+  const [subject, ...lines] = m(a);
+  await (deps.sendMail || sendMail)(env, { to: a.email, subject, text: [...lines, '', 'Regards,', 'RoamWise Team', 'support@roamwise.co.in'].join('\n') });
+}
+
+async function runPeople(env, today, nowMs, cfg, deps, dry) {
+  const db = env.DB; if (!db) return { connected: false, actions: [] };
+  const members = await rows(db, 'SELECT * FROM team_members');
+  if (!members) return { connected: false, actions: [] };
+  const lastLog = {}; for (const r of (await rows(db, 'SELECT member_id, MAX(day) AS d FROM team_logs GROUP BY member_id')) || []) lastLog[r.member_id] = r.d;
+  const dues = new Set(((await rows(db, "SELECT member_id, period FROM team_pay WHERE kind = 'stipend'")) || []).map((r) => r.member_id + '|' + r.period));
+  const nudged = await getJ(env, 'autopilot:nudged', {});
+  const acts = internPlan(members, { today, lastLog, nudged, dues, cfg: cfg.interns });
+  if (dry) return { connected: true, actions: acts };
+  const ev = (id, what) => db.prepare('INSERT INTO team_events (member_id, what) VALUES (?, ?)').bind(id, 'Autopilot: ' + what).run();
+  const set = (sql, ...b) => db.prepare(sql).bind(...b).run();
+  for (const a of acts) {
+    try {
+      if (a.kind === 'offer') {
+        await set("UPDATE team_members SET status = 'offered', start_date = ?, end_date = ?, role_title = COALESCE(role_title, ?), updated_at = datetime('now') WHERE id = ? AND status = 'applied'", a.start, a.end, a.track.charAt(0).toUpperCase() + a.track.slice(1) + ' intern', a.id);
+        await ev(a.id, 'offer ' + a.start + ' to ' + a.end);
+      } else if (a.kind === 'offer_lapsed') {
+        await set("UPDATE team_members SET status = 'declined', note = TRIM(COALESCE(note, '') || ' Offer lapsed ' || ?), updated_at = datetime('now') WHERE id = ? AND status = 'offered'", today, a.id);
+        await ev(a.id, 'offer lapsed');
+      } else if (a.kind === 'start_exit') {
+        await set("UPDATE team_members SET status = 'exiting', last_day = ?, exit_reason = COALESCE(exit_reason, 'Internship completed'), updated_at = datetime('now') WHERE id = ? AND status = 'active'", a.lastDay, a.id);
+        await ev(a.id, 'exit started, last day ' + a.lastDay);
+      } else if (a.kind === 'alumni') {
+        a.link = await certLink(env, a.id, nowMs);
+        await set("UPDATE team_members SET status = 'alumni', updated_at = datetime('now') WHERE id = ? AND status = 'exiting'", a.id);
+        await set("INSERT OR IGNORE INTO team_docs (id, member_id, kind, title, url) VALUES (?, ?, 'certificate', 'Internship certificate', ?)", 'cert-' + a.id, a.id, a.link);
+        await ev(a.id, 'alumni; certificate issued');
+      } else if (a.kind === 'stipend_due') {
+        await set("INSERT OR IGNORE INTO team_pay (id, member_id, kind, period, amount, status, note) VALUES (?, ?, 'stipend', ?, ?, 'due', 'Added by Autopilot on the 1st; check days worked before paying')", 'stp-' + a.id + '-' + a.period, a.id, a.period, a.amount);
+        continue;
+      }
+      if (['ask_details', 'waitlist', 'onboarding_nudge', 'log_nudge'].includes(a.kind)) nudged[{ ask_details: 'incomplete:', waitlist: 'waitlist:', onboarding_nudge: 'onb:', log_nudge: 'log:' }[a.kind] + a.id] = today;
+      await mailMember(env, deps, a);
+    } catch (_) { a.error = true; }
+  }
+  await putJ(env, 'autopilot:nudged', nudged);
+  return { connected: true, actions: acts };
+}
+
+/* ---------- money ---------- */
+async function firestoreList(env, deps, coll) {
+  if (deps.list) return deps.list(coll);
+  const sa = parseServiceAccount(env);
+  return listDocs(env, await getServiceAccountAccessToken(env), sa.project_id, coll, 2000);
+}
+const monthOf = (iso) => (iso ? istMonth(Date.parse(iso)) : '');
+
+export async function closeMonth(env, month, cfg, deps = {}) {
+  const src = {};
+  try { src.stays = await stayBook(env, month); } catch (_) { src.stays = null; }
+  try {
+    const orders = await firestoreList(env, deps, 'shopOrders');
+    src.shop = shopKpis(orders, { nowMs: Date.parse(month + '-15T12:00:00Z') }).thisMonth;
+  } catch (_) { src.shop = null; }
+  let payments = null, refunds = 0;
+  try {
+    const all = await firestoreList(env, deps, 'payments');
+    payments = all.filter((p) => p && p.status === 'paid' && p.environment !== 'sandbox' && monthOf(p.paidAt || p.created) === month);
+    refunds = all.filter((p) => p && p.refundedAt && monthOf(p.refundedAt) === month && !/^stay_/.test(String(p.id || ''))).reduce((a, p) => a + (Number(p.refundedINR) || 0), 0);
+  } catch (_) { payments = null; }
+  let creators = 0;
+  try { const run = await env.RW_KV.get('payrun:' + month, 'json'); if (run && Array.isArray(run.lines)) creators = run.lines.filter((l) => ['paid', 'sent'].includes(l.status)).reduce((a, l) => a + (Number(l.net) || 0), 0); } catch (_) { /* none */ }
+  let team = null;
+  if (env.DB) { const t = await rows(env.DB, "SELECT COALESCE(SUM(amount), 0) AS s FROM team_pay WHERE status = 'paid' AND substr(COALESCE(paid_at, created_at), 1, 7) = ?", month); team = t ? Number((t[0] || {}).s) || 0 : null; }
+  let costs = null, bank = null;
+  try {
+    const s = await capitalState(env);
+    costs = Array.isArray(s.costs) ? s.costs : null;
+    const log = (s.log || []).filter((e) => monthOf(e.at) === month);
+    if (log.length) bank = { in: log.filter((e) => e.amount > 0).reduce((a, e) => a + e.amount, 0), out: log.filter((e) => e.amount < 0).reduce((a, e) => a - e.amount, 0) };
+  } catch (_) { /* not set up */ }
+  return monthlyPnl({ month, stays: src.stays, shop: src.shop, payments, refunds, payouts: { creators }, team, costs, bank, gstRegistered: cfg.compliance.gstRegistered });
+}
+
+/* ---------- the daily cycle ---------- */
+export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps = {} } = {}) {
+  if (!env.RW_KV) return { ok: false, error: 'no_kv' };
+  const today = istDay(nowMs), cfg = await loadConfig(env), out = { at: new Date(nowMs).toISOString(), day: today, dry };
+  const sections = [];
+
+  /* people */
+  out.people = await runPeople(env, today, nowMs, cfg, deps, dry);
+  const dueStipends = env.DB ? (await rows(env.DB, "SELECT p.period, p.amount, m.name, m.upi FROM team_pay p JOIN team_members m ON m.id = p.member_id WHERE p.status = 'due' ORDER BY p.period")) || [] : [];
+  if (dueStipends.length) sections.push({ title: 'Team payments due (pay by UPI, then mark paid in Admin > Team)', items: dueStipends.map((d) => d.name + ': Rs ' + d.amount + ' for ' + d.period + (d.upi ? ' (UPI on file)' : ' (no UPI yet; they add it at /work/)')) });
+
+  /* accounting: close last month once, in the first three days */
+  const last = prevMonth(today.slice(0, 7));
+  out.pnl = await getJ(env, 'pnl:' + last, null);
+  if (!out.pnl && Number(today.slice(8)) <= 3 && !dry) {
+    out.pnl = await closeMonth(env, last, cfg, deps);
+    await putJ(env, 'pnl:' + last, out.pnl);
+    try { if (env.RECORDS) await env.RECORDS.put('books/' + last + '/pnl.json', JSON.stringify(out.pnl, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch (_) { /* KV copy is enough */ }
+    await (deps.sendMail || sendMail)(env, { to: FOUNDER, subject: 'RoamWise P&L ' + last + ': ' + (out.pnl.netProfit >= 0 ? 'profit' : 'loss') + ' Rs ' + Math.abs(out.pnl.netProfit).toLocaleString('en-IN'), text: pnlText(out.pnl) });
+  }
+  /* GST threshold watch from closed months of this financial year */
+  const fy = fyOf(today), months = [];
+  for (let m = fy + '-04'; m <= last; m = m.slice(5) === '12' ? (Number(m.slice(0, 4)) + 1) + '-01' : m.slice(0, 5) + String(Number(m.slice(5)) + 1).padStart(2, '0')) months.push(m);
+  let turnover = 0; for (const m of months) { const p = await getJ(env, 'pnl:' + m, null); if (p) turnover += Number(p.revenue) || 0; }
+  out.gst = gstWatch(turnover, cfg.compliance);
+  if (out.gst && out.gst.level !== 'ok') sections.push({ title: 'GST registration', urgent: out.gst.level === 'register_now', items: ['Turnover this financial year (closed months) is Rs ' + turnover.toLocaleString('en-IN') + ', ' + out.gst.pct + '% of the Rs ' + (out.gst.threshold / 100000) + ' lakh threshold. ' + (out.gst.level === 'register_now' ? 'Ask your CA to register for GST now, then set GST registered in Admin > Autopilot.' : 'Start collecting documents for GST registration.')] });
+
+  /* compliance */
+  const done = await getJ(env, 'autopilot:done', {});
+  out.compliance = complianceDue(today, cfg.compliance, done, 7);
+  if (out.compliance.length) sections.push({ title: 'Compliance due (mark done in Admin > Autopilot)', urgent: out.compliance.some((c) => c.overdue || c.inDays <= 1), items: out.compliance.map((c) => (c.overdue ? 'OVERDUE ' : 'In ' + c.inDays + ' day(s) ') + c.due + ': ' + c.title + ' (' + c.who + ')' + (c.why ? ' ' + c.why : '')) });
+  if (cfg.compliance.entity === 'unknown') sections.push({ title: 'Setup', items: ['Set your business type (proprietorship, LLP or private limited) in Admin > Autopilot so the ROC dates are right.'] });
+
+  /* watch what other automations could not finish */
+  try {
+    const apps = await firestoreList(env, deps, 'onboarding');
+    const review = apps.filter((a) => a.stage === 'review');
+    if (review.length) {
+      const oldest = review.map((a) => a.updatedAt || a.createdAt).filter(Boolean).sort()[0];
+      sections.push({ title: 'Partner applications that need a person', urgent: oldest && nowMs - Date.parse(oldest) > 3 * 86400000, items: [review.length + ' waiting in Admin > Onboarding (oldest ' + (oldest ? oldest.slice(0, 10) : 'unknown') + '). The rest went live by themselves.'] });
+    }
+  } catch (_) { /* Firestore not configured */ }
+  try {
+    const s = await capitalState(env);
+    if (s.lastLevel && ['short', 'critical'].includes(s.lastLevel)) sections.push({ title: 'Cash', urgent: true, items: ['Capital guard says ' + s.lastLevel + ': ' + ((s.lastEval && s.lastEval.reasons) || []).slice(0, 2).join(' ')] });
+  } catch (_) { /* not set up */ }
+  try {
+    const run = await env.RW_KV.get('payrun:' + today.slice(0, 7), 'json');
+    const wait = run && Array.isArray(run.lines) ? run.lines.filter((l) => ['needs_approval', 'manual'].includes(l.status)).length : 0;
+    if (wait) sections.push({ title: 'Payouts', items: [wait + ' creator/partner payout(s) wait for your approval in Admin > Payrun.'] });
+  } catch (_) { /* none */ }
+
+  out.sections = sections;
+  out.digest = digest(today, sections);
+  if (!dry) {
+    await putJ(env, 'autopilot:last', out);
+    if (out.digest && cfg.digest.email && !(await env.RW_KV.get('autopilot:digest:' + today))) {
+      await (deps.sendMail || sendMail)(env, { to: FOUNDER, subject: out.digest.subject, text: out.digest.text });
+      await env.RW_KV.put('autopilot:digest:' + today, '1', { expirationTtl: 3 * 86400 });
+    }
+  }
+  return out;
+}
+
+/* ---------- routes ---------- */
+async function certificate(request, env, nowMs) {
+  const u = new URL(request.url), id = String(u.searchParams.get('m') || '').slice(0, 40), k = String(u.searchParams.get('k') || '');
+  const page = (body, status = 200) => new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>RoamWise certificate</title><style>body{margin:0;background:#F4F1EA;font:16px/1.6 Georgia,serif;color:#14141C}.c{max-width:760px;margin:30px auto;background:#fff;border:3px double #C9A25B;padding:48px 40px;text-align:center}h1{font-size:30px;margin:.2em 0}small{color:#6a5a40}.n{font-size:26px;font-weight:700;margin:.6em 0}@media print{body{background:#fff}.c{margin:0}}</style></head><body>' + body + '</body></html>', { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (!env.DB || !(await verifyLink(env.WALLET_LINK_SECRET || '', 'cert', id, k, nowMs))) return page('<div class="c"><h1>Certificate not found</h1><p>This link is not valid. Ask the holder for the link in their email.</p></div>', 404);
+  const m = ((await rows(env.DB, 'SELECT name, role_title, track, start_date, last_day, end_date, status FROM team_members WHERE id = ?', id)) || [])[0];
+  if (!m || m.status !== 'alumni') return page('<div class="c"><h1>Certificate not found</h1></div>', 404);
+  return page('<div class="c"><small>ROAMWISE · ALMORA, UTTARAKHAND</small><h1>Certificate of Internship</h1><p>This certifies that</p><div class="n">' + esc(m.name) + '</div><p>completed an internship at RoamWise as <b>' + esc(m.role_title || 'Intern') + '</b> (' + esc(m.track || 'general') + ')<br>from <b>' + esc(m.start_date || '') + '</b> to <b>' + esc(m.last_day || m.end_date || '') + '</b>.</p><p style="margin-top:36px">Mohit Pandey<br><small>Founder, RoamWise · roamwise.co.in</small></p><p><small>Verified: this page is served by RoamWise from its own records (certificate ' + esc(id) + ').</small></p></div>');
+}
+
+export async function handleAutopilot(request, env, path, deps = {}, nowMs = Date.now()) {
+  if (path === 'team/certificate' && request.method === 'GET') return certificate(request, env, nowMs);
+  if (!env.RW_KV) return json({ error: 'unavailable' }, 503);
+  const auth = await requireAdmin(request, env, deps);
+  if (auth.error) return auth.error;
+  let body = {};
+  if (request.method === 'POST') { try { body = await request.json(); } catch (_) { body = {}; } }
+  if (path === 'admin/autopilot' && request.method === 'GET') {
+    const cfg = await loadConfig(env), today = istDay(nowMs), fy = fyOf(today), done = await getJ(env, 'autopilot:done', {});
+    const upcoming = [...complianceItems(fy, cfg.compliance), ...complianceItems(fy + 1, cfg.compliance)].filter((i) => i.due >= istDay(nowMs - 30 * 86400000) && i.due <= istDay(nowMs + 60 * 86400000)).map((i) => ({ ...i, done: !!done[i.id] }));
+    const pnl = []; let cursor;
+    do { const pg = await env.RW_KV.list({ prefix: 'pnl:', cursor }); for (const k of pg.keys) { const p = await getJ(env, k.name, null); if (p) pnl.push(p); } cursor = pg.list_complete ? null : pg.cursor; } while (cursor);
+    return json({ ok: true, config: cfg, last: await getJ(env, 'autopilot:last', null), compliance: upcoming, pnl: pnl.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24) });
+  }
+  if (path === 'admin/autopilot/run' && request.method === 'POST') {
+    const out = await runAutopilot(env, { nowMs, dry: body.dry === true, deps });
+    if (body.closeMonth && /^\d{4}-\d{2}$/.test(body.closeMonth)) { const p = await closeMonth(env, body.closeMonth, await loadConfig(env), deps); if (!body.dry) await putJ(env, 'pnl:' + p.month, p); out.pnl = p; }
+    return json({ ok: true, run: out });
+  }
+  if (path === 'admin/autopilot/config' && request.method === 'POST') {
+    const cur = await getJ(env, 'autopilot:cfg', {}), clean = {};
+    const num = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v))));
+    if (body.interns && typeof body.interns === 'object') {
+      const i = body.interns, c = {};
+      if ('autoOffer' in i) c.autoOffer = i.autoOffer === true;
+      for (const [k, lo, hi] of [['maxActive', 0, 50], ['offerDays', 1, 30], ['defaultMonths', 1, 12], ['startInDays', 0, 30], ['nudgeQuietDays', 1, 10], ['minNoteChars', 0, 500]]) if (k in i && Number.isFinite(Number(i[k]))) c[k] = num(i[k], lo, hi);
+      clean.interns = { ...(cur.interns || {}), ...c };
+    }
+    if (body.compliance && typeof body.compliance === 'object') {
+      const i = body.compliance, c = {};
+      if (['proprietorship', 'llp', 'pvt_ltd', 'unknown'].includes(i.entity)) c.entity = i.entity;
+      for (const k of ['gstRegistered', 'tds', 'taxAudit', 'advanceTax']) if (k in i) c[k] = i[k] === true;
+      if ('gstThreshold' in i && Number(i.gstThreshold) > 0) c.gstThreshold = num(i.gstThreshold, 100000, 100000000);
+      if ('domainRenewal' in i) c.domainRenewal = /^\d{4}-\d{2}-\d{2}$/.test(i.domainRenewal) ? i.domainRenewal : '';
+      clean.compliance = { ...(cur.compliance || {}), ...c };
+    }
+    if (body.digest && typeof body.digest === 'object' && 'email' in body.digest) clean.digest = { email: body.digest.email === true };
+    const next = { ...cur, ...clean };
+    await putJ(env, 'autopilot:cfg', next);
+    return json({ ok: true, config: mergeConfig(next) });
+  }
+  if (path === 'admin/autopilot/done' && request.method === 'POST') {
+    const id = String(body.id || '').slice(0, 80); if (!/^[a-z0-9]+:\d{4}-\d{2}-\d{2}$/.test(id)) return json({ error: 'bad_id' }, 400);
+    const d = await getJ(env, 'autopilot:done', {}); if (body.undo) delete d[id]; else d[id] = istDay(nowMs);
+    await putJ(env, 'autopilot:done', d);
+    return json({ ok: true, done: d });
+  }
+  return json({ error: 'not_found' }, 404);
+}

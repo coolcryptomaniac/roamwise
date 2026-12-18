@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0f14">
+<title>Autopilot — RoamWise Admin</title>
+<link rel="icon" href="../../icons/favicon-32.png">
+<link rel="stylesheet" href="../hub.css">
+<style>
+.ap-wrap{max-width:980px;margin:0 auto;padding:18px 14px 60px}.ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.ap-card{border:1px solid #ffffff22;border-radius:14px;padding:14px;background:#ffffff0a}.ap-card small{display:block;opacity:.75;font-size:12px}.ap-card b{display:block;font-size:22px;margin:4px 0}
+.ap-alert{border-left:4px solid #e8ba6c;background:#e8ba6c1f;padding:10px 12px;border-radius:8px;margin:8px 0}.ap-urgent{border-left-color:#ef4444;background:#ef44441f}.ap-ok{border-left:4px solid #14b8a6;background:#14b8a61f;padding:10px 12px;border-radius:8px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #ffffff1a}td.n,th.n{text-align:right}
+.ap-scroll{overflow-x:auto}.ap-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}.ap-form input,.ap-form select{padding:10px;border-radius:9px;border:1px solid #ffffff33;background:#0b0f14;color:inherit;font-size:14px;min-width:0;width:100%}.ap-form label{font-size:13px;opacity:.85}.ap-muted{opacity:.7;font-size:13px}.ap-done{opacity:.5;text-decoration:line-through}
+</style>
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script></head>
+<body>
+<div id="aAuth" class="hb-auth" hidden>
+  <form id="aLogin" class="hb-login">
+    <span class="hb-kicker">FOUNDER ACCESS</span>
+    <h1>Autopilot</h1>
+    <p>The daily cycle that runs people, accounts and compliance. Sign in with the founder account.</p>
+    <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required>
+    <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" required>
+    <button class="hb-btn hb-primary" type="submit">Sign in</button>
+    <p id="aAuthMsg" class="hb-err" role="alert"></p>
+    <a class="hb-link" href="?demo=1">Preview with sample data</a>
+  </form>
+</div>
+<main class="ap-wrap" id="aMain" hidden>
+  <a class="hb-link" href="/admin/hub.html">← Admin hub</a>
+  <h1>Autopilot</h1>
+  <p class="ap-muted">Runs every morning by itself. You get one email only when something needs a person. Onboarding of properties, artists and creators, payouts, cash watch, monthly CA books, shop, referrals and contests already run on their own; this page shows what they could not finish, plus interns, the monthly profit and loss, and the compliance calendar.</p>
+  <p class="ap-muted" id="aAt"></p>
+  <h2>Needs you</h2>
+  <div id="aNeeds"></div>
+  <h2>Profit and loss by month</h2>
+  <p class="ap-muted">Closed by itself on the 1st from the stay book, shop orders, payments, payouts, team pay and your running-cost list (Admin &gt; Capital). Revenue is after GST.</p>
+  <div class="ap-scroll"><table><thead><tr><th>Month</th><th class="n">Revenue</th><th class="n">Cost of sales</th><th class="n">Gross profit</th><th class="n">Running costs</th><th class="n">Net</th><th>Missing</th></tr></thead><tbody id="aPnl"></tbody></table></div>
+  <p><label class="ap-muted">Close a month now <input id="aMonth" type="month"></label> <button class="hb-btn" id="aClose" type="button">Close month</button></p>
+  <h2>Interns: today's automatic actions</h2>
+  <div class="ap-scroll"><table><thead><tr><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody id="aPeople"></tbody></table></div>
+  <h2>Compliance calendar (next 60 days)</h2>
+  <p class="ap-muted">Usual due dates; your CA confirms the exact ones and any extensions. Not legal or tax advice.</p>
+  <div class="ap-scroll"><table><thead><tr><th>Due</th><th>What</th><th>Who</th><th></th></tr></thead><tbody id="aComp"></tbody></table></div>
+  <h2>Settings</h2>
+  <div class="ap-card">
+    <div class="ap-form">
+      <label>Business type<select id="cEntity"><option value="unknown">Not set</option><option value="proprietorship">Proprietorship</option><option value="llp">LLP</option><option value="pvt_ltd">Private limited</option></select></label>
+      <label>GST registered<select id="cGst"><option value="false">No</option><option value="true">Yes</option></select></label>
+      <label>Payouts deduct TDS<select id="cTds"><option value="true">Yes</option><option value="false">No</option></select></label>
+      <label>Tax audit case<select id="cAudit"><option value="false">No</option><option value="true">Yes</option></select></label>
+      <label>Domain renews on<input id="cDomain" type="date"></label>
+      <label>Offer interns automatically<select id="iAuto"><option value="true">Yes</option><option value="false">No, I decide</option></select></label>
+      <label>Most interns at once<input id="iMax" type="number" min="0" max="50"></label>
+      <label>Internship length (months)<input id="iMonths" type="number" min="1" max="12"></label>
+      <label>Founder email<select id="dEmail"><option value="true">Only when something needs me</option><option value="false">Off</option></select></label>
+    </div>
+    <p><button class="hb-btn hb-primary" id="aSave" type="button">Save settings</button> <button class="hb-btn" id="aDry" type="button">Preview a run</button> <button class="hb-btn" id="aRun" type="button">Run now</button></p>
+  </div>
+  <p id="aMsg" class="ap-muted" role="status"></p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/partner/config.js"></script>
+<script src="autopilot.js"></script>
+</body>
+</html>
