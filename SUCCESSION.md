@@ -45,6 +45,12 @@ Continuity mode is in Admin > Autopilot and the logic is in `worker/lib/continui
 
 The AI staff (Admin > Autopilot) keep daily work going under the same limits as before. Nothing they do needs the founder personally, but anything that needed the founder now needs a director.
 
+### Company memory and the watchdog
+
+- **Decision log and year letter.** Anyone running RoamWise records each important decision in one line (what and why) in Admin > Autopilot. Every April the year's money, decisions and reviews become a letter stored for good in the company records (`chronicle/`). A successor reads these first.
+- **Long-range deadlines and hazards.** `worker/lib/horizon.mjs` lists dated deadlines years ahead (data-protection law, encryption changes in 2030 and 2035, the 2038 clock rollover) and the hill hazard calendar. Autopilot announces each one when it is time to prepare.
+- **Who watches the watcher.** A daily GitHub job (`autopilot-watch.yml`) asks the Worker when Autopilot last ran and fails, which emails the repository owner, if it has been silent for 48 hours. GitHub pauses scheduled jobs in a repository with no activity for 60 days; the yearly succession drill includes checking that this job is still enabled.
+
 ## 4. How it keeps growing without the founder
 
 - The board, advised by the stewards, chooses one of three paths: run it with a hired operator (salary plus profit share, no control), merge with a mission-aligned company, or sell. Selling needs the mission lock's consent, if one was set up.

@@ -8,6 +8,8 @@
  *   SEASONS      starting demand shape for the Kumaon/Garhwal hills, replaced by RoamWise's own months once a year of
  *                books exists (seasonShape)
  *   EVENTS       dated multi-year events with a lead time for packages and marketing
+ *   MILESTONES   dated one-off deadlines and openings years ahead (law, technology, infrastructure, data)
+ *   HAZARDS      the Himalayan hazard calendar by month, with what to do
  *   AI_STAFF     the AI "employees": what each may do alone, what needs the founder, what runs it
  *   cashForecast 13-week cash view from balance, costs, known dues and the season
  *   fraudSignals cross-account checks the per-request checks cannot see
@@ -47,6 +49,7 @@ export const REGISTER = Object.freeze([
   { id: 'village-photos', area: 'content', cadence: 'monthly', by: 'auto:village-atlas', title: 'Openly licensed village photos (Wikimedia Commons, with author and licence)', where: 'tools/village-atlas' },
   { id: 'connectors', area: 'technology', cadence: 'monthly', by: 'review', title: 'Connectors and plugins: still free tier, still working, anything better', where: 'Admin > Autopilot' },
   /* quarterly */
+  { id: 'agent-commerce', area: 'technology', cadence: 'quarterly', by: 'review', title: 'AI agents that book and pay for people (MCP connector, agent checkout protocols, UPI agent payments): stay discoverable and bookable by them', where: 'worker MCP server, payments' },
   { id: 'ai-models', area: 'technology', cadence: 'quarterly', by: 'review', title: 'AI models and providers: price, quality, free quotas, new abilities (agents, voice, video)', where: 'worker AI routing' },
   { id: 'pricing', area: 'sales', cadence: 'quarterly', by: 'founder', title: 'Plan prices, commission and season rates', where: 'PRICING docs' },
   { id: 'supporters', area: 'people', cadence: 'quarterly', by: 'founder', title: 'Advisors, angels and supporters: who helps, who has gone quiet, who to thank', where: 'project doc: supporter charter' },
@@ -59,12 +62,23 @@ export const REGISTER = Object.freeze([
   { id: 'policies', area: 'compliance', cadence: 'yearly', by: 'review', title: 'Privacy, terms, refund and partner agreements against current law', where: 'compliance/registry.mjs' },
   { id: 'season-shape', area: 'sales', cadence: 'yearly', by: 'auto:autopilot', title: 'Demand by month, learned from our own books', where: 'horizon.mjs seasonShape' },
   { id: 'brand-assets', area: 'marketing', cadence: 'yearly', by: 'review', title: 'Photos, videos and copy refreshed; licences still valid', where: 'assets/' },
+  { id: 'stay-rules', area: 'compliance', cadence: 'yearly', by: 'review', title: 'Uttarakhand homestay and tourism registration rules and land law: every listed stay holds a valid state registration; resident-owner rules respected', where: 'partner onboarding' },
+  { id: 'crowd-rules', area: 'operations', cadence: 'yearly', by: 'review', title: 'Yatra registration, daily caps, vehicle and entry fees, protected-area permits for our routes', where: 'itinerary library' },
+  { id: 'infrastructure', area: 'sales', cadence: 'yearly', by: 'review', title: 'New rail, road, ropeway, airport and heliport links; satellite and mobile internet reaching our villages', where: 'itinerary library, village atlas' },
+  { id: 'hazard-map', area: 'risk', cadence: 'yearly', by: 'review', title: 'Hazard check of every listed stay: river terrace, slope, glacial-lake valley, fire line, road cut-off; emergency contact card current', where: 'partner records' },
+  { id: 'culture-archive', area: 'content', cadence: 'yearly', by: 'review', title: 'Living archive with consent: Kumaoni and Garhwali words, songs, recipes, crafts and elders\' stories for each village', where: 'village atlas, R2 media' },
+  { id: 'accessible-travel', area: 'sales', cadence: 'yearly', by: 'review', title: 'Stays and trips that suit older and less mobile travellers (steps, toilets, medical distance), labelled honestly', where: 'stay listings' },
+  { id: 'vendor-exit', area: 'continuity', cadence: 'yearly', by: 'review', title: 'Exit drill: could we leave any one provider (hosting, database, payments, AI, email) within 30 days using our own plain-file exports?', where: 'tools/backup/RESTORE.md' },
+  { id: 'chronicle', area: 'continuity', cadence: 'yearly', by: 'auto:autopilot', title: 'Year-in-review letter and decision log, kept for good', where: 'Admin > Autopilot (company memory)' },
   { id: 'succession-drill', area: 'continuity', cadence: 'yearly', by: 'founder', title: 'Succession drill: stewards still right, they can restore a backup, sealed recovery envelope current, will and share nominations up to date', where: 'SUCCESSION.md' },
   { id: 'domain-prepay', area: 'continuity', cadence: 'yearly', by: 'founder', title: 'Domain prepaid several years ahead; company (not a person) is the owner of every account', where: 'SUCCESSION.md' },
   { id: 'disaster-plan', area: 'risk', cadence: 'yearly', by: 'founder', title: 'Monsoon and disaster plan: guest evacuation contacts, refunds, partner checks before July', where: 'project docs' },
   /* decadal */
   { id: 'census', area: 'data', cadence: 'decadal', by: 'review', title: 'Census village data (Census 2027 replaces 2011 when published)', where: 'data/atlas' },
   { id: 'satellite', area: 'data', cadence: 'decadal', by: 'review', title: 'Open satellite and map layers (Sentinel, ISRO Bhuvan, OpenStreetMap); Google Earth imagery may be viewed, not copied', where: 'tools/village-atlas' },
+  { id: 'travellers', area: 'sales', cadence: 'decadal', by: 'founder', title: 'Who travels: an older India, new small-town middle class, the diaspora, foreign visitors; redesign products for them', where: 'project docs' },
+  { id: 'signing-keys', area: 'continuity', cadence: 'decadal', by: 'founder', title: 'Long-lived keys and registrations: app signing key expiry, domain (10-year maximum term), trademarks, company filings', where: 'SUCCESSION.md' },
+  { id: 'energy-transport', area: 'operations', cadence: 'decadal', by: 'review', title: 'How people reach the hills: electric vehicles and charging, rail, ropeways, air taxis; partner readiness', where: 'project docs' },
   { id: 'climate', area: 'risk', cadence: 'decadal', by: 'review', title: 'Climate shift: snowline, monsoon pattern, heat; which routes and months change', where: 'project docs' },
   { id: 'platform-shift', area: 'technology', cadence: 'decadal', by: 'founder', title: 'How people book travel (apps, AI agents, wearables); rebuild what no longer fits', where: 'ARCHITECTURE.md' },
   /* fixed: should not change without a deliberate founder decision */
@@ -108,8 +122,34 @@ export const EVENTS = Object.freeze([
   { id: 'ardh-kumbh-2027', title: 'Haridwar Ardh Kumbh (Amrit Snan 6 Mar, 8 Mar, 14 Apr)', start: '2027-01-14', end: '2027-04-20', lead: 90, note: 'Haridwar/Rishikesh stays sell out; hills get overflow' },
   { id: 'raj-jat-2027', title: 'Nanda Devi Raj Jat (12-yearly; postponed from 2026, schedule due Basant Panchami 2027)', start: '2027-08-15', end: '2027-09-15', lead: 120, approx: true, note: 'Chamoli; Kumaon deities join. Dates to confirm.' },
   { id: 'kumbh-2033', title: 'Haridwar Purna Kumbh (12 years after 2021)', start: '2033-01-14', end: '2033-04-30', lead: 365, approx: true, note: 'Plan partners two years ahead' },
+  { id: 'eclipse-2034', title: 'Total solar eclipse, 20 March 2034 (totality over Kashmir and Ladakh about 2 minutes; partial in Uttarakhand)', start: '2034-03-20', end: '2034-03-20', lead: 540, note: 'Once-in-decades demand; stays in the path book out a year ahead' },
   { id: 'raj-jat-2039', title: 'Next Nanda Devi Raj Jat (about 12 years after 2027)', start: '2039-08-15', end: '2039-09-15', lead: 365, approx: true },
 ]);
+
+/* Dated one-off deadlines and openings beyond the yearly cycle. lead = days before `on` to start preparing.
+ * Checked Dec 2026 against official notices and news reports; approx = the date is a published target, not a fact. */
+export const MILESTONES = Object.freeze([
+  { id: 'census-2027', kind: 'data', on: '2027-03-01', lead: 60, title: 'Census 2027 reference date; village tables follow', todo: 'Replace 2011 village figures in the atlas as tables are published; recount empty and reviving villages' },
+  { id: 'dpdp-full', kind: 'law', on: '2027-05-13', lead: 180, title: 'Data protection law (DPDP Act and Rules) fully in force', todo: 'With a lawyer: consent notices in plain words, notices to existing users, breach reporting, deletion on request, a named contact' },
+  { id: 'rail-karnaprayag', kind: 'infra', on: '2028-12-31', lead: 365, approx: true, title: 'Rishikesh to Karnaprayag rail line (official target)', todo: 'Rail-linked Garhwal trips; partners near the 12 stations; expect more short-stay visitors' },
+  { id: 'pqc-deprecated', kind: 'tech', on: '2030-12-31', lead: 730, title: 'Today\'s public-key encryption (RSA, elliptic-curve) deprecated under NIST guidance', todo: 'Confirm hosting, sign-in, payments and backups use post-quantum-safe options; re-encrypt long-kept backups' },
+  { id: 'pqc-disallowed', kind: 'tech', on: '2035-12-31', lead: 730, title: 'RSA and elliptic-curve encryption disallowed under NIST guidance', todo: 'Nothing we run or store may depend on them' },
+  { id: 'y2038', kind: 'tech', on: '2038-01-19', lead: 1095, title: 'Year-2038 clock rollover (32-bit time)', todo: 'Our own date logic is tested past 2076; confirm every provider and library we depend on has no 32-bit time' },
+  { id: 'india-100', kind: 'vision', on: '2047-08-15', lead: 730, title: 'India at 100', todo: 'Publish what RoamWise changed in 20 years: villages revived, money sent to hosts, zero guest money lost' },
+  { id: 'roamwise-50', kind: 'vision', on: '2076-08-15', lead: 1095, title: 'RoamWise at 50', todo: 'Hand the next 50 years to the stewards with the full chronicle' },
+]);
+
+/* Hazard calendar for the Kumaon and Garhwal hills. months: 1-12. Guidance for planning and partner care, not a
+ * forecast; live warnings come from the advisory scout and official channels. */
+export const HAZARDS = Object.freeze([
+  { id: 'forest-fire', months: [3, 4, 5, 6], title: 'Forest fire season', todo: 'Check smoke and road status before sending guests to pine-belt stays; no bonfires' },
+  { id: 'monsoon', months: [7, 8, 9], title: 'Cloudbursts, landslides and flash floods', todo: 'Flexible dates only; avoid riverbank and steep-slope stays; partner check-in call before every arrival' },
+  { id: 'glacial-lake', months: [6, 7, 8, 9], title: 'Glacial-lake outburst floods in high valleys', todo: 'No stays on river terraces below glacier valleys in these months' },
+  { id: 'snow-ice', months: [12, 1, 2], title: 'Snow, black ice and high-road closures', todo: 'Daylight driving, chains or local drivers, a buffer day at each end' },
+  { id: 'yatra-crowd', months: [5, 6, 9, 10], title: 'Pilgrimage crowding and registration caps', todo: 'Confirm registration and slot before taking money; offer quieter alternatives' },
+  { id: 'earthquake', months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], title: 'Earthquake (the whole state is in the highest seismic zones)', todo: 'Every partner keeps the emergency card; yearly check of exits and assembly points' },
+]);
+export const hazardsNow = (today) => { const m = Number(String(today).slice(5, 7)); return HAZARDS.filter((h) => h.months.includes(m)); };
 
 /* The AI "employees". Each runs as code or a scheduled task, never with more power than listed here. */
 export const AI_STAFF = Object.freeze([
@@ -141,6 +181,13 @@ export function eventsAhead(today, days = 30) {
   return EVENTS.map((e) => ({ ...e, prepFrom: addDays(e.start, -e.lead) }))
     .filter((e) => e.end >= today && e.prepFrom <= addDays(today, days))
     .map((e) => ({ ...e, phase: e.start <= today ? 'on now' : e.prepFrom <= today ? 'prepare now' : 'prepare from ' + e.prepFrom }));
+}
+
+/* Milestones whose preparation window is open or opens within `days` (past ones drop off 30 days after the date). */
+export function milestonesAhead(today, days = 30) {
+  return MILESTONES.map((m) => ({ ...m, prepFrom: addDays(m.on, -m.lead) }))
+    .filter((m) => m.on >= addDays(today, -30) && m.prepFrom <= addDays(today, days))
+    .map((m) => ({ ...m, phase: m.on < today ? 'passed: confirm it is done' : m.prepFrom <= today ? 'prepare now' : 'prepare from ' + m.prepFrom }));
 }
 
 /* 13-week cash view. balance: today's free cash; monthlyCost: listed or estimated; monthlyIn: average monthly
@@ -178,12 +225,14 @@ export function fraudSignals({ accounts = [], refunds = [], today }) {
 }
 
 /* Monday list for the founder digest. */
-export function weekAhead(today, { compliance = [], reviews = [], events = [] } = {}) {
+export function weekAhead(today, { compliance = [], reviews = [], events = [], milestones = [] } = {}) {
   const items = [];
   for (const c of compliance) items.push(c.due + ': ' + c.title);
   for (const e of events) items.push(e.title + ' (' + e.phase + ')' + (e.note ? ': ' + e.note : ''));
   for (const r of reviews) items.push((r.overdue ? 'Review overdue: ' : 'Review by ' + r.due + ': ') + r.title + (r.by === 'ca' ? ' (with the CA)' : ''));
+  for (const x of milestones) items.push(x.on + (x.approx ? ' (target)' : '') + ': ' + x.title + ' (' + x.phase + '). ' + x.todo + '.');
+  for (const h of hazardsNow(today)) if (h.id !== 'earthquake') items.push('Hazard this month: ' + h.title + '. ' + h.todo + '.');
   const m = Number(today.slice(5, 7)), next = SEASONS[m % 12];
-  items.push('Season: ' + SEASONS[m - 1].note + '. Next month: ' + next.prep + '.');
+  items.push('Season now: ' + SEASONS[m - 1].note + '. To be ready for next month: ' + next.prep + '.');
   return items;
 }

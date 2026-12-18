@@ -54,7 +54,7 @@ test('fraud signals: shared phone across 3 accounts, refund bursts, masked hints
 test('week ahead always says what the season needs', () => {
   const w = weekAhead('2026-12-21', { compliance: [{ due: '2027-01-07', title: 'TDS' }], events: eventsAhead('2026-12-21', 30) });
   assert.ok(w.some((x) => /Ardh Kumbh/.test(x)));
-  assert.match(w[w.length - 1], /Next month: Push snow/);
+  assert.match(w[w.length - 1], /next month: Push snow/);
 });
 
 import { cleanConfig, stageOf, mailDue, handoverText } from '../worker/lib/continuity.mjs';
@@ -73,4 +73,61 @@ test('continuity stages: ok, remind, warn, handover; none without stewards', () 
   assert.equal(mailDue(cfg, { ...st, handedOverAt: 'x' }, { stage: 'handover' }, T0 + 30 * D), false);
   const t = handoverText({ steward: cfg.stewards[0], days: 28, facts: {} });
   assert.match(t, /safe mode/); assert.doesNotMatch(t, /\bRs\b|₹|password/i);
+});
+
+import { MILESTONES, HAZARDS, milestonesAhead, hazardsNow } from '../worker/lib/horizon.mjs';
+import { fyLabel, fyMonths, cleanDecision, addDecision, yearInReview, yearLetter } from '../worker/lib/chronicle.mjs';
+import { complianceItems, internPlan, DEFAULT_CONFIG, istDay } from '../worker/lib/autopilot-core.mjs';
+import { signLink, verifyLink } from '../worker/lib/wallet-core.js';
+
+test('milestones: well formed, open by lead time, drop off 30 days after the date', () => {
+  assert.equal(new Set(MILESTONES.map((m) => m.id)).size, MILESTONES.length);
+  for (const m of MILESTONES) { assert.match(m.on, /^\d{4}-\d{2}-\d{2}$/, m.id); assert.ok(m.lead > 0 && m.title && m.todo, m.id); }
+  const now = milestonesAhead('2026-12-18', 30);
+  assert.equal(now.find((m) => m.id === 'dpdp-full').phase, 'prepare now');
+  assert.ok(!now.some((m) => m.id === 'y2038'), 'far deadlines stay quiet until their window');
+  assert.equal(milestonesAhead('2035-02-01', 0).find((m) => m.id === 'y2038').phase, 'prepare now');
+  assert.equal(milestonesAhead('2027-05-20', 0).find((m) => m.id === 'dpdp-full').phase, 'passed: confirm it is done');
+  assert.ok(!milestonesAhead('2027-07-01', 0).some((m) => m.id === 'dpdp-full'));
+});
+
+test('hazard calendar by month, and the Monday list carries hazards and milestones', () => {
+  assert.deepEqual(hazardsNow('2027-07-10').map((h) => h.id).sort(), ['earthquake', 'glacial-lake', 'monsoon']);
+  assert.deepEqual(hazardsNow('2026-12-18').map((h) => h.id).sort(), ['earthquake', 'snow-ice']);
+  for (const h of HAZARDS) assert.ok(h.months.every((m) => m >= 1 && m <= 12) && h.todo, h.id);
+  const w = weekAhead('2027-07-12', { milestones: milestonesAhead('2027-07-12', 30) });
+  assert.ok(w.some((x) => /Hazard this month: Cloudbursts/.test(x)));
+  assert.ok(!w.some((x) => /Earthquake/.test(x)), 'the all-year hazard is not repeated every Monday');
+});
+
+test('chronicle: financial-year months, totals, letter, and safe decision notes', () => {
+  assert.equal(fyLabel(2026), 'FY2026-27');
+  assert.deepEqual([fyMonths(2026)[0], fyMonths(2026)[8], fyMonths(2026)[11]], ['2026-04', '2026-12', '2027-03']);
+  assert.equal(cleanDecision('  <b>Keep</b>\nit\tfor   hosts '), 'b Keep /b it for hosts');
+  assert.equal(addDecision([], 'short', 'x').ok, false);
+  const d = addDecision([], 'Prepaid the domain for five years so it can never lapse.', '2026-12-18T10:00:00Z');
+  assert.equal(d.ok, true); assert.equal(d.list[0].by, 'founder');
+  const r = yearInReview({ fyStart: 2026, decisions: d.list, reviewed: { 'ai-models': '2027-01-10', pricing: '2025-01-01' },
+    pnls: [{ month: '2026-12', revenue: 1000, grossProfit: 600, operating: 900, netProfit: -300, byStream: { stays: 1000 } }, { month: '2027-01', revenue: 3000, grossProfit: 2000, operating: 900, netProfit: 1100, byStream: { stays: 2500, shop: 500 } }, { month: '2025-12', revenue: 99999 }] });
+  assert.equal(r.revenue, 4000); assert.equal(r.netProfit, 800); assert.equal(r.monthsClosed, 2); assert.equal(r.missingMonths.length, 10);
+  assert.equal(r.best.month, '2027-01'); assert.equal(r.worst.month, '2026-12'); assert.equal(r.profitableMonths, 1);
+  assert.deepEqual(r.byStream, { stays: 3500, shop: 500 }); assert.deepEqual(r.reviewedThisYear, ['ai-models']);
+  const t = yearLetter(r, { milestonesNext: [{ on: '2027-05-13', title: 'Data protection law' }] });
+  assert.match(t, /FY2026-27/); assert.match(t, /NET PROFIT: Rs 800/); assert.match(t, /Prepaid the domain for five years/); assert.match(t, /2027-05-13: Data protection law/);
+});
+
+test('built to last: the date logic holds through 2038 and to 2076', async () => {
+  assert.equal(istDay(Date.parse('2038-01-19T03:14:08Z')), '2038-01-19', 'past the 32-bit rollover second');
+  const c = complianceItems(2075, { ...DEFAULT_CONFIG.compliance, gstRegistered: true, entity: 'pvt_ltd' });
+  assert.equal(new Set(c.map((i) => i.id)).size, c.length);
+  assert.ok(c.every((i) => !Number.isNaN(Date.parse(i.due))) && c.some((i) => i.id === 'tdspay:2076-04-30'));
+  /* 29 February 2076 exists; an offer made that week ends on a real date */
+  const offer = internPlan([{ id: 'a', name: 'A', email: 'a@x.in', phone: '9', college: 'C', note: 'x'.repeat(80), status: 'applied', created_at: '2076-02-20' }], { today: '2076-02-26', cfg: DEFAULT_CONFIG.interns })[0];
+  assert.equal(offer.start, '2076-02-29'); assert.equal(offer.end, '2076-04-29');
+  const f = cashForecast({ today: '2075-12-20', balance: 100000, monthlyCost: 10000, monthlyIn: 10000 });
+  assert.equal(f.rows.length, 13); assert.ok(f.rows[12].week.startsWith('2076-03'));
+  const t0 = Date.parse('2026-12-18T00:00:00Z'), fifty = 50 * 365 * 86400000;
+  const k = await signLink('secret', 'cert', 'member-1', t0 + fifty);
+  assert.equal(await verifyLink('secret', 'cert', 'member-1', k, t0 + fifty - 86400000), true, 'a certificate link still verifies 50 years on');
+  assert.equal(await verifyLink('secret', 'cert', 'member-2', k, t0), false);
 });

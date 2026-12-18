@@ -231,3 +231,48 @@ test('continuity: silent founder triggers reminders, then handover with payout h
   assert.equal(back.status, 200);
   assert.equal(capState.hold.on, false); assert.ok(!env.RW_KV.m.has('continuity:safe'));
 });
+
+test('heartbeat is public, says only when Autopilot last ran, and goes stale after 48 hours', async () => {
+  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const hb = async (t) => (await handleAutopilot(new Request('https://x/autopilot/heartbeat'), env, 'autopilot/heartbeat', {}, t)).json();
+  assert.deepEqual(await hb(NOW), { ok: true, lastRun: null, ageHours: null, stale: false });
+  await runAutopilot(env, { nowMs: NOW, deps });
+  const fresh = await hb(NOW + 5 * 3600e3);
+  assert.deepEqual(Object.keys(fresh).sort(), ['ageHours', 'lastRun', 'ok', 'stale']);
+  assert.equal(fresh.ageHours, 5); assert.equal(fresh.stale, false);
+  assert.equal((await hb(NOW + 72 * 3600e3)).stale, true);
+});
+
+test('a long-range deadline is announced once, on the day its preparation window opens', async () => {
+  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const first = await runAutopilot(env, { nowMs: NOW, deps });
+  assert.ok(first.sections.some((s) => /Long-range deadline/.test(s.title) && /Data protection law/.test(s.items[0])));
+  const second = await runAutopilot(env, { nowMs: NOW + 86400000, deps });
+  assert.ok(!second.sections.some((s) => /Long-range deadline/.test(s.title)));
+});
+
+test('company memory: decisions are recorded, and April writes the year letter once', async () => {
+  const env = { RW_KV: kv(), WALLET_LINK_SECRET: 's' };
+  const mails = [], r2 = new Map();
+  env.RECORDS = { get: async () => null, put: async (k, v) => { r2.set(k, v); } };
+  const deps = { sendMail: async (_e, m) => { mails.push(m); }, list: async () => [], requireAdmin: async () => ({ uid: 'f' }) };
+  const post = (text, t) => handleAutopilot(new Request('https://x/admin/autopilot/decision', { method: 'POST', body: JSON.stringify({ text }) }), env, 'admin/autopilot/decision', deps, t);
+  assert.equal((await post('no', NOW)).status, 400);
+  assert.equal((await post('Prepaid the domain for five years so it can never lapse.', NOW)).status, 200);
+  await env.RW_KV.put('pnl:2027-01', JSON.stringify({ month: '2027-01', revenue: 5000, grossProfit: 3000, operating: 1000, netProfit: 2000, byStream: { stays: 5000 } }));
+  const view = await (await handleAutopilot(new Request('https://x/admin/autopilot'), env, 'admin/autopilot', deps, NOW)).json();
+  assert.equal(view.chronicle.fy, 'FY2026-27'); assert.equal(view.chronicle.decisions.length, 1);
+  assert.ok(view.horizon.milestones.length >= 6 && view.horizon.hazardsNow.includes('snow-ice'));
+  const april = Date.parse('2027-04-05T03:30:00Z');
+  const out = await runAutopilot(env, { nowMs: april, deps });
+  assert.equal(out.chronicle, 'FY2026-27');
+  const letter = mails.find((m) => /year in review FY2026-27/.test(m.subject));
+  assert.match(letter.text, /Prepaid the domain for five years/); assert.match(letter.text, /NET PROFIT: Rs 2,000/);
+  assert.ok(r2.has('chronicle/FY2026-27.json') && r2.has('chronicle/FY2026-27.txt'));
+  await runAutopilot(env, { nowMs: april + 86400000, deps });
+  assert.equal(mails.filter((m) => /year in review/.test(m.subject)).length, 1, 'written once');
+  const later = await (await handleAutopilot(new Request('https://x/admin/autopilot'), env, 'admin/autopilot', deps, april + 86400000)).json();
+  assert.equal(later.chronicle.years[0].fy, 'FY2026-27'); assert.equal(later.chronicle.fy, 'FY2027-28');
+});

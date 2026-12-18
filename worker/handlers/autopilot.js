@@ -22,7 +22,10 @@
  *   POST /admin/autopilot/checkin     founder: check in (continuity)
  *   POST /admin/autopilot/continuity  founder: { enabled, quietDays, graceDays, stewards: [{ name, email, role }] }
  *   GET  /continuity/checkin?k=       public: one-tap founder check-in from the reminder email (signed, 14 days)
- * Storage: RW_KV autopilot:cfg, autopilot:last, autopilot:nudged, autopilot:done, autopilot:digest:<day>, pnl:<YYYY-MM>. */
+ *   POST /admin/autopilot/decision    admin: { text } adds a one-line decision note to this year's chronicle
+ *   GET  /autopilot/heartbeat         public: { lastRun, ageHours, stale } and nothing else (the watchdog workflow reads it)
+ * Storage: RW_KV autopilot:cfg, autopilot:last, autopilot:nudged, autopilot:done, autopilot:digest:<day>, pnl:<YYYY-MM>,
+ * horizon:reviewed, horizon:ms:<id>, chronicle:<fy>:decisions, chronicle:<fy>:letter, continuity:cfg|state|safe. R2: books/, chronicle/. */
 import { json } from '../lib/http.js';
 import { sendMail } from '../lib/mailer.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
@@ -33,7 +36,8 @@ import { readState as capitalState, writeState as writeCapital } from '../lib/ca
 import { cleanConfig as cleanContinuity, stageOf, mailDue, handoverText } from '../lib/continuity.mjs';
 import { entries as stayBook } from './stay-books.js';
 import { requireAdmin } from './company-ledger.js';
-import { REGISTER, SEASONS, EVENTS, AI_STAFF, reviewsDue, eventsAhead, cashForecast, fraudSignals, weekAhead, seasonShape } from '../lib/horizon.mjs';
+import { REGISTER, SEASONS, EVENTS, AI_STAFF, MILESTONES, HAZARDS, reviewsDue, eventsAhead, milestonesAhead, hazardsNow, cashForecast, fraudSignals, weekAhead, seasonShape } from '../lib/horizon.mjs';
+import { fyLabel, fyMonths, addDecision, yearInReview, yearLetter } from '../lib/chronicle.mjs';
 import { mergeConfig, internPlan, monthlyPnl, pnlText, complianceDue, complianceItems, fyOf, gstWatch, digest, istDay, istMonth, prevMonth } from '../lib/autopilot-core.mjs';
 
 const FOUNDER = 'founder@roamwise.co.in', SITE = 'https://roamwise.co.in', API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -241,6 +245,14 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
   const reviewed = await getJ(env, 'horizon:reviewed', {});
   out.reviews = reviewsDue(today, reviewed, { within: 7 });
   out.events = eventsAhead(today, 30);
+  out.milestones = milestonesAhead(today, 30);
+  out.hazards = hazardsNow(today);
+  /* a long-range deadline gets one notice on the day its preparation window opens (then it lives in the Monday list) */
+  for (const m of out.milestones.filter((x) => x.phase === 'prepare now')) {
+    if (await env.RW_KV.get('horizon:ms:' + m.id)) continue;
+    sections.push({ title: 'Long-range deadline: time to start preparing', items: [m.on + (m.approx ? ' (target)' : '') + ': ' + m.title + '. ' + m.todo + '.'] });
+    if (!dry) await env.RW_KV.put('horizon:ms:' + m.id, today);
+  }
   const closed = []; for (let i = 1, m = last; i <= 24; i++, m = prevMonth(m)) { const p = await getJ(env, 'pnl:' + m, null); if (p) closed.push(p); }
   out.season = seasonShape(closed);
   try {
@@ -260,7 +272,7 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
     if (out.fraud.length) sections.push({ title: 'Possible fraud to look at (nothing was blocked)', items: out.fraud.map((f) => f.kind.replace(/_/g, ' ') + ': ' + f.count + ' (' + f.hint + ')') });
   } catch (_) { out.fraud = null; }
   const monday = new Date(nowMs + 19800000).getUTCDay() === 1;
-  if (monday) sections.push({ title: 'Week ahead', items: weekAhead(today, { compliance: complianceDue(today, cfg.compliance, done, 14), reviews: out.reviews, events: out.events }) });
+  if (monday) sections.push({ title: 'Week ahead', items: weekAhead(today, { compliance: complianceDue(today, cfg.compliance, done, 14), reviews: out.reviews, events: out.events, milestones: out.milestones }) });
   else if (out.reviews.some((r) => r.overdue)) sections.push({ title: 'Reviews overdue (mark reviewed in Admin > Autopilot)', items: out.reviews.filter((r) => r.overdue).map((r) => r.title + ' (' + r.cadence + ', due ' + r.due + ')') });
 
   /* watch what other automations could not finish */
@@ -282,6 +294,27 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
     if (wait) sections.push({ title: 'Payouts', items: [wait + ' creator/partner payout(s) wait for your approval in Admin > Payrun.'] });
   } catch (_) { /* none */ }
 
+  /* company memory: in the first days of April, the financial year just ended becomes a letter kept for good */
+  const dom = Number(today.slice(8));
+  if (today.slice(5, 7) === '04' && dom >= 4 && dom <= 10 && !dry) {
+    const fyPrev = fyOf(today) - 1;
+    if (!(await env.RW_KV.get('chronicle:' + fyPrev + ':letter'))) {
+      const pnls = []; for (const m of fyMonths(fyPrev)) { const p = await getJ(env, 'pnl:' + m, null); if (p) pnls.push(p); }
+      let people = null;
+      if (env.DB) {
+        const from = fyPrev + '-04-01', to = (fyPrev + 1) + '-03-31';
+        const j = await rows(env.DB, 'SELECT COUNT(*) AS n FROM team_members WHERE start_date >= ? AND start_date <= ?', from, to);
+        const al = await rows(env.DB, "SELECT COUNT(*) AS n FROM team_members WHERE status = 'alumni' AND last_day >= ? AND last_day <= ?", from, to);
+        if (j && al) people = { joined: Number((j[0] || {}).n) || 0, alumni: Number((al[0] || {}).n) || 0 };
+      }
+      const review = yearInReview({ fyStart: fyPrev, pnls, decisions: await getJ(env, 'chronicle:' + fyPrev + ':decisions', []), reviewed, people });
+      const letter = yearLetter(review, { eventsNext: eventsAhead(today, 365).slice(0, 5), milestonesNext: milestonesAhead(today, 365).slice(0, 5) });
+      await putJ(env, 'chronicle:' + fyPrev + ':letter', review);
+      try { if (env.RECORDS) { await env.RECORDS.put('chronicle/' + review.fy + '.json', JSON.stringify(review, null, 2), { httpMetadata: { contentType: 'application/json' } }); await env.RECORDS.put('chronicle/' + review.fy + '.txt', letter, { httpMetadata: { contentType: 'text/plain; charset=utf-8' } }); } } catch (_) { /* KV copy is enough */ }
+      await (deps.sendMail || sendMail)(env, { to: FOUNDER, subject: 'RoamWise year in review ' + review.fy, text: letter });
+      out.chronicle = review.fy;
+    }
+  }
   out.continuity = await runContinuity(env, nowMs, deps, { compliance: out.compliance, cashShort: out.cash && out.cash.firstShort }, dry);
   if (out.continuity.stage === 'handover') sections.unshift({ title: 'Continuity: safe mode is on', urgent: true, items: ['The founder has not checked in for ' + out.continuity.days + ' days. Stewards have the handover pack. One founder check-in reverses this.'] });
   out.sections = sections;
@@ -309,6 +342,11 @@ async function certificate(request, env, nowMs) {
 
 export async function handleAutopilot(request, env, path, deps = {}, nowMs = Date.now()) {
   if (path === 'team/certificate' && request.method === 'GET') return certificate(request, env, nowMs);
+  if (path === 'autopilot/heartbeat' && request.method === 'GET') {
+    const last = env.RW_KV ? await getJ(env, 'autopilot:last', null) : null, at = last && last.at ? Date.parse(last.at) : 0;
+    const ageHours = at ? Math.round((nowMs - at) / 36e5) : null;
+    return json({ ok: true, lastRun: at ? new Date(at).toISOString() : null, ageHours, stale: ageHours !== null && ageHours > 48 });
+  }
   if (path === 'continuity/checkin' && request.method === 'GET') {
     const k = String(new URL(request.url).searchParams.get('k') || '');
     const ok = env.RW_KV && await verifyLink(env.WALLET_LINK_SECRET || '', 'checkin', 'founder', k, nowMs);
@@ -340,10 +378,13 @@ export async function handleAutopilot(request, env, path, deps = {}, nowMs = Dat
     const pnl = []; let cursor;
     do { const pg = await env.RW_KV.list({ prefix: 'pnl:', cursor }); for (const k of pg.keys) { const p = await getJ(env, k.name, null); if (p) pnl.push(p); } cursor = pg.list_complete ? null : pg.cursor; } while (cursor);
     const reviewed = await getJ(env, 'horizon:reviewed', {});
-    const horizon = { register: REGISTER.map((r) => ({ ...r, reviewedOn: reviewed[r.id] || null })), seasons: SEASONS, events: EVENTS, staff: AI_STAFF, due: reviewsDue(today, reviewed, { within: 30 }) };
+    const horizon = { register: REGISTER.map((r) => ({ ...r, reviewedOn: reviewed[r.id] || null })), seasons: SEASONS, events: EVENTS, staff: AI_STAFF, milestones: MILESTONES, hazards: HAZARDS, hazardsNow: hazardsNow(today).map((h) => h.id), due: reviewsDue(today, reviewed, { within: 30 }) };
     if (isFounder && ccfg.enabled) await checkIn(env, nowMs, 'admin page');
     const continuity = { ...cleanContinuity(ccfg), state: await getJ(env, 'continuity:state', {}), you: isFounder ? 'founder' : 'steward' };
-    return json({ ok: true, config: cfg, horizon, continuity, last: await getJ(env, 'autopilot:last', null), compliance: upcoming, pnl: pnl.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24) });
+    const years = []; let cur;
+    do { const pg = await env.RW_KV.list({ prefix: 'chronicle:', cursor: cur }); for (const k of pg.keys) if (/:letter$/.test(k.name)) { const r = await getJ(env, k.name, null); if (r) years.push({ fy: r.fy, revenue: r.revenue, netProfit: r.netProfit, monthsClosed: r.monthsClosed, decisions: (r.decisions || []).length }); } cur = pg.list_complete ? null : pg.cursor; } while (cur);
+    const chronicle = { fy: fyLabel(fy), decisions: (await getJ(env, 'chronicle:' + fy + ':decisions', [])).slice(-50).reverse(), years: years.sort((a, b) => b.fy.localeCompare(a.fy)) };
+    return json({ ok: true, config: cfg, horizon, continuity, chronicle, last: await getJ(env, 'autopilot:last', null), compliance: upcoming, pnl: pnl.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24) });
   }
   if (path === 'admin/autopilot/run' && request.method === 'POST') {
     const out = await runAutopilot(env, { nowMs, dry: body.dry === true, deps });
@@ -376,6 +417,13 @@ export async function handleAutopilot(request, env, path, deps = {}, nowMs = Dat
     const id = String(body.id || ''); if (!REGISTER.some((r) => r.id === id)) return json({ error: 'bad_id' }, 400);
     const d = await getJ(env, 'horizon:reviewed', {}); d[id] = istDay(nowMs); await putJ(env, 'horizon:reviewed', d);
     return json({ ok: true, reviewed: d });
+  }
+  if (path === 'admin/autopilot/decision' && request.method === 'POST') {
+    const fyNow = fyOf(istDay(nowMs)), key = 'chronicle:' + fyNow + ':decisions';
+    const r = addDecision(await getJ(env, key, []), body.text, new Date(nowMs).toISOString(), isFounder ? 'founder' : 'steward');
+    if (!r.ok) return json({ error: r.error, message: 'Write one or two plain sentences: what was decided and why.' }, 400);
+    await putJ(env, key, r.list);
+    return json({ ok: true, count: r.list.length });
   }
   if (path === 'admin/autopilot/done' && request.method === 'POST') {
     const id = String(body.id || '').slice(0, 80); if (!/^[a-z0-9]+:\d{4}-\d{2}-\d{2}$/.test(id)) return json({ error: 'bad_id' }, 400);

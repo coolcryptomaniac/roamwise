@@ -13,7 +13,8 @@
     last: { at: new Date().toISOString(), people: { actions: [{ kind: 'offer', name: 'Sample Applicant', start: '2026-12-21', end: '2027-02-21' }, { kind: 'log_nudge', name: 'Sample Intern', since: '2026-12-14' }] },
       sections: [{ title: 'Partner applications that need a person', items: ['2 waiting in Admin > Onboarding (oldest 2026-12-15).'] }, { title: 'Compliance due', urgent: true, items: ['In 1 day(s) 2026-12-15: Advance tax instalment (CA)'] }] },
     pnl: [{ month: '2026-11', revenue: 48200, costOfSales: 21000, grossProfit: 27200, operating: 9000, netProfit: 18200, missing: [] }],
-    horizon: { register: [{ id: 'ai-models', cadence: 'quarterly', by: 'review', title: 'AI models and providers', where: 'worker AI routing', reviewedOn: null }, { id: 'pnl', cadence: 'monthly', by: 'auto:autopilot', title: 'Profit and loss', where: 'Admin > Autopilot' }, { id: 'mission', cadence: 'fixed', by: 'founder', title: 'Mission', where: 'README' }], seasons: [], events: [{ title: 'Haridwar Ardh Kumbh', start: '2027-01-14', end: '2027-04-20', lead: 90 }], staff: [{ role: 'Finance controller', runs: 'capital guard, books', alone: ['books, P&L'], founder: ['payouts above limits'], kpi: 'books closed by the 3rd' }] },
+    horizon: { register: [{ id: 'ai-models', cadence: 'quarterly', by: 'review', title: 'AI models and providers', where: 'worker AI routing', reviewedOn: null }, { id: 'pnl', cadence: 'monthly', by: 'auto:autopilot', title: 'Profit and loss', where: 'Admin > Autopilot' }, { id: 'mission', cadence: 'fixed', by: 'founder', title: 'Mission', where: 'README' }], seasons: [], events: [{ title: 'Haridwar Ardh Kumbh', start: '2027-01-14', end: '2027-04-20', lead: 90 }], milestones: [{ on: '2027-05-13', title: 'Data protection law fully in force', todo: 'Consent notices, notices to existing users, deletion on request', lead: 180 }, { on: '2038-01-19', title: 'Year-2038 clock rollover', todo: 'Confirm providers have no 32-bit time', lead: 1095 }], hazards: [{ id: 'snow-ice', months: [12, 1, 2], title: 'Snow, black ice and high-road closures', todo: 'Daylight driving, a buffer day at each end' }, { id: 'monsoon', months: [7, 8, 9], title: 'Cloudbursts, landslides and flash floods', todo: 'Flexible dates only' }], hazardsNow: ['snow-ice'], staff: [{ role: 'Finance controller', runs: 'capital guard, books', alone: ['books, P&L'], founder: ['payouts above limits'], kpi: 'books closed by the 3rd' }] },
+    chronicle: { fy: 'FY2026-27', decisions: [{ at: '2026-12-18T10:00:00Z', text: 'Sample: stopped listing riverbank stays in the monsoon months.', by: 'founder' }], years: [] },
     compliance: [{ id: 'tdspay:2027-01-07', due: '2027-01-07', title: 'Deposit TDS deducted in 2026-12', who: 'CA', done: false }, { id: 'restore:2027-01-15', due: '2027-01-15', title: 'Test a restore from the weekly backup', who: 'Founder', done: false }]
   };
   function cell(tr, v, cls) { var td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.append(td); return td; }
@@ -94,6 +95,18 @@
     $('hSeasonSrc').textContent = 'Demand by month (1 = average): ' + (shape ? shape.source : 'starting assumptions') + '. Switches to your own books after 12 closed months.';
     var sb = $('hSeasons'); sb.replaceChildren();
     h.seasons.forEach(function (x, i) { var tr = document.createElement('tr'); cell(tr, MONTHS[i]); cell(tr, String(shape ? shape.idx[i] : x.idx), 'n'); cell(tr, x.note); cell(tr, x.prep); sb.append(tr); });
+    var mb = $('hMiles'); mb.replaceChildren();
+    (h.milestones || []).forEach(function (m) { var tr = document.createElement('tr'); cell(tr, m.on + (m.approx ? ' (target)' : '')); cell(tr, m.title); cell(tr, m.todo); cell(tr, new Date(Date.parse(m.on) - m.lead * 864e5).toISOString().slice(0, 10)); mb.append(tr); });
+    if (!(h.milestones || []).length) empty(mb, 4, 'None listed.');
+    var hz = $('hHaz'); hz.replaceChildren();
+    (h.hazards || []).forEach(function (x) { var tr = document.createElement('tr'); if ((h.hazardsNow || []).indexOf(x.id) >= 0) tr.className = 'ap-alert'; cell(tr, x.title); cell(tr, x.months.length === 12 ? 'All year' : x.months.map(function (n) { return MONTHS[n - 1]; }).join(', ')); cell(tr, x.todo); hz.append(tr); });
+    var ch = s.chronicle || { fy: '', decisions: [], years: [] };
+    $('mFy').textContent = ch.fy ? 'Goes into ' + ch.fy + '.' : '';
+    var ml = $('mList'); ml.replaceChildren();
+    ch.decisions.forEach(function (d) { var li = document.createElement('li'); li.textContent = String(d.at).slice(0, 10) + ': ' + d.text + (d.by === 'steward' ? ' (steward)' : ''); ml.append(li); });
+    var my = $('mYears'); my.replaceChildren();
+    ch.years.forEach(function (y) { var tr = document.createElement('tr'); cell(tr, y.fy); cell(tr, inr(y.revenue), 'n'); cell(tr, inr(y.netProfit), 'n'); cell(tr, String(y.monthsClosed), 'n'); cell(tr, String(y.decisions), 'n'); my.append(tr); });
+    if (!ch.years.length) empty(my, 5, 'The first year letter is written in April.');
     var st = $('hStaff'); st.replaceChildren();
     h.staff.forEach(function (a) {
       var d = document.createElement('div'); d.className = 'ap-card';
@@ -135,6 +148,12 @@
     call('admin/autopilot/continuity', 'POST', { enabled: $('cOn').value === 'true', quietDays: Number($('cQuiet').value), graceDays: Number($('cGrace').value), stewards: stewards }).then(function (r) { $('aMsg').textContent = r.ok ? 'Continuity saved.' : (r.d.message || 'Could not save.'); if (r.ok) load(); });
   };
   $('cHere').onclick = function () { if (DEMO) { $('aMsg').textContent = 'Sample data.'; return; } call('admin/autopilot/checkin', 'POST', {}).then(function (r) { $('aMsg').textContent = r.ok ? (r.d.resumed ? 'Welcome back. Safe mode is off and payouts are released.' : 'Checked in.') : 'Could not check in.'; if (r.ok) load(); }); };
+  $('mSave').onclick = function () {
+    var t = $('mText').value.trim();
+    if (t.length < 8) { $('aMsg').textContent = 'Write one or two plain sentences: what was decided and why.'; return; }
+    if (DEMO) { state.chronicle.decisions.unshift({ at: new Date().toISOString(), text: t, by: 'founder' }); $('mText').value = ''; render(state); return; }
+    call('admin/autopilot/decision', 'POST', { text: t }).then(function (r) { $('aMsg').textContent = r.ok ? 'Recorded.' : (r.d.message || 'Could not save.'); if (r.ok) { $('mText').value = ''; load(); } });
+  };
   $('aDry').onclick = function () { run(true); };
   $('aRun').onclick = function () { run(false); };
   $('aClose').onclick = function () { var m = $('aMonth').value; if (!/^\d{4}-\d{2}$/.test(m)) { $('aMsg').textContent = 'Pick a month first.'; return; } run(false, { closeMonth: m }); };

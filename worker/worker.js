@@ -327,7 +327,7 @@ export default {
     if(path === 'payees/submit') return handlePayeeSubmit(request, env);
     if(path === 'books/download' && request.method === 'GET') return handleBooksDownload(request, env);
     if(path.startsWith('media/r2/') && request.method === 'GET') return handleMediaGet(request, env, '/' + path);
-    if(path === 'team/certificate' || path === 'continuity/checkin' || path === 'admin/autopilot' || path.startsWith('admin/autopilot/')) return handleAutopilot(request, env, path); // ops autopilot + certificates
+    if(path === 'team/certificate' || path === 'continuity/checkin' || path === 'autopilot/heartbeat' || path === 'admin/autopilot' || path.startsWith('admin/autopilot/')) return handleAutopilot(request, env, path); // ops autopilot + certificates
     if(path.startsWith('team/')) return handleTeam(request, env, path, {
       isAdmin: async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } } });
     if(path === 'admin/payees' || path === 'admin/payouts' || path === 'admin/stays/net') return handlePayoutAdmin(request, env, path,
