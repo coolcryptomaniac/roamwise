@@ -46,6 +46,8 @@ import { fyLabel, fyMonths, addDecision, yearInReview, yearLetter } from '../lib
 import { mergeConfig, internPlan, monthlyPnl, pnlText, complianceDue, complianceItems, fyOf, gstWatch, digest, digestDue, istDay, istMonth, prevMonth } from '../lib/autopilot-core.mjs';
 import { createExitInvite } from './exit-feedback.js';
 import { AI_CREDIT_RATES_UNTIL } from '../lib/ai-credit-policy.js';
+import { MODELS, CHECK_AT, registerReview, reviewSection } from '../lib/model-register.mjs';
+import { backupWatch, listBackups, backupSection } from '../lib/backup-watch.mjs';
 import { realDeps as onboardDeps } from '../lib/onboard-store.js';
 
 const FOUNDER = 'founder@roamwise.co.in', SITE = 'https://roamwise.co.in', API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -289,6 +291,19 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
   }
   if (cfg.compliance.entity === 'unknown') sections.push({ title: 'Setup', items: ['Set your business type (proprietorship, LLP or private limited) in Admin > Autopilot so the ROC dates are right.'] });
 
+  /* AI models: the dated list in lib/model-register.mjs. Ask for a re-check once it is over five weeks old, and say at
+   * once if the code still names a model its maker has switched off. Nothing here calls a model or changes routing. */
+  out.models = registerReview(today);
+  const modelNote = reviewSection(out.models);
+  if (modelNote) sections.push(modelNote);
+
+  /* backups: the weekly job copies each encrypted backup into the records bucket. List the names once a day (no file is
+   * opened) and say so when none is there, the newest is late, or it is far smaller than the one before. */
+  try {
+    const objs = deps.backups ? await deps.backups() : (env.RECORDS && typeof env.RECORDS.list === 'function' ? await listBackups(env.RECORDS) : null);
+    if (objs) { out.backup = backupWatch(objs, today); const b = backupSection(out.backup); if (b) sections.push(b); }
+  } catch (_) { /* the bucket could not be listed today; tomorrow's run tries again */ }
+
   /* horizon: reviews by cadence, events coming up, 13-week cash, fraud (lib/horizon.mjs) */
   const reviewed = await getJ(env, 'horizon:reviewed', {});
   out.reviews = reviewsDue(today, reviewed, { within: 7 });
@@ -446,7 +461,7 @@ export async function handleAutopilot(request, env, path, deps = {}, nowMs = Dat
     const pnl = []; let cursor;
     do { const pg = await env.RW_KV.list({ prefix: 'pnl:', cursor }); for (const k of pg.keys) { const p = await getJ(env, k.name, null); if (p) pnl.push(p); } cursor = pg.list_complete ? null : pg.cursor; } while (cursor);
     const reviewed = await getJ(env, 'horizon:reviewed', {});
-    const horizon = { register: REGISTER.map((r) => ({ ...r, reviewedOn: reviewed[r.id] || null })), seasons: SEASONS, events: EVENTS, staff: AI_STAFF, milestones: MILESTONES, hazards: HAZARDS, hazardsNow: hazardsNow(today).map((h) => h.id), due: reviewsDue(today, reviewed, { within: 30 }) };
+    const horizon = { register: REGISTER.map((r) => ({ ...r, reviewedOn: reviewed[r.id] || null })), seasons: SEASONS, events: EVENTS, staff: AI_STAFF, milestones: MILESTONES, hazards: HAZARDS, hazardsNow: hazardsNow(today).map((h) => h.id), due: reviewsDue(today, reviewed, { within: 30 }), models: { list: MODELS, checkAt: CHECK_AT, review: registerReview(today) } };
     if (isFounder && ccfg.enabled) await checkIn(env, nowMs, 'admin page');
     const continuity = { ...cleanContinuity(ccfg), state: await getJ(env, 'continuity:state', {}), you: isFounder ? 'founder' : 'steward' };
     const years = []; let cur;
