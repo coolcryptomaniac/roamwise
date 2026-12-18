@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/icons/favicon-32.png">
+<meta name="theme-color" content="#070a16">
+<title>RoamWise exit feedback</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070a16;--ink:#f3f1f8;--mute:#a3a8bf;--gold:#D7A84E;--gold2:#F0C97A;--pur:#7A5CFA;--glass:rgba(255,255,255,.055);--edge:rgba(255,255,255,.11)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 40vmax at 15% -5%,rgba(122,92,250,.35),transparent 60%),radial-gradient(50vmax 35vmax at 100% 20%,rgba(215,168,78,.18),transparent 60%),radial-gradient(60vmax 40vmax at 50% 110%,rgba(122,92,250,.22),transparent 60%),linear-gradient(#0b1022,#070a16)}
+h1,h2{line-height:1.05;margin:0;font-weight:800}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script></head>
+<body>
+<style>
+.hud{position:sticky;top:0;z-index:9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(7,10,22,.72);border-bottom:1px solid var(--edge)}
+.hud div.in{max-width:680px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:12px}
+.hud img{width:34px;height:34px;border-radius:9px}
+.lvl{flex:1}.lvl b{font-size:14px;color:var(--gold2)}.lvl small{color:var(--mute);font-size:13px;margin-left:6px}
+.xpbar{height:7px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pur),var(--gold2));transition:width .5s}
+.xp{font-weight:800;color:var(--gold2);font-size:15px;white-space:nowrap}
+.hero{max-width:680px;margin:0 auto;padding:44px 18px 10px;text-align:center}
+.hero img{width:112px;height:112px;border-radius:26px;box-shadow:0 0 0 1px rgba(240,201,122,.4),0 18px 60px rgba(215,168,78,.28)}
+.hero h1{font-size:clamp(34px,7.5vw,52px);margin:22px 0 12px;background:linear-gradient(180deg,#fff,#d9d3f2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mute);margin:0 auto;max-width:46ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.chips span{border:1px solid var(--edge);background:var(--glass);border-radius:99px;padding:5px 13px;font-size:14px;color:#d6d3e6}
+</style>
+<div class="hud"><div class="in"><img src="/icon-512.png" alt="RoamWise"><div class="lvl"><b id="rank">Wanderer</b><small id="next">60 XP to Trekker</small><div class="xpbar"><i id="xpb"></i></div></div><div class="xp"><span id="xp">0</span> XP</div></div></div>
+<header class="hero">
+<img src="/icon-512.png" alt="RoamWise logo">
+<h1>Your last quest at RoamWise</h1>
+<p>Five minutes, four checkpoints. Earn XP, unlock badges, and leave the trail better for whoever comes next.</p>
+<div class="chips"><span>🔒 Locked on your phone</span><span>✉️ Personal one-time link</span><span>📁 Only the founder can open it</span><span>🕶️ Anonymous option</span></div>
+</header>
+
+<style>
+main{max-width:680px;margin:0 auto;padding:14px 18px 70px}
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:24px;padding:22px 20px;margin:18px 0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);position:relative}
+.card h2{font-size:22px;display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.card h2 i{font-style:normal;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pur),#4b33c9);font-size:16px;flex:none}
+.card .sub{color:var(--mute);font-size:15px;margin:0 0 6px 46px}
+.badge{display:inline-block;margin:2px 0 6px 46px;font-size:13px;font-weight:700;color:var(--mute);border:1px dashed var(--edge);border-radius:99px;padding:3px 10px}
+.badge.on{color:#1a1206;background:linear-gradient(135deg,var(--gold2),var(--gold));border:0}
+label.f{display:block;font-weight:600;margin:16px 0 7px;font-size:16px}
+.op{font-weight:400;color:var(--mute);font-size:14px}
+input[type=text],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--edge);border-radius:14px;padding:12px 14px;min-height:50px}
+select option{background:#11152a}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:rgba(240,201,122,.6);outline:0;box-shadow:0 0 0 3px rgba(215,168,78,.18)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:0 12px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills label{display:flex;align-items:center;gap:8px;border:1px solid var(--edge);border-radius:99px;padding:9px 16px;min-height:46px;cursor:pointer;background:rgba(255,255,255,.04);font-size:16px;transition:.15s}
+.pills input{position:absolute;opacity:0;width:1px;height:1px}
+.pills label:has(input:checked){border-color:var(--gold);background:rgba(215,168,78,.16);color:var(--gold2)}
+.pills label:has(input:focus-visible){outline:3px solid var(--gold2)}
+.cnt{display:block;text-align:right;font-size:12px;color:var(--mute);margin-top:3px}
+</style>
+<main>
+<style>
+#gate{text-align:center}#gate h2{justify-content:center}#gate p{color:var(--mute);margin:8px auto 18px;max-width:42ch}
+.gbtn{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:999px;min-height:54px;padding:0 26px;cursor:pointer;background:#fff;color:#1f1f1f;display:inline-flex;align-items:center;gap:12px}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:4px 4px 0}
+.who button{background:none;border:0;color:var(--gold2);font:inherit;cursor:pointer;min-height:44px;text-decoration:underline}
+</style>
+<section class="card" id="gate">
+<h2 id="gTitle">Checking your link…</h2>
+<p id="gMsg">One moment.</p>
+</section>
+<div class="who" id="whoBar" hidden><span id="whoTxt"></span><span>🔗 Personal link · works once</span></div>
+<form id="f" novalidate hidden>
+
+<section class="card" id="s1">
+<h2><i>1</i>Who's signing off?</h2>
+<p class="sub">+40 XP</p>
+<span class="badge" id="b1">🧭 Trailhead</span>
+<div class="pills" role="radiogroup" aria-label="I am"><label><input type="radio" name="kind" id="k1" value="Intern"> Intern</label><label><input type="radio" name="kind" id="k2" value="Employee"> Employee</label><label><input type="checkbox" id="anon"> 🕶️ Keep me anonymous</label></div>
+<div id="who"><label class="f" for="name">Your name</label><input type="text" id="name" autocomplete="name" maxlength="80"></div>
+<div class="two">
+<div><label class="f" for="role">Your role</label>
+<select id="role"><option value="">Choose…</option><option>Marketing & reels</option><option>Stay partners / B2B</option><option>Campus sales</option><option>Founder's associate</option><option>Tech</option><option>Operations & GST</option><option>Other</option></select></div>
+<div><label class="f" for="reason">Why it's ending</label>
+<select id="reason"><option value="">Choose…</option><option>Completed my term</option><option>Studies / exams</option><option>Another opportunity</option><option>Personal reasons</option><option>Not the right fit</option><option>Other</option></select></div>
+<div><label class="f" for="start">Start date</label><input type="date" id="start"></div>
+<div><label class="f" for="end">Last day</label><input type="date" id="end"></div>
+</div>
+</section>
+
+<style>
+.rt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.rt b{font-weight:500}
+.stars{display:flex;flex-direction:row-reverse}
+.stars input{position:absolute;opacity:0;width:1px;height:1px}
+.stars label{font-size:29px;line-height:1;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;color:rgba(255,255,255,.16);transition:transform .12s}
+.stars input:checked~label,.stars label:hover,.stars label:hover~label{color:var(--gold2);text-shadow:0 0 14px rgba(240,201,122,.5)}
+.stars label:active{transform:scale(1.25)}
+.stars input:focus-visible+label{outline:3px solid var(--gold2);border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nps{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.nps label{display:grid;place-items:center;height:44px;border:1px solid var(--edge);border-radius:11px;cursor:pointer;font-weight:700;background:rgba(255,255,255,.04);font-size:15px}
+.nps input{position:absolute;opacity:0;width:1px;height:1px}
+.nps label:has(input:checked){background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1206;border-color:transparent}
+.nps label:has(input:focus-visible){outline:3px solid var(--gold2)}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px}
+</style>
+<section class="card" id="s2">
+<h2><i>2</i>Rate the journey</h2>
+<p class="sub">+10 XP per rating</p>
+<span class="badge" id="b2">⭐ Star Gazer</span>
+<div id="rates"></div>
+<label class="f">Would you tell a friend to join RoamWise?</label>
+<div class="nps" id="nps"></div>
+<div class="ends"><span>0 · never</span><span>10 · for sure</span></div>
+</section>
+
+<section class="card" id="s3">
+<h2><i>3</i>In your words</h2>
+<p class="sub">+25 XP per answer · short is fine</p>
+<span class="badge" id="b3">🗣️ Truth Teller</span>
+<label class="f" for="liked">What did you like most?</label><textarea id="liked" maxlength="1000"></textarea>
+<label class="f" for="learned">What did you learn, or what are you proudest of?</label><textarea id="learned" maxlength="1000"></textarea>
+<label class="f" for="change">What should change for the next person?</label><textarea id="change" maxlength="1000"></textarea>
+<label class="f" for="founder">Honest note for the founder <span class="op">— start, stop or keep doing</span></label><textarea id="founder" maxlength="1000"></textarea>
+<label class="f" for="concern">Anything you never said before? <span class="op">— optional, private</span></label><textarea id="concern" maxlength="1000"></textarea>
+</section>
+
+<section class="card" id="s4">
+<h2><i>4</i>Pack up the basecamp</h2>
+<p class="sub">+15 XP per tick</p>
+<span class="badge" id="b4">🎒 Clean Handover</span>
+<label class="f">Work with RoamWise again?</label>
+<div class="pills"><label><input type="radio" name="again" id="ag1" value="Yes"> Yes</label><label><input type="radio" name="again" id="ag2" value="Maybe"> Maybe</label><label><input type="radio" name="again" id="ag3" value="No"> No</label></div>
+<label class="f">Can we quote you on our site or LinkedIn?</label>
+<div class="pills"><label><input type="radio" name="quote" id="q1" value="Yes, with name"> Yes, with name</label><label><input type="radio" name="quote" id="q2" value="Yes, no name"> Yes, no name</label><label><input type="radio" name="quote" id="q3" value="No"> No</label></div>
+<label class="f">I need</label>
+<div class="pills"><label><input type="checkbox" id="needcert"> Certificate</label><label><input type="checkbox" id="needlor"> Recommendation letter</label><label><input type="checkbox" id="needpay"> Stipend / salary query</label></div>
+<label class="f">Handover done</label>
+<div class="pills" id="hand"></div>
+<label class="f" for="pending">Pending work & where files are <span class="op">— optional</span></label><textarea id="pending" maxlength="1000"></textarea>
+</section>
+
+<style>
+.go{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:999px;min-height:58px;width:100%;cursor:pointer;color:#1a1206;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 12px 40px rgba(215,168,78,.3);text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px}
+.go[aria-disabled=true]{opacity:.45;pointer-events:none}
+.decl{display:flex;gap:10px;align-items:flex-start;margin:8px 0 16px;font-size:15px;color:var(--mute)}.decl input{width:22px;height:22px;accent-color:var(--gold);flex:none;margin-top:2px}
+.err{color:#ff8a7a;font-weight:600;min-height:1.4em;margin-top:10px;text-align:center}
+.fall{display:none;text-align:center;margin-top:12px;font-size:14px;color:var(--mute)}.fall button{background:none;border:0;color:var(--gold2);font:inherit;text-decoration:underline;cursor:pointer;min-height:44px}
+#summit{display:none;text-align:center;padding:30px 20px}
+#summit .medal{width:150px;height:150px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff3cf,var(--gold) 55%,#8a6420);box-shadow:0 0 0 6px rgba(240,201,122,.25),0 20px 70px rgba(215,168,78,.45);animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+#summit .medal img{width:92px;height:92px;border-radius:20px}
+#summit h2{font-size:34px;margin:24px 0 8px;color:var(--gold2)}
+#summit p{color:var(--mute);margin:0 auto 6px;max-width:40ch}
+.won{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0}
+.won span{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1206;font-weight:700;border-radius:99px;padding:5px 12px;font-size:14px}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,200%);visibility:hidden;background:linear-gradient(135deg,#2a1f55,#151a34);border:1px solid rgba(240,201,122,.5);color:#fff;border-radius:16px;padding:12px 18px;font-weight:700;z-index:20;transition:transform .35s;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+.conf{position:fixed;top:-12px;width:9px;height:14px;z-index:15;animation:fall 2.6s linear forwards;border-radius:2px}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
+</style>
+<section class="card" id="send">
+<h2><i>🏔️</i>Reach the summit</h2>
+<div class="decl"><input type="checkbox" id="agree"><label for="agree">My answers are honest. This won't affect my certificate or dues.</label></div>
+<button type="button" class="go" id="go" aria-disabled="true">🔒 Lock & submit</button>
+<div class="err" id="err" role="alert"></div>
+<div class="fall" id="fall">Didn't go through? <button type="button" id="copy">Copy your locked answers</button> and email them to founder@roamwise.co.in</div>
+</section>
+<section class="card" id="summit" aria-live="polite">
+<div class="medal"><img src="/icon-512.png" alt=""></div>
+<h2>Summit reached!</h2>
+<p id="sumxp"></p>
+<div class="won" id="won"></div>
+<p>Your feedback is locked and saved for the founder. Thank you for walking with RoamWise. 🙏</p>
+</section>
+</form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const PUB="MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAuHV241y6D+Kw4WgWCQ8QyJT0p4gaL7GeWiVnCushloilkPUM7gWmHoVTnlV3hsw7isiiCdR+2PyW7QT77OOlw/YCMpddIbmoxVHVwDWiZpROMPqyOo2z08tzQcC6ujxcxOheftBwFyrTE/B7spXb6Npxua+zOHa9ns+7lms7lR8iEx8WrOjpJz/r1Fo4m4TNlK9wN0r2HkneqW229FKWKm5Pkk8hqUXauOe4kWIy+A74EjulU9inXgHzlR+GdT/MTgM/Z7Mq4HMbI8ya0CRvPMiRrjKcqc/iOkBFsWEGZO8Q+nhEFTXIuPRl9By6OU+iBLcnnr34pBGKc+ug6Ys9ZzdQS3RR/PkLX6JPUoS+CDY7vDKLD027fgcW4HB44X/XQRLCWsCCYZU0kie8mxwAb99w06xhlQedafoFkJXxtRiiKm0LXK6R+HRE9O4TDGhR+o0jQZyB4a/9Y0b1djdNDSyWxmWmqCikv4ZveG3XKD1Ewy2+HZ76hSfssvKPTZO7AgMBAAE=";
+const API="https://roamwise-api.founder-f53.workers.dev",MAXLEN=60000;let me=null,TOKEN="";
+const RATES=[["overall","Overall"],["learning","Learning"],["clarity","Clear tasks"],["support","Founder support"],["comms","Communication"],["workload","Workload"],["fair","Pay & recognition"],["culture","Respect & culture"]];
+const HAND=[["h_access","Logins returned"],["h_files","Files on Drive"],["h_leads","Leads shared"],["h_groups","Groups handed over"],["h_data","Data off my phone"]];
+const TEXTS=["liked","learned","change","founder","concern","pending"];
+const RANKS=[[0,"Wanderer"],[60,"Trekker"],[200,"Pathfinder"],[360,"Ridge Runner"],[500,"Summit Shinobi"]];
+const BADGES=[["b1","🧭 Trailhead"],["b2","⭐ Star Gazer"],["b3","🗣️ Truth Teller"],["b4","🎒 Clean Handover"]];
+const $=i=>document.getElementById(i);
+$("rates").innerHTML=RATES.map(([k,t])=>`<div class="rt"><b>${t}</b><div class="stars" role="radiogroup" aria-label="${t}">${[5,4,3,2,1].map(n=>`<input type="radio" name="r_${k}" id="r_${k}_${n}" value="${n}"><label for="r_${k}_${n}">★<span class="sr">${n} of 5</span></label>`).join("")}</div></div>`).join("");
+$("nps").innerHTML=[...Array(11).keys()].map(n=>`<label><input type="radio" name="nps" id="nps_${n}" value="${n}">${n}</label>`).join("");
+$("hand").innerHTML=HAND.map(([k,t])=>`<label><input type="checkbox" id="${k}"> ${t}</label>`).join("");
+TEXTS.forEach(i=>$(i).insertAdjacentHTML("afterend",`<span class="cnt" id="${i}_n"></span>`));
+const radio=n=>{const e=document.querySelector(`input[name="${n}"]:checked`);return e?e.value:""};
+let shown={},code="",lastXp=0;
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2200)}
+function confetti(n){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;for(let i=0;i<n;i++){const d=document.createElement("i");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=["#F0C97A","#7A5CFA","#D7A84E","#fff","#e0453a"][i%5];d.style.animationDelay=Math.random()*.6+"s";d.style.animationDuration=2+Math.random()*1.5+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
+function score(){
+ const s1=(radio("kind")?1:0)+(($("anon").checked||$("name").value.trim())?1:0)+($("role").value?1:0)+($("reason").value?1:0);
+ const s2=RATES.filter(([k])=>radio("r_"+k)).length+(radio("nps")?1:0);
+ const s3=TEXTS.slice(0,4).filter(i=>$(i).value.trim().length>2).length+($("concern").value.trim()?1:0);
+ const s4=HAND.filter(([k])=>$(k).checked).length+(radio("again")?1:0)+(radio("quote")?1:0);
+ const done={b1:s1>=3,b2:s2>=RATES.length+1,b3:s3>=2,b4:s4>=4};
+ return {xp:s1*10+s2*10+s3*25+s4*15+Object.values(done).filter(Boolean).length*25,done}}
+function update(){
+ const {xp,done}=score();$("xp").textContent=xp;
+ let r=RANKS.filter(x=>xp>=x[0]).pop(),n=RANKS.find(x=>x[0]>xp);
+ $("rank").textContent=r[1];$("next").textContent=n?`${n[0]-xp} XP to ${n[1]}`:"Max rank";
+ $("xpb").style.width=(n?(xp-r[0])/(n[0]-r[0])*100:100)+"%";
+ BADGES.forEach(([id,t])=>{$(id).classList.toggle("on",done[id]);if(done[id]&&!shown[id]){shown[id]=1;toast("Badge unlocked: "+t+" +25 XP");confetti(18)}});
+ if(r[0]>RANKS.filter(x=>lastXp>=x[0]).pop()[0])toast("Rank up! You're now a "+r[1]);
+ lastXp=xp;
+ TEXTS.forEach(i=>{const l=$(i).value.length;$(i+"_n").textContent=l>800?`${l}/1000`:""});
+ $("go").setAttribute("aria-disabled",!$("agree").checked)}
+document.addEventListener("input",update);document.addEventListener("change",update);
+$("anon").addEventListener("change",()=>{$("who").hidden=$("anon").checked});
+const u64=b=>{let s="";new Uint8Array(b).forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+function collect(){
+ const a=$("anon").checked,o={v:3,type:radio("kind"),sent:new Date().toString(),anonymous:a,name:a?"":$("name").value.trim(),role:$("role").value,reason:$("reason").value,start:$("start").value,end:$("end").value,ratings:{},nps:radio("nps"),again:radio("again"),quote:radio("quote"),needs:[["needcert","Certificate"],["needlor","Recommendation letter"],["needpay","Pay query"]].filter(([i])=>$(i).checked).map(x=>x[1]),handover:HAND.filter(([k])=>$(k).checked).map(x=>x[1]),handoverMissing:HAND.filter(([k])=>!$(k).checked).map(x=>x[1]),xp:score().xp,invited:true};
+ RATES.forEach(([k,t])=>o.ratings[t]=radio("r_"+k));TEXTS.forEach(i=>o[i]=$(i).value.trim());return o}
+async function pack(o){
+ let raw=new TextEncoder().encode(JSON.stringify(o)),flag=106;
+ if(window.CompressionStream){raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());flag=122}
+ const pt=new Uint8Array(raw.length+1);pt[0]=flag;pt.set(raw,1);
+ const c=crypto.subtle,pub=await c.importKey("spki",Uint8Array.from(atob(PUB),x=>x.charCodeAt(0)),{name:"RSA-OAEP",hash:"SHA-256"},false,["wrapKey"]);
+ const k=await c.generateKey({name:"AES-GCM",length:256},true,["encrypt"]),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await c.encrypt({name:"AES-GCM",iv},k,pt),wk=await c.wrapKey("raw",k,pub,{name:"RSA-OAEP"});
+ return `RWEXIT2.${u64(wk)}.${u64(iv)}.${u64(ct)}.END`}
+function problems(o){const m=[];if(!o.type)m.push("Intern or Employee");if(!o.anonymous&&!o.name)m.push("your name (or go anonymous)");if(!o.ratings.Overall)m.push("the Overall stars");if(!o.liked&&!o.change&&!o.founder)m.push("one written answer");return m}
+let busy=false;
+$("go").addEventListener("click",async()=>{
+ if(busy||$("go").getAttribute("aria-disabled")==="true")return;
+ $("err").textContent="";const o=collect(),m=problems(o);
+ if(!TOKEN){$("err").textContent="This link is no longer valid.";return}
+ if(m.length){$("err").textContent="Almost there — add "+m.join(", ")+".";return}
+ if(!window.crypto?.subtle){$("err").textContent="Please open this page in Chrome or Safari.";return}
+ busy=true;$("go").textContent="🔒 Locking…";
+ try{
+  code=await pack(o);if(code.length>MAXLEN)throw new Error("Your answers are too long — please shorten one.");
+  $("go").textContent="📤 Sending…";
+  const res=await fetch(API+"/exit/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:TOKEN,c:code})});
+  if(!res.ok){const j=await res.json().catch(()=>({}));if(j.error==="used")throw new Error("This link was already used — your feedback is saved.");if(j.error==="expired")throw new Error("This link has expired. Ask RoamWise for a new one.");throw new Error("net")}
+  try{sessionStorage.removeItem("rw_exit_t")}catch{}TOKEN="";
+  const xp=score().xp+100;
+  ["s1","s2","s3","s4","send"].forEach(i=>$(i).style.display="none");$("summit").style.display="block";
+  $("sumxp").textContent=`${xp} XP earned · Rank: ${RANKS.filter(x=>xp>=x[0]).pop()[1]}`;
+  $("won").innerHTML=BADGES.filter(([id])=>$(id).classList.contains("on")).map(([,t])=>`<span>${t}</span>`).join("")+"<span>🏔️ Summit Alumni</span>";
+  scrollTo({top:0,behavior:"smooth"});confetti(70);
+ }catch(x){$("err").textContent=(x.message&&x.message!=="net"&&!/fetch/i.test(x.message))?x.message:"Couldn't send — check your internet and tap again.";$("go").textContent="🔒 Lock & submit"}
+ busy=false});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);$("copy").textContent="Copied ✓"}catch{$("copy").textContent="Couldn't copy"}});
+update();
+addEventListener("hashchange",()=>{if(/[#&]t=/.test(location.hash))location.reload()});
+const gate=(t,m)=>{$("gTitle").textContent=t;$("gMsg").textContent=m;$("gate").hidden=false;$("f").hidden=true;$("whoBar").hidden=true};
+(async()=>{
+ let t="";const m=/[#&]t=([A-Za-z0-9_-]{32})/.exec(location.hash);
+ if(m){t=m[1];try{sessionStorage.setItem("rw_exit_t",t)}catch{}history.replaceState(null,"",location.pathname)}
+ else{try{t=sessionStorage.getItem("rw_exit_t")||""}catch{}}
+ if(!t){gate("This page needs your personal link","Open the link from your RoamWise email. Each link is for one person, works once and expires in 24 hours.");return}
+ try{
+  const r=await fetch(API+"/exit/check?t="+t),j=await r.json().catch(()=>({}));
+  if(!r.ok){gate(j.error==="used"?"Already submitted":j.error==="expired"?"This link has expired":"This link isn't valid",j.error==="used"?"Feedback from this link is already saved. Thank you!":j.error==="expired"?"Links work for 24 hours. Ask RoamWise to send you a new one.":"Please open the exact link from your RoamWise email.");return}
+  TOKEN=t;me={name:j.name||""};
+  $("gate").hidden=true;$("f").hidden=false;$("whoBar").hidden=false;
+  $("whoTxt").textContent="Link valid until "+new Date(j.expiresAt).toLocaleString([], {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  if(j.name&&!$("name").value)$("name").value=j.name;
+  const k=document.querySelector(`input[name="kind"][value="${j.kind==="Employee"?"Employee":"Intern"}"]`);if(k&&!radio("kind"))k.checked=true;
+  update();
+ }catch(e){gate("Couldn't check your link","Check your internet and reload this page.")}
+})();
+}
+</script>
+
+</body>
+</html>

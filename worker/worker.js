@@ -62,6 +62,7 @@
      POST /admin/ai-ca/review          admin-only redacted finance/compliance review -> handlers/ai-ca.js
      POST /admin/invoices/sweep        admin-only: issue invoices for paid orders with none yet -> handlers/invoices.js
      POST /admin/advisory-alerts/run   admin-only: advisory alerts + team digest (dry-run default) -> handlers/advisory-alerts.js
+     GET  /exit/check, POST /exit/submit, /admin/exit/*   invite-only encrypted exit feedback (24 h, one use) -> handlers/exit-feedback.js
      POST /b2b/mou-signed              public, token-gated: a partner's MOU signature recorded on its B2B deal -> handlers/b2b-mou.js
      GET  /home/daily                  today's home page feed (rotated curated stays + advisories in force) -> handlers/home-daily.js
 
@@ -94,6 +95,7 @@ import { handleOnboard, runOnboardingAI } from './handlers/onboard.js';
 import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
 import { runOnboardingErasure } from './handlers/onboard-erase.js';
 import { handleOnboardAdmin } from './handlers/onboard-admin.js';
+import { handleExitFeedback } from './handlers/exit-feedback.js';
 import { handlePromos } from './handlers/promos.js';
 import { handlePartnerPlan, runPartnerPlansDaily } from './handlers/partner-plan.js';
 import { handlePartnerMedia } from './handlers/partner-media.js';
@@ -399,6 +401,7 @@ export default {
     if(path === 'voice/pahari/status') return json(await pahariVoiceStatus(env));
     if(path === 'voice/pahari') return handlePahariVoice(request, env);
     if(path === 'match/me' || path === 'match/names' || path === 'match/deck' || path === 'match/swipe' || path === 'match/report') return handleMatch(request, env, path);
+    if(path === 'exit/check' || path === 'exit/submit' || path.startsWith('admin/exit/')) return handleExitFeedback(request, env, path);   // invite-only encrypted exit feedback
     if(path === 'admin/notifications/run') return handleNotificationDispatch(request, env);
 
     if(path === 'email/unsubscribe' || path === 'admin/reminders/run') return handleReminders(request, env, path);

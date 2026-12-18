@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exit feedback · RoamWise admin</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070a16;--ink:#f3f1f8;--mute:#a3a8bf;--gold:#D7A84E;--gold2:#F0C97A;--pur:#7A5CFA;--glass:rgba(255,255,255,.055);--edge:rgba(255,255,255,.11)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 40vmax at 10% -5%,rgba(122,92,250,.33),transparent 60%),radial-gradient(50vmax 35vmax at 100% 15%,rgba(215,168,78,.16),transparent 60%),linear-gradient(#0b1022,#070a16)}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.w{max-width:900px;margin:0 auto;padding:0 18px}
+header{padding:26px 0 6px}
+.top{display:flex;align-items:center;gap:14px}
+.top img{width:56px;height:56px;border-radius:14px;box-shadow:0 0 0 1px rgba(240,201,122,.4),0 10px 40px rgba(215,168,78,.25)}
+.top h1{font-size:clamp(26px,5.5vw,38px)}
+.top .s{color:var(--mute);font-size:14px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:11px 20px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:#1a1206;background:linear-gradient(135deg,var(--gold2),var(--gold))}
+.ghost{background:var(--glass);color:var(--ink);border:1px solid var(--edge)}
+#status{color:var(--mute);margin:14px 0 0;min-height:1.5em}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.kpi div{background:var(--glass);border:1px solid var(--edge);border-radius:20px;padding:16px}
+.kpi b{display:block;font-size:clamp(30px,7vw,46px);font-weight:800;color:var(--gold2);line-height:1.05}
+.kpi span{color:var(--mute);font-size:14px}
+</style><style>
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:22px;padding:20px;margin:14px 0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.setup{text-align:center}.setup h2{font-size:24px;margin-bottom:8px}.setup p{color:var(--mute);margin:0 0 16px}
+.setup input{position:absolute;opacity:0;width:1px;height:1px}
+.ai h2{font-size:20px;display:flex;gap:10px;align-items:center}
+.ai .head{font-size:19px;font-weight:600;margin:12px 0 4px}
+.ai h3{font-size:14px;color:var(--gold2);margin:14px 0 4px;font-weight:700}
+.ai ul{margin:0;padding-left:20px}.ai li{margin:3px 0}
+.ai .red li{color:#ffb4a8}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 2.4em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.tr{height:9px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden}.tr i{display:block;height:100%;background:linear-gradient(90deg,var(--pur),var(--gold2))}
+details.p{padding:0;overflow:hidden}
+details.p summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;min-height:56px}
+details.p summary::-webkit-details-marker{display:none}
+details.p h3{font-size:19px}.m{color:var(--mute);font-size:14px}
+.st{color:var(--gold2);font-size:19px;white-space:nowrap}
+.body{padding:0 18px 18px}
+.qa b{display:block;margin-top:12px;font-size:14px;color:var(--mute);font-weight:600}.qa p{margin:2px 0;white-space:pre-wrap}
+.flag{background:rgba(224,69,58,.12);border:1px solid rgba(224,69,58,.4);padding:10px 12px;border-radius:12px;margin-top:12px}
+.tag{display:inline-block;background:rgba(215,168,78,.15);color:var(--gold2);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;margin:2px 4px 0 0}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 50px}
+.foot a{color:var(--gold2);align-self:center}
+</style><style>
+.inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;align-items:end}
+.inv label{display:block;font-size:14px;color:var(--mute);margin-bottom:5px}
+.inv input,.inv select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;min-height:46px}
+.inv select option{background:#11152a}
+.list{margin-top:10px}.list div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:15px}
+.st-waiting{color:var(--gold2)}.st-submitted{color:#7be0a5}.st-expired{color:var(--mute)}
+.linkbox{word-break:break-all;font-size:13px;color:var(--mute);margin-top:8px}
+.tabs{display:flex;gap:8px;margin:18px 0 4px}
+</style>
+<header class="w">
+<div class="top"><img src="/icon-512.png" alt="RoamWise"><div style="flex:1"><h1>Exit feedback</h1><div class="s" id="who">Founder only</div></div><button class="ghost" id="authBtn">Sign in</button></div>
+<p id="status" role="status">Sign in with your founder Google account.</p>
+</header>
+<main class="w" id="app" hidden>
+<section class="card"><h2 style="font-size:20px;margin-bottom:12px">✉️ Send a feedback link</h2>
+<div class="inv"><div><label for="iEmail">Their email</label><input id="iEmail" type="email" autocomplete="off" placeholder="name@gmail.com"></div>
+<div><label for="iName">Name</label><input id="iName" type="text" autocomplete="off"></div>
+<div><label for="iKind">Role</label><select id="iKind"><option>Intern</option><option>Employee</option></select></div>
+<div><button id="iSend" style="width:100%">Send link</button></div></div>
+<p class="m" style="margin:10px 0 0">Each link is new, works for that one person once, and expires in 24 hours.</p>
+<div id="iOut" class="linkbox"></div>
+<div class="list" id="invites"></div>
+</section>
+<div class="card setup" id="setup" hidden>
+<h2>Unlock responses</h2>
+<p>Choose your <b>RoamWise-exit-feedback-PRIVATE-KEY.txt</b>. It stays in this browser only.</p>
+<label class="btn" for="pkf">🔑 Choose key file</label><input type="file" id="pkf" accept=".txt,.pem" aria-label="Private key file">
+</div>
+<div class="kpi" id="kpi" hidden><div><b id="kN">0</b><span>responses</span></div><div><b id="kO">–</b><span>avg overall / 5</span></div><div><b id="kR">–</b><span>would recommend</span></div></div>
+<section class="card" id="avg" hidden><h2 style="font-size:20px;margin-bottom:6px">Team averages</h2><div id="avgRows"></div></section>
+<div id="out"></div>
+<div class="foot"><button class="ghost" id="csv">Copy all as CSV</button><button class="ghost" id="forget">Forget key on this device</button></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEYSTORE="rw_exit_pk_v1",API="https://roamwise-api.founder-f53.workers.dev";
+let key=null,user=null,files=new Map(),rows=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),uu=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return ub(s)};
+const say=t=>$("status").textContent=t;
+const store={get(){try{return localStorage.getItem(KEYSTORE)}catch{return null}},set(v){try{localStorage.setItem(KEYSTORE,v);return true}catch{return false}},del(){try{localStorage.removeItem(KEYSTORE)}catch{}}};
+const importKey=b=>crypto.subtle.importKey("pkcs8",ub(b),{name:"RSA-OAEP",hash:"SHA-256"},false,["unwrapKey"]);
+function strings(x,acc=[]){if(typeof x==="string"){acc.push(x);if(/^\s*[\[{]/.test(x)){try{strings(JSON.parse(x),acc)}catch{}}}else if(x&&typeof x==="object")for(const v of Object.values(x))strings(v,acc);return acc}
+function objs(x,acc=[]){if(typeof x==="string"&&/^\s*[\[{]/.test(x)){try{objs(JSON.parse(x),acc)}catch{}}else if(Array.isArray(x))x.forEach(v=>objs(v,acc));else if(x&&typeof x==="object"){acc.push(x);Object.values(x).forEach(v=>objs(v,acc))}return acc}
+function codeIn(text){const m=text.replace(/\\/g,"").replace(/\s+/g,"").match(/RWEXIT2\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.END/);return m}
+async function dec(m){
+ const k=await crypto.subtle.unwrapKey("raw",uu(m[1]),key,{name:"RSA-OAEP"},{name:"AES-GCM"},false,["decrypt"]);
+ let pt=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:uu(m[2])},k,uu(m[3])));const flag=pt[0];pt=pt.slice(1);
+ if(flag===122)pt=new Uint8Array(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+ return JSON.parse(new TextDecoder().decode(pt))}
+async function api(path,opt={}){const t=await user.getIdToken();const r=await fetch(API+"/"+path,{...opt,headers:{...(opt.headers||{}),Authorization:"Bearer "+t,"Content-Type":"application/json"}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+async function loadInvites(){
+ try{const {invites}=await api("admin/exit/invites");
+  $("invites").innerHTML=invites.length?invites.map(i=>`<div><span>${esc(i.name||i.email)} <span class="m">· ${esc(i.kind)} · ${esc(i.email)}</span></span><span class="st-${esc(i.status)}">${i.status==="submitted"?"✓ submitted":i.status==="waiting"?"⏳ waiting · until "+esc(new Date(i.expiresAt).toLocaleString([], {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})):"expired"}</span></div>`).join(""):"<p class='m'>No links sent yet.</p>";
+ }catch(e){$("invites").innerHTML="<p class='m'>Couldn't load links: "+esc(e.message)+"</p>"}}
+async function load(){
+ if(!key||!user)return;say("Loading responses…");
+ try{
+  const {responses}=await api("admin/exit/responses");let bad=0;
+  for(const r of responses){if(files.has(r.id))continue;const m=codeIn(r.code||"");try{files.set(r.id,m?await dec(m):null)}catch{files.set(r.id,null);bad++}}
+  rows=[...files.values()].filter(o=>o&&!o.test).sort((a,b)=>new Date(b.sent)-new Date(a.sent));render();
+  say(rows.length?`${rows.length} response${rows.length>1?"s":""}${bad?` · ${bad} couldn't be opened`:""}`:"No responses yet.");
+ }catch(e){say("Couldn't load responses: "+e.message)}}
+const stars=n=>"★".repeat(+n||0)+"☆".repeat(5-(+n||0));
+const Q=[["liked","Liked most"],["learned","Learned / proudest of"],["change","Change for next person"],["founder","Note for the founder"],["pending","Pending work"]];
+const who=o=>o.anonymous?"Anonymous "+(o.type||"").toLowerCase():o.name||"No name";
+function render(){
+ $("kpi").hidden=$("avg").hidden=!rows.length;$("kN").textContent=rows.length;
+ const keys=[...new Set(rows.flatMap(o=>Object.keys(o.ratings)))],avg=k=>{const v=rows.map(o=>+o.ratings[k]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b)/v.length:0};
+ $("kO").textContent=rows.length?avg("Overall").toFixed(1):"–";
+ const np=rows.filter(o=>o.nps!=="").map(o=>+o.nps);$("kR").textContent=np.length?Math.round(np.filter(x=>x>=9).length/np.length*100)+"%":"–";
+ $("avgRows").innerHTML=keys.filter(k=>avg(k)).map(k=>`<div class="row"><span>${esc(k)}</span><div class="tr"><i style="width:${avg(k)*20}%"></i></div><b>${avg(k).toFixed(1)}</b></div>`).join("");
+ $("out").innerHTML=rows.map((o,i)=>`<details class="card p"${i?"":" open"}><summary><div><h3>${esc(who(o))}</h3><div class="m">${esc([o.type,o.role,o.reason,new Date(o.sent).toLocaleDateString()].filter(Boolean).join(" · "))}${o.invited?"<br>✉️ via personal link":""}</div></div><span class="st" aria-label="Overall ${esc(o.ratings.Overall)} of 5">${stars(o.ratings.Overall)}</span></summary><div class="body">
+ ${Object.entries(o.ratings).filter(([,v])=>v).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="tr"><i style="width:${v*20}%"></i></div><b>${esc(v)}</b></div>`).join("")}
+ <div class="row"><span>Recommend</span><div class="tr"><i style="width:${(+o.nps||0)*10}%"></i></div><b>${esc(o.nps||"–")}</b></div>
+ ${o.concern?`<div class="flag"><b>Private concern</b><p style="white-space:pre-wrap;margin:2px 0">${esc(o.concern)}</p></div>`:""}
+ <div class="qa">${Q.filter(([k])=>o[k]).map(([k,t])=>`<b>${t}</b><p>${esc(o[k])}</p>`).join("")}
+ <b>Wrapping up</b><p>${[o.again&&"Again: "+o.again,o.quote&&"Quote: "+o.quote,o.xp&&o.xp+" XP"].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(o.needs||[]).map(t=>`<span class="tag">Needs ${esc(t)}</span>`).join("")}</p>
+ <b>Handover</b><p>${(o.handover||[]).length?"✓ "+esc(o.handover.join(" · ")):"Nothing ticked"}${(o.handoverMissing||[]).length?"\n✗ "+esc(o.handoverMissing.join(" · ")):""}${o.start?"\n"+esc(o.start+" → "+(o.end||"")):""}</p></div></div></details>`).join("")}
+$("pkf").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ const m=(await f.text()).match(new RegExp("-----BEGIN "+"PRIVATE KEY-----([\\s\\S]+?)-----END "+"PRIVATE KEY-----"));if(!m){say("That isn't the RoamWise key file.");return}
+ const b=m[1].replace(/\s+/g,"");try{key=await importKey(b)}catch{say("That key couldn't be read.");return}
+ store.set(b);$("setup").hidden=true;load()});
+$("forget").addEventListener("click",()=>{store.del();key=null;files.clear();rows=[];render();$("setup").hidden=false;say("Key removed from this device.")});
+$("csv").addEventListener("click",async()=>{if(!rows.length){say("Nothing to copy yet.");return}
+ const rk=[...new Set(rows.flatMap(o=>Object.keys(o.ratings)))],h=["sent","type","name","verified email","role","reason","start","end",...rk,"recommend","again","quote","needs",...Q.map(q=>q[1]),"private concern","handover done","handover missing"],q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const lines=[h,...rows.map(o=>[o.sent,o.type,o.anonymous?"Anonymous":o.name,o.anonymous?"":(o.account||""),o.role,o.reason,o.start,o.end,...rk.map(k=>o.ratings[k]),o.nps,o.again,o.quote,(o.needs||[]).join("; "),...Q.map(x=>o[x[0]]),o.concern,(o.handover||[]).join("; "),(o.handoverMissing||[]).join("; ")])].map(r=>r.map(q).join(","));
+ try{await navigator.clipboard.writeText(lines.join("\n"));say("CSV copied.")}catch{say("The browser blocked copying.")}});
+addEventListener("claude:export",e=>e.detail.setRows("#out",rows.map(o=>({Name:who(o),Type:o.type,Role:o.role,Overall:o.ratings.Overall,Recommend:o.nps,"Change for next person":o.change,"Note for founder":o.founder}))));
+$("iSend").addEventListener("click",async()=>{
+ const email=$("iEmail").value.trim();if(!/^\S+@\S+\.\S+$/.test(email)){$("iOut").textContent="Enter a valid email.";return}
+ $("iSend").disabled=true;$("iOut").textContent="Sending…";
+ try{const j=await api("admin/exit/invite",{method:"POST",body:JSON.stringify({email,name:$("iName").value.trim(),kind:$("iKind").value})});
+  $("iOut").textContent=(j.mailed?"✓ Emailed to "+email+". ":"⚠ Email didn't send ("+(j.mailReason||"error")+") — send them this link yourself: ")+(j.mailed?"":j.link);
+  $("iEmail").value="";$("iName").value="";loadInvites();
+ }catch(e){$("iOut").textContent="Couldn't create the link: "+e.message}
+ $("iSend").disabled=false});
+(async()=>{
+ const saved=store.get();if(saved){try{key=await importKey(saved)}catch{store.del()}}
+ firebase.initializeApp({apiKey:"AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU",authDomain:"roamwisepro.firebaseapp.com",projectId:"roamwisepro",appId:"1:299014744987:web:d5c316743e6d7a10904f3e"});
+ const auth=firebase.auth();
+ $("authBtn").addEventListener("click",()=>{if(user){auth.signOut();return}const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});auth.signInWithPopup(p).catch(e=>{if(/popup/.test(e&&e.code||""))auth.signInWithRedirect(p);else say("Sign-in failed: "+(e.message||""))})});
+ auth.getRedirectResult().catch(()=>{});
+ auth.onAuthStateChanged(async u=>{
+  user=u;$("authBtn").textContent=u?"Sign out":"Sign in";$("who").textContent=u?u.email:"Founder only";
+  if(!u){$("app").hidden=true;say("Sign in with your founder Google account.");return}
+  try{await api("admin/exit/invites")}catch(e){$("app").hidden=true;say(e.message==="forbidden"?"This account isn't a RoamWise admin.":"Couldn't reach the server: "+e.message);return}
+  $("app").hidden=false;loadInvites();
+  if(!key){$("setup").hidden=false;say("Send links above. Load your key to read responses.")}else load();
+ });
+})();
+}
+</script>
+</body>
+</html>
