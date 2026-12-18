@@ -32,9 +32,36 @@ Backups are made every Sunday by **Actions → Weekly encrypted backup** and kep
 - Autopilot lists `backups/` in the records bucket every day and tells the founder when there is no backup, when the
   newest is more than 9 days old, or when it is under half the size of the one before (`worker/lib/backup-watch.mjs`).
 
-## What these backups do not cover
+## How backups stay small
 
-- **Uploaded files in the `roamwise-media` bucket** (designs, application files). They live only in Cloudflare R2.
-- **The site code outside GitHub.** The repository is the only complete copy with history; Cloudflare holds built pages only.
+Backups are built to run for decades without filling anything up.
 
-Both need a second home for large files, which is a founder decision (see `AI-INTEROP.md`, "Open decisions").
+| What | How big | How it stays small |
+|---|---|---|
+| Database backup (Firestore, KV, D1) | Under 1 MB a week in December 2026 | Fixed number of copies in the records bucket: every week for 13 weeks, then the first of each month for two years, then the first of each year for good. GitHub's copy expires by itself after 90 days |
+| Site code | About 0.5 GB with history | A git mirror on a second host: git sends only new commits, never the whole site again |
+| Uploaded files and record files | Grows slowly | Copied to Google Drive only when new or changed, encrypted, inside a 2 GB budget and 500 MB a week |
+
+- Old database backups are removed by Autopilot (`retentionPlan` in `worker/lib/backup-watch.mjs`), a few per run, only
+  while the newest backup is healthy. Set the Worker variable `BACKUP_PRUNE` to `false` to stop all removal.
+- Every Monday Autopilot adds up what the two buckets hold and gives an early notice at 15% of the free 10 GB.
+- All packing, encrypting and copying runs on GitHub's runners. The Worker only lists names and sizes.
+
+## The two second homes (both stay off until their secrets exist)
+
+**Site code mirror.** Create a *private* project on a second git host, make an access token that can write to it, and
+save the full address with the token as the repository secret `MIRROR_GIT_URL`
+(form: `https://<user>:<token>@<host>/<user>/<project>.git`). Restore: clone the mirror and push it to a new GitHub repository.
+
+**Google Drive for uploaded and record files.** Save these repository secrets:
+
+- `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: Cloudflare → R2 → API tokens → a **read-only** token for `roamwise-media` and `roamwise-records`.
+- `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`: Google Cloud console → APIs & Services → enable the Drive API → OAuth client.
+  Publish the consent screen to "In production"; a client left in "Testing" stops working after 7 days.
+- `GDRIVE_REFRESH_TOKEN`: one sign-in with that client for the scope `drive.file` (the job can then see only the files it creates).
+
+Files land in the Drive folder `RoamWise-second-home`, encrypted with `BACKUP_PASSPHRASE`. Restore with rclone: make a
+`drive` remote with the same client, a `crypt` remote over `RoamWise-second-home` with the passphrase and file-name
+encryption off, then `rclone copy vault:uploads ./restored`.
+
+Neither job has run yet. Watch the first run of each in Actions → Weekly encrypted backup.

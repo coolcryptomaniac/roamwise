@@ -47,7 +47,7 @@ import { mergeConfig, internPlan, monthlyPnl, pnlText, complianceDue, compliance
 import { createExitInvite } from './exit-feedback.js';
 import { AI_CREDIT_RATES_UNTIL } from '../lib/ai-credit-policy.js';
 import { MODELS, CHECK_AT, registerReview, reviewSection } from '../lib/model-register.mjs';
-import { backupWatch, listBackups, backupSection } from '../lib/backup-watch.mjs';
+import { backupWatch, listBackups, backupSection, retentionPlan, bucketUse, storageNote } from '../lib/backup-watch.mjs';
 import { realDeps as onboardDeps } from '../lib/onboard-store.js';
 
 const FOUNDER = 'founder@roamwise.co.in', SITE = 'https://roamwise.co.in', API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -301,8 +301,28 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
    * opened) and say so when none is there, the newest is late, or it is far smaller than the one before. */
   try {
     const objs = deps.backups ? await deps.backups() : (env.RECORDS && typeof env.RECORDS.list === 'function' ? await listBackups(env.RECORDS) : null);
-    if (objs) { out.backup = backupWatch(objs, today); const b = backupSection(out.backup); if (b) sections.push(b); }
+    if (objs) {
+      out.backup = backupWatch(objs, today); const b = backupSection(out.backup); if (b) sections.push(b);
+      /* Keep a fixed number of copies (lib/backup-watch.mjs: 13 weeks, then monthly for two years, then yearly). Old files
+       * are removed only while the newest backup is healthy, a few per run, and never when BACKUP_PRUNE is 'false'. */
+      if (out.backup.level === 'ok' && env.BACKUP_PRUNE !== 'false' && env.RECORDS && typeof env.RECORDS.delete === 'function') {
+        const plan = retentionPlan(objs, today);
+        out.backup.kept = plan.keep.length; out.backup.removed = [];
+        if (!dry) for (const key of plan.drop) { try { await env.RECORDS.delete(key); out.backup.removed.push(key); } catch (_) { /* tried again tomorrow */ } }
+        else out.backup.wouldRemove = plan.drop;
+      }
+    }
   } catch (_) { /* the bucket could not be listed today; tomorrow's run tries again */ }
+
+  /* storage budget, Mondays: add up what the two buckets hold (names and sizes only) and give an early notice at 15% of
+   * the free allowance, so storage never becomes a bill or an emergency. */
+  if (new Date(nowMs + 19800000).getUTCDay() === 1) {
+    try {
+      const use = deps.storage ? await deps.storage() : {};
+      if (!deps.storage) for (const [name, b] of [['records', env.RECORDS], ['uploads', env.MEDIA]]) if (b && typeof b.list === 'function') use[name] = await bucketUse(b);
+      if (Object.keys(use).length) { out.storage = use; const note = storageNote(use); if (note) sections.push(note); }
+    } catch (_) { /* a bucket could not be listed; next Monday tries again */ }
+  }
 
   /* horizon: reviews by cadence, events coming up, 13-week cash, fraud (lib/horizon.mjs) */
   const reviewed = await getJ(env, 'horizon:reviewed', {});

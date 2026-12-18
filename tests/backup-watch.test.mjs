@@ -57,3 +57,48 @@ test('round trip: a file encrypted the way the weekly job does it opens with the
     await assert.rejects(listEncrypted(enc, { ...process.env, BACKUP_PASSPHRASE: 'wrong' }), /cannot_open_backup/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+/* ---------- keeping backups small ---------- */
+import { readFileSync } from 'node:fs';
+import { retentionPlan, bucketUse, storageNote, KEEP, FREE_BYTES } from '../worker/lib/backup-watch.mjs';
+
+test('retention: every week for 13 weeks, first of the month for two years, first of the year for good', () => {
+  const days = ['2025-01-04', '2025-01-11', '2025-06-07', '2025-06-14', '2026-01-03', '2026-01-10', '2026-03-07', '2026-03-14', '2027-09-04', '2027-09-11', '2027-11-27', '2027-12-04', '2027-12-11', '2027-12-18'];
+  const plan = retentionPlan([...days.map((d) => obj(d, 1000)), { key: 'backups/keep-me.txt', size: 1 }, { key: 'books/2027-11/pnl.json', size: 1 }], '2027-12-20');
+  const short = (keys) => keys.map((k) => k.slice(24, 34));
+  assert.deepEqual(short(plan.drop), ['2025-01-11', '2025-06-07', '2025-06-14', '2026-01-10', '2026-03-14', '2027-09-11']);
+  assert.deepEqual(short(plan.keep), ['2025-01-04', '2026-01-03', '2026-03-07', '2027-09-04', '2027-11-27', '2027-12-04', '2027-12-11', '2027-12-18']);
+  assert.ok(![...plan.keep, ...plan.drop].some((k) => !/roamwise-backup-/.test(k)), 'files that are not weekly backups are never touched');
+});
+
+test('retention is cautious: the newest four always stay, and one run removes a few at most', () => {
+  const stale = ['2020-02-08', '2020-02-15', '2020-02-22', '2020-02-29'].map((d) => obj(d, 1));
+  assert.deepEqual(retentionPlan(stale, '2027-12-20').drop, [], 'even very old files stay when they are all there is');
+  const many = Array.from({ length: 30 }, (_, i) => obj('2024-03-' + String(i + 1).padStart(2, '0'), 1)).concat(['2027-11-27', '2027-12-04', '2027-12-11', '2027-12-18'].map((d) => obj(d, 1)));
+  assert.equal(retentionPlan(many, '2027-12-20').drop.length, KEEP.maxDropPerRun);
+  assert.deepEqual(retentionPlan([], '2027-12-20'), { keep: [], drop: [] });
+});
+
+test('storage: sizes are added from names only, and the notice comes at 15% of the free allowance', async () => {
+  const pages = [{ objects: [{ key: 'a', size: 10 }, { key: 'b', size: 5 }], truncated: true, cursor: 'c' }, { objects: [{ key: 'c', size: 1 }], truncated: false }];
+  let n = 0;
+  assert.deepEqual(await bucketUse({ list: async () => pages[n++] }), { bytes: 16, objects: 3, partial: false });
+  assert.equal((await bucketUse({ list: async () => ({ objects: [{ key: 'x', size: 1 }], truncated: true, cursor: 'more' }) }, { pages: 2 })).partial, true);
+  assert.equal(storageNote({ records: { bytes: 50 * 1048576 }, uploads: { bytes: 200 * 1048576 } }), null);
+  const early = storageNote({ records: { bytes: 0.1 * FREE_BYTES }, uploads: { bytes: 0.07 * FREE_BYTES } });
+  assert.equal(early.urgent, false); assert.match(early.items[0], /1\.7 GB of the free 10 GB/); assert.match(early.items[0], /Nothing is charged yet/);
+  assert.equal(storageNote({ uploads: { bytes: 0.8 * FREE_BYTES } }).urgent, true);
+});
+
+test('the second homes stay off without their secrets, copy only what is new, and never ship plain files', () => {
+  const wf = readFileSync(new URL('../.github/workflows/weekly-backup.yml', import.meta.url), 'utf8');
+  const sh = readFileSync(new URL('../tools/backup/offsite.sh', import.meta.url), 'utf8');
+  execFileSync('bash', ['-n', new URL('../tools/backup/offsite.sh', import.meta.url).pathname]);
+  assert.equal((wf.match(/if: steps\.gate\.outputs\.on == 'true'/g) || []).length, 5, 'every working step of both jobs is gated');
+  assert.match(wf, /refs\/remotes\/origin\/main:refs\/heads\/main/); assert.match(wf, /persist-credentials: false/);
+  assert.doesNotMatch(wf, /git push[^\n]*--mirror|--all/, 'only main and tags are pushed, never pull-request refs or every branch');
+  assert.match(sh, /RCLONE_CONFIG_VAULT_TYPE=crypt/); assert.match(sh, /RCLONE_CONFIG_GDRIVE_SCOPE=drive\.file/);
+  assert.match(sh, /rclone copy "\$src" "vault:/, 'every copy goes through the encrypted remote');
+  assert.doesNotMatch(sh, /rclone (sync|move|delete|purge)/, 'the copy never deletes anything');
+  assert.match(sh, /--exclude "backups\/\*\*"/); assert.match(sh, /--max-transfer/); assert.match(sh, /BUDGET_BYTES/);
+});

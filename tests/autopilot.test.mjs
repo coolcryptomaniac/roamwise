@@ -382,3 +382,31 @@ test('AI model list: silent while fresh, asks for a re-check after five weeks', 
   const later = await run(Date.parse('2027-02-01T03:30:00Z'));
   assert.equal(later.models.due, true); assert.match(has(later).items[0], /last checked on 2026-12-18/); assert.ok(!has(later).urgent);
 });
+
+test('old backups are removed only while the newest is healthy, a dry run removes nothing, and it can be switched off', async () => {
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const obj = (day) => ({ key: 'backups/roamwise-backup-' + day + '.tgz.enc', size: 1000 });
+  const days = ['2026-01-03', '2026-01-10', '2026-08-01', '2026-08-08', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12'];
+  const bucket = () => { const gone = []; return { gone, put: async () => {}, delete: async (k) => { gone.push(k); }, list: async () => ({ objects: days.map(obj), truncated: false }) }; };
+  const run = (env, dry) => runAutopilot({ RW_KV: kv(), WALLET_LINK_SECRET: 's', ...env }, { nowMs: NOW, dry, deps });
+  const a = bucket(), live = await run({ RECORDS: a }, false);
+  assert.deepEqual(a.gone.map((k) => k.slice(24, 34)), ['2026-01-10', '2026-08-08']); assert.equal(live.backup.removed.length, 2); assert.equal(live.backup.kept, 6);
+  const b = bucket(), dry = await run({ RECORDS: b }, true);
+  assert.deepEqual(b.gone, []); assert.equal(dry.backup.wouldRemove.length, 2);
+  const c = bucket(); await run({ RECORDS: c, BACKUP_PRUNE: 'false' }, false); assert.deepEqual(c.gone, []);
+  const late = { gone: [], put: async () => {}, delete: async (k) => { late.gone.push(k); }, list: async () => ({ objects: days.slice(0, 4).map(obj), truncated: false }) };
+  const r = await run({ RECORDS: late }, false);
+  assert.equal(r.backup.level, 'old'); assert.deepEqual(late.gone, [], 'nothing is removed while backups are failing');
+});
+
+test('Mondays: stored files are added up and the founder hears at 15% of the free allowance', async () => {
+  const deps = { sendMail: async () => {}, list: async () => [] };
+  const monday = Date.parse('2026-12-21T03:30:00Z');
+  const run = (at, storage) => runAutopilot({ RW_KV: kv(), WALLET_LINK_SECRET: 's' }, { nowMs: at, dry: true, deps: { ...deps, storage } });
+  const has = (r) => r.sections.find((s) => s.title === 'Storage');
+  const small = await run(monday, async () => ({ records: { bytes: 5e6 }, uploads: { bytes: 2e7 } }));
+  assert.deepEqual(Object.keys(small.storage), ['records', 'uploads']); assert.equal(has(small), undefined);
+  const big = await run(monday, async () => ({ records: { bytes: 1e8 }, uploads: { bytes: 2e9 } }));
+  assert.match(has(big).items[0], /of the free 10 GB/);
+  assert.equal((await run(NOW, async () => ({ uploads: { bytes: 9e9 } }))).storage, undefined, 'only on Mondays');
+});
