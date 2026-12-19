@@ -267,6 +267,7 @@ const gate=(t,m)=>{$("gTitle").textContent=t;$("gMsg").textContent=m;$("gate").h
  try{
   const r=await fetch(API+"/exit/check?t="+t),j=await r.json().catch(()=>({}));
   if(!r.ok){gate(j.error==="used"?"Already submitted":j.error==="expired"?"This link has expired":"This link isn't valid",j.error==="used"?"Feedback from this link is already saved. Thank you!":j.error==="expired"?"Links work for 24 hours. Ask RoamWise to send you a new one.":"Please open the exact link from your RoamWise email.");return}
+  if(j.stage==="join"){location.replace("/joinfeedback/#t="+t);return}
   TOKEN=t;me={name:j.name||""};
   $("gate").hidden=true;$("f").hidden=false;$("whoBar").hidden=false;
   $("whoTxt").textContent="Link valid until "+new Date(j.expiresAt).toLocaleString([], {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
