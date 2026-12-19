@@ -90,7 +90,8 @@ test('public exit routes are rate limited', () => {
 test('joining links: 7 days, their own page, and the shop sales link when the email is a referrer', async () => {
   const w = world();
   w.deps.shopReferrers = async () => ({ priyanshu: { slug: 'priyanshu', emails: ['new@example.com'] } });
-  const j = await call(w, 'admin/exit/invite', { method: 'POST', body: { email: 'New@Example.com', name: 'New Intern', stage: 'join' }, token: 'tokAdmin' });
+  w.deps.openTasks = async (mail) => (mail === 'new@example.com' ? [{ title: 'Finish GST registration', due: '2026-12-24' }, { title: 'Two shop sales', due: '' }] : []);
+  const j = await call(w, 'admin/exit/invite', { method: 'POST', body: { email: 'New@Example.com', name: 'New Intern', stage: 'join', tasks: ['Send your update on 26 Dec', ' ', '<b>x</b> tidy'] }, token: 'tokAdmin' });
   assert.equal(j.status, 200);
   assert.equal(j.body.stage, 'join');
   assert.match(j.body.link, /\/joinfeedback\/#t=/);
@@ -98,6 +99,11 @@ test('joining links: 7 days, their own page, and the shop sales link when the em
   assert.equal(Date.parse(j.body.expiresAt) - T0, JOIN_TTL_MS);
   assert.ok(w.mails[0].html.includes('roamwise.co.in/shop/?via=priyanshu'));
   assert.match(w.mails[0].subject, /Welcome/);
+  assert.ok(w.mails[0].html.includes('Finish GST registration (by 24 Dec)'));
+  assert.ok(w.mails[0].text.includes('- Two shop sales'));
+  assert.equal(j.body.tasks, 4);
+  assert.ok(w.mails[0].text.includes('- Send your update on 26 Dec\n'));
+  assert.ok(!w.mails[0].html.includes('<b>x</b>'));
   const t = tokenOf(j.body.link);
   w.tick(3 * 24 * 3600 * 1000);
   const c = await call(w, 'exit/check?t=' + t);

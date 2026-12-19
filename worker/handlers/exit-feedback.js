@@ -5,7 +5,8 @@
    feedback for a new team member's first days (stage 'join', /joinfeedback/, link valid 7 days). A joining link's
    email also carries the person's shop sales link when their email is on the admin page's Shop sales links list.
    Founder (admins/{uid} only, Firebase ID token):
-     POST /admin/exit/invite     { email, name?, kind?, stage? }  makes a one-time link and emails it
+     POST /admin/exit/invite     { email, name?, kind?, stage?, tasks? }  makes a one-time link and emails it (tasks: joining only,
+                                 lines to remind them of, shown before their open portal tasks)
      GET  /admin/exit/invites    the last 200 invites and whether each was used or expired
      GET  /admin/exit/responses  the saved feedback, still encrypted (opened in the founder's browser)
    Person leaving (the link's token is the only key; no account needed):
@@ -51,18 +52,22 @@ export function inviteMail({ name, kind, link, expiresAt }) {
   };
 }
 
-export function joinMail({ name, link, expiresAt, shopLink }) {
+export function joinMail({ name, link, expiresAt, shopLink, tasks }) {
   const first = name ? esc(name.split(' ')[0]) : '';
   const until = new Date(expiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const shop = /^https:\/\/roamwise\.co\.in\/shop\/\?via=[a-z0-9-]{3,40}$/.test(shopLink || '') ? shopLink : '';
+  const todo = (Array.isArray(tasks) ? tasks : []).filter((t) => t && t.title).slice(0, 10).map((t) => ({ title: String(t.title).slice(0, 160), due: /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') ? t.due : '' }));
+  const dueTxt = (d) => (d ? ' (by ' + new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ')' : '');
   return {
     subject: 'Welcome to RoamWise: your first-days feedback link',
     html: `<p>${first ? 'Hi ' + first + ',' : 'Hi,'}</p><p>Welcome to RoamWise. I'd like to hear how your first days are going, so I can fix what's unclear early. It takes about 5 minutes.</p>`
       + `<p><a href="${esc(link)}" style="display:inline-block;background:#D7A84E;color:#10162A;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none">Open my feedback form</a></p>`
+      + (todo.length ? `<p><b>Your tasks right now:</b></p><ul>${todo.map((t) => '<li>' + esc(t.title) + esc(dueTxt(t.due)) + '</li>').join('')}</ul><p>You can tick them off and log your day at <a href="${SITE}/work/">roamwise.co.in/work</a>.</p>` : '')
       + (shop ? `<p><b>Your shop sales link:</b> <a href="${esc(shop)}">${esc(shop.replace('https://', ''))}</a><br>Share it with buyers. A sale counts when the payment reaches RoamWise through your link.</p>` : '')
       + `<p style="color:#666;font-size:13px">The feedback link is only for you, works once, and expires on ${esc(until)} IST. Your answers are encrypted on your phone and only the founder can read them. If the button doesn't work, copy this link: ${esc(link)}</p>`
       + '<p>— Mohit, RoamWise</p>',
     text: `${name ? 'Hi ' + name.split(' ')[0] + ',' : 'Hi,'}\n\nWelcome to RoamWise. Please share how your first days are going (about 5 minutes): ${link}\n\n`
+      + (todo.length ? 'Your tasks right now:\n' + todo.map((t) => '- ' + t.title + dueTxt(t.due)).join('\n') + `\nTick them off and log your day at ${SITE}/work/\n\n` : '')
       + (shop ? `Your shop sales link: ${shop}\nShare it with buyers. A sale counts when the payment reaches RoamWise through your link.\n\n` : '')
       + `The feedback link is only for you, works once, and expires on ${until} IST.\n\n— Mohit, RoamWise`,
   };
@@ -70,7 +75,7 @@ export function joinMail({ name, link, expiresAt, shopLink }) {
 
 /* Makes one invite: stores only sha256(token) and mails the one-time link. Used by the founder route below and by
  * Autopilot on a team member's last day (handlers/autopilot.js). Returns { link, expiresAt, sent } or { error }. */
-export async function createExitInvite(deps, { email, name, kind, by, send = true, stage = 'exit', shopLink = '' }) {
+export async function createExitInvite(deps, { email, name, kind, by, send = true, stage = 'exit', shopLink = '', tasks = [] }) {
   email = String(email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { error: 'bad_email' };
   name = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
@@ -80,7 +85,7 @@ export async function createExitInvite(deps, { email, name, kind, by, send = tru
   const expiresAt = new Date(deps.now() + (stage === 'join' ? JOIN_TTL_MS : EXIT_TTL_MS)).toISOString();
   await deps.create('exitInvites', hash, { email, name, kind, stage, createdAt: new Date(deps.now()).toISOString(), expiresAt, by: String(by || 'founder').slice(0, 120) });
   const link = inviteLink(token, stage);
-  const mail = stage === 'join' ? joinMail({ name, link, expiresAt, shopLink }) : inviteMail({ name, kind, link, expiresAt });
+  const mail = stage === 'join' ? joinMail({ name, link, expiresAt, shopLink, tasks }) : inviteMail({ name, kind, link, expiresAt });
   const sent = send ? await safeMail(deps, email, mail) : { ok: false, reason: 'skipped' };
   return { link, expiresAt, sent, ...(stage === 'join' && shopLink ? { shopLink } : {}) };
 }
@@ -154,7 +159,7 @@ export async function handleExitFeedback(request, env, path, deps) {
     const b = await readJson(request, 4000);
     if (!b) return json({ error: 'bad_request' }, 400);
     const stage = b.stage === 'join' ? 'join' : 'exit';
-    let shopLink = '';
+    let shopLink = '', tasks = [];
     if (stage === 'join') {
       try {
         const mail = String(b.email || '').trim().toLowerCase();
@@ -162,10 +167,16 @@ export async function handleExitFeedback(request, env, path, deps) {
         const ref = Object.values(refs || {}).find((x) => (x.emails || []).includes(mail));
         if (ref) shopLink = 'https://roamwise.co.in/shop/?via=' + ref.slug;
       } catch (_) { /* the feedback link goes out either way */ }
+      try {
+        const mail = String(b.email || '').trim().toLowerCase();
+        tasks = deps.openTasks ? await deps.openTasks(mail) : (env && env.DB ? ((await env.DB.prepare("SELECT t.title, t.due FROM team_tasks t JOIN team_members m ON m.id = t.member_id WHERE lower(m.email) = ? AND t.status = 'open' ORDER BY t.due LIMIT 10").bind(mail).all()).results || []) : []);
+      } catch (_) { tasks = []; }
+      const typed = (Array.isArray(b.tasks) ? b.tasks : []).map((x) => String(x == null ? '' : x).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 160)).filter(Boolean).map((title) => ({ title, due: '' }));
+      tasks = typed.concat(tasks).slice(0, 10);
     }
-    const r = await createExitInvite(deps, { email: b.email, name: b.name, kind: b.kind, by: user.email, send: b.send !== false, stage, shopLink });
+    const r = await createExitInvite(deps, { email: b.email, name: b.name, kind: b.kind, by: user.email, send: b.send !== false, stage, shopLink, tasks });
     if (r.error) return json({ error: r.error }, 400);
-    return json({ ok: true, mailed: !!(r.sent && r.sent.ok), mailReason: r.sent && r.sent.reason || null, link: r.link, expiresAt: r.expiresAt, stage, shopLink: r.shopLink || null });
+    return json({ ok: true, mailed: !!(r.sent && r.sent.ok), mailReason: r.sent && r.sent.reason || null, link: r.link, expiresAt: r.expiresAt, stage, shopLink: r.shopLink || null, tasks: tasks.length });
   }
 
   if (path === 'admin/exit/invites' && request.method === 'GET') {

@@ -73,8 +73,9 @@ details.p h3{font-size:19px}.m{color:var(--mute);font-size:14px}
 <div><label for="iName">Name</label><input id="iName" type="text" autocomplete="off"></div>
 <div><label for="iKind">Role</label><select id="iKind"><option>Intern</option><option>Employee</option></select></div>
 <div><label for="iStage">Form</label><select id="iStage"><option value="exit">Leaving (exit)</option><option value="join">Joining (first days)</option></select></div>
+<div style="grid-column:1/-1"><label for="iTasks">Tasks to remind them of <span class="m">(joining only, one per line, optional)</span></label><textarea id="iTasks" rows="4" maxlength="1800" style="width:100%;font:inherit;color:inherit;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.11);border-radius:12px;padding:10px"></textarea></div>
 <div><button id="iSend" style="width:100%">Send link</button></div></div>
-<p class="m" style="margin:10px 0 0">Each link is new and works for that one person once. Exit links expire in 24 hours, joining links in 7 days. A joining email also carries the person's shop sales link when their email is on Shop sales links.</p>
+<p class="m" style="margin:10px 0 0">Each link is new and works for that one person once. Exit links expire in 24 hours, joining links in 7 days. A joining email also carries the person's open tasks, and their shop sales link when their email is on Shop sales links. Autopilot sends the joining link by itself on a new team member's start date, and the exit link on their last day.</p>
 <div id="iOut" class="linkbox"></div>
 <div class="list" id="invites"></div>
 </section>
@@ -151,9 +152,9 @@ addEventListener("claude:export",e=>e.detail.setRows("#out",rows.map(o=>({Name:w
 $("iSend").addEventListener("click",async()=>{
  const email=$("iEmail").value.trim();if(!/^\S+@\S+\.\S+$/.test(email)){$("iOut").textContent="Enter a valid email.";return}
  $("iSend").disabled=true;$("iOut").textContent="Sending…";
- try{const j=await api("admin/exit/invite",{method:"POST",body:JSON.stringify({email,name:$("iName").value.trim(),kind:$("iKind").value,stage:$("iStage").value})});
+ try{const j=await api("admin/exit/invite",{method:"POST",body:JSON.stringify({email,name:$("iName").value.trim(),kind:$("iKind").value,stage:$("iStage").value,tasks:$("iStage").value==="join"?$("iTasks").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,10):[]})});
   $("iOut").textContent=(j.mailed?"✓ Emailed to "+email+". ":"⚠ Email didn't send ("+(j.mailReason||"error")+") — send them this link yourself: ")+(j.mailed?"":j.link)+(j.stage==="join"?(j.shopLink?" Shop sales link included: "+j.shopLink:" No shop sales link for this email."):"");
-  $("iEmail").value="";$("iName").value="";loadInvites();
+  $("iEmail").value="";$("iName").value="";$("iTasks").value="";loadInvites();
  }catch(e){$("iOut").textContent="Couldn't create the link: "+e.message}
  $("iSend").disabled=false});
 (async()=>{
