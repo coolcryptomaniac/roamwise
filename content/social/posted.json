@@ -149,6 +149,37 @@
       },
       "buffer_asset_id": "6b24cee5c7ea7828fd60eaf6",
       "drive_backup_id": "1YoCEwJNSv8z8GeXY8z38X7GPCo6ecHeM"
+    },
+    {
+      "date": "2026-12-19",
+      "theme": "STAY",
+      "item": "corbett-jungle-view (Corbett Jungle View Homestay, Ghildiyal Gaon near Bansi, Lansdowne region; founder-introduced, enquiries only)",
+      "cta": "https://roamwise.co.in/stays/lansdowne/ (/stays/ returns 404 'page retired')",
+      "music": {
+        "title": "Phooli Ja Buransh",
+        "suno_id": "cf582992-13de-4d48-89c2-cbf4ff569e36",
+        "section": "131s-156s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b262043b69b913abba6dfdd",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b26204326775268ff2ebead",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b262044b69b913abba6dfde",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Saturday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b26202f269aecb79897d735",
+      "drive_backup_id": "1DorRRs6vS1nZIzy1thyJKvweKeSWp0ji",
+      "note": "18 Dec IG/YT reminders errored in Buffer: no mobile device linked for notifications."
     }
   ]
 }
