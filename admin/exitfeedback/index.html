@@ -64,7 +64,7 @@ details.p h3{font-size:19px}.m{color:var(--mute);font-size:14px}
 .tabs{display:flex;gap:8px;margin:18px 0 4px}
 </style>
 <header class="w">
-<div class="top"><img src="/icon-512.png" alt="RoamWise"><div style="flex:1"><h1>Exit feedback</h1><div class="s" id="who">Founder only</div></div><button class="ghost" id="authBtn">Sign in</button></div>
+<div class="top"><img src="/icon-512.png" alt="RoamWise"><div style="flex:1"><h1>Team feedback</h1><div class="s" id="who">Founder only</div></div><button class="ghost" id="authBtn">Sign in</button></div>
 <p id="status" role="status">Sign in with your founder Google account.</p>
 </header>
 <main class="w" id="app" hidden>
@@ -72,8 +72,10 @@ details.p h3{font-size:19px}.m{color:var(--mute);font-size:14px}
 <div class="inv"><div><label for="iEmail">Their email</label><input id="iEmail" type="email" autocomplete="off" placeholder="name@gmail.com"></div>
 <div><label for="iName">Name</label><input id="iName" type="text" autocomplete="off"></div>
 <div><label for="iKind">Role</label><select id="iKind"><option>Intern</option><option>Employee</option></select></div>
+<div><label for="iStage">Form</label><select id="iStage"><option value="exit">Leaving (exit)</option><option value="join">Joining (first days)</option></select></div>
+<div style="grid-column:1/-1"><label for="iTasks">Tasks to remind them of <span class="m">(joining only, one per line, optional)</span></label><textarea id="iTasks" rows="4" maxlength="1800" style="width:100%;font:inherit;color:inherit;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.11);border-radius:12px;padding:10px"></textarea></div>
 <div><button id="iSend" style="width:100%">Send link</button></div></div>
-<p class="m" style="margin:10px 0 0">Each link is new, works for that one person once, and expires in 24 hours.</p>
+<p class="m" style="margin:10px 0 0">Each link is new and works for that one person once. Exit links expire in 24 hours, joining links in 7 days. A joining email also carries the person's open tasks, and their shop sales link when their email is on Shop sales links. Autopilot sends the joining link by itself on a new team member's start date, and the exit link on their last day.</p>
 <div id="iOut" class="linkbox"></div>
 <div class="list" id="invites"></div>
 </section>
@@ -109,7 +111,7 @@ async function dec(m){
 async function api(path,opt={}){const t=await user.getIdToken();const r=await fetch(API+"/"+path,{...opt,headers:{...(opt.headers||{}),Authorization:"Bearer "+t,"Content-Type":"application/json"}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
 async function loadInvites(){
  try{const {invites}=await api("admin/exit/invites");
-  $("invites").innerHTML=invites.length?invites.map(i=>`<div><span>${esc(i.name||i.email)} <span class="m">· ${esc(i.kind)} · ${esc(i.email)}</span></span><span class="st-${esc(i.status)}">${i.status==="submitted"?"✓ submitted":i.status==="waiting"?"⏳ waiting · until "+esc(new Date(i.expiresAt).toLocaleString([], {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})):"expired"}</span></div>`).join(""):"<p class='m'>No links sent yet.</p>";
+  $("invites").innerHTML=invites.length?invites.map(i=>`<div><span>${esc(i.name||i.email)} <span class="m">· ${i.stage==="join"?"Joining":"Leaving"} · ${esc(i.kind)} · ${esc(i.email)}</span></span><span class="st-${esc(i.status)}">${i.status==="submitted"?"✓ submitted":i.status==="waiting"?"⏳ waiting · until "+esc(new Date(i.expiresAt).toLocaleString([], {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})):"expired"}</span></div>`).join(""):"<p class='m'>No links sent yet.</p>";
  }catch(e){$("invites").innerHTML="<p class='m'>Couldn't load links: "+esc(e.message)+"</p>"}}
 async function load(){
  if(!key||!user)return;say("Loading responses…");
@@ -122,19 +124,21 @@ async function load(){
 const stars=n=>"★".repeat(+n||0)+"☆".repeat(5-(+n||0));
 const Q=[["liked","Liked most"],["learned","Learned / proudest of"],["change","Change for next person"],["founder","Note for the founder"],["pending","Pending work"]];
 const who=o=>o.anonymous?"Anonymous "+(o.type||"").toLowerCase():o.name||"No name";
+const QJ=[["went","Went well"],["confusing","Confusing or missing"],["need","Needs from the founder"],["goals","Wants to learn or achieve"]];
+const joining=o=>o.form==="joining";
 function render(){
  $("kpi").hidden=$("avg").hidden=!rows.length;$("kN").textContent=rows.length;
  const keys=[...new Set(rows.flatMap(o=>Object.keys(o.ratings)))],avg=k=>{const v=rows.map(o=>+o.ratings[k]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b)/v.length:0};
  $("kO").textContent=rows.length?avg("Overall").toFixed(1):"–";
  const np=rows.filter(o=>o.nps!=="").map(o=>+o.nps);$("kR").textContent=np.length?Math.round(np.filter(x=>x>=9).length/np.length*100)+"%":"–";
  $("avgRows").innerHTML=keys.filter(k=>avg(k)).map(k=>`<div class="row"><span>${esc(k)}</span><div class="tr"><i style="width:${avg(k)*20}%"></i></div><b>${avg(k).toFixed(1)}</b></div>`).join("");
- $("out").innerHTML=rows.map((o,i)=>`<details class="card p"${i?"":" open"}><summary><div><h3>${esc(who(o))}</h3><div class="m">${esc([o.type,o.role,o.reason,new Date(o.sent).toLocaleDateString()].filter(Boolean).join(" · "))}${o.invited?"<br>✉️ via personal link":""}</div></div><span class="st" aria-label="Overall ${esc(o.ratings.Overall)} of 5">${stars(o.ratings.Overall)}</span></summary><div class="body">
+ $("out").innerHTML=rows.map((o,i)=>`<details class="card p"${i?"":" open"}><summary><div><h3>${esc(who(o))}</h3><div class="m">${esc([joining(o)?"Joining":"Leaving",o.type,o.role,o.reason,new Date(o.sent).toLocaleDateString()].filter(Boolean).join(" · "))}${o.invited?"<br>✉️ via personal link":""}</div></div><span class="st" aria-label="Overall ${esc(o.ratings.Overall)} of 5">${stars(o.ratings.Overall)}</span></summary><div class="body">
  ${Object.entries(o.ratings).filter(([,v])=>v).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="tr"><i style="width:${v*20}%"></i></div><b>${esc(v)}</b></div>`).join("")}
- <div class="row"><span>Recommend</span><div class="tr"><i style="width:${(+o.nps||0)*10}%"></i></div><b>${esc(o.nps||"–")}</b></div>
+ <div class="row"><span>${joining(o)?"Excited":"Recommend"}</span><div class="tr"><i style="width:${(+o.nps||0)*10}%"></i></div><b>${esc(o.nps||"–")}</b></div>
  ${o.concern?`<div class="flag"><b>Private concern</b><p style="white-space:pre-wrap;margin:2px 0">${esc(o.concern)}</p></div>`:""}
- <div class="qa">${Q.filter(([k])=>o[k]).map(([k,t])=>`<b>${t}</b><p>${esc(o[k])}</p>`).join("")}
- <b>Wrapping up</b><p>${[o.again&&"Again: "+o.again,o.quote&&"Quote: "+o.quote,o.xp&&o.xp+" XP"].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(o.needs||[]).map(t=>`<span class="tag">Needs ${esc(t)}</span>`).join("")}</p>
- <b>Handover</b><p>${(o.handover||[]).length?"✓ "+esc(o.handover.join(" · ")):"Nothing ticked"}${(o.handoverMissing||[]).length?"\n✗ "+esc(o.handoverMissing.join(" · ")):""}${o.start?"\n"+esc(o.start+" → "+(o.end||"")):""}</p></div></div></details>`).join("")}
+ <div class="qa">${(joining(o)?QJ:Q).filter(([k])=>o[k]).map(([k,t])=>`<b>${t}</b><p>${esc(o[k])}</p>`).join("")}
+ ${joining(o)?`<b>First days</b><p>${(o.setup||[]).length?"✓ "+esc(o.setup.join(" · ")):"Nothing ticked"}${(o.setupMissing||[]).length?"\n✗ "+esc(o.setupMissing.join(" · ")):""}${o.callTime?"\nWeekly call: "+esc(o.callTime):""}${o.quote?"\nIntroduce on site: "+esc(o.quote):""}${o.start?"\nStarted "+esc(o.start):""}</p></div></div></details>`:`<b>Wrapping up</b><p>${[o.again&&"Again: "+o.again,o.quote&&"Quote: "+o.quote,o.xp&&o.xp+" XP"].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${(o.needs||[]).map(t=>`<span class="tag">Needs ${esc(t)}</span>`).join("")}</p>
+ <b>Handover</b><p>${(o.handover||[]).length?"✓ "+esc(o.handover.join(" · ")):"Nothing ticked"}${(o.handoverMissing||[]).length?"\n✗ "+esc(o.handoverMissing.join(" · ")):""}${o.start?"\n"+esc(o.start+" → "+(o.end||"")):""}</p></div></div></details>`}`).join("")}
 $("pkf").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
  const m=(await f.text()).match(new RegExp("-----BEGIN "+"PRIVATE KEY-----([\\s\\S]+?)-----END "+"PRIVATE KEY-----"));if(!m){say("That isn't the RoamWise key file.");return}
  const b=m[1].replace(/\s+/g,"");try{key=await importKey(b)}catch{say("That key couldn't be read.");return}
@@ -148,9 +152,9 @@ addEventListener("claude:export",e=>e.detail.setRows("#out",rows.map(o=>({Name:w
 $("iSend").addEventListener("click",async()=>{
  const email=$("iEmail").value.trim();if(!/^\S+@\S+\.\S+$/.test(email)){$("iOut").textContent="Enter a valid email.";return}
  $("iSend").disabled=true;$("iOut").textContent="Sending…";
- try{const j=await api("admin/exit/invite",{method:"POST",body:JSON.stringify({email,name:$("iName").value.trim(),kind:$("iKind").value})});
-  $("iOut").textContent=(j.mailed?"✓ Emailed to "+email+". ":"⚠ Email didn't send ("+(j.mailReason||"error")+") — send them this link yourself: ")+(j.mailed?"":j.link);
-  $("iEmail").value="";$("iName").value="";loadInvites();
+ try{const j=await api("admin/exit/invite",{method:"POST",body:JSON.stringify({email,name:$("iName").value.trim(),kind:$("iKind").value,stage:$("iStage").value,tasks:$("iStage").value==="join"?$("iTasks").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,10):[]})});
+  $("iOut").textContent=(j.mailed?"✓ Emailed to "+email+". ":"⚠ Email didn't send ("+(j.mailReason||"error")+") — send them this link yourself: ")+(j.mailed?"":j.link)+(j.stage==="join"?(j.shopLink?" Shop sales link included: "+j.shopLink:" No shop sales link for this email."):"");
+  $("iEmail").value="";$("iName").value="";$("iTasks").value="";loadInvites();
  }catch(e){$("iOut").textContent="Couldn't create the link: "+e.message}
  $("iSend").disabled=false});
 (async()=>{

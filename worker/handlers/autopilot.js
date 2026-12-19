@@ -8,7 +8,8 @@
  * New here:
  *   People      interns from application to alumni: incomplete applications are asked for details, complete ones are
  *               shortlisted for the founder's yes or no (or offered automatically if he switches that on), offer
- *               reminders and lapses, joining and daily-log nudges, a week's exit notice, the private one-time exit
+ *               reminders and lapses, joining and daily-log nudges, the private joining feedback link on the first day
+ *               (with their shop sales link and open tasks), a week's exit notice, the private one-time exit
  *               feedback link on the last day (handlers/exit-feedback.js), alumni + certificate, stipend dues.
  *               Tables: handlers/team-portal.js (D1). Emails go to the member, never money.
  *   Accounting  1st of the month: last month's profit and loss from the books -> KV pnl:<YYYY-MM>, R2
@@ -45,6 +46,7 @@ import { REGISTER, SEASONS, EVENTS, AI_STAFF, MILESTONES, HAZARDS, reviewsDue, e
 import { fyLabel, fyMonths, addDecision, yearInReview, yearLetter } from '../lib/chronicle.mjs';
 import { mergeConfig, internPlan, monthlyPnl, pnlText, complianceDue, complianceItems, fyOf, gstWatch, digest, digestDue, istDay, istMonth, prevMonth } from '../lib/autopilot-core.mjs';
 import { createExitInvite } from './exit-feedback.js';
+import { loadReferrers } from '../lib/shop-referrers.js';
 import { AI_CREDIT_RATES_UNTIL } from '../lib/ai-credit-policy.js';
 import { MODELS, CHECK_AT, registerReview, reviewSection } from '../lib/model-register.mjs';
 import { backupWatch, listBackups, backupSection, retentionPlan, bucketUse, storageNote } from '../lib/backup-watch.mjs';
@@ -136,6 +138,16 @@ async function runPeople(env, today, nowMs, cfg, deps, dry) {
         continue;
       }
       if (a.kind === 'shortlist') continue;   // information for the founder's digest; nothing is sent to the applicant
+      if (a.kind === 'join_feedback') {
+        let shopLink = '', tasks = [];
+        try { const refs = deps.shopReferrers ? await deps.shopReferrers() : await loadReferrers(env); const ref = Object.values(refs || {}).find((x) => (x.emails || []).includes(String(a.email || '').toLowerCase())); if (ref) shopLink = 'https://roamwise.co.in/shop/?via=' + ref.slug; } catch (_) { /* link goes out without it */ }
+        try { tasks = (await rows(db, "SELECT title, due FROM team_tasks WHERE member_id = ? AND status = 'open' ORDER BY due LIMIT 10", a.id)) || []; } catch (_) { tasks = []; }
+        const invite = deps.exitInvite || (async (x) => { const d = onboardDeps(env); if (!d.configured()) throw new Error('not_configured'); return createExitInvite(d, x); });
+        const r = await invite({ email: a.email, name: a.name, kind: a.memberKind === 'employee' ? 'Employee' : 'Intern', by: 'autopilot', stage: 'join', shopLink, tasks });
+        if (r && r.error) throw new Error(r.error);
+        nudged['joinfb:' + a.id] = today; await ev(a.id, 'joining feedback link sent');
+        continue;
+      }
       if (a.kind === 'exit_feedback') {
         const invite = deps.exitInvite || (async (x) => { const d = onboardDeps(env); if (!d.configured()) throw new Error('not_configured'); return createExitInvite(d, x); });
         const r = await invite({ email: a.email, name: a.name, kind: a.memberKind === 'employee' ? 'Employee' : 'Intern', by: 'autopilot' });

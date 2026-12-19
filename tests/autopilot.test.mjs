@@ -410,3 +410,11 @@ test('Mondays: stored files are added up and the founder hears at 15% of the fre
   assert.match(has(big).items[0], /of the free 10 GB/);
   assert.equal((await run(NOW, async () => ({ uploads: { bytes: 9e9 } }))).storage, undefined, 'only on Mondays');
 });
+
+test('joining feedback goes out on the first day, once, and not to people who joined over a week ago', () => {
+  const m = [{ id: 'n', status: 'active', email: 'new@x.in', name: 'New One', start_date: '2026-12-19' }, { id: 'o', status: 'active', email: 'old@x.in', start_date: '2026-12-01' }];
+  const kinds = (o) => internPlan(m, { today: '2026-12-19', lastLog: { o: '2026-12-18' }, cfg, ...o }).filter((a) => a.kind === 'join_feedback').map((a) => a.id);
+  assert.deepEqual(kinds({}), ['n']);
+  assert.deepEqual(kinds({ nudged: { 'joinfb:n': '2026-12-19' } }), []);
+  assert.deepEqual(internPlan(m, { today: '2026-12-18', cfg }).filter((a) => a.kind === 'join_feedback').length, 0, 'not before the start date');
+});

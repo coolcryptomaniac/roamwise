@@ -1,7 +1,7 @@
 /* Exit feedback: invite-only links (24 h, one use) and encrypted responses, with in-memory fakes. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleExitFeedback, EXIT_TTL_MS } from '../worker/handlers/exit-feedback.js';
+import { handleExitFeedback, EXIT_TTL_MS, JOIN_TTL_MS } from '../worker/handlers/exit-feedback.js';
 import { routeKey } from '../worker/lib/rate-limit.js';
 
 const T0 = Date.parse('2026-12-18T05:00:00Z');
@@ -55,7 +55,7 @@ test('a link works once, then reports used', async () => {
   /* the saved response is not linked to the invite or the email */
   const fb = Object.keys(w.db).filter((k) => k.startsWith('exitFeedback/'));
   assert.equal(fb.length, 1);
-  assert.deepEqual(Object.keys(w.db[fb[0]]).sort(), ['code', 'day', 'kind']);
+  assert.deepEqual(Object.keys(w.db[fb[0]]).sort(), ['code', 'day', 'kind', 'stage']);
   const list = await call(w, 'admin/exit/invites', { token: 'tokAdmin' });
   assert.equal(list.body.invites[0].status, 'submitted');
   const resp = await call(w, 'admin/exit/responses', { token: 'tokAdmin' });
@@ -85,4 +85,40 @@ test('made-up links and bad answers are refused', async () => {
 test('public exit routes are rate limited', () => {
   assert.equal(routeKey('exit/check', 'GET'), 'exit');
   assert.equal(routeKey('exit/submit', 'POST'), 'exit');
+});
+
+test('joining links: 7 days, their own page, and the shop sales link when the email is a referrer', async () => {
+  const w = world();
+  w.deps.shopReferrers = async () => ({ priyanshu: { slug: 'priyanshu', emails: ['new@example.com'] } });
+  w.deps.openTasks = async (mail) => (mail === 'new@example.com' ? [{ title: 'Finish GST registration', due: '2026-12-24' }, { title: 'Two shop sales', due: '' }] : []);
+  const j = await call(w, 'admin/exit/invite', { method: 'POST', body: { email: 'New@Example.com', name: 'New Intern', stage: 'join', tasks: ['Send your update on 26 Dec', ' ', '<b>x</b> tidy'] }, token: 'tokAdmin' });
+  assert.equal(j.status, 200);
+  assert.equal(j.body.stage, 'join');
+  assert.match(j.body.link, /\/joinfeedback\/#t=/);
+  assert.equal(j.body.shopLink, 'https://roamwise.co.in/shop/?via=priyanshu');
+  assert.equal(Date.parse(j.body.expiresAt) - T0, JOIN_TTL_MS);
+  assert.ok(w.mails[0].html.includes('roamwise.co.in/shop/?via=priyanshu'));
+  assert.match(w.mails[0].subject, /Welcome/);
+  assert.ok(w.mails[0].html.includes('Finish GST registration (by 24 Dec)'));
+  assert.ok(w.mails[0].text.includes('- Two shop sales'));
+  assert.equal(j.body.tasks, 4);
+  assert.ok(w.mails[0].text.includes('- Send your update on 26 Dec\n'));
+  assert.ok(!w.mails[0].html.includes('<b>x</b>'));
+  const t = tokenOf(j.body.link);
+  w.tick(3 * 24 * 3600 * 1000);
+  const c = await call(w, 'exit/check?t=' + t);
+  assert.equal(c.body.stage, 'join');
+  assert.equal((await call(w, 'exit/submit', { method: 'POST', body: { t, c: CODE } })).status, 200);
+  const r = await call(w, 'admin/exit/responses', { token: 'tokAdmin' });
+  assert.equal(r.body.responses[0].stage, 'join');
+  const inv = await call(w, 'admin/exit/invites', { token: 'tokAdmin' });
+  assert.equal(inv.body.invites[0].stage, 'join');
+  /* someone not on the shop list gets the feedback link alone */
+  const k = await call(w, 'admin/exit/invite', { method: 'POST', body: { email: 'other@example.com', stage: 'join' }, token: 'tokAdmin' });
+  assert.equal(k.body.shopLink, null);
+  assert.ok(!w.mails[1].html.includes('/shop/'));
+  /* exit links are unchanged */
+  const e = await call(w, 'admin/exit/invite', { method: 'POST', body: { email: 'leaver@example.com' }, token: 'tokAdmin' });
+  assert.match(e.body.link, /\/exitfeedback\/#t=/);
+  assert.equal(Date.parse(e.body.expiresAt) - (T0 + 3 * 24 * 3600 * 1000), EXIT_TTL_MS);
 });

@@ -89,6 +89,8 @@ export function internPlan(members, { today, lastLog = {}, nudged = {}, dues = n
       acts.push({ kind: 'onboarding_nudge', id: m.id, email: m.email, name: m.name, missing });
     } else if (m.status === 'active') {
       if (m.end_date && m.end_date <= addDays(today, cfg.exitNoticeDays == null ? 7 : cfg.exitNoticeDays)) { acts.push({ kind: 'start_exit', id: m.id, email: m.email, name: m.name, lastDay: m.end_date }); continue; }
+      /* first day (or the next run within a week): the private joining feedback link, with their shop link and open tasks */
+      if (m.start_date && m.start_date <= today && m.start_date >= addDays(today, -7) && !nudged['joinfb:' + m.id]) acts.push({ kind: 'join_feedback', id: m.id, email: m.email, name: m.name, memberKind: m.kind || 'intern' });
       const since = lastLog[m.id] || (m.start_date && m.start_date <= today ? addDays(m.start_date, -1) : today);
       if (workingDaysBetween(since, today) >= cfg.nudgeQuietDays && !recent('log:' + m.id, 3)) acts.push({ kind: 'log_nudge', id: m.id, email: m.email, name: m.name, since });
     } else if (m.status === 'exiting' && m.last_day && m.last_day <= today) {
