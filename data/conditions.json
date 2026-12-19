@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-18",
+ "checked": "2026-12-19",
  "regions": [
   {
    "id": "almora",
@@ -360,59 +360,23 @@
    "regions": []
   },
   {
-   "id": "auto-20261215-badrinath-kedarnath-in-high-altitude-par",
+   "id": "auto-20261217-fresh-snowfall-in-auli-rain-in-tehri-che",
    "kind": "snow",
    "official": false,
    "auto": true,
-   "title": "Badrinath, Kedarnath in high-altitude parts of Uttarakhand witness first snowfall",
-   "detail": "DD India reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-15",
-   "until": "2026-12-18",
-   "source": "DD India",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQTDJRSmVkSmdYaE5mMVRCd0RtdHJ6dWR6NmZrbEFrNHFvTzdtWEstZG1uR3I2WDB6ajMzcVVpS3JPMmhlclRPaVgtRU9ZTFZmd0JSWkFkSENDaERONGJvQ25xbmJ4Zlp0alAwUDd5TE5oRHNlU1prdkdFWWtGVUVSNzAwUHJBclNqSDJXLUJjYmx3a1FLUm9MaWM2R19qSmMyazlWNWhULTZqT19LTENKYg?oc=5",
+   "title": "Fresh snowfall in Auli, rain in Tehri cheer tourism operators, farmers",
+   "detail": "Pioneer Edge reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-17",
+   "until": "2026-12-20",
+   "source": "Pioneer Edge",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOQzBpUy1XV1FzaDRHWThiS0hlZ2tFdUxCVFNBVW9NUThXdHI5SGR3dlAtYVAxWk5wRVdlQVVhd0VfV3drbXM2VUtJbWpZaGk5SDI2SU5kUGhoTDZTUng4ZUc1bWZJZ3RzN0xmbV9KUVFPeE5zMmJiVDg2bXQxd0VnUElCZk50MV9zZ3F4NzYxekFGcDJWeU1z?oc=5",
    "match": [
-    "kedarnath",
-    "badrinath"
+    "auli",
+    "tehri"
    ],
    "regions": [
-    "rudraprayag",
-    "chamoli"
-   ]
-  },
-  {
-   "id": "auto-20261215-uttarakhand-remains-in-grip-of-severe-co",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Uttarakhand remains in grip of severe cold as snowfall, rain continue for second day;…",
-   "detail": "Prashant News reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-15",
-   "until": "2026-12-18",
-   "source": "Prashant News",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNZEtBODVzYUpqbGFXU01hVDFjUUIwbGFocUFKTWJka3B0UWt1RXljRzFfcFRXTDNQWERDU1hLNUZTOVg3ZlRtckdMb2doY0hXZWt5cExhUDNjQXJzRWh1UVlvR1otZ3cweGNVcERxdzN1WGV1ajZfdHBMUUxxTDVHR3U2T3hRWnFRT0QzbnFMTkZzOWZPYUpOYU5ZYjJJSTdhNGhHZzFxaHlaLUN4UGs1ZVdwVGhXZThqM25oVDNiVDVWbklnQXBYZ0E0U2tnMzU0?oc=5",
-   "match": [
-    "dehradun"
-   ],
-   "regions": [
-    "dehradun"
-   ]
-  },
-  {
-   "id": "auto-20261204-online-permits-for-adi-kailash-yatra-sus",
-   "kind": "closure",
-   "official": false,
-   "auto": true,
-   "title": "Online permits for Adi Kailash yatra suspended over cold weather",
-   "detail": "The Times of India reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-04",
-   "until": "2026-12-18",
-   "source": "The Times of India",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOSlBuS2d2dW03YndLbTdyYTZIcW1ldjhSUUpITC1HN2duRTBNU0psalZjOEs0UHI1MDJESXJubXpxMEV2eUdLclpfNFhEZzZXZ0w4MkcySk9YeHNUU1hIdkxEU3dxUEx0czI5Z0JQeHFnWFdxVGptVlJET1liMkI0WTdXclgyZnVVdE1TYlBHYWMwNDY1b0VBN3pvbWk3MERtWTYtSnd1Q0pBTU85OUpkR2JWOFZWVnViRFhXUjdOYURiMXhXUnJoVXlQZzVyczVkaUF0SmtTMTV6OGJr0gHcAUFVX3lxTE5KUG5LZ3Z1bTdid0ttN3JhNkhxbWV2OFJRSkhMLUc3Z25FME1TSmxqVmM4SzRQcjUwMkRJcm5tenEwRXZ5R0tyWl80WERnNldnTDgyRzJKT1h4c1RTWEh2TERTd3FQTHRzMjlnQlB4cWdYV3FUam1WUkRPWWIyQjRZN1dyWDJmdVV0TVNiUEdhYzA0NjVvRUE3em9taTcwRG1ZNi1Kd3VDSkFNTzk5SmRHYlY4VlZWdWJEWFdSN05hRGIxeFdScmhVeVBnNXJzNWRpQXRKa1MxNXo4Yms?oc=5",
-   "match": [
-    "adi kailash"
-   ],
-   "regions": [
-    "pithoragarh"
+    "chamoli",
+    "tehri"
    ]
   }
  ]
