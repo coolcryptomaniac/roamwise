@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-19",
+ "checked": "2026-12-20",
  "regions": [
   {
    "id": "almora",
@@ -358,6 +358,24 @@
     "shinkula"
    ],
    "regions": []
+  },
+  {
+   "id": "auto-20261219-dense-fog-warning-for-haridwar-snowfall-",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Dense fog warning for Haridwar; snowfall likely in five hill districts",
+   "detail": "Pioneer Edge reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-19",
+   "until": "2026-12-22",
+   "source": "Pioneer Edge",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPVDRBel9xNnY3UFBRZEE5eHZsRUFDdFZUc1ltZk9jNjBKS3pZV0xhcUlUNmRxcWpTaTllNlpvbS1meXFKVTlHdDRPSG8zcTZTZUpKMjloY1p3RU1lOWFTV0VyNzVSQ2owUXR3MTF4ZUV3ZFpZMU03M19pTGdDMHNXQnVSXzd1a2k3ZUFJaHRiZnlfNjU3Y0NXQg?oc=5",
+   "match": [
+    "haridwar"
+   ],
+   "regions": [
+    "haridwar"
+   ]
   },
   {
    "id": "auto-20261217-fresh-snowfall-in-auli-rain-in-tehri-che",
