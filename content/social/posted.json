@@ -1,185 +1,216 @@
 {
-  "note": "Daily social autopilot log. Items here must not be re-posted within 14 days. Earlier Dec 2026 posts (before this log existed) also featured Milan Heights, Soulmate Homestay and Big Bro Hotel (Almora) on 11 Dec 2026.",
-  "posts": [
-    {
-      "date": "2026-12-11",
-      "theme": "STAY",
-      "item": "milan-heights, soulmate-homestay, big-bro-hotel",
-      "source": "backfilled from Buffer history"
+ "note": "Daily social autopilot log. Items here must not be re-posted within 14 days. Earlier Dec 2026 posts (before this log existed) also featured Milan Heights, Soulmate Homestay and Big Bro Hotel (Almora) on 11 Dec 2026.",
+ "posts": [
+  {
+   "date": "2026-12-11",
+   "theme": "STAY",
+   "item": "milan-heights, soulmate-homestay, big-bro-hotel",
+   "source": "backfilled from Buffer history"
+  },
+  {
+   "date": "2026-12-14",
+   "theme": "STAY",
+   "item": "woodbook-the-devine",
+   "cta": "https://roamwise.co.in/stays/tirthan-valley/",
+   "posts": {
+    "youtube": {
+     "buffer_id": "6b1f88755764005428c1ddcf",
+     "url": "https://www.youtube.com/watch?v=f9YrtpsnANs",
+     "status": "sent"
     },
-    {
-      "date": "2026-12-14",
-      "theme": "STAY",
-      "item": "woodbook-the-devine",
-      "cta": "https://roamwise.co.in/stays/tirthan-valley/",
-      "posts": {
-        "youtube": {
-          "buffer_id": "6b1f88755764005428c1ddcf",
-          "url": "https://www.youtube.com/watch?v=f9YrtpsnANs",
-          "status": "sent"
-        },
-        "linkedin": {
-          "buffer_id": "6b1f8877bee0e9daae2612ca",
-          "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538123462872268800",
-          "status": "sent"
-        },
-        "instagram": {
-          "buffer_id": "6b1f88a1409ff95798b59257",
-          "status": "scheduled 2026-12-14T13:05+05:30 (shareNow failed twice: Meta outage)"
-        },
-        "x": {
-          "typefully_draft_id": 12655122,
-          "status": "scheduled 2026-12-14T12:15+05:30"
-        }
-      },
-      "buffer_asset_id": "6b1f886175ca88f1d01d2fc4"
+    "linkedin": {
+     "buffer_id": "6b1f8877bee0e9daae2612ca",
+     "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538123462872268800",
+     "status": "sent"
     },
-    {
-      "date": "2026-12-15",
-      "theme": "SHOP",
-      "item": "almora-after-dark-hoodie",
-      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-      "posts": {
-        "youtube": {
-          "buffer_id": "6b20db90b81aed2a34611a87",
-          "url": "https://www.youtube.com/watch?v=k8z2UWT78YU",
-          "status": "sent"
-        },
-        "linkedin": {
-          "buffer_id": "6b20db93ef0a7640d3d1da2f",
-          "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538487577683599360",
-          "status": "sent"
-        },
-        "instagram": {
-          "buffer_id": "6b20db86ef0a7640d3d1d0cc",
-          "status": "sending (shareNow, reel processing at log time)"
-        },
-        "x": {
-          "status": "skipped (Tuesday; X posts Mon/Thu only)"
-        }
-      },
-      "buffer_asset_id": "6b20db76910b86d527411d10",
-      "drive_backup_id": "1MeX5wukb2C9OdjjVe4KNftWi1cy4h_bf"
+    "instagram": {
+     "buffer_id": "6b1f88a1409ff95798b59257",
+     "status": "scheduled 2026-12-14T13:05+05:30 (shareNow failed twice: Meta outage)"
     },
-    {
-      "date": "2026-12-16",
-      "theme": "STAY PARTNERS JOIN",
-      "item": "partner-join",
-      "cta": "https://roamwise.co.in/partner/join/",
-      "posts": {
-        "youtube": {
-          "buffer_id": "6b222c95392630679046d5a5",
-          "status": "error: YouTube daily posting limit reached (not published)"
-        },
-        "linkedin": {
-          "buffer_id": "6b222c96392630679046d675",
-          "status": "sending (shareNow)"
-        },
-        "instagram": {
-          "buffer_id": "6b222c8a392630679046d0f3",
-          "status": "sending (shareNow)"
-        },
-        "x": {
-          "status": "skipped (Wednesday; X posts Mon/Thu only)"
-        }
-      },
-      "buffer_asset_id": "6b222c6906756dc222749a6b",
-      "drive_backup_id": "14dp0SCPYVi4oD92MdTgNGK04tAQEYiMl"
-    },
-    {
-      "date": "2026-12-17",
-      "theme": "CREATORS JOIN",
-      "item": "creator-circle",
-      "cta": "https://roamwise.co.in/circle/",
-      "posts": {
-        "youtube": {
-          "buffer_id": "6b2384959e2b71323a1ebc3f",
-          "status": "error: YouTube daily posting limit reached (not published)"
-        },
-        "linkedin": {
-          "buffer_id": "6b23848a4de1011d29023026",
-          "status": "shareNow, music version",
-          "replaced": "6b237e147f34d5a51fdd7278 urn:li:ugcPost:7539211823036743680"
-        },
-        "instagram": {
-          "buffer_id": "6b238480df101201b0dbac9c",
-          "status": "shareNow, music version",
-          "replaced": "6b237e087f34d5a51fdd6ed3 https://www.instagram.com/reel/DhCgyFmzNfN/"
-        },
-        "x": {
-          "typefully_draft_id": 12741954,
-          "status": "scheduled 2026-12-17T12:00+05:30 (text only)"
-        }
-      },
-      "buffer_asset_id": "6b23846ca3b84fb78d721734",
-      "drive_backup_id": "1GUeFdahc15xenLAz-6rovEXJr6CC33bu",
-      "music": {
-        "title": "Hit Dagadi (हिट दगड़ी)",
-        "suno_id": "8451db59-233b-4de3-89a3-e304bc78899a",
-        "section": "33.5s-58.5s"
-      },
-      "note": "First versions (generated ambient bed) replaced at Mohit's request 17 Dec; old IG reel + LinkedIn post to be deleted by hand in the apps."
-    },
-    {
-      "date": "2026-12-18",
-      "theme": "SHOP",
-      "item": "uttaraini-kautik winter range (auto-20261214-slogan-uttaraini-kautik --sw, --hd, --kh)",
-      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-      "music": {
-        "title": "Syalde",
-        "suno_id": "7e37e7aa-e245-4372-a8d3-f240cfbbd18b",
-        "section": "174s-199s"
-      },
-      "posts": {
-        "instagram": {
-          "buffer_id": "6b24cef793eccca857b7a047",
-          "status": "awaiting Mohit (reminder 19:30)"
-        },
-        "youtube": {
-          "buffer_id": "6b24cef887fe2d6a446f8d32",
-          "status": "awaiting Mohit (reminder 19:30)"
-        },
-        "linkedin": {
-          "buffer_id": "6b24cef8081fd37b14a79061",
-          "status": "approved by Mohit 18 Dec, shareNow (sending)"
-        },
-        "x": {
-          "status": "skipped (Friday; X Mon/Thu only)"
-        }
-      },
-      "buffer_asset_id": "6b24cee5c7ea7828fd60eaf6",
-      "drive_backup_id": "1YoCEwJNSv8z8GeXY8z38X7GPCo6ecHeM"
-    },
-    {
-      "date": "2026-12-19",
-      "theme": "STAY",
-      "item": "corbett-jungle-view (Corbett Jungle View Homestay, Ghildiyal Gaon near Bansi, Lansdowne region; founder-introduced, enquiries only)",
-      "cta": "https://roamwise.co.in/stays/lansdowne/ (/stays/ returns 404 'page retired')",
-      "music": {
-        "title": "Phooli Ja Buransh",
-        "suno_id": "cf582992-13de-4d48-89c2-cbf4ff569e36",
-        "section": "131s-156s"
-      },
-      "posts": {
-        "instagram": {
-          "buffer_id": "6b262043b69b913abba6dfdd",
-          "status": "awaiting Mohit (reminder 19:30)"
-        },
-        "youtube": {
-          "buffer_id": "6b26204326775268ff2ebead",
-          "status": "awaiting Mohit (reminder 19:30)"
-        },
-        "linkedin": {
-          "buffer_id": "6b262044b69b913abba6dfde",
-          "status": "draft awaiting approval"
-        },
-        "x": {
-          "status": "skipped (Saturday; X Mon/Thu only)"
-        }
-      },
-      "buffer_asset_id": "6b26202f269aecb79897d735",
-      "drive_backup_id": "1DorRRs6vS1nZIzy1thyJKvweKeSWp0ji",
-      "note": "18 Dec IG/YT reminders errored in Buffer: no mobile device linked for notifications."
+    "x": {
+     "typefully_draft_id": 12655122,
+     "status": "scheduled 2026-12-14T12:15+05:30"
     }
-  ]
+   },
+   "buffer_asset_id": "6b1f886175ca88f1d01d2fc4"
+  },
+  {
+   "date": "2026-12-15",
+   "theme": "SHOP",
+   "item": "almora-after-dark-hoodie",
+   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+   "posts": {
+    "youtube": {
+     "buffer_id": "6b20db90b81aed2a34611a87",
+     "url": "https://www.youtube.com/watch?v=k8z2UWT78YU",
+     "status": "sent"
+    },
+    "linkedin": {
+     "buffer_id": "6b20db93ef0a7640d3d1da2f",
+     "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538487577683599360",
+     "status": "sent"
+    },
+    "instagram": {
+     "buffer_id": "6b20db86ef0a7640d3d1d0cc",
+     "status": "sending (shareNow, reel processing at log time)"
+    },
+    "x": {
+     "status": "skipped (Tuesday; X posts Mon/Thu only)"
+    }
+   },
+   "buffer_asset_id": "6b20db76910b86d527411d10",
+   "drive_backup_id": "1MeX5wukb2C9OdjjVe4KNftWi1cy4h_bf"
+  },
+  {
+   "date": "2026-12-16",
+   "theme": "STAY PARTNERS JOIN",
+   "item": "partner-join",
+   "cta": "https://roamwise.co.in/partner/join/",
+   "posts": {
+    "youtube": {
+     "buffer_id": "6b222c95392630679046d5a5",
+     "status": "error: YouTube daily posting limit reached (not published)"
+    },
+    "linkedin": {
+     "buffer_id": "6b222c96392630679046d675",
+     "status": "sending (shareNow)"
+    },
+    "instagram": {
+     "buffer_id": "6b222c8a392630679046d0f3",
+     "status": "sending (shareNow)"
+    },
+    "x": {
+     "status": "skipped (Wednesday; X posts Mon/Thu only)"
+    }
+   },
+   "buffer_asset_id": "6b222c6906756dc222749a6b",
+   "drive_backup_id": "14dp0SCPYVi4oD92MdTgNGK04tAQEYiMl"
+  },
+  {
+   "date": "2026-12-17",
+   "theme": "CREATORS JOIN",
+   "item": "creator-circle",
+   "cta": "https://roamwise.co.in/circle/",
+   "posts": {
+    "youtube": {
+     "buffer_id": "6b2384959e2b71323a1ebc3f",
+     "status": "error: YouTube daily posting limit reached (not published)"
+    },
+    "linkedin": {
+     "buffer_id": "6b23848a4de1011d29023026",
+     "status": "shareNow, music version",
+     "replaced": "6b237e147f34d5a51fdd7278 urn:li:ugcPost:7539211823036743680"
+    },
+    "instagram": {
+     "buffer_id": "6b238480df101201b0dbac9c",
+     "status": "shareNow, music version",
+     "replaced": "6b237e087f34d5a51fdd6ed3 https://www.instagram.com/reel/DhCgyFmzNfN/"
+    },
+    "x": {
+     "typefully_draft_id": 12741954,
+     "status": "scheduled 2026-12-17T12:00+05:30 (text only)"
+    }
+   },
+   "buffer_asset_id": "6b23846ca3b84fb78d721734",
+   "drive_backup_id": "1GUeFdahc15xenLAz-6rovEXJr6CC33bu",
+   "music": {
+    "title": "Hit Dagadi (हिट दगड़ी)",
+    "suno_id": "8451db59-233b-4de3-89a3-e304bc78899a",
+    "section": "33.5s-58.5s"
+   },
+   "note": "First versions (generated ambient bed) replaced at Mohit's request 17 Dec; old IG reel + LinkedIn post to be deleted by hand in the apps."
+  },
+  {
+   "date": "2026-12-18",
+   "theme": "SHOP",
+   "item": "uttaraini-kautik winter range (auto-20261214-slogan-uttaraini-kautik --sw, --hd, --kh)",
+   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+   "music": {
+    "title": "Syalde",
+    "suno_id": "7e37e7aa-e245-4372-a8d3-f240cfbbd18b",
+    "section": "174s-199s"
+   },
+   "posts": {
+    "instagram": {
+     "buffer_id": "6b24cef793eccca857b7a047",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "youtube": {
+     "buffer_id": "6b24cef887fe2d6a446f8d32",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "linkedin": {
+     "buffer_id": "6b24cef8081fd37b14a79061",
+     "status": "approved by Mohit 18 Dec, shareNow (sending)"
+    },
+    "x": {
+     "status": "skipped (Friday; X Mon/Thu only)"
+    }
+   },
+   "buffer_asset_id": "6b24cee5c7ea7828fd60eaf6",
+   "drive_backup_id": "1YoCEwJNSv8z8GeXY8z38X7GPCo6ecHeM"
+  },
+  {
+   "date": "2026-12-19",
+   "theme": "STAY",
+   "item": "corbett-jungle-view (Corbett Jungle View Homestay, Ghildiyal Gaon near Bansi, Lansdowne region; founder-introduced, enquiries only)",
+   "cta": "https://roamwise.co.in/stays/lansdowne/ (/stays/ returns 404 'page retired')",
+   "music": {
+    "title": "Phooli Ja Buransh",
+    "suno_id": "cf582992-13de-4d48-89c2-cbf4ff569e36",
+    "section": "131s-156s"
+   },
+   "posts": {
+    "instagram": {
+     "buffer_id": "6b262043b69b913abba6dfdd",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "youtube": {
+     "buffer_id": "6b26204326775268ff2ebead",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "linkedin": {
+     "buffer_id": "6b262044b69b913abba6dfde",
+     "status": "draft awaiting approval"
+    },
+    "x": {
+     "status": "skipped (Saturday; X Mon/Thu only)"
+    }
+   },
+   "buffer_asset_id": "6b26202f269aecb79897d735",
+   "drive_backup_id": "1DorRRs6vS1nZIzy1thyJKvweKeSWp0ji",
+   "note": "18 Dec IG/YT reminders errored in Buffer: no mobile device linked for notifications."
+  },
+  {
+   "date": "2026-12-20",
+   "theme": "FESTIVAL (Christmas 25 Dec) + SHOP gift",
+   "item": "roamwise-mandala-tote (₹849) + roamwise-mandala-headband (₹349)",
+   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+   "music": {
+    "title": "Bhitauli",
+    "suno_id": "7a26ac98-3164-4576-ab56-a376c2ebd410",
+    "section": "158s-183s"
+   },
+   "posts": {
+    "instagram": {
+     "buffer_id": "6b2771c1c7a6e541bd149496",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "youtube": {
+     "buffer_id": "6b2771c1425e7504c48557dc",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "linkedin": {
+     "buffer_id": "6b2771c1544619e160e89539",
+     "status": "draft awaiting approval"
+    },
+    "x": {
+     "status": "skipped (Sunday; X Mon/Thu only)"
+    }
+   },
+   "buffer_asset_id": "6b2771af4068b6b35bd38425",
+   "drive_backup_id": "19EuMwrAhGEOO6Nb9XB6DRNtwtxzKuEzt",
+   "note": "18 and 19 Dec IG/YT reminders both errored in Buffer: no mobile device linked for notifications. Today's will likely fail the same way until the Buffer app is linked."
+  }
+ ]
 }
