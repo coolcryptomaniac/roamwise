@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanVia, referrersFrom, viaFor, isOwnOrder, referrerSale, monthReport, reportLink, handleReferrerReport, istMonthOf } from '../worker/lib/shop-referrers.js';
+import { cleanVia, referrersFrom, viaFor, loadReferrers, handleReferrersAdmin, isOwnOrder, referrerSale, monthReport, reportLink, handleReferrerReport, istMonthOf } from '../worker/lib/shop-referrers.js';
 
 const REF = { slug: 'priyanshu', name: 'Test Intern', emails: ['Intern@Example.com'], phones: ['+91 98765 43210'], ratePct: 20, capRupees: 20000 };
 function env(list = [REF]) {
@@ -11,15 +11,15 @@ function env(list = [REF]) {
 const NOW = new Date('2026-12-20T06:00:00Z');
 const order = (id, totalRupees, extra = {}) => ({ id, via: 'priyanshu', totalPaise: totalRupees * 100, shippingPaise: 5000, customer: { email: 'buyer@x.in', phone: '9000000001' }, ...extra });
 
-test('slugs: lower case, letters/digits/hyphens, live referrers only', () => {
+test('slugs: lower case, letters/digits/hyphens, live referrers only', async () => {
   assert.equal(cleanVia(' Priyanshu '), 'priyanshu');
   assert.equal(cleanVia('a'), '');
   assert.equal(cleanVia('x<script>'), '');
   const e = env([REF, { slug: 'off-one', active: false }, { slug: '!!' }]);
   assert.deepEqual(Object.keys(referrersFrom(e)), ['priyanshu']);
-  assert.equal(viaFor(e, 'PRIYANSHU'), 'priyanshu');
-  assert.equal(viaFor(e, 'off-one'), '');
-  assert.equal(viaFor(e, 'someone'), '');
+  assert.equal(await viaFor(e, 'PRIYANSHU'), 'priyanshu');
+  assert.equal(await viaFor(e, 'off-one'), '');
+  assert.equal(await viaFor(e, 'someone'), '');
   assert.deepEqual(referrersFrom({ SHOP_REFERRERS: 'not json' }), {});
   assert.deepEqual(referrersFrom({}), {});
 });
@@ -80,4 +80,34 @@ test('report page: signed link only, shows what is due', async () => {
   assert.match(html, /RWS-AAAAAAAAAA/);
   assert.match(html, /Due for 2026-12: ₹400/);
   assert.equal(istMonthOf('2026-12-31T19:00:00Z'), '2027-01');
+});
+
+const adminReq = (method, body) => new Request('https://x/admin/shop/referrers', { method, ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}) });
+
+test('admin page list: only admins, saves to private R2, admin entry beats the secret', async () => {
+  const e = env([{ ...REF, ratePct: 10 }]);
+  const yes = { isAdmin: async () => true, now: () => NOW };
+  assert.equal((await handleReferrersAdmin(adminReq('GET'), e, { isAdmin: async () => false })).status, 403);
+  assert.equal((await handleReferrersAdmin(adminReq('GET'), e, {})).status, 403);
+  let r = await (await handleReferrersAdmin(adminReq('POST', { save: { slug: 'Priyanshu', name: 'Test Intern', emails: ['A@B.in', 'bad'], phones: ['+91 92593 00000'], ratePct: 20, capRupees: 20000 } }), e, yes)).json();
+  assert.equal(r.referrers.length, 1);
+  assert.deepEqual(r.referrers[0].emails, ['a@b.in']);
+  assert.deepEqual(r.referrers[0].phones, ['9259300000']);
+  assert.equal(r.referrers[0].link, 'https://roamwise.co.in/shop/?via=priyanshu');
+  assert.match(r.referrers[0].reportLink, /shop\/referrers\/report\?r=priyanshu&t=/);
+  assert.equal((await loadReferrers(e)).priyanshu.ratePct, 20); // the admin page wins over the secret
+  assert.equal((await handleReferrersAdmin(adminReq('POST', { save: { slug: 'x' } }), e, yes)).status, 400);
+  await handleReferrersAdmin(adminReq('POST', { save: { slug: 'campus-two', name: 'Two', active: false } }), e, yes);
+  assert.equal(await viaFor(e, 'campus-two'), '');
+  r = await (await handleReferrersAdmin(adminReq('POST', { remove: 'campus-two' }), e, yes)).json();
+  assert.deepEqual(r.referrers.map((x) => x.slug), ['priyanshu']);
+  assert.ok(!e.r2.get('shop-referrers/list.json').includes('reportLink'));
+});
+
+test('admin page alone (no secret) makes a link live', async () => {
+  const e = env([]); delete e.SHOP_REFERRERS;
+  assert.equal(await viaFor(e, 'priyanshu'), '');
+  await handleReferrersAdmin(adminReq('POST', { save: REF }), e, { isAdmin: async () => true, now: () => NOW });
+  assert.equal(await viaFor(e, 'priyanshu'), 'priyanshu');
+  assert.equal(await referrerSale(e, order('RWS-DDDDDDDDDD', 800), { now: () => NOW }), true);
 });

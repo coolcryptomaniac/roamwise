@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-20",
   "policy": "review-only; never part of checkout or Qikink paid catalogue without explicit approval",
   "products": [
     {
@@ -600,6 +600,110 @@
         "#fbf0d8"
       ],
       "theme": "Myar Pahad"
+    },
+    {
+      "id": "daily-2026-12-17",
+      "name": "Rave to Rise · Oversized graphic T-shirt",
+      "type": "Oversized graphic T-shirt",
+      "description": "Sunlight beyond the ridge. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-17.svg",
+      "category": "rave",
+      "visual": "tee",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-17",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#ce3852",
+        "#f28a55",
+        "#fce8bf"
+      ],
+      "theme": "Rave to Rise"
+    },
+    {
+      "id": "daily-2026-12-18",
+      "name": "Buransh Blooms · Oversized hoodie",
+      "type": "Oversized hoodie",
+      "description": "Rhododendrons in the rain. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-18.svg",
+      "category": "wear",
+      "visual": "hoodie",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-18",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#bf3552",
+        "#e17772",
+        "#fff0cf"
+      ],
+      "theme": "Buransh Blooms"
+    },
+    {
+      "id": "daily-2026-12-19",
+      "name": "Rave to Hell · Oversized graphic T-shirt",
+      "type": "Oversized graphic T-shirt",
+      "description": "Fire and resolve. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-19.svg",
+      "category": "rave",
+      "visual": "tee",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-19",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#c72837",
+        "#f47a3d",
+        "#fce1a8"
+      ],
+      "theme": "Rave to Hell"
+    },
+    {
+      "id": "daily-2026-12-20",
+      "name": "Almora After Dark · Oversized hoodie",
+      "type": "Oversized hoodie",
+      "description": "Himalayan night contours. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-20.svg",
+      "category": "wear",
+      "visual": "hoodie",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-20",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#484b93",
+        "#b2aed7",
+        "#f2d5ae"
+      ],
+      "theme": "Almora After Dark"
     }
   ]
 }

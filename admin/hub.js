@@ -14,6 +14,7 @@ const TABS = { overview: 'Overview', creators: 'Creators', properties: 'Properti
 const LINKS = [
   ['People Hub', 'Creators, artists and properties in one sheet', '/admin/people/'],
   ['Company ledger', 'Money held for guests and partners, and earnings by property', '/admin/ledger/'],
+  ['Autopilot', 'Interns, monthly profit and loss, compliance calendar, and what needs you today', '/admin/autopilot/'],
   ['Admin console', 'Bookings, partners, payments and settings', '/admin/'],
   ['Creator network admin', 'Applications, activation, payouts', '/creators/admin.html'],
   ['Creator matches', 'Public matching desk', '/creators/match.html'],
