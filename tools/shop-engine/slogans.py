@@ -1009,6 +1009,91 @@ def d_baithki_holi():
     return img, y
 
 
+# ---------------------------------------------------------------- 21 Dec 2026 weekly trend run
+
+def slate_house(img, cx, base, s, wall=(214, 196, 168), roof=(110, 116, 132), door=(120, 64, 34)):
+    """A two-storey Kumaoni stone house: grey slate (pathar) roof, carved wooden door and window (likhai)."""
+    d = ImageDraw.Draw(img)
+    d.rectangle((cx - s, base - s * 1.3, cx + s, base), fill=wall)
+    d.polygon([(cx - s * 1.25, base - s * 1.25), (cx, base - s * 2.0), (cx + s * 1.25, base - s * 1.25)], fill=roof)
+    for k in range(1, 4):  # slate courses
+        y = base - s * 1.25 - k * s * 0.18
+        half = s * 1.25 * (1 - k * 0.24)
+        d.line((cx - half, y, cx + half, y), fill=(84, 88, 104), width=max(4, int(s // 30)))
+    d.rectangle((cx - s * 0.22, base - s * 0.62, cx + s * 0.22, base), fill=door, outline=GOLD, width=max(4, int(s // 24)))
+    d.rectangle((cx - s * 0.75, base - s * 1.12, cx - s * 0.38, base - s * 0.78), fill=door, outline=GOLD, width=max(4, int(s // 24)))
+    d.rectangle((cx + s * 0.38, base - s * 1.12, cx + s * 0.75, base - s * 0.78), fill=(250, 210, 120))  # a lamp is on inside
+
+
+def terraces(img, x0, x1, top, n=5, color=(70, 110, 70)):
+    """Stepped terrace fields (seedhi daar khet) falling away below the village."""
+    d = ImageDraw.Draw(img)
+    for k in range(n):
+        y = top + k * 90
+        inset = k * 60
+        d.rounded_rectangle((x0 + inset, y, x1 - inset, y + 60), radius=30, fill=tuple(max(0, c - k * 8) for c in color))
+
+
+def strike(img, box, color=RED, width=46):
+    """A hand-drawn red line through a word (crossing out the wrong answer)."""
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = box
+    d.line([(x0, y1), ((x0 + x1) / 2, (y0 + y1) / 2 + 12), (x1, y0)], fill=color, width=width, joint='curve')
+
+
+def d_ghaam():
+    """The 'third option' meme (pord, trian): not thand, not garmi. Ghaam, the winter sun on the chakhul."""
+    img = canvas()
+    sun(img, W // 2, 560, 330, MARIGOLD)
+    mountains(img, 700, 520, 2500, fill=(70, 80, 110), snow=CREAM)
+    for x, s in ((W // 2 - 760, 210), (W // 2 + 760, 230)):
+        slate_house(img, x, 1240, s)
+    y = text(img, 'THAND. GARMI.', fit_font('bebas', 'THAND. GARMI.', 2500, 700), 1380, (150, 160, 185))
+    y = text(img, 'घाम', fit_font('rozha', 'घाम', 1700, 900, lang='hi'), y + 150, MARIGOLD, shadow=(0, 28, GERU), lang='hi')
+    y = text(img, 'THE THIRD TEMPERATURE', fit_font('bebas', 'THE THIRD TEMPERATURE', 2400), y + 70, CREAM)
+    y = text(img, 'only pahadis know it. ask aama on the roof.', fit_font('kalam', 'only pahadis know it. ask aama on the roof.', 2500, 170), y + 70, GOLD)
+    return img, y
+
+
+def d_arumora_japan():
+    """Rides the 'Japan-ise an Indian town' reels (Dec 2026): we cross out the Japan name and keep the real one."""
+    img = canvas()
+    sun(img, W // 2, 620, 420, (214, 40, 57), rays=False)  # a red winter sun, the joke's only nod to the flag
+    mountains(img, 520, 700, 2600, fill=(56, 64, 92), snow=CREAM)
+    f = fit_font('bebas', 'ARUMŌRA, JAPAN?', 2400, 520)
+    top = 1340
+    bottom = text(img, 'ARUMŌRA, JAPAN?', f, top, (150, 160, 185))
+    b = ImageDraw.Draw(img).textbbox((W // 2, top), 'ARUMŌRA, JAPAN?', font=f, anchor='mt')
+    strike(img, (b[0] - 40, b[1] + 20, b[2] + 40, b[3] - 10))
+    y = text(img, 'अल्मोड़ा, कुमाऊँ', fit_font('rozha', 'अल्मोड़ा, कुमाऊँ', 2600, 700, lang='hi'), bottom + 90, CREAM, shadow=(0, 26, GERU), lang='hi')
+    y = text(img, 'NO VISA. SAME SUKOON. BETTER MOUNTAINS.', fit_font('bebas', 'NO VISA. SAME SUKOON. BETTER MOUNTAINS.', 2500), y + 80, MARIGOLD)
+    return img, y
+
+
+def d_myar_gaun():
+    """Our answer to the 'everybody is from a village' line: yes, and mine has a view."""
+    img = canvas()
+    mountains(img, 160, 760, 2600, fill=(70, 80, 110), snow=CREAM)
+    for x, base, s in ((W // 2 - 620, 1180, 190), (W // 2, 1130, 230), (W // 2 + 640, 1190, 180)):
+        slate_house(img, x, base, s)
+    terraces(img, 360, W - 360, 1220, n=3)
+    y = text(img, "EVERYONE'S FROM A VILLAGE.", fit_font('bebas', "EVERYONE'S FROM A VILLAGE.", 2600), 1560, CREAM)
+    y = text(img, 'Mine has a view.', fit_font('pacifico', 'Mine has a view.', 2300), y + 40, MARIGOLD, shadow=(12, 12, GERU))
+    y = text(img, 'म्यर गौं', fit_font('rozha', 'म्यर गौं', 1400, 520, lang='hi'), y + 60, GOLD, lang='hi')
+    return img, y
+
+
+def d_buransh_redder():
+    """Valentine's, pahadi style: the poem's first line, then the rhododendron wins."""
+    img = canvas()
+    buransh(img, W // 2, 640, 520, seed=8)
+    y = text(img, 'ROSES ARE RED.', fit_font('bebas', 'ROSES ARE RED.', 2300, 700), 1280, (150, 160, 185))
+    y = text(img, 'BURANSH', fit_font('bebas', 'BURANSH', 2600, 1000), y + 30, (240, 70, 90), shadow=(0, 28, (110, 20, 30)))
+    y = text(img, 'IS REDDER.', fit_font('bebas', 'IS REDDER.', 2000, 700), y + 10, CREAM)
+    y = text(img, 'बुरांश · love grows wild at 2,000 m', fit_font('kalam', 'बुरांश · love grows wild at 2,000 m', 2400, 160), y + 90, GOLD, lang='hi')
+    return img, y
+
+
 AI = OUT / 'ai'  # cinematic art made in Suno (Visuals) or ChatGPT: shop/curated-src/slogans/ai/<short>.jpg, no text in it
 
 
@@ -1114,6 +1199,11 @@ DESIGNS = {
     'auto-20261214-slogan-hit-pahad': (d_hit_pahad, 'Hit Pahad', 'One bakri, walking away from the city towards the snow, not looking back. हिट पहाड़: come on, to the hills.', True),
     'auto-20261214-slogan-bring-to-the-table': (d_bring_to_the_table, 'What I Bring To The Table', 'Bhatt, baal mithai, chai and singori on a wooden plank. Sukoon free with every order.', True),
     'auto-20261214-slogan-baithki-holi': (d_baithki_holi, 'Baithki Holi Season', 'Harmonium, tabla and raag kafi from the first Sunday of Paush to Phagun: Kumaon’s sitting Holi.', True),
+    # 21 Dec 2026 weekly trend run: drawn in code now; drop the cinematic art (PROMPTS.md) to upgrade each one
+    'auto-20261221-slogan-ghaam': (d_ghaam, 'Ghaam: The Third Temperature', 'Not thand, not garmi: घाम, the winter sun on the roof that only pahadis know. Ask aama.', True),
+    'auto-20261221-slogan-arumora-japan': (d_arumora_japan, 'Arumōra, Japan? No.', 'The Japan-name trend, crossed out: अल्मोड़ा, कुमाऊँ. No visa, same sukoon, better mountains.', True),
+    'auto-20261221-slogan-myar-gaun': (d_myar_gaun, 'Myar Gaun: Mine Has A View', 'Everyone’s from a village. Mine has slate roofs, terrace fields and the Himalaya out front. म्यर गौं.', True),
+    'auto-20261221-slogan-buransh-redder': (d_buransh_redder, 'Buransh Is Redder', 'Roses are red. Buransh is redder. A pahadi Valentine: love grows wild at 2,000 m.', False),
 }
 
 
@@ -1177,6 +1267,10 @@ AI_LINES = {
     'hit-pahad': [('हिट पहाड़', 'rozha', 680, CREAM, GERU), ('BYE, PLAINS. NOT LOOKING BACK.', 'bebas', 230, MARIGOLD, None)],
     'bring-to-the-table': [('WHAT I BRING', 'bebas', 620, CREAM, None), ('to the table', 'pacifico', 380, MARIGOLD, GERU)],
     'baithki-holi': [('बैठकी होली', 'rozha', 640, CREAM, (196, 30, 46)), ('PAUSH KE ITWAAR SE PHAGUN TAK', 'bebas', 220, MARIGOLD, None)],
+    'ghaam': [('THAND. GARMI.', 'bebas', 360, (150, 160, 185), None), ('घाम', 'rozha', 760, MARIGOLD, GERU), ('THE THIRD TEMPERATURE', 'bebas', 220, CREAM, None)],
+    'arumora-japan': [('अल्मोड़ा, कुमाऊँ', 'rozha', 600, CREAM, GERU), ('NOT JAPAN. NO VISA. SAME SUKOON.', 'bebas', 220, MARIGOLD, None)],
+    'myar-gaun': [("EVERYONE'S FROM A VILLAGE.", 'bebas', 300, CREAM, None), ('Mine has a view.', 'pacifico', 380, MARIGOLD, GERU), ('म्यर गौं', 'rozha', 300, GOLD, None)],
+    'buransh-redder': [('ROSES ARE RED.', 'bebas', 360, (150, 160, 185), None), ('BURANSH IS REDDER.', 'bebas', 560, (240, 70, 90), (110, 20, 30))],
 }
 
 
