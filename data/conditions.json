@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-20",
+ "checked": "2026-12-21",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,24 @@
    "regions": []
   },
   {
+   "id": "auto-20261220-uttarakhand-adi-kailash-yatra-route-reop",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Uttarakhand: Adi Kailash Yatra Route Reopened Partially, Snow Cleared With 5 JCBs",
+   "detail": "ETV Bharat reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-20",
+   "until": "2026-12-23",
+   "source": "ETV Bharat",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQMWZaSEl6c1BfRl9vYnFTNi1wYVBmSXpxYjJ6cGpVWk53dkkxNURkRXo4clJ6Z1Z4UGZDQzZ3eW1KVzMzWVpLbV9sWGlwS1ZHbkllSUIxa0ZISFF2V2daNWZhSlBqbm1ucVFoR0ZpckxKektKZHZRaE5ZWHhpR0xTOTJvUm1VQ2V5eVdtcTllcGFER2FuWFI3dkV6Sm92b0d1R05KendlZHpIVUIwVVprN2lKT2NQdjBEajhFOE1CUC1oLUtQajNVMtIBzgFBVV95cUxNLUFOOW40RlZhdzYyMUtfWHZCdkYyM2xKQzMwX1o5U2Fnc05Jd25zUkN5YnpoZEdEWVMyck52aHpKY1VCWDg4M2h6dUI1dEgtNVp0dk9lc1VidlNzMllJQWFLUXRiazR3ekNodVNjY055SHF4SjBxTVVWZVZJdlcwU1FDRmowUUZJT0xMTm1PWWJPQlhOM0dDVjEybHNXWWI5MGtJc0w2SWdhN2RNLThqNnZyclQyTHlZeXYtVlFrUkUyNWk0cXlyN1JQamZSUQ?oc=5",
+   "match": [
+    "adi kailash"
+   ],
+   "regions": [
+    "pithoragarh"
+   ]
+  },
+  {
    "id": "auto-20261219-dense-fog-warning-for-haridwar-snowfall-",
    "kind": "snow",
    "official": false,
@@ -375,26 +393,6 @@
    ],
    "regions": [
     "haridwar"
-   ]
-  },
-  {
-   "id": "auto-20261217-fresh-snowfall-in-auli-rain-in-tehri-che",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Fresh snowfall in Auli, rain in Tehri cheer tourism operators, farmers",
-   "detail": "Pioneer Edge reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-17",
-   "until": "2026-12-20",
-   "source": "Pioneer Edge",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOQzBpUy1XV1FzaDRHWThiS0hlZ2tFdUxCVFNBVW9NUThXdHI5SGR3dlAtYVAxWk5wRVdlQVVhd0VfV3drbXM2VUtJbWpZaGk5SDI2SU5kUGhoTDZTUng4ZUc1bWZJZ3RzN0xmbV9KUVFPeE5zMmJiVDg2bXQxd0VnUElCZk50MV9zZ3F4NzYxekFGcDJWeU1z?oc=5",
-   "match": [
-    "auli",
-    "tehri"
-   ],
-   "regions": [
-    "chamoli",
-    "tehri"
    ]
   }
  ]

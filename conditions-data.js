@@ -14,7 +14,7 @@
    official:false = derived (e.g. a festival-calendar date) — shown as "confirm".
    ========================================================================== */
 /* Day the list was last reviewed against the news (shown on /uttarakhand-road-status/). Bump on every edit. */
-var RW_CONDITIONS_CHECKED = '2026-12-20';
+var RW_CONDITIONS_CHECKED = '2026-12-21';
 var RW_CONDITIONS = [
   { id: 'badrinath-close-2026', kind: 'closure', official: true,
     match: ['badrinath', 'joshimath', 'jyotirmath', 'mana', 'chamoli', 'char dham', 'chardham'],
@@ -62,8 +62,8 @@ var RW_CONDITIONS = [
      Uttarakhand news (tools/advisory-scout). auto:true items are always official:false
      ("confirm locally"), expire within 21 days and are pruned by the scout. To remove one
      early, delete it here; to keep one longer, move it above this block. */
+  {"id":"auto-20261220-uttarakhand-adi-kailash-yatra-route-reop","kind":"snow","official":false,"auto":true,"match":["adi kailash"],"title":"Uttarakhand: Adi Kailash Yatra Route Reopened Partially, Snow Cleared With 5 JCBs","detail":"ETV Bharat reports this. Check with local police or the district administration before you travel.","from":"2026-12-20","until":"2026-12-23","source":"ETV Bharat","sourceUrl":"https://news.google.com/rss/articles/CBMiyAFBVV95cUxQMWZaSEl6c1BfRl9vYnFTNi1wYVBmSXpxYjJ6cGpVWk53dkkxNURkRXo4clJ6Z1Z4UGZDQzZ3eW1KVzMzWVpLbV9sWGlwS1ZHbkllSUIxa0ZISFF2V2daNWZhSlBqbm1ucVFoR0ZpckxKektKZHZRaE5ZWHhpR0xTOTJvUm1VQ2V5eVdtcTllcGFER2FuWFI3dkV6Sm92b0d1R05KendlZHpIVUIwVVprN2lKT2NQdjBEajhFOE1CUC1oLUtQajNVMtIBzgFBVV95cUxNLUFOOW40RlZhdzYyMUtfWHZCdkYyM2xKQzMwX1o5U2Fnc05Jd25zUkN5YnpoZEdEWVMyck52aHpKY1VCWDg4M2h6dUI1dEgtNVp0dk9lc1VidlNzMllJQWFLUXRiazR3ekNodVNjY055SHF4SjBxTVVWZVZJdlcwU1FDRmowUUZJT0xMTm1PWWJPQlhOM0dDVjEybHNXWWI5MGtJc0w2SWdhN2RNLThqNnZyclQyTHlZeXYtVlFrUkUyNWk0cXlyN1JQamZSUQ?oc=5","checkedAt":"2026-12-21"},
   {"id":"auto-20261219-dense-fog-warning-for-haridwar-snowfall-","kind":"snow","official":false,"auto":true,"match":["haridwar"],"title":"Dense fog warning for Haridwar; snowfall likely in five hill districts","detail":"Pioneer Edge reports this. Check with local police or the district administration before you travel.","from":"2026-12-19","until":"2026-12-22","source":"Pioneer Edge","sourceUrl":"https://news.google.com/rss/articles/CBMimAFBVV95cUxPVDRBel9xNnY3UFBRZEE5eHZsRUFDdFZUc1ltZk9jNjBKS3pZV0xhcUlUNmRxcWpTaTllNlpvbS1meXFKVTlHdDRPSG8zcTZTZUpKMjloY1p3RU1lOWFTV0VyNzVSQ2owUXR3MTF4ZUV3ZFpZMU03M19pTGdDMHNXQnVSXzd1a2k3ZUFJaHRiZnlfNjU3Y0NXQg?oc=5","checkedAt":"2026-12-20"},
-  {"id":"auto-20261217-fresh-snowfall-in-auli-rain-in-tehri-che","kind":"snow","official":false,"auto":true,"match":["auli","tehri"],"title":"Fresh snowfall in Auli, rain in Tehri cheer tourism operators, farmers","detail":"Pioneer Edge reports this. Check with local police or the district administration before you travel.","from":"2026-12-17","until":"2026-12-20","source":"Pioneer Edge","sourceUrl":"https://news.google.com/rss/articles/CBMilwFBVV95cUxOQzBpUy1XV1FzaDRHWThiS0hlZ2tFdUxCVFNBVW9NUThXdHI5SGR3dlAtYVAxWk5wRVdlQVVhd0VfV3drbXM2VUtJbWpZaGk5SDI2SU5kUGhoTDZTUng4ZUc1bWZJZ3RzN0xmbV9KUVFPeE5zMmJiVDg2bXQxd0VnUElCZk50MV9zZ3F4NzYxekFGcDJWeU1z?oc=5","checkedAt":"2026-12-19"},
   /* AUTO-SCOUT:END */
 ];
 if (typeof module !== 'undefined' && module.exports) module.exports = { RW_CONDITIONS: RW_CONDITIONS, RW_CONDITIONS_CHECKED: RW_CONDITIONS_CHECKED };
