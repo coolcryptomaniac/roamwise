@@ -47,3 +47,29 @@ test('v3 never handles payment or personal data and only opens RoamWise hosts',(
   assert.equal(ROAMWISE_CARDS_HTML.toLowerCase().includes(bad),false,bad);
  assert.match(ROAMWISE_CARDS_HTML,/HOSTS=new Set\(\['www\.roamwise\.co\.in','roamwise\.co\.in','roamwise-api\.founder-f53\.workers\.dev'\]\)/);
 });
+
+test('every listed tool repeats its title in annotations (Claude directory review checklist)',async()=>{
+ for(const t of (await call('tools/list')).result.tools){
+  assert.ok(t.title,t.name);
+  assert.equal(t.annotations.title,t.title,t.name);
+  assert.equal(t.annotations.readOnlyHint,true,t.name);
+ }
+});
+
+test('v3 accessibility: status region, named cards, hidden decorative glyphs, sheet focus and Escape, AA muted text',()=>{
+ const h=ROAMWISE_CARDS_HTML;
+ assert.match(h,/id="status" role="status" aria-live="polite"/);
+ assert.match(h,/id="rail" aria-label="RoamWise results"/);
+ assert.ok(!/id="rail"[^>]*aria-live/.test(h),'rail must not be a live region');
+ for(const s of ["a.setAttribute('aria-label'","setAttribute('aria-hidden','true')","box.setAttribute('role','alert')","h.tabIndex=-1","function closeSheet()","e.key==='Escape'"])
+  assert.ok(h.includes(s),s);
+ assert.ok(h.includes('--muted:#5E6270'),'light muted text must reach 4.5:1 on the cream background');
+});
+
+test('v3 offline handling never retries on its own',()=>{
+ const code=ROAMWISE_CARDS_HTML.split('<script>')[1].split('</script>')[0];
+ assert.ok(code.includes("addEventListener('offline'")&&code.includes("addEventListener('online'"));
+ assert.ok(code.includes('navigator.onLine===false'));
+ const onOnline=code.split("addEventListener('online',")[1].split('});')[0];
+ assert.ok(!/bridge\.|runSearch|callTool/.test(onOnline),'coming back online must not call tools by itself');
+});

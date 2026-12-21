@@ -41,7 +41,7 @@ export const DISCOVERY_TOOLS=[
  {name:'get_roamwise_listing',title:'Get RoamWise listing',description:descriptions.detail,inputSchema:{type:'object',properties:{id:{type:'string',pattern:'^[a-z0-9-]{1,80}$'}},required:['id'],additionalProperties:false}},
  {name:'roamwise_enquiry_link',title:'Continue on RoamWise',description:descriptions.handoff,inputSchema:{type:'object',properties:{id:{type:'string',pattern:'^[a-z0-9-]{1,80}$'}},required:['id'],additionalProperties:false}},
  {name:'roamwise_capabilities',title:'RoamWise capabilities',description:'Read what this public RoamWise connector can do today: search public stays, artists, trip routes and packages, share itinerary links, and quote stay booking advances and merchandise delivery. It never accesses a private account or starts a payment.',inputSchema:{type:'object',properties:{},additionalProperties:false}}
-,...EXPLORE_TOOLS,...COMMERCE_TOOLS].map(t=>({...t,...(UI_STATUS[t.name]?{_meta:uiMeta(t.name)}:{}),annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}));
+,...EXPLORE_TOOLS,...COMMERCE_TOOLS].map(t=>({...t,...(UI_STATUS[t.name]?{_meta:uiMeta(t.name)}:{}),annotations:{title:t.title,readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}));
 const allowedFields={
  search_roamwise:new Set(['q','type','region','limit']),
  get_roamwise_listing:new Set(['id']),

@@ -12,7 +12,7 @@ export const ROAMWISE_CARDS_HTML=String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RoamWise</title>
 <style>
-:root{--navy:#10162A;--crimson:#9B1B30;--gold:#D7A84E;--goldlt:#E8BA6C;--blue:#1E3A8A;--bg:#F6F1E7;--surface:#FFFFFF;--soft:#FBF6EC;--line:#E9DFC9;--ink:#1F2330;--muted:#6B6F7B;--chip:#FFFFFF;--shadow:0 10px 30px rgba(16,22,42,.08);
+:root{--navy:#10162A;--crimson:#9B1B30;--gold:#D7A84E;--goldlt:#E8BA6C;--blue:#1E3A8A;--bg:#F6F1E7;--surface:#FFFFFF;--soft:#FBF6EC;--line:#E9DFC9;--ink:#1F2330;--muted:#5E6270;--chip:#FFFFFF;--shadow:0 10px 30px rgba(16,22,42,.08);
  font-family:Outfit,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:transparent}
 [data-theme="dark"]{--bg:#0E1322;--surface:#161C30;--soft:#1C2340;--line:#2A3150;--ink:#F1EDE4;--muted:#A8AEC0;--chip:#1C2340;--shadow:0 10px 30px rgba(0,0,0,.35)}
 *{box-sizing:border-box}body{margin:0;background:transparent}button,input,select{font:inherit;color:inherit}
@@ -85,7 +85,9 @@ h2{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.02em}
 @keyframes shimmer{to{background-position:-200% 0}}
 .empty{padding:18px;text-align:center;font-size:13px;color:var(--muted)}
 .foot{margin:8px 2px 0;font-size:10.5px;line-height:1.45;color:var(--muted)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.net{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--gold);font-size:12px;line-height:1.45}
+.sheet h3:focus{outline:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head>
 <body><main class="shell" id="shell" aria-label="RoamWise interactive cards">
@@ -94,9 +96,11 @@ h2{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.02em}
 <div class="tools"><button class="icon" id="prev" type="button" aria-label="Previous cards">‹</button><button class="icon" id="next" type="button" aria-label="Next cards">›</button><button class="icon" id="expand" type="button" aria-label="Open full view">⤢</button></div></header>
 <div class="bar"><form class="search" id="searchForm" role="search"><label class="sr" for="q">Search RoamWise</label><input id="q" type="search" maxlength="120" placeholder="Search stays, villages, merch, routes…" autocomplete="off"><button type="submit" class="primary" id="go">Search</button></form></div>
 <nav class="chips" id="chips" aria-label="Filter by type"></nav>
-<section class="rail" id="rail" aria-live="polite" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div></section>
+<p class="net" id="net" role="status" hidden></p>
+<p class="sr" id="status" role="status" aria-live="polite"></p>
+<section class="rail" id="rail" aria-label="RoamWise results" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div></section>
 <button type="button" class="more" id="more" hidden>Show more</button>
-<section class="sheet" id="sheet" aria-live="polite"></section>
+<section class="sheet" id="sheet" role="region" aria-label="Details"></section>
 <div class="tray" id="tray" role="region" aria-label="Saved picks"><span id="trayText"></span><button type="button" id="compare">Compare in chat</button><button type="button" class="ghost" id="clear">Clear</button></div>
 <p class="foot">Prices are previews until RoamWise confirms them. No room is held and nothing is paid here — bookings and purchases happen on roamwise.co.in only after you choose to go there.</p>
 </main>
@@ -130,6 +134,10 @@ function safeUrl(raw){try{const u=new URL(raw);return u.protocol==='https:'&&HOS
 function safeImg(raw){try{const u=new URL(raw);return u.protocol==='https:'&&HOSTS.has(u.hostname)?u.href:null}catch(e){return null}}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=String(text);return n}
 function btn(text,cls,fn,label){const b=el('button',cls,text);b.type='button';if(label)b.setAttribute('aria-label',label);b.onclick=fn;return b}
+function announce(t){const s=$('status');s.textContent='';setTimeout(()=>{s.textContent=t},40)}
+function offline(){return typeof navigator!=='undefined'&&navigator.onLine===false}
+function failText(e){return offline()?'You seem to be offline. Reconnect, then tap Try again — your saved picks are kept.':(e&&e.message)||'RoamWise could not load this right now.'}
+function ph(cat){const s=el('span','ph',ICON[cat]||'✦');s.setAttribute('aria-hidden','true');return s}
 function money(p){return '₹'+(Number(p)/100).toLocaleString('en-IN',{maximumFractionDigits:2})}
 function setTheme(t){document.documentElement.dataset.theme=t==='dark'?'dark':'light'}
 function setMode(m){shell.classList.toggle('full',m==='fullscreen');$('expand').hidden=m==='fullscreen';resize()}
@@ -169,7 +177,7 @@ function askChips(c){
  if(!list.length)return null;
  const row=el('div','ask');
  for(const [label,prompt] of list){
-  if(prompt===null)row.append(btn('✦ '+label,'',()=>runSearch({q:t},'search_roamwise',{q:(c.subtitle||c.region||t).split(/[·,]/)[0].trim(),type:'stay'})));
+  if(prompt===null)row.append(btn('✦ '+label,'',()=>runSearch({q:t},'search_roamwise',{q:(c.subtitle||c.region||t).split(/[·,]/)[0].trim(),type:'stay'}),label+' — searches RoamWise'));
   else row.append(btn('✦ '+label,'',()=>bridge.say(prompt),label+' — asks the assistant'));
  }
  return row;
@@ -177,14 +185,14 @@ function askChips(c){
 
 /* ---------- cards ---------- */
 function card(c){
- const a=el('article','card'),v=el('div','visual');
+ const a=el('article','card'),v=el('div','visual');a.setAttribute('aria-label',(c.title||'RoamWise listing')+', '+(KIND[c.category]||'RoamWise'));
  const img=safeImg(c.image_url);
- if(img){const i=el('img');i.src=img;i.alt=c.title||'RoamWise';i.loading='lazy';i.onerror=()=>{i.remove();v.prepend(el('span','ph',ICON[c.category]||'✦'))};v.append(i)}else v.append(el('span','ph',ICON[c.category]||'✦'));
+ if(img){const i=el('img');i.src=img;i.alt=c.title||'RoamWise';i.loading='lazy';i.onerror=()=>{i.remove();v.prepend(ph(c.category))};v.append(i)}else v.append(ph(c.category));
  v.append(el('span','badge',c.category==='stay'?(QUOTE_STAYS.has(c.id)?'Instant quote':'Enquiry'):c.category==='product'?'Ships across India':c.category==='itinerary'?(c.days?c.days+'-day route':'Route'):c.category==='village'?'Village guide':KIND[c.category]||'RoamWise'));
  const heart=btn(isSaved(c.id)?'♥':'♡','heart',()=>toggleSave(c,heart),'Save '+(c.title||'this pick'));heart.setAttribute('aria-pressed',String(isSaved(c.id)));v.append(heart);
  if(c.price_text)v.append(el('span','price-tag',c.price_text));
  const b=el('div','body');
- b.append(el('div','kind',KIND[c.category]||'RoamWise'),el('h2','',c.title||'RoamWise listing'),el('div','loc','⌖ '+(c.subtitle||c.region||'India')));
+ b.append(el('div','kind',KIND[c.category]||'RoamWise'),el('h2','',c.title||'RoamWise listing'),(()=>{const l=el('div','loc'),g=el('span','','⌖ ');g.setAttribute('aria-hidden','true');l.append(g,document.createTextNode(c.subtitle||c.region||'India'));return l})());
  if(c.description)b.append(el('p','desc',c.description));
  const p=el('div','pills');
  if(c.category==='stay')p.append(el('span','pill','Partner-listed'),el('span','pill','Availability confirmed by host'));
@@ -214,10 +222,11 @@ function drawRail(){
  const show=filter==='all'?cards:cards.filter(c=>c.category===filter);
  if(!show.length){rail.append(el('div','empty','Nothing matched. Try a town (Almora, Munsyari), a style (quiet, treehouse) or a product (hoodie, mug).'))}
  show.forEach(c=>rail.append(card(c)));
+ announce(show.length?show.length+' RoamWise '+(show.length===1?'result':'results')+' shown.':'No RoamWise results.');
  more.hidden=nextOffset===null||nextOffset===undefined;resize();
 }
 function loading(text){rail.setAttribute('aria-busy','true');rail.replaceChildren(el('div','skeleton'),el('div','skeleton'));if(text)$('headline').textContent=text;sheet.classList.remove('open');more.hidden=true}
-function errorState(msg,retry){rail.setAttribute('aria-busy','false');const box=el('div','empty',msg||'RoamWise could not load this right now.');if(retry)box.append(el('br'),btn('Try again','primary',retry));rail.replaceChildren(box);resize()}
+function errorState(msg,retry){rail.setAttribute('aria-busy','false');const box=el('div','empty',msg||'RoamWise could not load this right now.');box.setAttribute('role','alert');if(retry)box.append(el('br'),btn('Try again','primary',retry));rail.replaceChildren(box);resize()}
 
 /* ---------- render a tool result (from the host, or from a call made inside the card) ---------- */
 function render(data,append){
@@ -233,18 +242,20 @@ function render(data,append){
 }
 async function runSearch(_ui,name,args){
  last={name,args};loading('Searching RoamWise…');
- try{const r=await bridge.call(name,args);render(parseResult(r))}catch(e){errorState(e.message,()=>runSearch(null,name,args))}
+ try{const r=await bridge.call(name,args);render(parseResult(r))}catch(e){errorState(failText(e),()=>runSearch(null,name,args))}
 }
 $('searchForm').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim().slice(0,120);if(!q)return;
  const shop=/\b(hoodie|tee|t-?shirt|mug|cap|tote|merch|gift|book|poster|sticker|bottle|shop)s?\b/i.test(q);
  runSearch(null,shop?'browse_roamwise_shop':'search_roamwise',shop?{q}:{q});
  bridge.context('In the RoamWise card view the user searched for "'+q+'".',{search:q})};
 more.onclick=async()=>{if(!last||nextOffset===null)return;more.disabled=true;more.textContent='Loading…';
- try{const r=await bridge.call(last.name,Object.assign({},last.args,{offset:nextOffset}));render(parseResult(r),true)}catch(e){more.textContent='Could not load more — tap to retry'}finally{more.disabled=false;if(more.textContent==='Loading…')more.textContent='Show more'}};
+ try{const r=await bridge.call(last.name,Object.assign({},last.args,{offset:nextOffset}));render(parseResult(r),true)}catch(e){more.textContent=offline()?'Offline — reconnect and tap to retry':'Could not load more — tap to retry'}finally{more.disabled=false;if(more.textContent==='Loading…')more.textContent='Show more'}};
 
 /* ---------- sheets: quotes, plans ---------- */
-function openSheet(title,sub){sheet.replaceChildren(el('h3','',title),el('p','',sub));sheet.classList.add('open');setTimeout(()=>{sheet.scrollIntoView({block:'nearest',behavior:'smooth'});resize()},30)}
-function closeRow(primary){const r=el('div','row');if(primary)r.append(primary);r.append(btn('Close','',()=>{sheet.classList.remove('open');resize()}));return r}
+let opener=null;
+function openSheet(title,sub){const a=document.activeElement;if(a&&a!==document.body&&!sheet.contains(a))opener=a;const h=el('h3','',title);h.tabIndex=-1;sheet.replaceChildren(h,el('p','',sub));sheet.setAttribute('aria-label',title);sheet.classList.add('open');setTimeout(()=>{sheet.scrollIntoView({block:'nearest',behavior:'smooth'});try{h.focus({preventScroll:true})}catch(e){}resize()},30)}
+function closeSheet(){sheet.classList.remove('open');if(opener&&document.contains(opener))try{opener.focus()}catch(e){}opener=null;resize()}
+function closeRow(primary){const r=el('div','row');if(primary)r.append(primary);r.append(btn('Close','',closeSheet));return r}
 function field(label,type,ph){const l=el('label','',label),i=el('input');i.type=type;i.placeholder=ph||'';l.append(i);return {l,i}}
 function out(text,err){const o=el('div','out'+(err?' err':''),text);sheet.querySelectorAll('.out').forEach(x=>x.remove());sheet.append(o);resize();return o}
 function drawQuote(d,pageUrl){
@@ -264,7 +275,7 @@ function stayQuote(c){
   if(!a.i.value||!b.i.value||b.i.value<=a.i.value){out('Choose a check-out date after check-in.',true);return}
   go.disabled=true;go.textContent='Checking…';
   try{drawQuote(parseResult(await bridge.call('quote_roamwise_stay',{listingId:c.id,checkin:a.i.value,checkout:b.i.value,paymentType:'advance'})),c.url)}
-  catch(e){drawQuote({ok:false,message:e.message},c.url)}finally{go.disabled=false;go.textContent='Get server quote'}
+  catch(e){drawQuote({ok:false,message:failText(e)},c.url)}finally{go.disabled=false;go.textContent='Get server quote'}
  });
  sheet.append(closeRow(go));resize();
 }
@@ -280,7 +291,7 @@ function shopQuote(c){
   if(!sel.value||!/^[1-9][0-9]{5}$/.test(pin.i.value)||!Number.isInteger(q)||q<1||q>Number(c.maxQty||1)){out('Pick a size/colour, a quantity up to '+(c.maxQty||1)+' and a 6-digit PIN.',true);return}
   go.disabled=true;go.textContent='Checking…';
   try{drawQuote(parseResult(await bridge.call('quote_roamwise_shop',{items:[{id:c.id,variant:sel.value,qty:q}],pin:pin.i.value})),c.url)}
-  catch(e){drawQuote({ok:false,message:e.message},c.url)}finally{go.disabled=false;go.textContent='Check total'}
+  catch(e){drawQuote({ok:false,message:failText(e)},c.url)}finally{go.disabled=false;go.textContent='Check total'}
  });
  sheet.append(closeRow(go));resize();
 }
@@ -297,7 +308,7 @@ async function share(c){const url=safeUrl(c.share_url||c.url);if(!url)return;
 $('prev').onclick=()=>rail.scrollBy({left:-300,behavior:'smooth'});
 $('next').onclick=()=>rail.scrollBy({left:300,behavior:'smooth'});
 $('expand').onclick=()=>bridge.full();
-document.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')rail.scrollBy({left:300});if(e.key==='ArrowLeft')rail.scrollBy({left:-300})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open')){closeSheet();return}if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;if(e.key==='ArrowRight')rail.scrollBy({left:300});if(e.key==='ArrowLeft')rail.scrollBy({left:-300})});
 function toolInput(args,name){if(name)last={name,args:args||{}};const q=args&&(args.q||args.destination||args.region||args.district);loading(q?'Finding '+q+'…':'Loading RoamWise…')}
 window.addEventListener('message',e=>{
  if(e.source!==parent||!e.data||e.data.jsonrpc!=='2.0')return;const m=e.data;
@@ -319,6 +330,8 @@ if(OA){
  setTheme(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
  post({jsonrpc:'2.0',id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'roamwise-discovery',version:'3.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}});
 }
+function netBanner(){const n=$('net');if(offline()){n.textContent='You are offline. Cards already shown still work; search, Show more and quotes need a connection.';n.hidden=false}else{n.hidden=true;n.textContent=''}resize()}
+window.addEventListener('offline',netBanner);window.addEventListener('online',()=>{netBanner();if(rail.querySelector('.empty[role="alert"] button'))announce('Back online. Tap Try again to reload.')});netBanner();
 drawTray();
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(document.body);
 })();

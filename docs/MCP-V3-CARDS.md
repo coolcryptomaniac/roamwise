@@ -24,3 +24,25 @@ No payment, card, wallet, address or personal data in the card; links open only 
 
 ## Release-note text for the ChatGPT resubmission
 > Cards are now interactive in ChatGPT: users can search, filter, save and compare RoamWise stays, routes, villages and merchandise, get server price previews for stays and delivery, read routes day by day, and send a follow-up question about any card. No tools were renamed or removed; all tools remain read-only and nothing is booked or paid inside the card.
+
+## Change log
+
+### 2026-12-21 (scheduled research run)
+**Changed**
+- **Tool titles in annotations.** Every tool now repeats its `title` inside `annotations` as well as at the top level. Anthropic's connector pre-submission checklist asks for "a `title` and the applicable hint" on every tool ([review criteria](https://claude.com/docs/connectors/building/review-criteria)). This only adds a field: no tool was renamed and no input changed.
+- **Accessibility.**
+  - Results are announced through a dedicated `role="status"` region ("4 RoamWise results shown."). The card rail is no longer a live region, because a live rail read every card aloud.
+  - Each card is named for screen readers ("Big Bro Hotel, Handpicked stay"). Decorative glyphs (emoji placeholders, ⌖) are `aria-hidden`.
+  - Errors use `role="alert"`.
+  - Opening a quote or route sheet moves focus to its heading. Close or Escape returns focus to the button that opened it.
+  - Light-theme muted text changed from `#6B6F7B` to `#5E6270`. The old colour gave 4.46:1 on the cream background, just under WCAG AA; the new one gives 5.4:1.
+- **Offline handling.** When the device goes offline, a gold-edged banner says that cards already shown still work but search, Show more and quotes need a connection. A failed call while offline says so instead of showing a generic error. Coming back online never retries by itself; the user taps Try again.
+
+**Checked, no change needed**
+- OpenAI [plugin/Apps SDK changelog](https://developers.openai.com/plugins/changelog), 2026-11-30, "generated widget origins": the card makes no network calls of its own (`connectDomains: []`), so no allowlist needs the new origin. Images still load from `resourceDomains`.
+- 2026-07-21: `openai/visibility` is deprecated. v3 already uses only `_meta.ui.visibility`.
+- [ext-apps](https://github.com/modelcontextprotocol/ext-apps): spec 2026-01-26 is still the stable version, and the 2.x SDK keeps the same wire protocol, so the card needs no change.
+
+**For submission:** Claude's portal has an optional "Allowed link URIs" field for `ui/open-link`. Listing `https://www.roamwise.co.in` and `https://roamwise.co.in` there lets card links open without a confirmation prompt ([submission](https://claude.com/docs/connectors/building/submission)).
+
+Verified: MCP tests 55/55 pass. Full suite: no new failures against main (38 failures already exist on main). The esbuild bundle builds. Playwright renders were checked in a fake MCP Apps host and a fake ChatGPT host (late `openai:set_globals`), in light and dark, plus offline.
