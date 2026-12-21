@@ -211,6 +211,38 @@
    "buffer_asset_id": "6b2771af4068b6b35bd38425",
    "drive_backup_id": "19EuMwrAhGEOO6Nb9XB6DRNtwtxzKuEzt",
    "note": "18 and 19 Dec IG/YT reminders both errored in Buffer: no mobile device linked for notifications. Today's will likely fail the same way until the Buffer app is linked."
+  },
+  {
+   "date": "2026-12-21",
+   "theme": "STAY",
+   "item": "p_new_himank (New Himank, Chachoga Road, Manali; signed partner)",
+   "cta": "https://roamwise.co.in (/stays/ still 404; no Manali stays page)",
+   "music": {
+    "title": "Kafal Pako",
+    "suno_id": "778cff91-ef60-4713-bbbf-a8d305b1bf74",
+    "section": "126s-151s"
+   },
+   "posts": {
+    "instagram": {
+     "buffer_id": "6b28c31ae5e3a1422b530524",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "youtube": {
+     "buffer_id": "6b28c31b1ade8fa540ed059b",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "linkedin": {
+     "buffer_id": "6b28c31bf2c012c1b7ab3bf0",
+     "status": "draft awaiting approval"
+    },
+    "x": {
+     "typefully_id": 12848764,
+     "status": "draft awaiting approval"
+    }
+   },
+   "buffer_asset_id": "6b28c30a543423896f21b3dc",
+   "drive_backup_id": "1VOsTIlsegPnNrHlsKejfW4odxK5bWfH1",
+   "note": "ROAMWISE MCP not connected this run; listing taken from live data/partner-seed-public.json on roamwise.co.in. IG/YT reminders since 18 Dec have errored in Buffer (no mobile device linked)."
   }
  ]
 }
