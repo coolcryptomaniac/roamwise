@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RoamWise Planner · Day-by-day Himalayan trip plans and a 2,680-village atlas</title>
+<title>RoamWise · Plan Himalayan trips day by day, find the right village, book local</title>
 <meta name="description" content="Pick a destination and trip length and get a day-by-day plan with local food, roads and etiquette. Search 2,680 mapped Himalayan villages by purpose, height and monthly weather. Also callable from ChatGPT and Claude.">
 <link rel="canonical" href="https://roamwise.tech/">
 <meta name="robots" content="index,follow">
@@ -11,13 +11,19 @@
 <meta property="og:url" content="https://roamwise.tech/">
 <meta property="og:title" content="RoamWise Planner · Himalayan trips, planned day by day">
 <meta property="og:description" content="48 routes, 1,624 planned days and 2,680 mapped Himalayan villages. Free, no sign-up.">
-<meta property="og:image" content="https://roamwise.tech/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://roamwise.tech/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="RoamWise">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@roamwiseai">
 <meta name="theme-color" content="#0f1b2d">
-<link rel="icon" href="/icon-512.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon-512.png">
+<link rel="apple-touch-icon" href="/icon-512.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"RoamWise Planner","url":"https://roamwise.tech/","applicationCategory":"TravelApplication","operatingSystem":"Any (web), Android","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"description":"Day-by-day trip plans for 48 destinations and a searchable atlas of 2,680 Himalayan villages, usable on the web or from AI assistants through a Model Context Protocol connector.","creator":{"@type":"Person","name":"Mohit Pandey","address":{"@type":"PostalAddress","addressLocality":"Almora","addressRegion":"Uttarakhand","addressCountry":"IN"}},"sameAs":["https://roamwise.co.in/"]}
+{"@context":"https://schema.org","@type":"WebApplication","name":"RoamWise Planner","url":"https://roamwise.tech/","applicationCategory":"TravelApplication","operatingSystem":"Any (web), Android","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"description":"Day-by-day trip plans for 48 destinations and a searchable atlas of 2,680 Himalayan villages, usable on the web or from AI assistants through a Model Context Protocol connector.","creator":{"@type":"Person","name":"Mohit Pandey","address":{"@type":"PostalAddress","addressLocality":"Almora","addressRegion":"Uttarakhand","addressCountry":"IN"}},"sameAs":["https://roamwise.co.in/","https://play.google.com/store/apps/details?id=com.gyanverse.roamwise","https://x.com/roamwiseai","https://www.instagram.com/roamwise_ai/","https://www.linkedin.com/company/roamwiseai","https://www.youtube.com/@Roamwise-Ai"]}
 </script>
 <style>
 :root{--ink:#0f1b2d;--ink2:#1b2a44;--snow:#f6f3ec;--paper:#fffdf8;--line:#e4ddcf;--muted:#5d6676;--saffron:#e8892b;--pine:#1f6f5c;--sky:#3c7fc4;--r:14px}
@@ -73,11 +79,12 @@ select,input{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--li
 .v h4{margin:0;font-size:17px}.v .meta{color:var(--muted);font-size:13px;margin-bottom:6px}
 .v ul{margin:6px 0 0;padding-left:18px}.v .wx{margin-top:6px;font-weight:600;color:var(--sky)}
 .v a{display:block;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;text-decoration:none;font-weight:600}
+.hub{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.hub a.card{text-decoration:none;color:var(--ink)}.hub a.card:hover{border-color:var(--saffron)}.hub h4{margin:0 0 4px;font-size:17px}.hub p{margin:0;font-size:14.5px}@media(max-width:760px){.hub{grid-template-columns:1fr}}
 .muted{color:var(--muted)}.note{font-size:13px;color:var(--muted);margin-top:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 pre{background:var(--ink);color:#e6edf7;border-radius:12px;padding:14px;overflow:auto;font-size:13px;margin:10px 0}
 .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
-.tools div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.tools div{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .tools code{font-weight:700;color:var(--pine)}
 .why li{margin:8px 0}
 .dark{background:var(--ink);color:#e6edf7}.dark .sub{color:#b9c4d6}.dark .card{background:var(--ink2);border-color:#2b3d5c}
@@ -91,8 +98,8 @@ footer{padding:34px 0 50px;font-size:14px;color:var(--muted)}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/"><i aria-hidden="true"></i>RoamWise Planner <span>.tech</span></a>
-  <nav class="top"><a href="#plan">Plan a trip</a><a href="#villages">Village atlas</a><a class="hide-m" href="#agents">For AI assistants</a><a class="hide-m" href="#why">Why we built it</a></nav>
+  <a class="brand" href="/"><i aria-hidden="true"></i>RoamWise <span>Himalayan travel</span></a>
+  <nav class="top"><a href="#plan">Plan a trip</a><a href="#villages">Village atlas</a><a class="hide-m" href="#agents">For AI assistants</a><a class="hide-m" href="#product">Stays &amp; app</a><a class="hide-m" href="#why">About</a></nav>
 </div></header>
 
 <div class="hero"><div class="wrap">
@@ -114,12 +121,12 @@ footer{padding:34px 0 50px;font-size:14px;color:var(--muted)}
   <p class="sub">Every route comes in four lengths, from a short highlights run to a slow expedition. Pick the number of days you have and we choose the closest route.</p>
   <div class="card">
     <form class="form" id="planForm">
-      <div><label for="dest">Where to</label><select id="dest" required><option value="">Loading destinations…</option></select></div>
+      <div><label for="dest">Where to</label><select id="dest" required><option value="">Choose a destination</option><optgroup label="Andaman &amp; Nicobar Islands"><option value="andaman">Andaman Islands Dive &amp; Beach Circuit</option></optgroup><optgroup label="Arunachal Pradesh"><option value="tawang">Tawang &amp; Sela Pass Circuit</option></optgroup><optgroup label="Assam, Meghalaya &amp; Arunachal Pradesh"><option value="northeast-grand">North-East Grand Expedition</option></optgroup><optgroup label="Goa"><option value="goa">Goa Coast, Heritage &amp; Hinterland</option></optgroup><optgroup label="Gujarat"><option value="kutch">Great Rann of Kutch &amp; Craft Villages</option></optgroup><optgroup label="Himachal Pradesh"><option value="spiti">Spiti Valley Himalayan Loop</option><option value="manali">Manali, Solang &amp; Kullu Valley</option><option value="hampta-pass">Hampta Pass &amp; Chandratal Trek</option></optgroup><optgroup label="Jammu &amp; Kashmir"><option value="kashmir">Kashmir Valley &amp; Alpine Lakes</option></optgroup><optgroup label="Karnataka"><option value="hampi-badami">Hampi, Badami &amp; Deccan Ruins</option></optgroup><optgroup label="Kashmir"><option value="kashmir-great-lakes">Kashmir Great Lakes Trek</option></optgroup><optgroup label="Kerala"><option value="kerala">Kerala Backwaters, Hills &amp; Coast</option></optgroup><optgroup label="Ladakh"><option value="ladakh">Ladakh High-Altitude Circuit</option><option value="markha-valley">Markha Valley Trek</option></optgroup><optgroup label="Ladakh / Zanskar"><option value="chadar-trek">Chadar Frozen River Trek</option></optgroup><optgroup label="Lakshadweep"><option value="lakshadweep">Lakshadweep Lagoon Escape</option></optgroup><optgroup label="Meghalaya"><option value="meghalaya">Meghalaya Cloud &amp; Living Roots Circuit</option></optgroup><optgroup label="North India"><option value="golden-triangle">Delhi - Agra - Jaipur Golden Triangle</option></optgroup><optgroup label="Rajasthan"><option value="rajasthan">Rajasthan Royal Desert Circuit</option></optgroup><optgroup label="Sikkim"><option value="sikkim">Sikkim Monasteries &amp; High Lakes</option></optgroup><optgroup label="Uttar Pradesh"><option value="varanasi-ayodhya">Varanasi &amp; Ayodhya Sacred Cities</option></optgroup><optgroup label="Uttarakhand"><option value="kumaon">Kumaon: Almora, Binsar, Jageshwar &amp; Munsiyari</option><option value="chardham">Char Dham Scarlet Pilgrim Path</option><option value="rishikesh-mussoorie">Rishikesh &amp; Mussoorie Escape</option></optgroup><optgroup label="Abroad"><option value="sri-lanka">Sri Lanka Cultural Triangle to South Coast</option><option value="thailand">Thailand Bangkok, North &amp; Islands</option><option value="bali">Bali Temples, Volcanoes &amp; Coast</option><option value="vietnam">Vietnam North-to-South Highlights</option><option value="japan">Japan Tokyo - Kyoto - Alps</option><option value="south-korea">South Korea Seoul, Busan &amp; Jeju</option><option value="uae">Dubai &amp; Abu Dhabi Future-Desert Circuit</option><option value="turkey">Türkiye Istanbul, Cappadocia &amp; Aegean</option><option value="egypt">Egypt Nile &amp; Desert Civilizations</option><option value="italy">Italy Rome, Florence &amp; Venice</option><option value="switzerland">Swiss Alps Grand Rail Circuit</option><option value="iceland">Iceland Ring Road &amp; Highlands Edge</option><option value="greece">Greece Athens, Islands &amp; Meteora</option><option value="new-zealand">New Zealand South Island Road Expedition</option><option value="kenya-tanzania">Kenya &amp; Tanzania Great Migration Safari</option><option value="nepal-heritage">Nepal Kathmandu, Pokhara &amp; Chitwan</option><option value="bhutan">Bhutan Paro, Thimphu &amp; Punakha</option><option value="maldives">Maldives Atoll Reset</option><option value="everest-base-camp">Everest Base Camp Trek</option><option value="annapurna-circuit">Annapurna Circuit &amp; Thorong La</option><option value="kilimanjaro">Kilimanjaro Summit Expedition</option><option value="inca-trail">Inca Trail to Machu Picchu</option><option value="tour-du-mont-blanc">Tour du Mont Blanc</option><option value="patagonia-w">Torres del Paine W Trek</option></optgroup></select></div>
       <div><label for="days">Days you have</label><input id="days" type="number" min="1" max="21" value="6"></div>
       <div><label for="style">Pace</label><select id="style"><option value="">Closest to my days</option><option value="essential">Essential (short)</option><option value="signature">Signature (balanced)</option><option value="deep-dive">Deep dive (slower)</option><option value="expedition">Expedition (longest)</option></select></div>
       <div><button class="btn p" type="submit">Plan it</button></div>
     </form>
-    <div id="planOut"><div class="empty">Choose a destination to see your day-by-day plan. Try Kumaon, Spiti or Ladakh.</div></div>
+    <div id="planOut"><p class="note" style="margin-top:18px">Example, ready to use: the 6-day Kumaon route. Pick any destination above to replace it.</p><div class="plan-head"><h3>Kumaon: Almora, Binsar, Jageshwar &amp; Munsiyari</h3><span class="muted">6-day Signature route · Uttarakhand, India</span></div><div class="chips"><span class="chip">Best season: Mar-Jun / Oct-Dec</span><span class="chip">Start from: Kathgodam / Pantnagar</span></div><div class="local"><div><b>Eat</b>Bhatt ki churkani, aloo ke gutke, bal mithai, singori</div><div><b>Getting around</b>Hill taxi/shared jeep; road time is longer than map distance suggests</div><div><b>Etiquette</b>Temple/forest stops are quiet places; village markets are better than rushed checklist tourism</div></div><div class="days"><div class="day"><div class="n">Day 1</div><div><h4>Almora → Binsar</h4><dl><dt>Morning</dt><dd>Arrive or begin from Kathgodam / Pantnagar. Keep the first movements simple and establish the route rhythm toward Almora.</dd><dt>Afternoon</dt><dd>Focus on ridge town, local market, Kumaoni food and sunset; forest sanctuary, Zero Point and quiet mountain stay. Prioritize one or two strong experiences rather than racing through a checklist.</dd><dt>Evening</dt><dd>Settle around Binsar; choose a local meal, short sunset/market walk, then review the next day&#x27;s weather, transport and opening conditions.</dd></dl><div class="tip">Mountain roads are slow and monsoon-sensitive. Keep one flexible buffer on longer loops.</div></div></div><div class="day"><div class="n">Day 2</div><div><h4>Jageshwar</h4><dl><dt>Morning</dt><dd>Start early enough for a relaxed transition toward Jageshwar. Keep transport flexible and protect daylight for the best landscapes or heritage stops.</dd><dt>Afternoon</dt><dd>Focus on cedar forest and temple cluster. Prioritize one or two strong experiences rather than racing through a checklist.</dd><dt>Evening</dt><dd>Settle around Jageshwar; choose a local meal, short sunset/market walk, then review the next day&#x27;s weather, transport and opening conditions.</dd></dl><div class="tip">Mountain roads are slow and monsoon-sensitive. Keep one flexible buffer on longer loops.</div></div></div><div class="day"><div class="n">Day 3</div><div><h4>Kausani</h4><dl><dt>Morning</dt><dd>Start early enough for a relaxed transition toward Kausani. Keep transport flexible and protect daylight for the best landscapes or heritage stops.</dd><dt>Afternoon</dt><dd>Focus on Himalayan panorama, tea and village pace. Prioritize one or two strong experiences rather than racing through a checklist.</dd><dt>Evening</dt><dd>Settle around Kausani; choose a local meal, short sunset/market walk, then review the next day&#x27;s weather, transport and opening conditions.</dd></dl><div class="tip">Mountain roads are slow and monsoon-sensitive. Keep one flexible buffer on longer loops.</div></div></div><div class="day"><div class="n">Day 4</div><div><h4>Chaukori → Munsiyari</h4><dl><dt>Morning</dt><dd>Start early enough for a relaxed transition toward Chaukori. Keep transport flexible and protect daylight for the best landscapes or heritage stops.</dd><dt>Afternoon</dt><dd>Focus on orchards, ridge views and stargazing; Panchachuli views and frontier-town atmosphere. Prioritize one or two strong experiences rather than racing through a checklist.</dd><dt>Evening</dt><dd>Settle around Munsiyari; choose a local meal, short sunset/market walk, then review the next day&#x27;s weather, transport and opening conditions.</dd></dl><div class="tip">Mountain roads are slow and monsoon-sensitive. Keep one flexible buffer on longer loops.</div></div></div><div class="day"><div class="n">Day 5</div><div><h4>Khaliya Top → Birthi - Thal</h4><dl><dt>Morning</dt><dd>Start early enough for a relaxed transition toward Khaliya Top. Keep transport flexible and protect daylight for the best landscapes or heritage stops.</dd><dt>Afternoon</dt><dd>Focus on day hike and alpine ridge views; waterfall and mountain-road return. Prioritize one or two strong experiences rather than racing through a checklist.</dd><dt>Evening</dt><dd>Settle around Birthi - Thal; choose a local meal, short sunset/market walk, then review the next day&#x27;s weather, transport and opening conditions.</dd></dl><div class="tip">Mountain roads are slow and monsoon-sensitive. Keep one flexible buffer on longer loops.</div></div></div><div class="day"><div class="n">Day 6</div><div><h4>Nainital</h4><dl><dt>Morning</dt><dd>Start early enough for a relaxed transition toward Nainital. Keep transport flexible and protect daylight for the best landscapes or heritage stops.</dd><dt>Afternoon</dt><dd>Focus on lake, old town and easy finale. Prioritize one or two strong experiences rather than racing through a checklist.</dd><dt>Evening</dt><dd>Settle around Nainital; choose a local meal, short sunset/market walk, then review the next day&#x27;s weather, transport and opening conditions.</dd></dl><div class="tip">Mountain roads are slow and monsoon-sensitive. Keep one flexible buffer on longer loops.</div></div></div></div></div>
   </div>
 </div></section>
 
@@ -145,7 +152,8 @@ footer{padding:34px 0 50px;font-size:14px;color:var(--muted)}
       <h2>Use it from ChatGPT or Claude</h2>
       <p class="sub">The same planner and village atlas run as a public Model Context Protocol (MCP) server. Add it to an AI assistant as a custom connector, then ask "plan me 5 slow days in Kumaon in October" and get the plan in the chat. It is read-only: it never takes payments or personal data.</p>
       <pre id="mcpUrl">https://roamwise.tech/mcp</pre>
-      <p class="note" style="color:#b9c4d6" id="mcpStatus">Connector status: checking…</p>
+      <p class="note" style="color:#b9c4d6" id="mcpStatus">Connector status: public and read-only. This page checks it live when it loads.</p>
+      <p class="note" style="color:#b9c4d6">Also published as the RoamWise app in ChatGPT.</p>
     </div>
     <div>
       <div class="tools">
@@ -153,10 +161,26 @@ footer{padding:34px 0 50px;font-size:14px;color:var(--muted)}
         <div><code>explore_roamwise_villages</code><br>2,680-village atlas with weather</div>
         <div><code>search_roamwise</code><br>Stays, artists and packages</div>
         <div><code>quote_roamwise_stay</code><br>Stay advance preview, no payment</div>
+        <div><code>get_roamwise_listing</code><br>One stay, trek or artist in full</div>
+        <div><code>roamwise_enquiry_link</code><br>Link to continue the booking on RoamWise</div>
         <div><code>browse_roamwise_shop</code><br>Himalayan merch catalogue</div>
+        <div><code>quote_roamwise_shop</code><br>Merch delivery quote</div>
         <div><code>roamwise_capabilities</code><br>What the connector can do today</div>
       </div>
     </div>
+  </div>
+</div></section>
+
+<section id="product"><div class="wrap">
+  <h2>One RoamWise, from plan to stay</h2>
+  <p class="sub">The planner is where most trips start. The rest of RoamWise picks up from there.</p>
+  <div class="hub">
+    <a class="card" href="#plan"><h4>1. Plan</h4><p class="muted">Day-by-day routes for 48 destinations, free, no sign-up. Right here.</p></a>
+    <a class="card" href="#villages"><h4>2. Pick a village</h4><p class="muted">2,680 mapped villages with height, access and monthly weather. Right here.</p></a>
+    <a class="card" href="https://roamwise.co.in/" rel="noopener"><h4>3. Book local</h4><p class="muted">Hand-picked homestays, treks and Himalayan artists, paid through RoamWise.</p></a>
+    <a class="card" href="https://play.google.com/store/apps/details?id=com.gyanverse.roamwise" rel="noopener"><h4>4. Take it along</h4><p class="muted">The RoamWise Android app on Google Play, with the AI trip copilot.</p></a>
+    <a class="card" href="#agents"><h4>5. Ask an AI</h4><p class="muted">The same plans and villages inside ChatGPT and Claude through our public connector.</p></a>
+    <a class="card" href="https://roamwise.co.in/partner/join" rel="noopener"><h4>6. Host with us</h4><p class="muted">Homestay owners list themselves, in Hindi, English, Kumaoni or Garhwali.</p></a>
   </div>
 </div></section>
 
@@ -174,7 +198,8 @@ footer{padding:34px 0 50px;font-size:14px;color:var(--muted)}
     <h3 style="margin-top:0">Built in Almora</h3>
     <p>RoamWise is built by Mohit Pandey, a solo founder in Almora, Uttarakhand, who previously worked at TCS and Haptik. Alongside this planner, RoamWise runs a travel marketplace for Himalayan homestays, treks and local artists, an Android app on Google Play, and a partner sign-up for stay owners in Hindi, English, Kumaoni and Garhwali.</p>
     <p class="muted" style="margin-bottom:0">Want to book a stay, trek or local artist along your route? That lives on our marketplace.</p>
-    <div class="actions"><a class="btn p" href="https://roamwise.co.in/" rel="noopener">Book on roamwise.co.in</a></div>
+    <div class="actions"><a class="btn p" href="https://roamwise.co.in/" rel="noopener">Find stays and treks</a><a class="btn o" href="https://play.google.com/store/apps/details?id=com.gyanverse.roamwise" rel="noopener">Get the Android app</a></div>
+    <p class="note">Talk to the founder: <a href="mailto:founder@roamwise.co.in">founder@roamwise.co.in</a></p>
   </div>
 </div></section>
 
@@ -190,8 +215,8 @@ footer{padding:34px 0 50px;font-size:14px;color:var(--muted)}
 </main>
 
 <footer><div class="wrap">
-  <p>RoamWise Planner · roamwise.tech · Plans are editorial outlines, not bookings. <a href="/llms.txt">llms.txt</a> for AI assistants. Weather, roads, permits and opening times change, so recheck locally before you travel.</p>
-  <p>Stays, treks, artists and bookings: <a href="https://roamwise.co.in/" rel="noopener">roamwise.co.in</a></p>
+  <p>RoamWise · roamwise.tech · Built in Almora, Uttarakhand · Plans are editorial outlines, not bookings. <a href="/llms.txt">llms.txt</a> for AI assistants. Weather, roads, permits and opening times change, so recheck locally before you travel.</p>
+  <p>Stays, treks, artists and bookings: <a href="https://roamwise.co.in/" rel="noopener">roamwise.co.in</a> · <a href="https://play.google.com/store/apps/details?id=com.gyanverse.roamwise" rel="noopener">Android app</a> · <a href="https://x.com/roamwiseai" rel="noopener">X</a> · <a href="https://www.instagram.com/roamwise_ai/" rel="noopener">Instagram</a> · <a href="https://www.linkedin.com/company/roamwiseai" rel="noopener">LinkedIn</a> · <a href="mailto:founder@roamwise.co.in">founder@roamwise.co.in</a></p>
 </div></footer>
 
 <script>
