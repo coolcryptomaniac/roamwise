@@ -14,7 +14,7 @@
    official:false = derived (e.g. a festival-calendar date) — shown as "confirm".
    ========================================================================== */
 /* Day the list was last reviewed against the news (shown on /uttarakhand-road-status/). Bump on every edit. */
-var RW_CONDITIONS_CHECKED = '2026-12-21';
+var RW_CONDITIONS_CHECKED = '2026-12-22';
 var RW_CONDITIONS = [
   { id: 'badrinath-close-2026', kind: 'closure', official: true,
     match: ['badrinath', 'joshimath', 'jyotirmath', 'mana', 'chamoli', 'char dham', 'chardham'],
