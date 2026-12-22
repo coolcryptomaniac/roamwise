@@ -243,6 +243,37 @@
    "buffer_asset_id": "6b28c30a543423896f21b3dc",
    "drive_backup_id": "1VOsTIlsegPnNrHlsKejfW4odxK5bWfH1",
    "note": "ROAMWISE MCP not connected this run; listing taken from live data/partner-seed-public.json on roamwise.co.in. IG/YT reminders since 18 Dec have errored in Buffer (no mobile device linked)."
+  },
+  {
+   "date": "2026-12-22",
+   "theme": "SHOP",
+   "item": "book-yuga-the-silicon-age (Yuga: The Silicon Age, Mohit Pandey; paperback ₹999, compact edition ₹349)",
+   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+   "music": {
+    "title": "Lauh-Mukut Score: The Iron Door",
+    "suno_id": "e273c03a-1f8e-4d59-ba24-f6c0eeb8668e",
+    "section": "168s-193s"
+   },
+   "posts": {
+    "instagram": {
+     "buffer_id": "6b2a14c157f52dcb1103990c",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "youtube": {
+     "buffer_id": "6b2a14c2b73269c566278040",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "linkedin": {
+     "buffer_id": "6b2a14c263db521ce1290d83",
+     "status": "draft awaiting approval"
+    },
+    "x": {
+     "status": "skipped (Tuesday; X Mon/Thu only)"
+    }
+   },
+   "buffer_asset_id": "6b2a14af4f9ef4be19a7b21e",
+   "drive_backup_id": "1uXTN-0S6xNHrVsZpzOvdEQAmgxw1W3vu",
+   "note": "Buffer shows 12 errored posts; IG/YT reminders since 18 Dec failed with 'no mobile device linked'. Link the Buffer mobile app or these reminders will fail again."
   }
  ]
 }
