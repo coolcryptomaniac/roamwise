@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-22",
+ "checked": "2026-12-23",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,26 @@
    "regions": []
   },
   {
+   "id": "auto-20261222-fresh-snowfall-in-auli-rain-in-tehri-che",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Fresh snowfall in Auli, rain in Tehri cheer tourism operators, farmers",
+   "detail": "Pioneer Edge reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-22",
+   "until": "2026-12-25",
+   "source": "Pioneer Edge",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOQzBpUy1XV1FzaDRHWThiS0hlZ2tFdUxCVFNBVW9NUThXdHI5SGR3dlAtYVAxWk5wRVdlQVVhd0VfV3drbXM2VUtJbWpZaGk5SDI2SU5kUGhoTDZTUng4ZUc1bWZJZ3RzN0xmbV9KUVFPeE5zMmJiVDg2bXQxd0VnUElCZk50MV9zZ3F4NzYxekFGcDJWeU1z?oc=5",
+   "match": [
+    "auli",
+    "tehri"
+   ],
+   "regions": [
+    "chamoli",
+    "tehri"
+   ]
+  },
+  {
    "id": "auto-20261220-uttarakhand-adi-kailash-yatra-route-reop",
    "kind": "snow",
    "official": false,
@@ -375,24 +395,6 @@
    ],
    "regions": [
     "pithoragarh"
-   ]
-  },
-  {
-   "id": "auto-20261219-dense-fog-warning-for-haridwar-snowfall-",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Dense fog warning for Haridwar; snowfall likely in five hill districts",
-   "detail": "Pioneer Edge reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-19",
-   "until": "2026-12-22",
-   "source": "Pioneer Edge",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPVDRBel9xNnY3UFBRZEE5eHZsRUFDdFZUc1ltZk9jNjBKS3pZV0xhcUlUNmRxcWpTaTllNlpvbS1meXFKVTlHdDRPSG8zcTZTZUpKMjloY1p3RU1lOWFTV0VyNzVSQ2owUXR3MTF4ZUV3ZFpZMU03M19pTGdDMHNXQnVSXzd1a2k3ZUFJaHRiZnlfNjU3Y0NXQg?oc=5",
-   "match": [
-    "haridwar"
-   ],
-   "regions": [
-    "haridwar"
    ]
   }
  ]
