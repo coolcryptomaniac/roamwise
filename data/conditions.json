@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-23",
+ "checked": "2026-12-24",
  "regions": [
   {
    "id": "almora",
@@ -377,24 +377,6 @@
    "regions": [
     "chamoli",
     "tehri"
-   ]
-  },
-  {
-   "id": "auto-20261220-uttarakhand-adi-kailash-yatra-route-reop",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Uttarakhand: Adi Kailash Yatra Route Reopened Partially, Snow Cleared With 5 JCBs",
-   "detail": "ETV Bharat reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-20",
-   "until": "2026-12-23",
-   "source": "ETV Bharat",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQMWZaSEl6c1BfRl9vYnFTNi1wYVBmSXpxYjJ6cGpVWk53dkkxNURkRXo4clJ6Z1Z4UGZDQzZ3eW1KVzMzWVpLbV9sWGlwS1ZHbkllSUIxa0ZISFF2V2daNWZhSlBqbm1ucVFoR0ZpckxKektKZHZRaE5ZWHhpR0xTOTJvUm1VQ2V5eVdtcTllcGFER2FuWFI3dkV6Sm92b0d1R05KendlZHpIVUIwVVprN2lKT2NQdjBEajhFOE1CUC1oLUtQajNVMtIBzgFBVV95cUxNLUFOOW40RlZhdzYyMUtfWHZCdkYyM2xKQzMwX1o5U2Fnc05Jd25zUkN5YnpoZEdEWVMyck52aHpKY1VCWDg4M2h6dUI1dEgtNVp0dk9lc1VidlNzMllJQWFLUXRiazR3ekNodVNjY055SHF4SjBxTVVWZVZJdlcwU1FDRmowUUZJT0xMTm1PWWJPQlhOM0dDVjEybHNXWWI5MGtJc0w2SWdhN2RNLThqNnZyclQyTHlZeXYtVlFrUkUyNWk0cXlyN1JQamZSUQ?oc=5",
-   "match": [
-    "adi kailash"
-   ],
-   "regions": [
-    "pithoragarh"
    ]
   }
  ]
