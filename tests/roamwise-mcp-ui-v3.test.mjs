@@ -73,3 +73,32 @@ test('v3 offline handling never retries on its own',()=>{
  const onOnline=code.split("addEventListener('online',")[1].split('});')[0];
  assert.ok(!/bridge\.|runSearch|callTool/.test(onOnline),'coming back online must not call tools by itself');
 });
+
+test('v3 Hindi labels follow host locale or Devanagari input, and card content is left as sent',()=>{
+ const h=ROAMWISE_CARDS_HTML;
+ assert.match(h,/function pickLang\(locale,text\)/);
+ assert.ok(h.includes('pickLang(h.locale)')&&h.includes('pickLang(OA.locale)')&&h.includes("'locale' in g"),'reads MCP Apps hostContext.locale and window.openai.locale');
+ assert.ok(h.includes('DEVANAGARI=/[\\u0900-\\u097F]/'),'detects Devanagari typed by the user');
+ for(const s of ['खोजें','और दिखाएँ','चैट में तुलना करें','तारीखें देखें'])assert.ok(h.includes(s),s);
+ assert.ok(h.includes('document.documentElement.lang=lang'),'sets the page language for screen readers');
+ assert.ok(h.includes("(Please reply in Hindi.)"),'tap-started follow-ups ask for a Hindi reply');
+ const fnBodies=h.split(/\nfunction /).slice(1);
+ for(const f of fnBodies)assert.doesNotMatch(f,/(const|let|var)\s+[^;]*\bt=/,'a local t would shadow the translator in '+f.slice(0,20));
+});
+
+test('v3 in-card compare table for saved picks is accessible and opens only RoamWise links',()=>{
+ const h=ROAMWISE_CARDS_HTML;
+ assert.ok(h.includes('id="compareHere"'));
+ assert.match(h,/function compareView\(\)\{\n const s=state\.saved;if\(s\.length<2\)return;/);
+ assert.ok(h.includes("el('caption'")&&h.includes("th.scope='col'")&&h.includes("th.scope='row'"),'table has caption and header scopes');
+ assert.ok(h.includes("wrap.tabIndex=0;wrap.setAttribute('role','region')"),'scrollable table is keyboard reachable');
+ assert.ok(h.includes('const u=safeUrl(x.url);if(u)'),'row links go through the RoamWise host allow-list');
+});
+
+test('v3 performance: coalesced size notifications, sized async images, one DOM swap per render',()=>{
+ const h=ROAMWISE_CARDS_HTML;
+ assert.ok(h.includes('if(sizeQueued)return')&&h.includes('if(h===lastHeight)return'),'size-changed is sent at most once per frame and only on change');
+ assert.ok(h.includes("i.width=290;i.height=168;i.decoding='async'"),'images reserve space and decode off the main thread');
+ assert.ok(h.includes("i.loading=idx<2?'eager':'lazy'"),'first two images load eagerly, the rest lazily');
+ assert.ok(h.includes('rail.replaceChildren(frag)'),'cards are inserted with one fragment');
+});

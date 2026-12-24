@@ -13,7 +13,9 @@
 - **Brand look:** navy `#10162A`, crimson `#9B1B30`, gold `#D7A84E`, royal blue `#1E3A8A`; follows the host's light/dark theme.
 - **Full view:** fullscreen grid on request; inline swipeable carousel otherwise; loading skeletons, empty and error states with retry.
 - **Search inside the card:** re-runs `search_roamwise` (or `browse_roamwise_shop` for merch words) without a new chat turn; category filter chips; "Show more" pages the shop with `offset`.
-- **Saved picks + compare:** ♥ up to 6 picks (kept with `setWidgetState` / model context); "Compare in chat" sends one follow-up so the assistant compares them.
+- **Saved picks + compare:** ♥ up to 6 picks (kept with `setWidgetState` / model context); "Compare here" shows them side by side in an accessible table inside the card; "Compare in chat" sends one follow-up so the assistant compares them.
+- **Hindi labels:** buttons, filters, badges, headings and notices switch to Hindi when the host locale is `hi-*` or the user types in Devanagari; tap-started follow-ups then ask for a Hindi reply. Listing content stays as the server sends it.
+- **Light on the host:** size updates are sent at most once per frame and only when the height changes; images reserve their space, decode asynchronously and load lazily after the first two.
 - **Ask chips (works with other apps):** each card hands a ready question back to the assistant — plan a trip here, how to get there, add the route to my calendar, workation check, gift advice — so maps, trains, calendar or other connected apps can take over. Every hand-off starts from a user tap.
 - **Quotes:** stay and shop quotes as before, plus "Discuss in chat" and the quote summary shared into model context.
 - **Day-by-day routes** in a readable timeline; public share link.
@@ -46,3 +48,15 @@ No payment, card, wallet, address or personal data in the card; links open only 
 **For submission:** Claude's portal has an optional "Allowed link URIs" field for `ui/open-link`. Listing `https://www.roamwise.co.in` and `https://roamwise.co.in` there lets card links open without a confirmation prompt ([submission](https://claude.com/docs/connectors/building/submission)).
 
 Verified: MCP tests 55/55 pass. Full suite: no new failures against main (38 failures already exist on main). The esbuild bundle builds. Playwright renders were checked in a fake MCP Apps host and a fake ChatGPT host (late `openai:set_globals`), in light and dark, plus offline.
+
+### 2026-12-24 (scheduled research run)
+**Research — nothing new that RoamWise must change.** No new entries since the last run in the OpenAI [plugin/Apps SDK changelog](https://developers.openai.com/plugins/changelog) (newest is still 2026-11-30, generated widget origins), Anthropic's [pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria), or [ext-apps](https://github.com/modelcontextprotocol/ext-apps) (spec 2026-01-26 is still stable; a draft is in progress).
+
+**Changed**
+- **Hindi labels.** The MCP Apps spec gives the card the user's language in `hostContext.locale` (BCP 47) ([spec 2026-01-26](https://raw.githubusercontent.com/modelcontextprotocol/ext-apps/main/specification/2026-01-26/apps.mdx)), and ChatGPT exposes it as `window.openai.locale` ([Apps SDK reference](https://developers.openai.com/apps-sdk/reference)). When either is `hi-*`, or the search text or tool input is in Devanagari, the card's own labels (buttons, filter chips, badges, headings, offline notice, footer) switch to Hindi and `<html lang>` becomes `hi` so screen readers use a Hindi voice. Listing names and descriptions are left as the server sends them. Follow-ups the user taps still send the same English question, with "(Please reply in Hindi.)" added.
+- **Compare saved picks inside the card.** With two or more ♥ picks, a "Compare here" button opens a table (name, type, place, price, Open). It has a caption and row/column headers for screen readers, and the scrollable wrapper is keyboard-focusable. Open links still pass the RoamWise host allow-list. "Compare in chat" is unchanged.
+- **Fewer reflows.** `size-changed` was sent on every layout change (often several per render); it is now sent at most once per animation frame and only when the height actually changes. Cards are inserted with one DOM swap. Images have fixed width/height, `decoding="async"`, and load lazily after the first two (the first gets `fetchpriority="high"`).
+
+No tool, input or `_meta` changed; the frozen v2 widget is untouched.
+
+Verified: MCP tests 58/58 pass (3 new). Full suite: no new failures against main (38 failures already exist on main). The esbuild bundle builds. Playwright renders were checked in a fake MCP Apps host (English light, `hi-IN` dark, compare table) and a fake ChatGPT host (late `openai:set_globals`, light, and dark with Devanagari input), with no page errors.
