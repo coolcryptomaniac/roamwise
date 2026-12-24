@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-23",
   "policy": "review-only; never part of checkout or Qikink paid catalogue without explicit approval",
   "products": [
     {
@@ -704,6 +704,84 @@
         "#f2d5ae"
       ],
       "theme": "Almora After Dark"
+    },
+    {
+      "id": "daily-2026-12-21",
+      "name": "Buransh Frequencies · Oversized graphic T-shirt",
+      "type": "Oversized graphic T-shirt",
+      "description": "Himalayan signal waves. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-21.svg",
+      "category": "rave",
+      "visual": "tee",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-21",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#e24a4a",
+        "#f8ac66",
+        "#ffe3b3"
+      ],
+      "theme": "Buransh Frequencies"
+    },
+    {
+      "id": "daily-2026-12-22",
+      "name": "Kasar Sky Observatory · Oversized hoodie",
+      "type": "Oversized hoodie",
+      "description": "Unhurried mountain nights. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-22.svg",
+      "category": "wear",
+      "visual": "hoodie",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-22",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#7c69d1",
+        "#95b8f3",
+        "#fbe9ce"
+      ],
+      "theme": "Kasar Sky Observatory"
+    },
+    {
+      "id": "daily-2026-12-23",
+      "name": "Rave to Shadow · Oversized graphic T-shirt",
+      "type": "Oversized graphic T-shirt",
+      "description": "Original nocturne geometry. Original RoamWise motif, concept only; print placement, garment fabric, sizes, price and Qikink production SKU require approval.",
+      "image": "/shop/img/daily-2026-12-23.svg",
+      "category": "rave",
+      "visual": "tee",
+      "status": "design-review",
+      "live": false,
+      "sizes": true,
+      "price": null,
+      "qikinkSku": null,
+      "inventory": null,
+      "fulfilment": "unapproved",
+      "creativeSource": "Original procedural vector illustration, curated theme rotation, not a supplier SKU",
+      "trendEvidence": "Qualitative design themes; no search volume or sales rank claim",
+      "createdOnIST": "2026-12-23",
+      "rightsStatus": "original_concept_requires_final_review",
+      "palette": [
+        "#7748bc",
+        "#bd6add",
+        "#e8e0ff"
+      ],
+      "theme": "Rave to Shadow"
     }
   ]
 }
