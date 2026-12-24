@@ -36,7 +36,16 @@
 
   const box = el('div', 'suggest'); box.id = 'suggest'; box.hidden = true; box.setAttribute('role', 'listbox');
   if (q) { q.parentNode.append(box); q.setAttribute('aria-controls', 'suggest'); q.setAttribute('aria-autocomplete', 'list'); }
-  const POPULAR = ['hoodie', 'pahadi', 'ghughu', 'kumaon', 'buransh', 'mug', 'kids', 'couple'];
+  /* 24 Dec 2026: 'couple' matched no product, so the chip led to an empty page. Chips are now also checked against the live
+     catalogue before they are shown, and the next festival we have designs for gets its own chip while delivery is in time. */
+  const POPULAR = ['hoodie', 'pahadi', 'ghughu', 'kumaon', 'buransh', 'mug', 'kids', 'guldaar'];
+  let popOk = null;
+  const popular = () => (popOk || (popOk = POPULAR.filter((t) => S.products().some((p) => S.matches(p, t)))));
+  function festRow() {
+    const SP = window.RWSpell, f = SP && SP.festivalChip(new Date(), S.arrivalWindow);
+    if (!f || !S.products().some((p) => S.matches(p, f.term))) return null;
+    return row(f.label, 'Order now, arrives in time', '', () => { q.value = f.term; go(f.term); });
+  }
   let at = -1;
 
   function go(term) { box.hidden = true; S.search(term); remember(term); q.blur(); toGrid(); }
@@ -52,12 +61,15 @@
     if (!term) {
       const r = recent();
       if (r.length) { box.append(el('div', 'sg-h', 'Recent')); r.forEach((t) => box.append(row('🕘 ' + t, '', '', () => { q.value = t; go(t); }))); }
-      box.append(el('div', 'sg-h', 'Popular searches')); POPULAR.forEach((t) => box.append(row('🔥 ' + t, '', '', () => { q.value = t; go(t); })));
+      const fr = festRow(); if (fr) { box.append(el('div', 'sg-h', 'Coming up'), fr); }
+      box.append(el('div', 'sg-h', 'Popular searches')); popular().forEach((t) => box.append(row('🔥 ' + t, '', '', () => { q.value = t; go(t); })));
       box.hidden = false; return;
     }
-    const all = S.products(), hits = all.filter((p) => S.matches(p, term));
-    if (!hits.length) { box.append(el('div', 'sg-h', 'No exact match: try')); POPULAR.slice(0, 5).forEach((t) => box.append(row(t, '', '', () => { q.value = t; go(t); }))); box.hidden = false; return; }
-    box.append(row('Search “' + term + '”', hits.length.toLocaleString('en-IN') + ' items', '', () => go(term)));
+    const all = S.products(); let hits = all.filter((p) => S.matches(p, term)), fixed = null;
+    if (!hits.length && S.correct) { fixed = S.correct(term); if (fixed) hits = all.filter((p) => S.matches(p, fixed)); }
+    if (!hits.length) { box.append(el('div', 'sg-h', 'No exact match: try')); popular().slice(0, 5).forEach((t) => box.append(row(t, '', '', () => { q.value = t; go(t); }))); box.hidden = false; return; }
+    if (fixed) box.append(row('Showing results for “' + fixed + '”', hits.length.toLocaleString('en-IN') + ' items · no match for “' + term + '”', '', () => { q.value = fixed; go(fixed); }));
+    else box.append(row('Search “' + term + '”', hits.length.toLocaleString('en-IN') + ' items', '', () => go(term)));
     const seen = new Set(), designs = [];
     for (const p of hits) { const k = p.title.toLowerCase(); if (!seen.has(k)) { seen.add(k); designs.push(p); } if (designs.length >= 6) break; }
     if (designs.length) {
