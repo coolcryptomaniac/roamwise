@@ -305,6 +305,38 @@
       "buffer_asset_id": "6b2b6637084b6bffa11de47b",
       "drive_backup_id": "1gO2TvxrQXwzbLoaRUj1KYl2BTcltvGuc",
       "note": "Photos: Woodbook and Big Bro partner photos from assets/property-photos. Earlier IG/YT reminders errored with 'no mobile device linked'; today's may too until the Buffer app is linked."
+    },
+    {
+      "date": "2026-12-24",
+      "theme": "CREATORS JOIN (artists week; 17 Dec was Creator Circle)",
+      "item": "artist-join + featured artist spotlight: Aipan Art Rakhi (Rakhi, Haldwani; RoamWise Founding Artist)",
+      "cta": "https://roamwise.co.in/creators/join-artist.html (+ https://roamwise.co.in/creators/artists.html)",
+      "music": {
+        "title": "Lauh-Mukut Score: What the Fire Remembers",
+        "suno_id": "8bfebc03-6f30-427a-b3a1-018b2e1fe312",
+        "section": "132s-157s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2cb7c319ced2050a9710f6",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2cb7c3fbf01ead73f3df19",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2cb7c319ced2050a97110d",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "typefully_draft_id": 12936940,
+          "status": "draft awaiting approval"
+        }
+      },
+      "buffer_asset_id": "6b2cb7aca8521f015f9ae6b6",
+      "drive_backup_id": "10J7vWMaNro-jouYqXcyZ59IQOTh2YQd5",
+      "note": "Artwork images from assets/img/aipan-art-rakhi (credited on screen and in captions); Binsar photos from assets/editorial. Natasha Guleria not used (public figure). Every IG/YT reminder since 18 Dec has errored in Buffer with 'no mobile device linked'."
     }
   ]
 }
