@@ -223,6 +223,34 @@
   }
   S.arrivalWindow = arrivalWindow;
 
+  /* ---------- gift deadline (17 Dec 2026): Amazon / Flipkart run "order by X for delivery before Diwali" banners ----------
+   * The last day an order placed today-or-later still has its LATEST arrival date before the festival, using the same
+   * arrivalWindow promise, so the strip never claims more than the product sheet does. Nearest live deadline wins. */
+  function giftDeadline(now) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let best = null;
+    for (const [md, text] of FESTIVALS) {
+      const [m, d] = md.split('-').map(Number);
+      let day = new Date(today.getFullYear(), m - 1, d);
+      if (day <= today) day = new Date(today.getFullYear() + 1, m - 1, d);
+      if (day - today > 35 * 864e5) continue;
+      let last = null;
+      for (let x = new Date(today); x < day; x.setDate(x.getDate() + 1)) { if (arrivalWindow(new Date(x.getFullYear(), x.getMonth(), x.getDate(), 10)).late < day) last = new Date(x); else break; }
+      if (!last) continue;
+      if (!best || last < best.last) best = { last, day, icon: text.split(' ')[0], name: text.replace(/^\S+\s+In time for\s+/, ''), isToday: +last === +today };
+    }
+    return best;
+  }
+  S.giftDeadline = giftDeadline;
+  function deadlineStrip() {
+    const g = giftDeadline(new Date()), cats = $('cats');
+    if (!g || !cats || $('gift-deadline')) return;
+    const f = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    const p = el('p', 'gift-deadline'); p.id = 'gift-deadline'; p.setAttribute('role', 'note');
+    p.append(document.createTextNode(g.icon + ' ' + g.name + ' (' + f(g.day) + ') gifts: '), el('b', '', g.isToday ? 'order today' : 'order by ' + f(g.last)), document.createTextNode(' to have them in time.'));
+    cats.after(p);
+  }
+
   /* ---------- product sheet extras: offers, delivery, share, wishlist, recently viewed ---------- */
   function enhanceSheet(p) {
     const seen = store.get(SEEN).filter((x) => x !== p.id); store.set(SEEN, [p.id, ...seen]);
@@ -251,7 +279,7 @@
   }
 
   S.ready.then(() => {
-    rails(); decorate();
+    rails(); decorate(); deadlineStrip();
     /* Re-decorate after shop.js redraws or appends cards. The observer is paused while we add our own nodes
      * (promo cards), otherwise our change would trigger it again forever and freeze the page. */
     const grid = $('grid');
