@@ -337,6 +337,37 @@
       "buffer_asset_id": "6b2cb7aca8521f015f9ae6b6",
       "drive_backup_id": "10J7vWMaNro-jouYqXcyZ59IQOTh2YQd5",
       "note": "Artwork images from assets/img/aipan-art-rakhi (credited on screen and in captions); Binsar photos from assets/editorial. Natasha Guleria not used (public figure). Every IG/YT reminder since 18 Dec has errored in Buffer with 'no mobile device linked'."
+    },
+    {
+      "date": "2026-12-25",
+      "theme": "SHOP",
+      "item": "Ghaam: The Third Temperature range (auto-20261221-slogan-ghaam: --hd hoodie ₹2,549, --sw sweatshirt ₹1,699, --kh kids' hoodie ₹1,199, --mg mug ₹649)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "Taal Ni Tutan (ताल नि टुटन)",
+        "suno_id": "924d8acf-2e5f-4128-bcdd-2946b1edbe16",
+        "section": "138s-163s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2e097f2b0a871074b29ec1",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2e097f1190b2fe8477e1ba",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2e09802b0a871074b29ec5",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Friday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b2e096937cd74197965ab2f",
+      "drive_backup_id": "1hg8n7z105VAgKnKd4i0SyUFzJ1ynsRoV",
+      "note": "Photos: shop mockups for the Ghaam range. Christmas Day; festival angle not used (Friday = SHOP)."
     }
   ]
 }
