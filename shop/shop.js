@@ -154,16 +154,32 @@
   const SYN = { 'बुरांश': 'buransh', 'बुरांस': 'buransh', burans: 'buransh', rhododendron: 'buransh', 'घुघुती': 'ghughuti', ghughutiya: 'ghughuti', 'घुघू': 'ghughu', ghugu: 'ghughu', owl: 'ghughu',
     'काफल': 'kafal', kaafal: 'kafal', 'बेड़ु': 'bedu', 'नंदा': 'nanda', 'गोलू': 'golu', 'कौवा': 'kauva', kauwa: 'kauva', crow: 'kauva', 'भट्ट': 'bhatt', 'सिंगोड़ी': 'singori', singodi: 'singori',
     'पहाड़ी': 'pahadi', pahari: 'pahadi', 'पहाड़': 'pahad', 'कुमाऊं': 'kumaon', kumaoni: 'kumaon', kumaun: 'kumaon', 'अल्मोड़ा': 'almora',
-    tshirt: 'tee', 'tshirts': 'tee', 't-shirt': 'tee', 't-shirts': 'tee', shirt: 'tee', tees: 'tee', 'टी-शर्ट': 'tee', pants: 'bottoms', trackpants: 'bottoms', lower: 'bottoms', lowers: 'bottoms', pyjama: 'bottoms', bottomwear: 'bottoms', hoody: 'hoodie', hoodies: 'hoodie', sweater: 'sweatshirt', jacket: 'varsity', jackets: 'varsity',
+    tshirt: 'tee', 'tshirts': 'tee', 't-shirt': 'tee', 't-shirts': 'tee', shirt: 'tee', tees: 'tee', 'टी-शर्ट': 'tee', pants: 'bottoms', trackpants: 'bottoms', lower: 'bottoms', lowers: 'bottoms', pyjama: 'bottoms', bottomwear: 'bottoms', hoody: 'hoodie', hoodies: 'hoodie', sweater: 'sweatshirt', jacket: 'hoodie', jackets: 'hoodie', zipper: 'hoodie',
     'टोपी': 'cap', topi: 'cap', caps: 'cap', hat: 'cap', beanies: 'beanie', mugs: 'mug', cup: 'mug', bottle: 'bottle', bag: 'tote', bags: 'tote', cover: 'phone', case: 'phone', kid: 'kids', child: 'kids', baby: 'kids',
-    women: 'women', ladies: 'women', girl: 'women', girls: 'women', funny: 'slogan', quote: 'slogan', quotes: 'slogan', winter: 'hoodie', gift: 'mug', monkey: 'bandar', snow: 'thand', cold: 'thand' };
-  const words = (q) => q.toLowerCase().split(/[\s,]+/).filter(Boolean).map((w) => SYN[w] || w.replace(/s$/, (m, i) => (w.length > 3 ? '' : m)));
+    women: 'women', ladies: 'women', girl: 'women', girls: 'women', funny: 'slogan', quote: 'slogan', quotes: 'slogan', winter: 'hoodie', gift: 'mug', monkey: 'bandar', snow: 'thand', cold: 'thand',
+    sankranti: 'ghughuti', 'संक्रांति': 'ghughuti', uttarayan: 'ghughuti', 'घुघुतिया': 'ghughuti' };
+  /* 24 Dec 2026: two-word spellings ("sweat shirt", "track pants") first; jacket now finds hoodies (varsity is not stocked yet). */
+  const SP = window.RWSpell;
+  const words = (q) => (SP ? SP.normalise(q) : q.toLowerCase()).split(/[\s,]+/).filter(Boolean).map((w) => SYN[w] || w.replace(/s$/, (m, i) => (w.length > 3 ? '' : m)));
   function hay(p) { return p._hay || (p._hay = (p.full + ' ' + p.title + ' ' + p.type + ' ' + p.cat + ' ' + p.description + ' ' + p.collection + ' ' + (COLS[p.collection] || '')).toLowerCase()); }
   function matches(p, q) { const h = hay(p); return words(q).every((w) => h.includes(w)); }
+  /* "Showing results for" (24 Dec 2026): when a search matches nothing, try the closest catalogue words (one or two typos). */
+  let vocab = null;
+  function correct(q) {
+    if (!SP || !q || !q.trim()) return null;
+    const ws = words(q); if (!ws.length) return null;
+    if (!vocab) vocab = SP.vocabulary(state.products.map((p) => p.title + ' ' + p.type));
+    const has = (w) => state.products.some((p) => hay(p).includes(w));
+    if (ws.every(has) && state.products.some((p) => ws.every((w) => hay(p).includes(w)))) return null;
+    const out = SP.correct(ws, vocab, has);
+    return out ? out.join(' ') : null;
+  }
   function visible() {
-    const q = state.q.toLowerCase().trim();
-    let list = state.products.filter((p) => (state.cat === 'all' || p.cat === state.cat) && (state.col === 'all' || p.collection === state.col) && inBand(p, state.price)
-      && (!q || matches(p, q)));
+    let q = state.q.toLowerCase().trim();
+    const keep = (p, qq) => (state.cat === 'all' || p.cat === state.cat) && (state.col === 'all' || p.collection === state.col) && inBand(p, state.price) && (!qq || matches(p, qq));
+    let list = state.products.filter((p) => keep(p, q));
+    state.fixed = null;
+    if (q && !list.length) { const fx = correct(q); if (fx) { const alt = state.products.filter((p) => keep(p, fx)); if (alt.length) { list = alt; state.fixed = fx; q = fx; } } }
     const pop = (p) => (p.pop < 0 ? 999 : p.pop);
     if (state.sort === 'low') list = list.sort((a, b) => a.pricePaise - b.pricePaise);
     else if (state.sort === 'high') list = list.sort((a, b) => b.pricePaise - a.pricePaise);
@@ -194,7 +210,7 @@
       const cat = CATS.find(([k]) => k === state.cat), bits = [];
       if (state.cat !== 'all' && cat) bits.push(cat[1] + ' ' + cat[2]);
       if (state.col !== 'all' && COLS[state.col]) bits.push(COLS[state.col]);
-      if (state.q.trim()) bits.push('“' + state.q.trim() + '”');
+      if (state.q.trim()) bits.push(state.fixed ? 'Showing results for “' + state.fixed + '” (no match for “' + state.q.trim() + '”)' : '“' + state.q.trim() + '”');
       if (!bits.length && filtered) { const pr = PRICES.find(([k]) => k === state.price); if (pr) bits.push(pr[1]); }
       h.textContent = bits.length ? bits.join(' · ') : 'Shop the drop';
     }
@@ -421,7 +437,7 @@
   if ($('clear')) $('clear').addEventListener('click', clearFilters);
   if ($('clear2')) $('clear2').addEventListener('click', clearFilters);
 
-  window.RWShop = { ready, matches, search: (q) => { state.q = String(q || '').slice(0, 60); $('q').value = state.q; render(); }, setCat: (k) => { state.cat = k; chips(); render(); }, find, addPersonal, tint, bag, money, isOpen: () => state.open, products: () => state.products.slice(), heroOrders: () => state.heroOrders.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
+  window.RWShop = { ready, matches, correct, search: (q) => { state.q = String(q || '').slice(0, 60); $('q').value = state.q; render(); }, setCat: (k) => { state.cat = k; chips(); render(); }, find, addPersonal, tint, bag, money, isOpen: () => state.open, products: () => state.products.slice(), heroOrders: () => state.heroOrders.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);
