@@ -39,6 +39,7 @@ const TOP_LEVEL_URLS = [
   `${SITE}/`,
   // Hand-added to sitemap.xml after this script was written; carried here so --check passes again.
   `${SITE}/stays/almora/`,
+  `${SITE}/vibe/`,
   `${SITE}/workation/almora/`,
   `${SITE}/stays/tirthan-valley/`,
   `${SITE}/stays/lansdowne/`,

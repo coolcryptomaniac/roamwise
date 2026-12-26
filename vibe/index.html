@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0a1a">
+  <title>RoamWise Vibe Match - what kind of traveller are you?</title>
+  <meta name="description" content="Take the 60-second RoamWise travel personality quiz. Get your travel vibe, a card to share, and group trips and hostels that match how you actually travel.">
+  <link rel="canonical" href="https://roamwise.co.in/vibe/"><link rel="icon" href="../icons/favicon-32.png">
+  <meta property="og:title" content="What kind of traveller are you? RoamWise Vibe Match">
+  <meta property="og:description" content="8 questions. One travel personality. Trips and hostels that fit it.">
+  <meta property="og:image" content="https://roamwise.co.in/icons/icon-512.png">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="vibe.css">
+</head>
+<body>
+  <nav class="vb-nav"><a href="../" class="vb-brand"><img src="../icons/icon-192.png" alt=""><b>Roam<span>Wise</span></b></a><span></span><a href="#matches" id="navMatches" hidden>My matches</a></nav>
+
+  <main>
+    <header class="vb-hero" id="hero">
+      <p class="vb-kicker" id="friendLine" hidden></p>
+      <h1>What kind of <em>traveller</em> are you?</h1>
+      <p class="vb-sub">8 quick questions. Get your travel personality, a card to share, and group trips and hostels that fit how you actually travel.</p>
+      <button class="vb-btn big" id="startBtn" type="button">Find my vibe <span aria-hidden="true">→</span></button>
+      <ul class="vb-chips" aria-hidden="true"><li>🧘 Mountain Monk</li><li>☕ Chai Philosopher</li><li>🥾 Trail Hunter</li><li>🚌 Night-Bus Romantic</li><li>🎶 Party Nomad</li><li>📜 Story Collector</li><li>💻 Laptop Yogi</li><li>🛏️ Comfort Explorer</li></ul>
+    </header>
+
+    <section class="vb-quiz" id="quiz" hidden aria-live="polite">
+      <div class="vb-progress" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="progress"><i id="progressBar"></i></div>
+      <p class="vb-step" id="stepLabel"></p>
+      <h2 id="qText"></h2>
+      <div class="vb-options" id="qOptions"></div>
+      <button class="vb-link" id="backBtn" type="button">← Back</button>
+    </section>
+
+    <section class="vb-result" id="result" hidden aria-live="polite">
+      <div class="vb-card" id="resultCard">
+        <span class="vb-emoji" id="rEmoji"></span>
+        <p class="vb-kicker">YOUR TRAVEL VIBE</p>
+        <h2 id="rName"></h2>
+        <p class="vb-line" id="rLine"></p>
+        <ul class="vb-traits" id="rTraits"></ul>
+        <p class="vb-fit" id="rFit"></p>
+        <div class="vb-axes" id="rAxes"></div>
+      </div>
+      <div class="vb-share">
+        <button class="vb-btn" id="shareBtn" type="button">Share my card</button>
+        <a class="vb-btn ghost" id="waBtn" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="vb-btn ghost" id="copyBtn" type="button">Copy link</button>
+        <button class="vb-btn ghost" id="dlBtn" type="button">Download card</button>
+        <button class="vb-link" id="retakeBtn" type="button">Retake quiz</button>
+      </div>
+      <p class="vb-toast" id="toast" role="status" hidden></p>
+    </section>
+
+    <section class="vb-matches" id="matches" hidden>
+      <h2>Made for your vibe</h2>
+      <div class="vb-tabs" role="tablist"><button role="tab" class="on" data-type="trip" aria-selected="true">Group trips</button><button role="tab" data-type="hostel" aria-selected="false">Hostels</button></div>
+      <div class="vb-filters"><label>Max price<select id="maxPrice"><option value="0">Any</option><option value="1000">₹1,000</option><option value="5000">₹5,000</option><option value="10000">₹10,000</option><option value="20000">₹20,000</option></select></label><label>Place<input id="placeQ" maxlength="40" placeholder="Kumaon, Manali…"></label></div>
+      <div class="vb-list" id="list"></div>
+      <p class="vb-note">Scores compare each listing's vibe with yours. Ratings are RoamWise reviews, averaged fairly so a few reviews cannot top many. 🛡️ means the organiser showed us registration and insurance. RoamWise does not run these trips or take your payment.</p>
+      <p class="vb-note">Run group trips or a hostel? <a id="listYours" target="_blank" rel="noopener">Get listed on Vibe Match</a>.</p>
+    </section>
+  </main>
+
+  <canvas id="cardCanvas" width="1080" height="1350" hidden></canvas>
+  <footer class="vb-foot"><a href="../">RoamWise</a> · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a></footer>
+  <script type="module" src="vibe.js"></script>
+</body>
+</html>

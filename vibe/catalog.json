@@ -1,0 +1,58 @@
+{
+  "_about": "Group trips and hostels for RoamWise Vibe Match. Fill entries[] following CHATGPT-HANDOFF-VIBE-MATCH.md. Entries with sample:true are fictional and show only with ?preview=1.",
+  "updated": "2026-12-26",
+  "entries": [
+    {
+      "id": "sample-trip-1", "sample": true, "type": "trip",
+      "name": "Sample · 5-day Kumaon backpacking group", "operator": "Sample Organiser",
+      "place": "Kumaon, Uttarakhand", "days": 5, "priceFrom": 8999,
+      "url": "https://roamwise.co.in/vibe/", "instagram": "",
+      "vibe": { "social": 8, "pace": 5, "thrill": 5, "plan": 4, "comfort": 3 },
+      "tags": ["social", "budget", "nature"],
+      "rating": { "value": 4.6, "count": 18, "source": "roamwise" },
+      "safety": { "registered": true, "insured": true },
+      "groupAge": "20-30", "groupSize": "12-16"
+    },
+    {
+      "id": "sample-trip-2", "sample": true, "type": "trip",
+      "name": "Sample · Silent Himalayan yoga week", "operator": "Sample Retreats",
+      "place": "Almora, Uttarakhand", "days": 7, "priceFrom": 18500,
+      "url": "https://roamwise.co.in/vibe/", "instagram": "",
+      "vibe": { "social": 3, "pace": 1, "thrill": 2, "plan": 7, "comfort": 6 },
+      "tags": ["quiet", "spiritual", "wellness"],
+      "rating": { "value": 4.9, "count": 4, "source": "roamwise" },
+      "safety": { "registered": true, "insured": false },
+      "groupAge": "25-45", "groupSize": "8-10"
+    },
+    {
+      "id": "sample-trip-3", "sample": true, "type": "trip",
+      "name": "Sample · Winter summit trek", "operator": "Sample Trek Co",
+      "place": "Garhwal, Uttarakhand", "days": 6, "priceFrom": 11500,
+      "url": "https://roamwise.co.in/vibe/", "instagram": "",
+      "vibe": { "social": 5, "pace": 8, "thrill": 9, "plan": 7, "comfort": 2 },
+      "tags": ["trek", "adventure", "nature"],
+      "safety": { "registered": true, "insured": true },
+      "groupAge": "22-40", "groupSize": "10-15"
+    },
+    {
+      "id": "sample-hostel-1", "sample": true, "type": "hostel",
+      "name": "Sample · Pine Common Room Hostel", "chain": "Sample Chain",
+      "place": "Nainital, Uttarakhand", "priceFrom": 699,
+      "url": "https://roamwise.co.in/vibe/", "instagram": "",
+      "vibe": { "social": 9, "pace": 6, "thrill": 5, "plan": 2, "comfort": 3 },
+      "tags": ["party", "social", "music"],
+      "rating": { "value": 4.4, "count": 52, "source": "roamwise" },
+      "features": { "wifi": "fast", "privateRooms": true, "femaleDorm": true, "cafe": true, "workDesk": false }
+    },
+    {
+      "id": "sample-hostel-2", "sample": true, "type": "hostel",
+      "name": "Sample · Quiet Deodar Work Hostel", "chain": "Sample Chain",
+      "place": "Kasar Devi, Uttarakhand", "priceFrom": 1199,
+      "url": "https://roamwise.co.in/vibe/", "instagram": "",
+      "vibe": { "social": 4, "pace": 2, "thrill": 3, "plan": 7, "comfort": 7 },
+      "tags": ["workation", "quiet", "cafe"],
+      "rating": { "value": 4.7, "count": 31, "source": "roamwise" },
+      "features": { "wifi": "fast", "privateRooms": true, "femaleDorm": true, "cafe": true, "workDesk": true }
+    }
+  ]
+}

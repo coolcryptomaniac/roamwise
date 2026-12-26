@@ -1,0 +1,76 @@
+/* RoamWise Vibe Match. Design owner: ChatGPT (see CHATGPT-HANDOFF-VIBE-MATCH.md). Keep every id and class
+   used by vibe.js; restyle freely. The share card reads --vb-card-* from here. */
+:root {
+  --vb-bg: #0b0a1a; --vb-ink: #f4f2ff; --vb-muted: #a9a4c9; --vb-panel: #16142c; --vb-line: #2b2850;
+  --vb-accent: #ffd166; --vb-accent-ink: #1b1145; --vb-a: #7c5cff; --vb-b: #10b5a8;
+  --vb-card-a: #1b1145; --vb-card-b: #0b5c63; --vb-card-ink: #ffffff; --vb-card-accent: #ffd166;
+  --vb-radius: 18px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Outfit, system-ui, sans-serif; background: var(--vb-bg); color: var(--vb-ink); line-height: 1.5; }
+a { color: var(--vb-accent); }
+main { max-width: 760px; margin: 0 auto; padding: 0 18px 60px; }
+.vb-nav { display: flex; align-items: center; gap: 14px; padding: 14px 18px; max-width: 980px; margin: 0 auto; }
+.vb-nav span { flex: 1; } .vb-nav a { color: var(--vb-ink); text-decoration: none; font-weight: 600; }
+.vb-brand { display: flex; align-items: center; gap: 8px; } .vb-brand img { width: 30px; height: 30px; border-radius: 8px; }
+.vb-brand span { color: var(--vb-accent); }
+
+.vb-hero { text-align: center; padding: 48px 0 24px; }
+.vb-hero h1 { font-size: clamp(34px, 7vw, 58px); line-height: 1.05; margin: 10px 0 14px; }
+.vb-hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--vb-a), var(--vb-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vb-sub { color: var(--vb-muted); font-size: 18px; max-width: 560px; margin: 0 auto 26px; }
+.vb-kicker { letter-spacing: .14em; font-size: 12px; font-weight: 700; color: var(--vb-accent); margin: 0; }
+.vb-chips { list-style: none; padding: 0; margin: 32px 0 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.vb-chips li { border: 1px solid var(--vb-line); border-radius: 999px; padding: 6px 12px; color: var(--vb-muted); font-size: 14px; }
+
+.vb-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 12px 20px; font: 600 16px Outfit, sans-serif; cursor: pointer; text-decoration: none; background: var(--vb-accent); color: var(--vb-accent-ink); }
+.vb-btn.big { font-size: 19px; padding: 16px 30px; }
+.vb-btn.ghost { background: transparent; color: var(--vb-ink); border: 1px solid var(--vb-line); }
+.vb-btn.small { padding: 8px 14px; font-size: 14px; }
+.vb-link { background: none; border: 0; color: var(--vb-muted); font: 500 15px Outfit, sans-serif; cursor: pointer; padding: 10px; }
+.vb-btn:focus-visible, .vb-link:focus-visible, .vb-options button:focus-visible, .vb-tabs button:focus-visible { outline: 3px solid var(--vb-accent); outline-offset: 3px; }
+
+.vb-quiz { padding: 34px 0; }
+.vb-progress { height: 6px; background: var(--vb-line); border-radius: 99px; overflow: hidden; }
+.vb-progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--vb-a), var(--vb-b)); transition: width .3s; }
+.vb-step { color: var(--vb-muted); font-size: 14px; margin: 18px 0 4px; }
+.vb-quiz h2 { font-size: clamp(24px, 5vw, 34px); margin: 0 0 20px; }
+.vb-options { display: grid; gap: 10px; }
+.vb-options button { text-align: left; background: var(--vb-panel); color: var(--vb-ink); border: 1px solid var(--vb-line); border-radius: var(--vb-radius); padding: 16px 18px; font: 500 17px Outfit, sans-serif; cursor: pointer; transition: transform .15s, border-color .15s; }
+.vb-options button:hover, .vb-options button.on { border-color: var(--vb-a); transform: translateY(-1px); }
+
+.vb-result { padding: 30px 0 10px; }
+.vb-card { text-align: center; padding: 34px 24px; border-radius: 26px; background: linear-gradient(145deg, var(--vb-card-a), var(--vb-card-b)); }
+.vb-emoji { font-size: 84px; line-height: 1.15; display: block; margin-bottom: 10px; }
+.vb-card h2 { font-size: clamp(34px, 7vw, 52px); margin: 6px 0; }
+.vb-line { font-style: italic; font-size: 19px; margin: 0 0 14px; }
+.vb-traits { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.vb-traits li { background: rgba(255, 255, 255, .12); border-radius: 999px; padding: 6px 12px; font-size: 15px; }
+.vb-fit { color: var(--vb-accent); font-weight: 600; margin: 0 0 18px; }
+.vb-axes { display: grid; gap: 8px; max-width: 420px; margin: 0 auto; }
+.vb-axis { display: grid; grid-template-columns: 92px 1fr 92px; align-items: center; gap: 10px; font-size: 13px; }
+.vb-axis span:first-child { text-align: right; }
+.vb-axis b { position: relative; height: 6px; background: rgba(255, 255, 255, .2); border-radius: 99px; }
+.vb-axis i { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--vb-accent); }
+.vb-share { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 18px 0 0; }
+.vb-toast { text-align: center; color: var(--vb-accent); }
+
+.vb-matches { padding: 30px 0 0; }
+.vb-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
+.vb-tabs button { flex: 1; background: var(--vb-panel); color: var(--vb-muted); border: 1px solid var(--vb-line); border-radius: 999px; padding: 10px; font: 600 15px Outfit, sans-serif; cursor: pointer; }
+.vb-tabs button.on { color: var(--vb-accent-ink); background: var(--vb-accent); border-color: var(--vb-accent); }
+.vb-filters { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+.vb-filters label { display: grid; gap: 4px; font-size: 13px; color: var(--vb-muted); flex: 1 1 150px; min-width: 0; }
+.vb-filters select, .vb-filters input { width: 100%; min-width: 0; background: var(--vb-panel); color: var(--vb-ink); border: 1px solid var(--vb-line); border-radius: 12px; padding: 10px; font: 500 15px Outfit, sans-serif; }
+.vb-list { display: grid; gap: 10px; }
+.vb-item { display: flex; gap: 14px; align-items: center; background: var(--vb-panel); border: 1px solid var(--vb-line); border-radius: var(--vb-radius); padding: 14px; }
+.vb-item.sample { border-style: dashed; opacity: .85; }
+.vb-score { text-align: center; min-width: 58px; } .vb-score b { display: block; font-size: 26px; color: var(--vb-accent); } .vb-score small { color: var(--vb-muted); font-size: 11px; }
+.vb-body { flex: 1; min-width: 0; } .vb-body h3 { margin: 0 0 2px; font-size: 17px; } .vb-body p { margin: 0; color: var(--vb-muted); font-size: 14px; }
+.vb-rate { color: var(--vb-ink); } .vb-rate.none { color: var(--vb-muted); }
+.vb-tag { font-size: 12px; color: var(--vb-muted); border: 1px dashed var(--vb-line); border-radius: 99px; padding: 4px 10px; }
+.vb-empty { text-align: center; padding: 26px; border: 1px dashed var(--vb-line); border-radius: var(--vb-radius); color: var(--vb-muted); }
+.vb-note { color: var(--vb-muted); font-size: 13px; margin-top: 14px; }
+.vb-foot { text-align: center; color: var(--vb-muted); font-size: 13px; padding: 30px; }
+.vb-foot a { color: var(--vb-muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
