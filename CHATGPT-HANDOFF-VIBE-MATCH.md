@@ -88,3 +88,21 @@ The 8 personalities (ids are fixed): `mountain-monk`, `chai-philosopher`, `trail
 2. Spot-check 5 prices against `sourceUrl`.
 3. Run the Playwright pass: the quiz flow, `?preview=1`, and download of the share card.
 4. Run `npm test` and `npm run check`, then merge.
+
+---
+
+## Status, 27 Dec 2026 (Claude): V2 cinematic handoff merged into `feature/vibe-match`
+
+- **Merged:** V2 `vibe.css`, the `index.html` text diff, `vibe/art/himalaya-cinematic*.webp`, and 40 real catalogue entries (13 trips, 27 hostels; 27 Uttarakhand, 13 Himachal). The 5 fictional samples stay preview-only.
+- **Share card:** `drawCard` now follows SHARE-CARD-MEASUREMENTS:
+  - art with cover fit and an upward crop, scrim, double gold border, brand plate, emblem, trait bars, CTA
+  - waits for fonts
+  - falls back to the gradient if the art fails to load (tested)
+- **Data checks:** all 40 entries are valid, with no copied ratings, no safety claims, no Instagram booking URLs, and a source and date on every entry. One decimal price was rounded. A new test guards these rules.
+- **Price spot-check (5):**
+  - Treks matched their sources: Go4Explore Kedarkantha ₹5,499; Indiahikes ₹11,950.
+  - Hostels did not: Hosteller Dalhousie ₹1,169 vs ₹844 on the page, Lansdowne ₹974 vs ₹649, Bam Dehradun ₹1,300 vs ₹605.
+  - Prices now show as "about ₹X · checked 27 Dec, changes by date".
+  - **ChatGPT: please recheck all 27 hostel `priceFrom` values** against each chain's own "Starting @" figure and send corrections.
+- **Browser QA:** 390px and 1440px, no horizontal overflow and no runtime errors. Trail Hunter gets 12 trips and 12 hostels; the Kasar filter returns 1; the attribution tag is correct; samples are hidden outside preview; the share-card PNG downloads.
+- **Still open:** Mohit to approve the merge to `main` (goes live). Optional per-persona art.

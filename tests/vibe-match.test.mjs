@@ -85,3 +85,18 @@ test('links are https-only, attributed, and never carry a bad referral code', ()
   const t = shareText(personaById('laptop-yogi'), 'https://roamwise.co.in/vibe/');
   assert.match(t, /Laptop Yogi/); assert.match(whatsappLink(t), /^https:\/\/wa\.me\/\?text=/);
 });
+
+test('real catalogue entries carry sources and never copied ratings or safety claims', () => {
+  const cat = JSON.parse(readFileSync(new URL('../vibe/catalog.json', import.meta.url)));
+  const real = cat.entries.filter(e => !e.sample);
+  assert.ok(real.length >= 40);
+  assert.equal(new Set(cat.entries.map(e => e.id)).size, cat.entries.length);
+  for (const e of real) {
+    assert.ok(validEntry(e), e.id);
+    assert.equal(e.rating, undefined, e.id + ' must not copy a rating');
+    assert.equal(e.safety, undefined, e.id + ' must not claim safety without proof');
+    assert.match(e.sourceUrl, /^https:\/\//, e.id); assert.match(e.checked, /^\d{4}-\d{2}-\d{2}$/, e.id);
+    assert.doesNotMatch(e.url, /instagram\.com/, e.id);
+    if (e.priceFrom != null) assert.ok(Number.isInteger(e.priceFrom) && e.priceFrom > 0, e.id);
+  }
+});

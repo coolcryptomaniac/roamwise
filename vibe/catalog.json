@@ -1,58 +1,1257 @@
 {
-  "_about": "Group trips and hostels for RoamWise Vibe Match. Fill entries[] following CHATGPT-HANDOFF-VIBE-MATCH.md. Entries with sample:true are fictional and show only with ?preview=1.",
-  "updated": "2026-12-26",
-  "entries": [
-    {
-      "id": "sample-trip-1", "sample": true, "type": "trip",
-      "name": "Sample · 5-day Kumaon backpacking group", "operator": "Sample Organiser",
-      "place": "Kumaon, Uttarakhand", "days": 5, "priceFrom": 8999,
-      "url": "https://roamwise.co.in/vibe/", "instagram": "",
-      "vibe": { "social": 8, "pace": 5, "thrill": 5, "plan": 4, "comfort": 3 },
-      "tags": ["social", "budget", "nature"],
-      "rating": { "value": 4.6, "count": 18, "source": "roamwise" },
-      "safety": { "registered": true, "insured": true },
-      "groupAge": "20-30", "groupSize": "12-16"
-    },
-    {
-      "id": "sample-trip-2", "sample": true, "type": "trip",
-      "name": "Sample · Silent Himalayan yoga week", "operator": "Sample Retreats",
-      "place": "Almora, Uttarakhand", "days": 7, "priceFrom": 18500,
-      "url": "https://roamwise.co.in/vibe/", "instagram": "",
-      "vibe": { "social": 3, "pace": 1, "thrill": 2, "plan": 7, "comfort": 6 },
-      "tags": ["quiet", "spiritual", "wellness"],
-      "rating": { "value": 4.9, "count": 4, "source": "roamwise" },
-      "safety": { "registered": true, "insured": false },
-      "groupAge": "25-45", "groupSize": "8-10"
-    },
-    {
-      "id": "sample-trip-3", "sample": true, "type": "trip",
-      "name": "Sample · Winter summit trek", "operator": "Sample Trek Co",
-      "place": "Garhwal, Uttarakhand", "days": 6, "priceFrom": 11500,
-      "url": "https://roamwise.co.in/vibe/", "instagram": "",
-      "vibe": { "social": 5, "pace": 8, "thrill": 9, "plan": 7, "comfort": 2 },
-      "tags": ["trek", "adventure", "nature"],
-      "safety": { "registered": true, "insured": true },
-      "groupAge": "22-40", "groupSize": "10-15"
-    },
-    {
-      "id": "sample-hostel-1", "sample": true, "type": "hostel",
-      "name": "Sample · Pine Common Room Hostel", "chain": "Sample Chain",
-      "place": "Nainital, Uttarakhand", "priceFrom": 699,
-      "url": "https://roamwise.co.in/vibe/", "instagram": "",
-      "vibe": { "social": 9, "pace": 6, "thrill": 5, "plan": 2, "comfort": 3 },
-      "tags": ["party", "social", "music"],
-      "rating": { "value": 4.4, "count": 52, "source": "roamwise" },
-      "features": { "wifi": "fast", "privateRooms": true, "femaleDorm": true, "cafe": true, "workDesk": false }
-    },
-    {
-      "id": "sample-hostel-2", "sample": true, "type": "hostel",
-      "name": "Sample · Quiet Deodar Work Hostel", "chain": "Sample Chain",
-      "place": "Kasar Devi, Uttarakhand", "priceFrom": 1199,
-      "url": "https://roamwise.co.in/vibe/", "instagram": "",
-      "vibe": { "social": 4, "pace": 2, "thrill": 3, "plan": 7, "comfort": 7 },
-      "tags": ["workation", "quiet", "cafe"],
-      "rating": { "value": 4.7, "count": 31, "source": "roamwise" },
-      "features": { "wifi": "fast", "privateRooms": true, "femaleDorm": true, "cafe": true, "workDesk": true }
-    }
-  ]
+ "_about": "Group trips and hostels for RoamWise Vibe Match. Real entries researched by ChatGPT (V2 handoff, checked 27 Dec 2026): public business info only, no copied ratings, no safety claims. Prices are indicative and change by date. Entries with sample:true are fictional and show only with ?preview=1.",
+ "updated": "2026-12-27",
+ "entries": [
+  {
+   "id": "go4explore-kedarkantha",
+   "type": "trip",
+   "name": "Kedarkantha Trek",
+   "operator": "Go4Explore",
+   "place": "Sankri, Uttarakhand",
+   "days": 5,
+   "priceFrom": 5499,
+   "url": "https://go4explore.com/trips/kedarkantha-trek",
+   "instagram": "@go4explore.community",
+   "vibe": {
+    "social": 7,
+    "pace": 7,
+    "thrill": 8,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "adventure",
+    "nature",
+    "budget"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://go4explore.com/trips/kedarkantha-trek"
+  },
+  {
+   "id": "himtrek-chopta",
+   "type": "trip",
+   "name": "Chopta Chandrashila Trek",
+   "operator": "Himtrek",
+   "place": "Chopta, Uttarakhand",
+   "days": 5,
+   "priceFrom": 6999,
+   "url": "https://himtrek.co.in/activity/chopta-chandrashila-trek",
+   "vibe": {
+    "social": 7,
+    "pace": 6,
+    "thrill": 6,
+    "plan": 9,
+    "comfort": 3
+   },
+   "tags": [
+    "trek",
+    "nature",
+    "spiritual",
+    "adventure"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://himtrek.co.in/activity/chopta-chandrashila-trek",
+   "instagram": "@him_trek"
+  },
+  {
+   "id": "himtrek-kedarkantha",
+   "type": "trip",
+   "name": "Kedarkantha Trek",
+   "operator": "Himtrek",
+   "place": "Sankri, Uttarakhand",
+   "days": 5,
+   "priceFrom": 5699,
+   "url": "https://himtrek.co.in/activity/kedarkantha-trek",
+   "vibe": {
+    "social": 7,
+    "pace": 7,
+    "thrill": 8,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "budget",
+    "adventure",
+    "nature"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://himtrek.co.in/activity/kedarkantha-trek",
+   "instagram": "@him_trek"
+  },
+  {
+   "id": "indiahikes-brahmatal",
+   "type": "trip",
+   "name": "Brahmatal Trek",
+   "operator": "Indiahikes",
+   "place": "Lohajung, Uttarakhand",
+   "days": 6,
+   "priceFrom": 11950,
+   "url": "https://www.indiahikes.com/brahmatal-trek",
+   "vibe": {
+    "social": 6,
+    "pace": 7,
+    "thrill": 7,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "nature",
+    "adventure"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.indiahikes.com/brahmatal-trek",
+   "groupAge": "7+",
+   "instagram": "@indiahikes"
+  },
+  {
+   "id": "indiahikes-dayara",
+   "type": "trip",
+   "name": "Dayara Bugyal Trek",
+   "operator": "Indiahikes",
+   "place": "Raithal, Uttarakhand",
+   "days": 6,
+   "priceFrom": 11950,
+   "url": "https://www.indiahikes.com/dayara-bugyal-trek",
+   "vibe": {
+    "social": 6,
+    "pace": 6,
+    "thrill": 6,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "nature",
+    "adventure"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.indiahikes.com/dayara-bugyal-trek",
+   "groupSize": "20–23",
+   "instagram": "@indiahikes"
+  },
+  {
+   "id": "indiahikes-kedarkantha",
+   "type": "trip",
+   "name": "Kedarkantha Trek",
+   "operator": "Indiahikes",
+   "place": "Kotgaon, Uttarakhand",
+   "days": 6,
+   "priceFrom": 11950,
+   "url": "https://indiahikes.com/kedarkantha-trek",
+   "vibe": {
+    "social": 6,
+    "pace": 7,
+    "thrill": 8,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "nature",
+    "adventure"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://indiahikes.com/kedarkantha-trek",
+   "instagram": "@indiahikes"
+  },
+  {
+   "id": "justwravel-auli-chopta-rishikesh",
+   "type": "trip",
+   "name": "Auli Chopta Rishikesh Backpacking",
+   "operator": "JustWravel",
+   "place": "Garhwal, Uttarakhand",
+   "days": 8,
+   "priceFrom": 22500,
+   "url": "https://www.justwravel.com/backpacking-trips/india/uttarakhand/uttarakhand-backpacking-auli-chopta-rishikesh",
+   "vibe": {
+    "social": 8,
+    "pace": 8,
+    "thrill": 7,
+    "plan": 9,
+    "comfort": 5
+   },
+   "tags": [
+    "social",
+    "roadtrip",
+    "adventure",
+    "spiritual"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.justwravel.com/backpacking-trips/india/uttarakhand/uttarakhand-backpacking-auli-chopta-rishikesh",
+   "instagram": "@justwravel"
+  },
+  {
+   "id": "justwravel-brahmatal",
+   "type": "trip",
+   "name": "Brahmatal Lake Trek",
+   "operator": "JustWravel",
+   "place": "Lohajung, Uttarakhand",
+   "days": 6,
+   "priceFrom": 8500,
+   "url": "https://www.justwravel.com/treks/india/uttarakhand/brahmatal-trek",
+   "vibe": {
+    "social": 7,
+    "pace": 6,
+    "thrill": 7,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "adventure",
+    "nature"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.justwravel.com/treks/india/uttarakhand/brahmatal-trek",
+   "instagram": "@justwravel"
+  },
+  {
+   "id": "justwravel-kedarkantha",
+   "type": "trip",
+   "name": "Kedarkantha Trek",
+   "operator": "JustWravel",
+   "place": "Sankri, Uttarakhand",
+   "days": 5,
+   "priceFrom": 7500,
+   "url": "https://www.justwravel.com/treks/india/uttarakhand/kedarkantha-trek",
+   "vibe": {
+    "social": 7,
+    "pace": 7,
+    "thrill": 8,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "adventure",
+    "nature",
+    "budget"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.justwravel.com/treks/india/uttarakhand/kedarkantha-trek",
+   "instagram": "@justwravel"
+  },
+  {
+   "id": "tth-kedarkantha",
+   "type": "trip",
+   "name": "Kedarkantha Trek",
+   "operator": "Trek The Himalayas",
+   "place": "Sankri, Uttarakhand",
+   "days": 6,
+   "priceFrom": 11250,
+   "url": "https://trekthehimalayas.com/kedarkantha-trek",
+   "vibe": {
+    "social": 6,
+    "pace": 7,
+    "thrill": 8,
+    "plan": 9,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "adventure",
+    "nature"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://trekthehimalayas.com/kedarkantha-trek",
+   "instagram": "@trekthehimalayas"
+  },
+  {
+   "id": "wanderon-binsar-kasar",
+   "type": "trip",
+   "name": "2 Days Offbeat Uttarakhand Trip: Binsar & Kasar Devi",
+   "operator": "WanderOn",
+   "place": "Binsar, Uttarakhand",
+   "days": 2,
+   "priceFrom": 7499,
+   "url": "https://wanderon.com/trip/uttarakhand-trip-binsar-kasar-devi-1n-2d",
+   "instagram": "@wander.on",
+   "vibe": {
+    "social": 7,
+    "pace": 5,
+    "thrill": 5,
+    "plan": 8,
+    "comfort": 5
+   },
+   "tags": [
+    "nature",
+    "spiritual",
+    "roadtrip",
+    "social"
+   ],
+   "groupAge": "18–40",
+   "checked": "2026-12-27",
+   "sourceUrl": "https://wanderon.com/trip/uttarakhand-trip-binsar-kasar-devi-1n-2d"
+  },
+  {
+   "id": "wanderon-chopta-weekend",
+   "type": "trip",
+   "name": "Tungnath Trek with Deoria Tal – Weekend Group Trip",
+   "operator": "WanderOn",
+   "place": "Chopta, Uttarakhand",
+   "days": 3,
+   "priceFrom": 9499,
+   "url": "https://wanderon.com/trip/chopta-tungnath",
+   "instagram": "@wander.on",
+   "vibe": {
+    "social": 8,
+    "pace": 8,
+    "thrill": 6,
+    "plan": 9,
+    "comfort": 5
+   },
+   "tags": [
+    "social",
+    "roadtrip",
+    "trek",
+    "spiritual"
+   ],
+   "groupAge": "18–36",
+   "checked": "2026-12-27",
+   "sourceUrl": "https://wanderon.com/trip/chopta-tungnath"
+  },
+  {
+   "id": "bam-hostels-dehradun-city-centre",
+   "type": "hostel",
+   "name": "Bam Dehradun City Centre",
+   "chain": "The Hosteller",
+   "place": "Dehradun, Uttarakhand",
+   "priceFrom": 1300,
+   "url": "https://www.thehosteller.com/hostels/bam-hostels-dehradun-city-centre/",
+   "vibe": {
+    "social": 8,
+    "pace": 5,
+    "thrill": 2,
+    "plan": 2,
+    "comfort": 6
+   },
+   "tags": [
+    "social",
+    "cafe",
+    "workation",
+    "comfort"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "gostops-mussoorie-clock",
+   "type": "hostel",
+   "name": "goSTOPS Mussoorie, Clock Tower",
+   "chain": "goSTOPS",
+   "place": "Mussoorie, Uttarakhand",
+   "priceFrom": 1070,
+   "url": "https://gostops.com/stay/Mussoorie/mussoorieclocktower-hostel",
+   "vibe": {
+    "social": 6,
+    "pace": 4,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "social",
+    "budget",
+    "culture"
+   ],
+   "features": {
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/Mussoorie/mussoorieclocktower-hostel",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "gostops-mussoorie-library",
+   "type": "hostel",
+   "name": "goSTOPS Mussoorie, Library Road",
+   "chain": "goSTOPS",
+   "place": "Mussoorie, Uttarakhand",
+   "priceFrom": 1462,
+   "url": "https://gostops.com/stay/Mussoorie/mussoorielibraryroad-hostel",
+   "vibe": {
+    "social": 6,
+    "pace": 4,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "social",
+    "culture",
+    "budget"
+   ],
+   "features": {
+    "privateRooms": true,
+    "femaleDorm": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/Mussoorie/mussoorielibraryroad-hostel?checkin=2026-12-27&checkout=2026-12-28",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "gostops-nainital",
+   "type": "hostel",
+   "name": "goSTOPS Nainital",
+   "chain": "goSTOPS",
+   "place": "Nainital, Uttarakhand",
+   "priceFrom": 899,
+   "url": "https://gostops.com/stay/Nainital/nainital-hostel",
+   "vibe": {
+    "social": 6,
+    "pace": 4,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "social",
+    "nature",
+    "budget"
+   ],
+   "features": {
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/Nainital/nainital-hostel?checkin=2026-12-22&checkout=2026-12-23",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "gostops-rishikesh-lakshman",
+   "type": "hostel",
+   "name": "goSTOPS Rishikesh, Lakshman Jhula",
+   "chain": "goSTOPS",
+   "place": "Rishikesh, Uttarakhand",
+   "priceFrom": 1457,
+   "url": "https://gostops.com/stay/Rishikesh/rishikesh-hotel",
+   "vibe": {
+    "social": 7,
+    "pace": 4,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "spiritual",
+    "social",
+    "wellness"
+   ],
+   "features": {},
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/Rishikesh/rishikesh-hotel",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "gostops-rishikesh-tapovan",
+   "type": "hostel",
+   "name": "goSTOPS Rishikesh, Tapovan PLUS",
+   "chain": "goSTOPS",
+   "place": "Rishikesh, Uttarakhand",
+   "priceFrom": 1490,
+   "url": "https://gostops.com/stay/Rishikesh/rishikesh2-hostel",
+   "vibe": {
+    "social": 7,
+    "pace": 5,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "social",
+    "spiritual",
+    "comfort"
+   ],
+   "features": {
+    "femaleDorm": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/Rishikesh/rishikesh2-hostel?checkin=2026-12-27&checkout=2026-12-28",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "the-hosteller-chakrata",
+   "type": "hostel",
+   "name": "The Hosteller Chakrata",
+   "chain": "The Hosteller",
+   "place": "Chakrata, Uttarakhand",
+   "priceFrom": 1929,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-chakrata/",
+   "vibe": {
+    "social": 5,
+    "pace": 3,
+    "thrill": 6,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "quiet",
+    "nature",
+    "adventure",
+    "cafe"
+   ],
+   "features": {
+    "cafe": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-kasar-devi",
+   "type": "hostel",
+   "name": "The Hosteller Kasar Devi",
+   "chain": "The Hosteller",
+   "place": "Kasar Devi, Almora, Uttarakhand",
+   "priceFrom": 1612,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-kasar-devi/",
+   "vibe": {
+    "social": 4,
+    "pace": 2,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 7
+   },
+   "tags": [
+    "quiet",
+    "spiritual",
+    "nature",
+    "cafe"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-lansdowne",
+   "type": "hostel",
+   "name": "The Hosteller Lansdowne",
+   "chain": "The Hosteller",
+   "place": "Lansdowne, Uttarakhand",
+   "priceFrom": 974,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-lansdowne/",
+   "vibe": {
+    "social": 4,
+    "pace": 2,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 6
+   },
+   "tags": [
+    "quiet",
+    "nature",
+    "comfort",
+    "cafe"
+   ],
+   "features": {
+    "cafe": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-mussoorie",
+   "type": "hostel",
+   "name": "The Hosteller Mussoorie Kempty",
+   "chain": "The Hosteller",
+   "place": "Mussoorie, Kempty, Uttarakhand",
+   "priceFrom": 1169,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-mussoorie/",
+   "vibe": {
+    "social": 3,
+    "pace": 2,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 6
+   },
+   "tags": [
+    "quiet",
+    "nature",
+    "cafe",
+    "comfort"
+   ],
+   "features": {
+    "cafe": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-mussoorie-mall-road",
+   "type": "hostel",
+   "name": "The Hosteller Mussoorie Mall Road",
+   "chain": "The Hosteller",
+   "place": "Mussoorie, Uttarakhand",
+   "priceFrom": 974,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-mussoorie-mall-road/",
+   "vibe": {
+    "social": 6,
+    "pace": 5,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "cafe",
+    "social",
+    "workation",
+    "comfort"
+   ],
+   "features": {
+    "cafe": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-nainital",
+   "type": "hostel",
+   "name": "The Hosteller Nainital",
+   "chain": "The Hosteller",
+   "place": "Nainital, Uttarakhand",
+   "priceFrom": 974,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-nainital/",
+   "vibe": {
+    "social": 7,
+    "pace": 4,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "social",
+    "nature",
+    "workation",
+    "cafe"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-rishikesh-ganges",
+   "type": "hostel",
+   "name": "The Hosteller Rishikesh Ganges",
+   "chain": "The Hosteller",
+   "place": "Rishikesh, Uttarakhand",
+   "priceFrom": 1949,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-rishikesh-ganges/",
+   "vibe": {
+    "social": 6,
+    "pace": 4,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 6
+   },
+   "tags": [
+    "spiritual",
+    "cafe",
+    "workation",
+    "social"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-rishikesh-laxman-jhula",
+   "type": "hostel",
+   "name": "The Hosteller Rishikesh Laxman Jhula",
+   "chain": "The Hosteller",
+   "place": "Rishikesh, Uttarakhand",
+   "priceFrom": 1299,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-rishikesh-laxman-jhula/",
+   "vibe": {
+    "social": 7,
+    "pace": 4,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "spiritual",
+    "social",
+    "cafe",
+    "workation"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-rishikesh-upper-tapovan",
+   "type": "hostel",
+   "name": "The Hosteller Rishikesh Upper Tapovan",
+   "chain": "The Hosteller",
+   "place": "Rishikesh, Uttarakhand",
+   "priceFrom": 1169,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-rishikesh-upper-tapovan/",
+   "vibe": {
+    "social": 7,
+    "pace": 3,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "spiritual",
+    "social",
+    "cafe",
+    "workation"
+   ],
+   "features": {
+    "cafe": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "wanderon-tirthan-kasol-manali",
+   "type": "trip",
+   "name": "Tirthan, Kasol & Manali Group Trip",
+   "operator": "WanderOn",
+   "place": "Tirthan, Kasol & Manali, Himachal Pradesh",
+   "days": 5,
+   "priceFrom": 17499,
+   "url": "https://wanderon.com/trip/tirthan-kasol-manali-group-trip-from-delhi",
+   "instagram": "@wander.on",
+   "vibe": {
+    "social": 8,
+    "pace": 6,
+    "thrill": 5,
+    "plan": 8,
+    "comfort": 5
+   },
+   "tags": [
+    "nature",
+    "roadtrip",
+    "cafe",
+    "social"
+   ],
+   "checked": "2026-12-27",
+   "sourceUrl": "https://wanderon.com/weekend-getaways"
+  },
+  {
+   "id": "bam-hostels-bir",
+   "type": "hostel",
+   "name": "Bam Bir",
+   "chain": "The Hosteller",
+   "place": "Bir, Himachal Pradesh",
+   "priceFrom": 1429,
+   "url": "https://www.thehosteller.com/hostels/bam-hostels-bir/",
+   "vibe": {
+    "social": 7,
+    "pace": 4,
+    "thrill": 6,
+    "plan": 2,
+    "comfort": 7
+   },
+   "tags": [
+    "social",
+    "cafe",
+    "adventure",
+    "comfort"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "gostops-bir",
+   "type": "hostel",
+   "name": "goSTOPS Bir, Landing Site",
+   "chain": "goSTOPS",
+   "place": "Bir, Himachal Pradesh",
+   "priceFrom": 1474,
+   "url": "https://gostops.com/stay/Bir/bir2-hostel",
+   "vibe": {
+    "social": 8,
+    "pace": 5,
+    "thrill": 7,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "social",
+    "adventure",
+    "nature",
+    "cafe"
+   ],
+   "features": {},
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/Bir/bir2-hostel",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "gostops-kasol",
+   "type": "hostel",
+   "name": "goSTOPS Kasol",
+   "chain": "goSTOPS",
+   "place": "Kasol, Himachal Pradesh",
+   "priceFrom": 941,
+   "url": "https://gostops.com/stay/Kasol/kasol-hostel",
+   "vibe": {
+    "social": 6,
+    "pace": 3,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "quiet",
+    "nature",
+    "social",
+    "budget"
+   ],
+   "features": {},
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/Kasol/kasol-hostel",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "gostops-mcleodganj-bhagsu",
+   "type": "hostel",
+   "name": "goSTOPS Mcleodganj, Bhagsu",
+   "chain": "goSTOPS",
+   "place": "McLeod Ganj, Himachal Pradesh",
+   "priceFrom": 838,
+   "url": "https://gostops.com/stay/mcleodganj/mcleodganj-hostel",
+   "vibe": {
+    "social": 6,
+    "pace": 4,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "culture",
+    "social",
+    "budget"
+   ],
+   "features": {},
+   "checked": "2026-12-27",
+   "sourceUrl": "https://gostops.com/stay/mcleodganj/mcleodganj-hostel",
+   "instagram": "@gostops"
+  },
+  {
+   "id": "the-hosteller-bir",
+   "type": "hostel",
+   "name": "The Hosteller Bir",
+   "chain": "The Hosteller",
+   "place": "Bir, Himachal Pradesh",
+   "priceFrom": 1624,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-bir/",
+   "vibe": {
+    "social": 7,
+    "pace": 4,
+    "thrill": 7,
+    "plan": 2,
+    "comfort": 4
+   },
+   "tags": [
+    "social",
+    "cafe",
+    "adventure",
+    "nature"
+   ],
+   "features": {
+    "cafe": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-dalhousie",
+   "type": "hostel",
+   "name": "The Hosteller Dalhousie Mall Road",
+   "chain": "The Hosteller",
+   "place": "Dalhousie, Himachal Pradesh",
+   "priceFrom": 1169,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-dalhousie/",
+   "vibe": {
+    "social": 4,
+    "pace": 3,
+    "thrill": 3,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "quiet",
+    "nature",
+    "culture",
+    "comfort"
+   ],
+   "features": {
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-dharamshala",
+   "type": "hostel",
+   "name": "The Hosteller Dharamshala Mountain Escape",
+   "chain": "The Hosteller",
+   "place": "Dharamshala, Himachal Pradesh",
+   "priceFrom": 1008,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-dharamshala/",
+   "vibe": {
+    "social": 5,
+    "pace": 3,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "quiet",
+    "wellness",
+    "nature",
+    "social"
+   ],
+   "features": {},
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-jibhi",
+   "type": "hostel",
+   "name": "The Hosteller Jibhi",
+   "chain": "The Hosteller",
+   "place": "Jibhi, Himachal Pradesh",
+   "priceFrom": 1949,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-jibhi/",
+   "vibe": {
+    "social": 4,
+    "pace": 3,
+    "thrill": 5,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "quiet",
+    "nature",
+    "village",
+    "adventure"
+   ],
+   "features": {},
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-kasol-parvati-valley",
+   "type": "hostel",
+   "name": "The Hosteller Kasol Parvati Valley",
+   "chain": "The Hosteller",
+   "place": "Kasol, Himachal Pradesh",
+   "priceFrom": 2275,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-kasol-parvati-valley/",
+   "vibe": {
+    "social": 7,
+    "pace": 3,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "social",
+    "nature",
+    "cafe",
+    "comfort"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-mcleodganj",
+   "type": "hostel",
+   "name": "The Hosteller Mcleodganj",
+   "chain": "The Hosteller",
+   "place": "McLeod Ganj, Himachal Pradesh",
+   "priceFrom": 1299,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-mcleodganj/",
+   "vibe": {
+    "social": 6,
+    "pace": 4,
+    "thrill": 4,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "culture",
+    "social",
+    "cafe",
+    "spiritual"
+   ],
+   "features": {
+    "cafe": true,
+    "privateRooms": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-narkanda",
+   "type": "hostel",
+   "name": "The Hosteller Narkanda",
+   "chain": "The Hosteller",
+   "place": "Narkanda, Himachal Pradesh",
+   "priceFrom": 1730,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-narkanda/",
+   "vibe": {
+    "social": 4,
+    "pace": 3,
+    "thrill": 6,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "nature",
+    "adventure",
+    "quiet"
+   ],
+   "features": {},
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "the-hosteller-old-manali",
+   "type": "hostel",
+   "name": "The Hosteller Old Manali",
+   "chain": "The Hosteller",
+   "place": "Manali, Himachal Pradesh",
+   "priceFrom": 1299,
+   "url": "https://www.thehosteller.com/hostels/the-hosteller-old-manali/",
+   "vibe": {
+    "social": 5,
+    "pace": 4,
+    "thrill": 5,
+    "plan": 2,
+    "comfort": 5
+   },
+   "tags": [
+    "nature",
+    "trek",
+    "culture",
+    "cafe"
+   ],
+   "features": {
+    "cafe": true
+   },
+   "checked": "2026-12-27",
+   "sourceUrl": "https://www.thehosteller.com/destinations/himachal-pradesh/",
+   "instagram": "@thehosteller"
+  },
+  {
+   "id": "sample-trip-1",
+   "sample": true,
+   "type": "trip",
+   "name": "Sample · 5-day Kumaon backpacking group",
+   "operator": "Sample Organiser",
+   "place": "Kumaon, Uttarakhand",
+   "days": 5,
+   "priceFrom": 8999,
+   "url": "https://roamwise.co.in/vibe/",
+   "instagram": "",
+   "vibe": {
+    "social": 8,
+    "pace": 5,
+    "thrill": 5,
+    "plan": 4,
+    "comfort": 3
+   },
+   "tags": [
+    "social",
+    "budget",
+    "nature"
+   ],
+   "rating": {
+    "value": 4.6,
+    "count": 18,
+    "source": "roamwise"
+   },
+   "safety": {
+    "registered": true,
+    "insured": true
+   },
+   "groupAge": "20-30",
+   "groupSize": "12-16"
+  },
+  {
+   "id": "sample-trip-2",
+   "sample": true,
+   "type": "trip",
+   "name": "Sample · Silent Himalayan yoga week",
+   "operator": "Sample Retreats",
+   "place": "Almora, Uttarakhand",
+   "days": 7,
+   "priceFrom": 18500,
+   "url": "https://roamwise.co.in/vibe/",
+   "instagram": "",
+   "vibe": {
+    "social": 3,
+    "pace": 1,
+    "thrill": 2,
+    "plan": 7,
+    "comfort": 6
+   },
+   "tags": [
+    "quiet",
+    "spiritual",
+    "wellness"
+   ],
+   "rating": {
+    "value": 4.9,
+    "count": 4,
+    "source": "roamwise"
+   },
+   "safety": {
+    "registered": true,
+    "insured": false
+   },
+   "groupAge": "25-45",
+   "groupSize": "8-10"
+  },
+  {
+   "id": "sample-trip-3",
+   "sample": true,
+   "type": "trip",
+   "name": "Sample · Winter summit trek",
+   "operator": "Sample Trek Co",
+   "place": "Garhwal, Uttarakhand",
+   "days": 6,
+   "priceFrom": 11500,
+   "url": "https://roamwise.co.in/vibe/",
+   "instagram": "",
+   "vibe": {
+    "social": 5,
+    "pace": 8,
+    "thrill": 9,
+    "plan": 7,
+    "comfort": 2
+   },
+   "tags": [
+    "trek",
+    "adventure",
+    "nature"
+   ],
+   "safety": {
+    "registered": true,
+    "insured": true
+   },
+   "groupAge": "22-40",
+   "groupSize": "10-15"
+  },
+  {
+   "id": "sample-hostel-1",
+   "sample": true,
+   "type": "hostel",
+   "name": "Sample · Pine Common Room Hostel",
+   "chain": "Sample Chain",
+   "place": "Nainital, Uttarakhand",
+   "priceFrom": 699,
+   "url": "https://roamwise.co.in/vibe/",
+   "instagram": "",
+   "vibe": {
+    "social": 9,
+    "pace": 6,
+    "thrill": 5,
+    "plan": 2,
+    "comfort": 3
+   },
+   "tags": [
+    "party",
+    "social",
+    "music"
+   ],
+   "rating": {
+    "value": 4.4,
+    "count": 52,
+    "source": "roamwise"
+   },
+   "features": {
+    "wifi": "fast",
+    "privateRooms": true,
+    "femaleDorm": true,
+    "cafe": true,
+    "workDesk": false
+   }
+  },
+  {
+   "id": "sample-hostel-2",
+   "sample": true,
+   "type": "hostel",
+   "name": "Sample · Quiet Deodar Work Hostel",
+   "chain": "Sample Chain",
+   "place": "Kasar Devi, Uttarakhand",
+   "priceFrom": 1199,
+   "url": "https://roamwise.co.in/vibe/",
+   "instagram": "",
+   "vibe": {
+    "social": 4,
+    "pace": 2,
+    "thrill": 3,
+    "plan": 7,
+    "comfort": 7
+   },
+   "tags": [
+    "workation",
+    "quiet",
+    "cafe"
+   ],
+   "rating": {
+    "value": 4.7,
+    "count": 31,
+    "source": "roamwise"
+   },
+   "features": {
+    "wifi": "fast",
+    "privateRooms": true,
+    "femaleDorm": true,
+    "cafe": true,
+    "workDesk": true
+   }
+  }
+ ]
 }

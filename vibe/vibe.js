@@ -67,6 +67,7 @@ function renderResult(res) {
   const link = shareLink(p.id, refCode());
   $('waBtn').href = whatsappLink(shareText(p, link));
   $('navMatches').hidden = false;
+  loadArt(); // warm the card art so sharing is instant
   show('result');
   renderMatches();
   $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -74,25 +75,56 @@ function renderResult(res) {
 
 /* ---------- share card (canvas) ---------- */
 function cssVar(name, fallback) { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return v || fallback; }
-function wrap(ctx, text, x, y, maxW, lh) {
-  const words = text.split(' '); let line = '';
-  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y); line = w; y += lh; } else line = t; }
-  if (line) ctx.fillText(line, x, y); return y + lh;
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(' '), lines = []; let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line); return lines;
 }
-function drawCard() {
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+let artPromise = null;
+function loadArt() {
+  if (!artPromise) artPromise = new Promise(res => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = 'art/himalaya-cinematic.webp'; });
+  return artPromise;
+}
+/* Cinematic card, 1080x1350, per ChatGPT's SHARE-CARD-MEASUREMENTS (V2). Falls back to the gradient if the art fails. */
+async function drawCard() {
   const c = $('cardCanvas'), ctx = c.getContext('2d'), p = state.persona, W = c.width, H = c.height;
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch { /* draw anyway */ }
+  const gold = cssVar('--vb-card-accent', '#e8c37a'), ink = cssVar('--vb-card-ink', '#ffffff'), navy = '#0f1a2e';
   const g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, cssVar('--vb-card-a', '#1b1145')); g.addColorStop(1, cssVar('--vb-card-b', '#0b5c63'));
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center'; ctx.fillStyle = cssVar('--vb-card-ink', '#ffffff');
-  ctx.font = '600 38px Outfit, sans-serif'; ctx.globalAlpha = 0.8; ctx.fillText('MY TRAVEL VIBE', W / 2, 170); ctx.globalAlpha = 1;
-  ctx.font = '220px serif'; ctx.fillText(p.emoji, W / 2, 470);
-  ctx.font = '800 104px Outfit, sans-serif'; let y = wrap(ctx, p.name, W / 2, 640, W - 160, 112);
-  ctx.font = 'italic 500 48px Outfit, sans-serif'; y = wrap(ctx, '"' + p.line + '"', W / 2, y + 20, W - 200, 60);
-  ctx.font = '500 42px Outfit, sans-serif'; y += 40;
-  for (const t of p.traits) { ctx.fillText('· ' + t + ' ·', W / 2, y); y += 66; }
-  ctx.fillStyle = cssVar('--vb-card-accent', '#ffd166'); ctx.font = '700 46px Outfit, sans-serif';
-  ctx.fillText('What are you? roamwise.co.in/vibe', W / 2, H - 120);
+  const img = await loadArt();
+  if (img) { // cover fit, centred horizontally, crop biased upward to keep the peaks
+    const sc = Math.max(W / img.width, H / img.height), dw = img.width * sc, dh = img.height * sc;
+    ctx.drawImage(img, (W - dw) / 2, Math.min(0, (H - dh) * 0.3), dw, dh);
+    const s = ctx.createLinearGradient(0, 0, 0, H);
+    s.addColorStop(0, 'rgba(12,24,40,.10)'); s.addColorStop(0.28, 'rgba(12,24,40,.10)'); s.addColorStop(0.5, 'rgba(12,28,44,.55)'); s.addColorStop(0.75, 'rgba(13,40,48,.92)'); s.addColorStop(1, 'rgba(13,40,48,.95)');
+    ctx.fillStyle = s; ctx.fillRect(0, 0, W, H);
+  }
+  ctx.strokeStyle = gold; ctx.lineWidth = 3; roundRect(ctx, 38, 38, W - 76, H - 76, 28); ctx.stroke();
+  ctx.lineWidth = 1; roundRect(ctx, 52, 52, W - 104, H - 104, 19); ctx.stroke();
+  ctx.fillStyle = 'rgba(12,20,36,.92)'; roundRect(ctx, 280, 85, 520, 73, 10); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = gold; ctx.font = '700 28px Outfit, sans-serif'; ctx.fillText('ROAMWISE VIBE MATCH', W / 2, 122);
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(540, 456, 141, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = navy; ctx.beginPath(); ctx.arc(540, 456, 126, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = ink; ctx.font = '150px serif'; ctx.fillText(p.emoji, 540, 466);
+  ctx.fillStyle = gold; ctx.font = '700 24px Outfit, sans-serif'; ctx.fillText('YOUR TRAVEL PERSONALITY', W / 2, 621);
+  ctx.fillStyle = ink; let size = 78; ctx.font = '800 ' + size + 'px Outfit, sans-serif';
+  while (ctx.measureText(p.name).width > 920 && size > 54) { size -= 4; ctx.font = '800 ' + size + 'px Outfit, sans-serif'; }
+  ctx.fillText(p.name, W / 2, 680);
+  ctx.font = 'italic 400 40px Outfit, sans-serif'; let y = 770;
+  for (const l of wrapLines(ctx, p.line, 880)) { ctx.fillText(l, W / 2, y); y += 50; }
+  ctx.font = '600 28px Outfit, sans-serif'; y = Math.max(y + 40, 863);
+  for (const t of p.traits) {
+    ctx.fillStyle = 'rgba(15,26,46,.88)'; roundRect(ctx, 238, y - 27, 604, 54, 8); ctx.fill();
+    ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = ink; ctx.fillText(t, W / 2, y); y += 66;
+  }
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(128, 1149); ctx.lineTo(952, 1149); ctx.stroke();
+  ctx.fillStyle = gold; ctx.font = '700 37px Outfit, sans-serif'; ctx.fillText('Discover your travel vibe', W / 2, 1195);
+  ctx.fillStyle = ink; ctx.font = '500 30px Outfit, sans-serif'; ctx.fillText('roamwise.co.in/vibe', W / 2, 1247);
+  ctx.textBaseline = 'alphabetic';
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
@@ -117,7 +149,9 @@ $('copyBtn').addEventListener('click', async () => {
 });
 
 /* ---------- matches ---------- */
-function money(n) { return Number.isFinite(n) ? '₹' + n.toLocaleString('en-IN') : ''; }
+function money(n) { return Number.isFinite(n) ? '₹' + Math.round(n).toLocaleString('en-IN') : ''; }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function checkedOn(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '')); return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] : ''; }
 function cardHtml(m) {
   const e = m.e, who = e.type === 'trip' ? e.operator : e.chain;
   const meta = [e.place, e.days ? e.days + ' days' : '', e.groupAge ? 'ages ' + e.groupAge : '', e.groupSize ? 'group of ' + e.groupSize : ''].filter(Boolean).map(esc).join(' · ');
@@ -125,7 +159,7 @@ function cardHtml(m) {
   const href = outboundUrl(e.url, state.persona.id);
   return '<article class="vb-item' + (e.sample ? ' sample' : '') + '"><div class="vb-score"><b>' + m.score + '</b><small>vibe fit</small></div>'
     + '<div class="vb-body"><h3>' + esc(e.name) + (m.safe ? ' <span title="Registration and insurance shown to RoamWise">🛡️</span>' : '') + '</h3>'
-    + '<p>' + (who ? esc(who) + ' · ' : '') + meta + '</p><p>' + rating + (e.priceFrom ? ' · from <b>' + money(e.priceFrom) + '</b>' : '') + '</p></div>'
+    + '<p>' + (who ? esc(who) + ' · ' : '') + meta + '</p><p>' + rating + (e.priceFrom ? ' · about <b>' + money(e.priceFrom) + '</b>' + (e.type === 'hostel' ? '/night' : '') + (checkedOn(e.checked) ? ' <small>(checked ' + checkedOn(e.checked) + ', changes by date)</small>' : '') : '') + '</p></div>'
     + (href && !e.sample ? '<a class="vb-btn small" href="' + esc(href) + '" target="_blank" rel="noopener sponsored">View</a>' : '<span class="vb-tag">Sample</span>') + '</article>';
 }
 function renderMatches() {
