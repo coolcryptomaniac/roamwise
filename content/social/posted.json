@@ -368,6 +368,34 @@
       "buffer_asset_id": "6b2e096937cd74197965ab2f",
       "drive_backup_id": "1hg8n7z105VAgKnKd4i0SyUFzJ1ynsRoV",
       "note": "Photos: shop mockups for the Ghaam range. Christmas Day; festival angle not used (Friday = SHOP)."
+    },
+    {
+      "date": "2026-12-26",
+      "theme": "STAY",
+      "item": "soulmate-homestay (Soulmate Homestay, Kotyura, Almora; signed partner; last featured 11 Dec in a trio)",
+      "cta": "https://roamwise.co.in/stays/almora/ (/stays/ still 404)",
+      "music": {
+        "title": "Pahadon Wali Valentine",
+        "suno_id": "8442e3d8-94b9-4be8-a4ea-cd20bdbfe3c2",
+        "section": "103s-128s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2f5a851190b2fe84e6221a",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2f5a8673b72b98a4fc8b26",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2f5a862b0a871074210b9d",
+          "status": "draft awaiting approval"
+        },
+        "x": "not prepared (Saturday)"
+      },
+      "buffer_asset": "6b2f5a7337cd741979672bf1",
+      "drive_backup": "1HBHtRRG8Ujtp_ygbOvuuIwnlCHoVaVxP"
     }
   ]
 }
