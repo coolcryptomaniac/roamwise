@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-25",
+ "checked": "2026-12-26",
  "regions": [
   {
    "id": "almora",
@@ -360,23 +360,21 @@
    "regions": []
   },
   {
-   "id": "auto-20261222-fresh-snowfall-in-auli-rain-in-tehri-che",
-   "kind": "snow",
+   "id": "auto-20261225-centre-expedites-rs-4-000-crore-slope-pr",
+   "kind": "road",
    "official": false,
    "auto": true,
-   "title": "Fresh snowfall in Auli, rain in Tehri cheer tourism operators, farmers",
-   "detail": "Pioneer Edge reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-22",
-   "until": "2026-12-25",
-   "source": "Pioneer Edge",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOQzBpUy1XV1FzaDRHWThiS0hlZ2tFdUxCVFNBVW9NUThXdHI5SGR3dlAtYVAxWk5wRVdlQVVhd0VfV3drbXM2VUtJbWpZaGk5SDI2SU5kUGhoTDZTUng4ZUc1bWZJZ3RzN0xmbV9KUVFPeE5zMmJiVDg2bXQxd0VnUElCZk50MV9zZ3F4NzYxekFGcDJWeU1z?oc=5",
+   "title": "Centre expedites Rs 4,000 crore slope protection project to address landslide-prone…",
+   "detail": "Garhwal Post reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-25",
+   "until": "2026-12-27",
+   "source": "Garhwal Post",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQbFJXVnphNHpBQVNRdDhyVTVkeTlJTTdOa19oQ2Z2R0FjODJBeW5FYTI0WFpNdGI3RklmWlFYYXo5am1wbGc2ODNlM1ZSakZ0VWpGOEFxY1MzSWdEQjhGMjlYekpzakhJeEFMU0xad0twZXNtNXlsb21lRHhweUFuRWJKVE5SQUI1ZFRCUzc4b0xSTWJabVB0Qjg3RU04NmxwQ0FyYTFZd1B2dEtNYnhaQ2Z2UDQydUExRTdnYmdlRGJYSlJ3RjNsYzA0SW1mZw?oc=5",
    "match": [
-    "auli",
-    "tehri"
+    "badrinath"
    ],
    "regions": [
-    "chamoli",
-    "tehri"
+    "chamoli"
    ]
   }
  ]

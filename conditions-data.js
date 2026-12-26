@@ -14,7 +14,7 @@
    official:false = derived (e.g. a festival-calendar date) — shown as "confirm".
    ========================================================================== */
 /* Day the list was last reviewed against the news (shown on /uttarakhand-road-status/). Bump on every edit. */
-var RW_CONDITIONS_CHECKED = '2026-12-25';
+var RW_CONDITIONS_CHECKED = '2026-12-26';
 var RW_CONDITIONS = [
   { id: 'badrinath-close-2026', kind: 'closure', official: true,
     match: ['badrinath', 'joshimath', 'jyotirmath', 'mana', 'chamoli', 'char dham', 'chardham'],
@@ -62,7 +62,7 @@ var RW_CONDITIONS = [
      Uttarakhand news (tools/advisory-scout). auto:true items are always official:false
      ("confirm locally"), expire within 21 days and are pruned by the scout. To remove one
      early, delete it here; to keep one longer, move it above this block. */
-  {"id":"auto-20261222-fresh-snowfall-in-auli-rain-in-tehri-che","kind":"snow","official":false,"auto":true,"match":["auli","tehri"],"title":"Fresh snowfall in Auli, rain in Tehri cheer tourism operators, farmers","detail":"Pioneer Edge reports this. Check with local police or the district administration before you travel.","from":"2026-12-22","until":"2026-12-25","source":"Pioneer Edge","sourceUrl":"https://news.google.com/rss/articles/CBMilwFBVV95cUxOQzBpUy1XV1FzaDRHWThiS0hlZ2tFdUxCVFNBVW9NUThXdHI5SGR3dlAtYVAxWk5wRVdlQVVhd0VfV3drbXM2VUtJbWpZaGk5SDI2SU5kUGhoTDZTUng4ZUc1bWZJZ3RzN0xmbV9KUVFPeE5zMmJiVDg2bXQxd0VnUElCZk50MV9zZ3F4NzYxekFGcDJWeU1z?oc=5","checkedAt":"2026-12-23"},
+  {"id":"auto-20261225-centre-expedites-rs-4-000-crore-slope-pr","kind":"road","official":false,"auto":true,"match":["badrinath"],"title":"Centre expedites Rs 4,000 crore slope protection project to address landslide-prone…","detail":"Garhwal Post reports this. Check with local police or the district administration before you travel.","from":"2026-12-25","until":"2026-12-27","source":"Garhwal Post","sourceUrl":"https://news.google.com/rss/articles/CBMizgFBVV95cUxQbFJXVnphNHpBQVNRdDhyVTVkeTlJTTdOa19oQ2Z2R0FjODJBeW5FYTI0WFpNdGI3RklmWlFYYXo5am1wbGc2ODNlM1ZSakZ0VWpGOEFxY1MzSWdEQjhGMjlYekpzakhJeEFMU0xad0twZXNtNXlsb21lRHhweUFuRWJKVE5SQUI1ZFRCUzc4b0xSTWJabVB0Qjg3RU04NmxwQ0FyYTFZd1B2dEtNYnhaQ2Z2UDQydUExRTdnYmdlRGJYSlJ3RjNsYzA0SW1mZw?oc=5","checkedAt":"2026-12-26"},
   /* AUTO-SCOUT:END */
 ];
 if (typeof module !== 'undefined' && module.exports) module.exports = { RW_CONDITIONS: RW_CONDITIONS, RW_CONDITIONS_CHECKED: RW_CONDITIONS_CHECKED };
