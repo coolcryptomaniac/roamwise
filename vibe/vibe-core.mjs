@@ -101,8 +101,9 @@ export function validEntry(e) {
 }
 export const safetyBadge = e => !!(e && e.safety && e.safety.registered === true && e.safety.insured === true);
 
-export function scoreEntry(profile, persona, e) {
+export function scoreEntry(profile, persona, e, learned = null, today = null) {
   let s = closeness(profile, e.vibe);
+  s += learnedBoost(learned, persona.id, e, today);
   const shared = (e.tags || []).filter(t => persona.tags.includes(t)).length;
   s += Math.min(shared, 3) * 4;
   const r = fairRating(e.rating);
@@ -112,7 +113,7 @@ export function scoreEntry(profile, persona, e) {
 }
 
 /* filters: { type, maxPrice, place } all optional. Samples appear only when includeSamples is true. */
-export function matchCatalogue(profile, persona, entries, filters = {}, includeSamples = false) {
+export function matchCatalogue(profile, persona, entries, filters = {}, includeSamples = false, learned = null, today = null) {
   const place = String(filters.place || '').trim().toLowerCase();
   return (Array.isArray(entries) ? entries : [])
     .filter(validEntry)
@@ -120,7 +121,7 @@ export function matchCatalogue(profile, persona, entries, filters = {}, includeS
     .filter(e => !filters.type || e.type === filters.type)
     .filter(e => !filters.maxPrice || !Number.isFinite(e.priceFrom) || e.priceFrom <= filters.maxPrice)
     .filter(e => !place || String(e.place || '').toLowerCase().includes(place))
-    .map(e => ({ e, score: scoreEntry(profile, persona, e), rating: fairRating(e.rating), safe: safetyBadge(e) }))
+    .map(e => ({ e, score: scoreEntry(profile, persona, e, learned, today), rating: fairRating(e.rating), safe: safetyBadge(e), stale: isStale(e, today) }))
     .sort((a, b) => b.score - a.score || (a.e.priceFrom || 0) - (b.e.priceFrom || 0));
 }
 
@@ -146,3 +147,51 @@ export function shareText(persona, link) {
   return 'I got ' + persona.emoji + ' ' + persona.name + ' on RoamWise Vibe Match: "' + persona.line + '" What travel personality are you? ' + link;
 }
 export const whatsappLink = text => 'https://wa.me/?text=' + encodeURIComponent(text);
+
+/* ---------- learning (vibe/learned.json, built weekly by tools/vibe-learn.mjs) ----------
+   For each persona: how often a listing is opened per quiz result, shrunk toward that persona's
+   average so a handful of clicks cannot swing anything. Boosts are bounded (-6..+8) and only one
+   ingredient of the score, so vibe fit still leads. New listings get a short exploration boost so
+   they are seen at all; listings whose price check is old are nudged down and labelled. */
+export const LEARN = { alpha: 30, minResults: 20, maxUp: 8, maxDown: -6, newDays: 21, newBoost: 3, staleDays: 45, stalePenalty: 4 };
+const DAY = 86400000;
+const ageDays = (iso, today) => {
+  const t = Date.parse(String(iso || '') + 'T00:00:00Z'), now = today ? Date.parse(today + 'T00:00:00Z') : Date.now();
+  return Number.isFinite(t) && Number.isFinite(now) ? Math.floor((now - t) / DAY) : null;
+};
+export const isStale = (e, today = null) => { const a = ageDays(e && e.checked, today); return a != null && a > LEARN.staleDays; };
+
+export function learnBoosts(personas, itemsShown = 12) {
+  const out = {};
+  for (const [pid, p] of Object.entries(personas || {})) {
+    if (!personaById(pid) || !p || !(p.result >= LEARN.minResults)) continue;
+    const clicks = p.clicks || {}, total = Object.values(clicks).reduce((a, b) => a + (Number(b) || 0), 0);
+    const base = (total + 1) / (p.result * itemsShown + LEARN.alpha);   // average opens per listing per result
+    const boosts = {};
+    for (const [item, c] of Object.entries(clicks)) {
+      const rate = ((Number(c) || 0) + LEARN.alpha * base) / (p.result + LEARN.alpha);
+      const b = Math.round(4 * Math.log2(rate / base));
+      if (b) boosts[item] = clamp(b, LEARN.maxDown, LEARN.maxUp);
+    }
+    out[pid] = { results: p.result, shares: p.share || 0, boosts };
+  }
+  return out;
+}
+
+export function learnedBoost(learned, personaId, e, today = null) {
+  let b = 0;
+  const p = learned && learned.personas && learned.personas[personaId];
+  if (p && p.boosts && Number.isFinite(p.boosts[e.id])) b += clamp(p.boosts[e.id], LEARN.maxDown, LEARN.maxUp);
+  const age = ageDays(e.added || e.checked, today);
+  const seen = p && p.boosts && e.id in p.boosts;
+  if (!seen && age != null && age >= 0 && age <= LEARN.newDays) b += LEARN.newBoost;
+  if (isStale(e, today)) b -= LEARN.stalePenalty;
+  return b;
+}
+
+/* Small anonymous event for the counters. Returns null for anything the Worker would reject. */
+export function eventPayload(kind, personaId, itemId = '') {
+  if (!personaById(personaId) || !['result', 'click', 'share'].includes(kind)) return null;
+  if (kind === 'click') return /^[a-z0-9][a-z0-9-]{0,63}$/.test(itemId) ? { p: personaId, k: kind, i: itemId } : null;
+  return { p: personaId, k: kind };
+}

@@ -106,3 +106,32 @@ The 8 personalities (ids are fixed): `mountain-monk`, `chai-philosopher`, `trail
   - **ChatGPT: please recheck all 27 hostel `priceFrom` values** against each chain's own "Starting @" figure and send corrections.
 - **Browser QA:** 390px and 1440px, no horizontal overflow and no runtime errors. Trail Hunter gets 12 trips and 12 hostels; the Kasar filter returns 1; the attribution tag is correct; samples are hidden outside preview; the share-card PNG downloads.
 - **Still open:** Mohit to approve the merge to `main` (goes live). Optional per-persona art.
+
+---
+
+## Growth loop (from 27 Dec 2026): how Vibe Match gets smarter every week
+
+**1. Counting:** `/vibe/` sends three anonymous events to the Worker:
+- a quiz result (personality)
+- a listing click (personality + listing id)
+- a share (personality)
+
+These are stored as daily totals in D1 `vibe_events` (migration 0014). No account, device or answers are stored. Public summary: `GET https://roamwise-api.founder-f53.workers.dev/vibe/stats?days=60`. Click totals under 3 are hidden.
+
+**2. Learning:** this runs every Monday 02:47 IST with no AI and no secrets. GitHub Action `vibe-learn.yml` runs `tools/vibe-learn.mjs`, which turns those totals into per-personality boosts in `vibe/learned.json`:
+- Each boost is bounded between −6 and +8 and shrunk toward the personality's average, and nothing is used before 20 results.
+- Brand-new listings get +3 for 21 days, so they get seen.
+- Listings whose price check is older than 45 days get −4 and an "out of date" label.
+
+**3. Weekly AI pass:** a Claude scheduled task, Mondays.
+- Rechecks the oldest prices against `sourceUrl` and opens a pull request with any corrections. It never merges.
+- Writes `Weekly-Growth-Handoff-<date>.md` into the Drive folder "RoamWise Vibe Match - ChatGPT Claude Handoff".
+- Puts Instagram post drafts in Buffer as **ideas** for Mohit to approve. Nothing is published automatically.
+
+**4. ChatGPT (each week, from that Drive file):**
+- Research 5–10 new organisers or hostels from Instagram for the personalities that are short of matches, in the entry format above.
+- Recheck the flagged prices.
+- Write captions, reel hooks and carousel text per personality for `@roamwise_ai`.
+- Draft outreach messages for **Mohit to send himself**. Neither assistant messages properties or users.
+
+Return everything as a dated file in the same Drive folder.

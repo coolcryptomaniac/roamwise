@@ -2,7 +2,7 @@
    Design owns colours through CSS variables (--vb-*), which the share card reads too. */
 import {
   QUESTIONS, AXES, profileFrom, personaFor, personaById, matchCatalogue, outboundUrl,
-  shareLink, shareText, whatsappLink
+  shareLink, shareText, whatsappLink, eventPayload
 } from './vibe-core.mjs';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +13,17 @@ const SUPPORT_WA = '919987379730';
 const AXIS_LABEL = { social: ['Solo', 'Crowd'], pace: ['Slow', 'Packed'], thrill: ['Calm', 'Thrill'], plan: ['Spontaneous', 'Planned'], comfort: ['Shoestring', 'Comfort'] };
 const STORE = 'rwVibeResult';
 
-const state = { i: 0, answers: {}, profile: null, persona: null, type: 'trip', catalogue: [] };
+const state = { i: 0, answers: {}, profile: null, persona: null, type: 'trip', catalogue: [], learned: null };
+const EVENTS_URL = 'https://roamwise-api.founder-f53.workers.dev/vibe/event';
+
+/* Anonymous learning counters: persona + listing id + kind only. Never blocks the visitor. Off in preview. */
+function countVibe(kind, itemId) {
+  if (preview) return;
+  const body = eventPayload(kind, state.persona && state.persona.id, itemId);
+  if (!body) return;
+  try { if (navigator.sendBeacon && navigator.sendBeacon(EVENTS_URL, JSON.stringify(body))) return; } catch { /* fall through */ }
+  try { fetch(EVENTS_URL, { method: 'POST', body: JSON.stringify(body), keepalive: true, mode: 'no-cors' }); } catch { /* best effort */ }
+}
 
 /* Referral code: only the visitor's own code (cached by the main app's invite loop). A friend's code is
    remembered separately as the inbound referral and never re-shared as if it were ours. */
@@ -49,12 +59,13 @@ $('backBtn').addEventListener('click', () => { if (state.i > 0) { state.i--; ren
 $('startBtn').addEventListener('click', () => { state.i = 0; state.answers = {}; show('quiz'); renderQuestion(); });
 $('retakeBtn').addEventListener('click', () => { try { localStorage.removeItem(STORE); } catch { /* ignore */ } state.i = 0; state.answers = {}; show('quiz'); renderQuestion(); });
 
-function finish() {
+function finish(fresh = true) {
   state.profile = profileFrom(state.answers);
   const res = personaFor(state.profile);
   state.persona = res.main;
   try { localStorage.setItem(STORE, JSON.stringify({ answers: state.answers, at: Date.now() })); } catch { /* ignore */ }
   renderResult(res);
+  if (fresh) countVibe('result');
 }
 
 /* ---------- result ---------- */
@@ -130,6 +141,7 @@ async function drawCard() {
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
 
 $('shareBtn').addEventListener('click', async () => {
+  countVibe('share');
   const p = state.persona, link = shareLink(p.id, refCode()), text = shareText(p, link);
   try {
     const blob = await drawCard(); const file = new File([blob], 'roamwise-vibe-' + p.id + '.png', { type: 'image/png' });
@@ -139,11 +151,13 @@ $('shareBtn').addEventListener('click', async () => {
   window.open(whatsappLink(text), '_blank', 'noopener');
 });
 $('dlBtn').addEventListener('click', async () => {
+  countVibe('share');
   const blob = await drawCard(); const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'roamwise-vibe-' + state.persona.id + '.png'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
 $('copyBtn').addEventListener('click', async () => {
+  countVibe('share');
   const link = shareLink(state.persona.id, refCode());
   try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { prompt('Copy this link', link); }
 });
@@ -159,13 +173,13 @@ function cardHtml(m) {
   const href = outboundUrl(e.url, state.persona.id);
   return '<article class="vb-item' + (e.sample ? ' sample' : '') + '"><div class="vb-score"><b>' + m.score + '</b><small>vibe fit</small></div>'
     + '<div class="vb-body"><h3>' + esc(e.name) + (m.safe ? ' <span title="Registration and insurance shown to RoamWise">🛡️</span>' : '') + '</h3>'
-    + '<p>' + (who ? esc(who) + ' · ' : '') + meta + '</p><p>' + rating + (e.priceFrom ? ' · about <b>' + money(e.priceFrom) + '</b>' + (e.type === 'hostel' ? '/night' : '') + (checkedOn(e.checked) ? ' <small>(checked ' + checkedOn(e.checked) + ', changes by date)</small>' : '') : '') + '</p></div>'
-    + (href && !e.sample ? '<a class="vb-btn small" href="' + esc(href) + '" target="_blank" rel="noopener sponsored">View</a>' : '<span class="vb-tag">Sample</span>') + '</article>';
+    + '<p>' + (who ? esc(who) + ' · ' : '') + meta + '</p><p>' + rating + (e.priceFrom ? ' · about <b>' + money(e.priceFrom) + '</b>' + (e.type === 'hostel' ? '/night' : '') + (checkedOn(e.checked) ? ' <small>(' + (m.stale ? 'price may be out of date, ' : '') + 'checked ' + checkedOn(e.checked) + ', changes by date)</small>' : '') : '') + '</p></div>'
+    + (href && !e.sample ? '<a class="vb-btn small" href="' + esc(href) + '" data-item="' + esc(e.id || '') + '" target="_blank" rel="noopener sponsored">View</a>' : '<span class="vb-tag">Sample</span>') + '</article>';
 }
 function renderMatches() {
   if (!state.persona) return;
   const filters = { type: state.type, maxPrice: Number($('maxPrice').value) || 0, place: $('placeQ').value };
-  const list = matchCatalogue(state.profile, state.persona, state.catalogue, filters, preview).slice(0, 12);
+  const list = matchCatalogue(state.profile, state.persona, state.catalogue, filters, preview, state.learned).slice(0, 12);
   const what = state.type === 'trip' ? 'group trips' : 'hostels';
   $('list').innerHTML = list.length ? list.map(cardHtml).join('')
     : '<div class="vb-empty"><p>We are adding verified ' + what + ' for your vibe right now.</p><a class="vb-btn small" target="_blank" rel="noopener" href="' + esc(supportWa('Hi RoamWise, I am a ' + state.persona.name + ' looking for ' + what + '. Please send me options.')) + '">Get options on WhatsApp</a></div>';
@@ -180,19 +194,24 @@ $('maxPrice').addEventListener('change', renderMatches);
 $('placeQ').addEventListener('input', renderMatches);
 $('listYours').href = supportWa('Hi RoamWise, I run group trips / a hostel and want to be listed on Vibe Match.');
 
+$('waBtn').addEventListener('click', () => countVibe('share'));
+
 /* ---------- boot ---------- */
 async function loadCatalogue() {
-  try { const r = await fetch('catalog.json', { cache: 'no-cache' }); const j = await r.json(); state.catalogue = Array.isArray(j.entries) ? j.entries : []; }
-  catch { state.catalogue = []; }
+  const get = f => fetch(f, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const [cat, learned] = await Promise.all([get('catalog.json'), get('learned.json')]);
+  state.catalogue = cat && Array.isArray(cat.entries) ? cat.entries : [];
+  state.learned = learned && learned.personas ? learned : null;
   renderMatches();
 }
+$('list').addEventListener('click', e => { const a = e.target.closest('a[data-item]'); if (a) countVibe('click', a.dataset.item); });
 function boot() {
   rememberIncomingRef();
   const friend = personaById(params.get('p'));
   if (friend) { $('friendLine').hidden = false; $('friendLine').textContent = 'Your friend is a ' + friend.emoji + ' ' + friend.name + '. What are you?'; }
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if (saved && saved.answers && !friend) { state.answers = saved.answers; finish(); }
+    if (saved && saved.answers && !friend) { state.answers = saved.answers; finish(false); }
   } catch { /* fresh start */ }
   loadCatalogue();
 }
