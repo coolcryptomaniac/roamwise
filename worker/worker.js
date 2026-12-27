@@ -320,7 +320,7 @@ export default {
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
     if(path === 'referral/me' || path === 'referral/claim' || path === 'referral/welcome') return handleReferral(request, env, path);
     if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
-    if(path === 'admin/people/money' || path === 'admin/users/identity') return handlePeopleAdmin(request, env, path); // Creator Circle + money profiles, missing-email lookup
+    if(path === 'admin/people/money' || path === 'admin/people/circle-config' || path === 'admin/users/identity') return handlePeopleAdmin(request, env, path); // Creator Circle + money profiles, missing-email lookup
     if(path === 'earnings/payee' || path === 'admin/payrun' || path.startsWith('admin/payrun/')) return handlePayrun(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);

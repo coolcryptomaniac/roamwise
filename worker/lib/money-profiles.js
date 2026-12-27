@@ -13,7 +13,8 @@ export function circleView({ applications = [], creators = {} } = {}) {
     const c = creators[a.id];
     return { id: txt(a.id, 30), name: txt(a.name), email: normEmail(a.email), phone: txt(a.phone, 20), city: txt(a.city, 60), handle: txt(a.handle, 60),
       followers: txt(a.followers, 20), about: txt(a.about, 500), at: txt(a.at, 30),
-      status: c ? (c.status === 'active' ? 'approved' : 'ended') : (a.waitlist ? 'waitlist' : 'pending'), code: c ? txt(c.code, 24) : '' };
+      status: c ? (c.status === 'active' ? 'approved' : 'ended') : (a.waitlist ? 'waitlist' : 'pending'), code: c ? txt(c.code, 24) : '', approvedBy: c ? txt(c.approvedBy, 12) : '',
+      check: a.triage ? { verdict: txt(a.triage.verdict, 12), reasons: (a.triage.reasons || []).slice(0, 8).map((r) => txt(r, 120)), verified: a.triage.verified === true } : null };
   }).sort((x, y) => String(y.at).localeCompare(String(x.at)));
 }
 
