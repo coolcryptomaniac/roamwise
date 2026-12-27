@@ -14,7 +14,7 @@
    official:false = derived (e.g. a festival-calendar date) — shown as "confirm".
    ========================================================================== */
 /* Day the list was last reviewed against the news (shown on /uttarakhand-road-status/). Bump on every edit. */
-var RW_CONDITIONS_CHECKED = '2026-12-26';
+var RW_CONDITIONS_CHECKED = '2026-12-27';
 var RW_CONDITIONS = [
   { id: 'badrinath-close-2026', kind: 'closure', official: true,
     match: ['badrinath', 'joshimath', 'jyotirmath', 'mana', 'chamoli', 'char dham', 'chardham'],
@@ -62,6 +62,7 @@ var RW_CONDITIONS = [
      Uttarakhand news (tools/advisory-scout). auto:true items are always official:false
      ("confirm locally"), expire within 21 days and are pruned by the scout. To remove one
      early, delete it here; to keep one longer, move it above this block. */
+  {"id":"auto-20261225-heavy-snowfall-shuts-mughal-road-bhaderw","kind":"snow","official":false,"auto":true,"match":["chamba"],"title":"Heavy snowfall shuts Mughal Road, Bhaderwah-Pathankot and Bhaderwah-Chamba routes in J-K","detail":"ANI News reports this. Check with local police or the district administration before you travel.","from":"2026-12-25","until":"2026-12-28","source":"ANI News","sourceUrl":"https://news.google.com/rss/articles/CBMi5wFBVV95cUxOYmRSOEhpTTJ1eXNnRDhBMUlVZXhaVF95RnFHTlVFT1ZfZTM4ajMtV0hJa2VTRElGOTZaU29SNVVYU25peTJManBpb3BRNXEtWHJYaXp0ajNvUk9ZMjZJNkhjU1U0dGhxU2dZNkdybnZZNzgteXRzR0VEWkNIVkdrNDZkRXpVRHVMSFRTUzZWa1M2dUdfWDFIVW9XWGNYendlMUxXSjZGQVN4b2JwNjZvd2F6TkdKYnl3anVrbW9ZZUhweTdYcDRaOUN3OEtWV0pyWlZJa0lLZ25EdzMyN3VrT01HWk1Gc0E?oc=5","checkedAt":"2026-12-27"},
   {"id":"auto-20261225-centre-expedites-rs-4-000-crore-slope-pr","kind":"road","official":false,"auto":true,"match":["badrinath"],"title":"Centre expedites Rs 4,000 crore slope protection project to address landslide-prone…","detail":"Garhwal Post reports this. Check with local police or the district administration before you travel.","from":"2026-12-25","until":"2026-12-27","source":"Garhwal Post","sourceUrl":"https://news.google.com/rss/articles/CBMizgFBVV95cUxQbFJXVnphNHpBQVNRdDhyVTVkeTlJTTdOa19oQ2Z2R0FjODJBeW5FYTI0WFpNdGI3RklmWlFYYXo5am1wbGc2ODNlM1ZSakZ0VWpGOEFxY1MzSWdEQjhGMjlYekpzakhJeEFMU0xad0twZXNtNXlsb21lRHhweUFuRWJKVE5SQUI1ZFRCUzc4b0xSTWJabVB0Qjg3RU04NmxwQ0FyYTFZd1B2dEtNYnhaQ2Z2UDQydUExRTdnYmdlRGJYSlJ3RjNsYzA0SW1mZw?oc=5","checkedAt":"2026-12-26"},
   /* AUTO-SCOUT:END */
 ];

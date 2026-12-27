@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-26",
+ "checked": "2026-12-27",
  "regions": [
   {
    "id": "almora",
@@ -358,6 +358,24 @@
     "shinkula"
    ],
    "regions": []
+  },
+  {
+   "id": "auto-20261225-heavy-snowfall-shuts-mughal-road-bhaderw",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Heavy snowfall shuts Mughal Road, Bhaderwah-Pathankot and Bhaderwah-Chamba routes in J-K",
+   "detail": "ANI News reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-25",
+   "until": "2026-12-28",
+   "source": "ANI News",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOYmRSOEhpTTJ1eXNnRDhBMUlVZXhaVF95RnFHTlVFT1ZfZTM4ajMtV0hJa2VTRElGOTZaU29SNVVYU25peTJManBpb3BRNXEtWHJYaXp0ajNvUk9ZMjZJNkhjU1U0dGhxU2dZNkdybnZZNzgteXRzR0VEWkNIVkdrNDZkRXpVRHVMSFRTUzZWa1M2dUdfWDFIVW9XWGNYendlMUxXSjZGQVN4b2JwNjZvd2F6TkdKYnl3anVrbW9ZZUhweTdYcDRaOUN3OEtWV0pyWlZJa0lLZ25EdzMyN3VrT01HWk1Gc0E?oc=5",
+   "match": [
+    "chamba"
+   ],
+   "regions": [
+    "tehri"
+   ]
   },
   {
    "id": "auto-20261225-centre-expedites-rs-4-000-crore-slope-pr",
