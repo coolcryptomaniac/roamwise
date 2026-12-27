@@ -12,7 +12,7 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
 const inr = (n) => '₹' + num(Math.round(n));
 const DEMO = new URLSearchParams(location.search).has('demo');
-const S = { people: [], raw: 0, kpis: null, errors: [], tab: 'sheet', q: '', type: 'all', stage: 'all', focus: 'all', outbox: [], db: null };
+const S = { people: [], raw: 0, kpis: null, errors: [], tab: 'sheet', q: '', type: 'all', stage: 'all', focus: 'all', outbox: [], db: null, money: null, moneyMsg: '' };
 
 /* ---------- data ---------- */
 function demo(){
@@ -23,6 +23,10 @@ function demo(){
   ];
   const list = rows.map(fromCreatorRow).concat([fromPartner({ id: 'p', name: 'Sample Cottage', email: 'stay@example.com', city: 'nainital', status: 'live' }), fromArtist({ id: 'a', name: 'Sample Artist', instagram: 'https://www.instagram.com/sample.art', themes: ['aipan'] })]);
   S.raw = list.length; S.people = mergePeople(list);
+  S.money = { desk: '', circle: [{ id: 'a1', name: 'Ravi (sample)', email: 'ravi@example.com', phone: '9000000002', city: 'Sample Town', handle: 'ravi.sample', followers: '3000', about: 'Sample application.', at: new Date().toISOString(), status: 'pending', code: '' }],
+    profiles: [{ email: 'asha@example.com', name: 'Asha (sample)', phone: '919000000001', roles: ['Creator Circle · Nainital', 'RoamWise Cash'], cash: 2000, earningsAvailable: 0, earningsProcessing: 0, earningsPaid: 0, payout: 'none', code: 'ASHA10', issues: [] },
+      { email: 'stay@example.com', name: '', phone: '', roles: ['Earnings · property'], cash: 0, earningsAvailable: 24000, earningsProcessing: 0, earningsPaid: 0, payout: 'none', code: '', issues: ['No name', 'No phone number', 'Money waiting but no bank or UPI details'] }],
+    orphans: [], counts: { profiles: 2, complete: 1, incomplete: 1, orphans: 0 } };
   S.outbox = [{ id: 'o1', status: 'draft', tier: 'review', toName: 'Ravi', subject: 'A stay collaboration for you at Sample Camp', reason: 'money or identity: needs Mohit', createdAt: new Date().toISOString(), channel: 'email' }, { id: 'o2', status: 'sent', tier: 'perfect', toName: 'Asha', subject: 'A stay collaboration for you at Sample Cottage', provider: 'brevo', createdAt: new Date().toISOString() }];
 }
 
@@ -175,7 +179,45 @@ function outbox(){
     <h2>Recent messages</h2><div class="pp-list">${rows || '<div class="pp-empty">No messages yet. The engine runs every hour between 8:30 am and 8:30 pm.</div>'}</div>`;
 }
 
-const VIEWS = { sheet, matches, kpis, outbox };
+/* ---------- Creator Circle + money profiles (worker: /admin/people/money) ---------- */
+const API = 'https://roamwise-api.founder-f53.workers.dev';
+async function loadMoney(){
+  if (DEMO) return;
+  try {
+    const u = firebase.auth().currentUser; if (!u) throw Error('Sign in again.');
+    const r = await fetch(API + '/admin/people/money', { headers: { authorization: 'Bearer ' + await u.getIdToken() } });
+    const d = await r.json();
+    if (!r.ok) throw Error(d.message || 'Could not load.');
+    S.money = d; S.moneyMsg = '';
+  } catch (e) { S.moneyMsg = 'Creator Circle and money profiles: ' + (e.message || 'could not load'); }
+}
+const waHref = (phone, name) => { const d = String(phone || '').replace(/\D/g, ''); return d.length >= 10 ? 'https://wa.me/' + (d.length === 10 ? '91' + d : d) + '?text=' + encodeURIComponent('Hi ' + (String(name || '').split(/\s+/)[0] || 'there') + ', Mohit here from RoamWise (roamwise.co.in).') : ''; };
+function money(){
+  const m = S.money;
+  if (!m) return `<div class="pp-empty">${esc(S.moneyMsg || 'Loading…')}</div>`;
+  const q = S.q.trim().toLowerCase(), hit = (o) => !q || [o.name, o.email, o.phone, o.city, o.handle, o.code].join(' ').toLowerCase().includes(q);
+  const TAG = { pending: 'Waiting for your approval', waitlist: 'Waiting list (city taken)', approved: 'Approved', ended: 'Ended' };
+  const circle = m.circle.filter(hit).map((a) => { const wa = waHref(a.phone, a.name); return `<article class="pp-card${a.status === 'pending' ? ' pp-perfect' : ''}">
+      <div class="pp-top"><div><div class="pp-name">${esc(a.name)}</div><div class="pp-sub">${esc(a.city)} · @${esc(a.handle)}${a.followers ? ' · ' + esc(a.followers) + ' followers' : ''}</div></div><span class="pp-tag">${esc(TAG[a.status] || a.status)}</span></div>
+      <div class="pp-sub"><b>${esc(a.email)}</b> · ${esc(a.phone)}${a.code ? ' · code <b>' + esc(a.code) + '</b>' : ''} · applied ${esc(String(a.at).slice(0, 10))}</div>
+      ${a.about ? `<div class="pp-next">${esc(a.about)}</div>` : ''}
+      <div class="pp-acts">${a.approveLink ? `<a href="${esc(a.approveLink)}" target="_blank" rel="noopener">Review and approve</a>` : ''}<a href="mailto:${esc(a.email)}">Email</a>${wa ? `<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a href="https://www.instagram.com/${encodeURIComponent(a.handle)}/" target="_blank" rel="noopener">Instagram</a></div></article>`; }).join('');
+  const PAY = { none: 'no payout details', submitted: 'payout details submitted', verified: 'payout details verified' };
+  const rows = m.profiles.filter(hit).map((p) => `<article class="pp-card">
+      <div class="pp-top"><div><div class="pp-name">${esc(p.name || 'No name on record')}</div><div class="pp-sub"><b>${esc(p.email)}</b>${p.phone ? ' · +' + esc(p.phone) : ''}</div></div><span class="pp-tag">${p.issues.length ? esc(p.issues.length + ' to fix') : 'Complete'}</span></div>
+      <div class="pp-tags">${p.roles.map((r) => `<span class="pp-tag">${esc(r)}</span>`).join('')}</div>
+      <div class="pp-sub">RoamWise Cash ${inr(p.cash)} · earnings waiting ${inr(p.earningsAvailable + p.earningsProcessing)} · paid so far ${inr(p.earningsPaid)} ${p.earningsAvailable + p.earningsProcessing + p.earningsPaid > 0 || p.payout !== 'none' ? ' · ' + esc(PAY[p.payout] || p.payout) : ''}${p.code ? ' · code ' + esc(p.code) : ''}</div>
+      ${p.issues.length ? `<div class="pp-next">${p.issues.map(esc).join(' · ')}</div>` : ''}</article>`).join('');
+  return `<p class="pp-note">Everyone who applied to the Creator Circle, and everyone RoamWise credits or pays (RoamWise Cash, earnings, payouts). Each person is one row, keyed by email. Nothing is paid from this page.</p>
+    <div class="pp-bar"><input placeholder="Search name, email, phone, city or code" value="${esc(S.q)}" oninput="ppSet('q',this.value)" aria-label="Search"></div>
+    <div class="hb-kpis">${kpi(num(m.circle.filter((a) => a.status === 'pending').length), 'Applications waiting')}${kpi(num(m.circle.filter((a) => a.status === 'approved').length), 'Circle seats filled')}${kpi(num(m.counts.profiles), 'Money profiles')}${kpi(num(m.counts.incomplete), 'Profiles to fix')}</div>
+    ${m.orphans.length ? `<div class="hb-err">${esc(m.orphans.length + ' money record(s) have no usable email: ' + [...new Set(m.orphans.map((o) => o.source))].join(', '))}</div>` : ''}
+    <h2>Creator Circle applications</h2>${m.desk ? `<p class="pp-note"><a href="${esc(m.desk)}" target="_blank" rel="noopener">Open the creator desk (monthly credits)</a></p>` : ''}
+    <div class="pp-list">${circle || '<div class="pp-empty">No applications match.</div>'}</div>
+    <h2>Money profiles</h2><div class="pp-list">${rows || '<div class="pp-empty">No money profiles match.</div>'}</div>`;
+}
+
+const VIEWS = { sheet, matches, kpis, outbox, money };
 function render(){
   S.kpis = peopleKpis(S.people, S.raw);
   $('#pErrors').innerHTML = S.errors.map((e) => `<div class="hb-err">${esc(e)}</div>`).join('');
@@ -188,12 +230,12 @@ function render(){
 }
 async function enter(){
   $('#pAuth').hidden = true; $('#pApp').hidden = false; $('#pDemo').hidden = !DEMO;
-  if (!DEMO) await load();
+  if (!DEMO) { await load(); await loadMoney(); if (S.moneyMsg) S.errors.push(S.moneyMsg); }
   S.tab = (location.hash || '#sheet').slice(1); if (!VIEWS[S.tab]) S.tab = 'sheet';
   render();
 }
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (VIEWS[t]) { S.tab = t; render(); } });
-$('#pRefresh').addEventListener('click', async () => { if (!DEMO) await load(); render(); });
+$('#pRefresh').addEventListener('click', async () => { if (!DEMO) { await load(); await loadMoney(); if (S.moneyMsg) S.errors.push(S.moneyMsg); } render(); });
 $('#pAsk').addEventListener('click', askTusk);
 $('#pCsv').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(filtered())], { type: 'text/csv' })); a.download = 'roamwise-people-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); });
 

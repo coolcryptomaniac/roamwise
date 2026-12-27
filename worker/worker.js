@@ -56,6 +56,7 @@
      POST /admin/creator/ig-rating     admin-only: rate a creator from Instagram Business Discovery -> handlers/creator-rating.js
      POST /admin/creator/public-check  admin-only: YouTube Data API numbers + web footprint links -> handlers/creator-public-check.js
      POST /nomad/advise                public: Workers AI explains Nomad Match picks (cached, capped) -> handlers/nomad-ai.js
+     GET  /admin/people/money, POST /admin/users/identity   admin-only: Creator Circle + money profiles, fill in missing emails -> handlers/people-admin.js
      GET  /admin/ledger, POST /admin/ledger/run   admin-only read-only company ledger -> handlers/company-ledger.js
      GET  /admin/shop/kpis              admin-only shop revenue, cost and profit per order -> handlers/company-ledger.js + lib/shop-kpi.js
      GET/POST /admin/shop/referrers     admin-only shop sales links list (private R2) -> lib/shop-referrers.js
@@ -88,6 +89,7 @@ import { handleReferral, runReferralRewards } from './handlers/referrals.js';
 import { handleContests, runContests } from './handlers/contests.js';
 import { handleEarnings } from './handlers/earnings.js';
 import { handlePayrun, runMonthlyPayrun } from './handlers/payrun.js';
+import { handlePeopleAdmin } from './handlers/people-admin.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
@@ -318,6 +320,7 @@ export default {
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
     if(path === 'referral/me' || path === 'referral/claim' || path === 'referral/welcome') return handleReferral(request, env, path);
     if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
+    if(path === 'admin/people/money' || path === 'admin/users/identity') return handlePeopleAdmin(request, env, path); // Creator Circle + money profiles, missing-email lookup
     if(path === 'earnings/payee' || path === 'admin/payrun' || path.startsWith('admin/payrun/')) return handlePayrun(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);

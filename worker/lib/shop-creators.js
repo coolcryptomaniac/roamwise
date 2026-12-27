@@ -84,7 +84,7 @@ export async function handleCreators(request, env, path, deps = {}) {
       const approve = API + '/shop/creators/approve?a=' + id + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-approve', id, nowMs + 60 * 86400000));
       await (deps.alertFounder || alertFounder)(env, { subject: 'Creator application: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' applied for ' + a.city + (taken ? ' (seat taken: waitlist)' : '') + '.',
         text: ['Name: ' + a.name, 'City: ' + a.city + (taken ? ' (seat already held by ' + taken.name + ': waitlist)' : ' (seat free)'), 'Instagram: @' + a.handle + ' · followers: ' + (a.followers || 'not given'), 'Email: ' + a.email, 'Mobile: ' + a.phone, 'About: ' + (a.about || 'none'), '',
-          'Look at their profile, then approve:', approve, '', 'Creator desk (monthly credits):', await deskLink(env, nowMs)].join('\n'), link: approve });
+          'Look at their profile, then approve:', approve, '', 'Creator desk (monthly credits):', await deskLink(env, nowMs), '', 'Every application stays in Admin > People Hub > Circle & money: ' + SITE + '/admin/people/#money'].join('\n'), link: approve });
     } catch (_) { /* stored; the desk still works */ }
     return json({ ok: true, waitlist: !!taken, message: taken ? 'Thank you! ' + a.city + ' already has its ambassador, so you are first on the waiting list.' : 'Thank you! Mohit will look at your profile and write to you within two days.' });
   }
