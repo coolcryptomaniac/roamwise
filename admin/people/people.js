@@ -23,7 +23,7 @@ function demo(){
   ];
   const list = rows.map(fromCreatorRow).concat([fromPartner({ id: 'p', name: 'Sample Cottage', email: 'stay@example.com', city: 'nainital', status: 'live' }), fromArtist({ id: 'a', name: 'Sample Artist', instagram: 'https://www.instagram.com/sample.art', themes: ['aipan'] })]);
   S.raw = list.length; S.people = mergePeople(list);
-  S.money = { desk: '', circle: [{ id: 'a1', name: 'Ravi (sample)', email: 'ravi@example.com', phone: '9000000002', city: 'Sample Town', handle: 'ravi.sample', followers: '3000', about: 'Sample application.', at: new Date().toISOString(), status: 'pending', code: '', check: { verdict: 'approve', reasons: ['Passed every check (follower count is their own figure)'], verified: false } }], screening: { auto: false, minFollowers: 1000 },
+  S.money = { desk: '', circle: [{ id: 'a1', name: 'Ravi (sample)', email: 'ravi@example.com', phone: '9000000002', city: 'Sample Town', handle: 'ravi.sample', followers: '3000', about: 'Sample application.', at: new Date().toISOString(), status: 'pending', code: '', check: { verdict: 'approve', reasons: ['Passed every check (follower count is their own figure)'], verified: false } }], screening: { auto: false, minFollowers: 1000, autoCash: true, cashCap: 100000 }, autoCashUsed: 1200,
     profiles: [{ email: 'asha@example.com', name: 'Asha (sample)', phone: '919000000001', roles: ['Creator Circle · Nainital', 'RoamWise Cash'], cash: 2000, earningsAvailable: 0, earningsProcessing: 0, earningsPaid: 0, payout: 'none', code: 'ASHA10', issues: [] },
       { email: 'stay@example.com', name: '', phone: '', roles: ['Earnings · property'], cash: 0, earningsAvailable: 24000, earningsProcessing: 0, earningsPaid: 0, payout: 'none', code: '', issues: ['No name', 'No phone number', 'Money waiting but no bank or UPI details'] }],
     orphans: [], counts: { profiles: 2, complete: 1, incomplete: 1, orphans: 0 } };
@@ -191,14 +191,15 @@ async function loadMoney(){
     S.money = d; S.moneyMsg = '';
   } catch (e) { S.moneyMsg = 'Creator Circle and money profiles: ' + (e.message || 'could not load'); }
 }
-window.ppScreen = async (auto) => {
-  if (DEMO) { S.money.screening = { auto: auto == null ? !!(S.money.screening || {}).auto : auto, minFollowers: Number($('#ppMinF').value) || 1000 }; return render(); }
+window.ppScreen = async (auto, cash) => {
+  const body = { minFollowers: Number($('#ppMinF').value), cashCap: Number($('#ppCap').value) }; if (auto != null) body.auto = auto; if (cash != null) body.autoCash = cash;
+  if (DEMO) { S.money.screening = { ...S.money.screening, ...body }; return render(); }
   try {
-    const u = firebase.auth().currentUser, body = { minFollowers: Number($('#ppMinF').value) }; if (auto != null) body.auto = auto;
+    const u = firebase.auth().currentUser;
     const r = await fetch(API + '/admin/people/circle-config', { method: 'POST', headers: { authorization: 'Bearer ' + await u.getIdToken(), 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json(); if (!r.ok) throw Error(d.message || 'Could not save.');
     S.money.screening = d.screening; render();
-  } catch (e) { S.errors.push('Screening: ' + (e.message || 'could not save')); render(); }
+  } catch (e) { S.errors.push('Settings: ' + (e.message || 'could not save')); render(); }
 };
 const waHref = (phone, name) => { const d = String(phone || '').replace(/\D/g, ''); return d.length >= 10 ? 'https://wa.me/' + (d.length === 10 ? '91' + d : d) + '?text=' + encodeURIComponent('Hi ' + (String(name || '').split(/\s+/)[0] || 'there') + ', Mohit here from RoamWise (roamwise.co.in).') : ''; };
 function money(){
@@ -227,6 +228,11 @@ function money(){
     <div class="pp-bar"><label>Minimum followers <input id="ppMinF" inputmode="numeric" value="${esc(m.screening ? m.screening.minFollowers : 1000)}" style="width:7em"></label>
       <button class="hb-btn" type="button" onclick="ppScreen(null)">Save minimum</button>
       <button class="hb-btn" type="button" onclick="ppScreen(${m.screening && m.screening.auto ? 'false' : 'true'})">${m.screening && m.screening.auto ? 'Turn auto-approve off' : 'Turn auto-approve on'}</button></div>
+    <h2>Automatic RoamWise Cash</h2>
+    <p class="pp-note">Once a month each creator's commission (10% of paid orders on their code, once an order is 15 days old) is credited as RoamWise Cash by itself: <b>${m.screening && m.screening.autoCash ? 'ON' : 'OFF'}</b>. Used this month: <b>${inr(m.autoCashUsed || 0)}</b> of ${inr(m.screening ? m.screening.cashCap : 100000)}. Anything over the limit waits for you. The ₹2,000 content credit is always yours to give from the desk.</p>
+    <div class="pp-bar"><label>Monthly limit ₹ <input id="ppCap" inputmode="numeric" value="${esc(m.screening ? m.screening.cashCap : 100000)}" style="width:8em"></label>
+      <button class="hb-btn" type="button" onclick="ppScreen(null)">Save limit</button>
+      <button class="hb-btn" type="button" onclick="ppScreen(null,${m.screening && m.screening.autoCash ? 'false' : 'true'})">${m.screening && m.screening.autoCash ? 'Turn automatic credit off' : 'Turn automatic credit on'}</button></div>
     <h2>Creator Circle applications</h2>${m.desk ? `<p class="pp-note"><a href="${esc(m.desk)}" target="_blank" rel="noopener">Open the creator desk (monthly credits)</a></p>` : ''}
     <div class="pp-list">${circle || '<div class="pp-empty">No applications match.</div>'}</div>
     <h2>Money profiles</h2><div class="pp-list">${rows || '<div class="pp-empty">No money profiles match.</div>'}</div>`;

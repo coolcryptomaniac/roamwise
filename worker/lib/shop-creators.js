@@ -18,6 +18,8 @@ import { alertFounder } from './qikink-wallet-alert.js';
 import { overLimit, clientIp } from './rate-limit.js';
 import { addCreatorCode, setCodeOff, creatorOfCode } from './shop-discount.js';
 import { sendMail } from './mailer.js';
+import { getServiceAccountAccessToken, parseServiceAccount } from './service-account.js';
+import { getDoc } from './firestore-rest.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const SITE = 'https://roamwise.co.in';
@@ -57,11 +59,13 @@ export function followersNum(v) {
   const mult = { k: 1e3, m: 1e6, l: 1e5 }[(m[2] || '').toLowerCase()] || 1;
   return Math.round(n * mult);
 }
+export const AUTO_CASH = Object.freeze({ monthlyCap: 100000, holdDays: 15 });
+const cleanCfg = (c) => ({ auto: c.auto === true, minFollowers: Number(c.minFollowers) >= 100 ? Math.min(1e7, Math.round(Number(c.minFollowers))) : SCREEN.minFollowers,
+  autoCash: c.autoCash !== false, cashCap: Number(c.cashCap) >= 0 && c.cashCap !== '' && c.cashCap != null ? Math.min(1e7, Math.round(Number(c.cashCap))) : AUTO_CASH.monthlyCap });
 export async function readConfig(env) {
-  try { const o = await env.RECORDS.get(CONFIG); const c = o ? JSON.parse(await o.text()) : {}; return { auto: c.auto === true, minFollowers: Number(c.minFollowers) >= 100 ? Math.min(1e7, Math.round(Number(c.minFollowers))) : SCREEN.minFollowers }; }
-  catch (_) { return { auto: false, minFollowers: SCREEN.minFollowers }; }
+  try { const o = await env.RECORDS.get(CONFIG); return cleanCfg(o ? JSON.parse(await o.text()) : {}); } catch (_) { return { ...cleanCfg({}), autoCash: false }; } // unreadable settings: credit nothing by itself
 }
-export const writeConfig = (env, c) => env.RECORDS.put(CONFIG, JSON.stringify({ auto: c.auto === true, minFollowers: c.minFollowers }), { httpMetadata: { contentType: 'application/json' } });
+export const writeConfig = (env, c) => env.RECORDS.put(CONFIG, JSON.stringify(cleanCfg(c)), { httpMetadata: { contentType: 'application/json' } });
 /* a: the application. creators: everyone ever approved. earlier: earlier applications (any status).
    verified: follower count read from Instagram itself, or null when that could not be read. */
 export function triage(a, { creators = [], earlier = [], verified = null, minFollowers = SCREEN.minFollowers } = {}) {
@@ -123,7 +127,71 @@ export async function creatorSale(env, order, deps = {}) {
     return true;
   } catch (_) { return false; }
 }
-export const unpaidCommission = (c) => Math.floor((c.sales || []).filter((s) => !s.paid && !s.own).reduce((t, s) => t + s.rupees, 0) * TERMS.commission);
+export const unpaidCommission = (c) => Math.floor((c.sales || []).filter((s) => !s.paid && !s.own && !s.void).reduce((t, s) => t + s.rupees, 0) * TERMS.commission);
+
+/* ---------- Automatic commission credit (founder decision 27 Dec 2026) ----------
+ * Once a month the commission each active creator has earned on their code is credited as RoamWise Cash without the
+ * founder. Only commission: it is exact (COMMISSION of paid orders on the code, never the creator's own orders). The
+ * content credit still needs the founder to look at the posts. Rules:
+ *   - an order counts once it is AUTO_CASH.holdDays old AND is still a paid, un-refunded order when checked;
+ *   - at most cashCap (default AUTO_CASH.monthlyCap) rupees a calendar month across ALL creators. A creator whose
+ *     credit would cross the limit is left for the founder, who is told;
+ *   - one automatic credit per creator per month; each has its own wallet reference, so a re-run never double credits.
+ * Switch and limit live in shop-creators/config.json (People Hub). RoamWise Cash stays merch-only and lapses. */
+export async function runCreatorAutoCredit(env, deps = {}) {
+  const now = deps.now ? deps.now() : new Date(), nowMs = now.getTime(), kv = deps.kv || env.RW_KV;
+  if (!env.RECORDS || !kv) return { ran: false, reason: 'unavailable' };
+  const cfg = await readConfig(env);
+  if (!cfg.autoCash) return { ran: false, reason: 'off' };
+  const d = await readStore(env);
+  if (!d) return { ran: false, reason: 'unavailable' };
+  const month = monthOf(now), cutoff = nowMs - AUTO_CASH.holdDays * 86400000;
+  d.auto = d.auto || {};
+  let used = Number(d.auto[month]) || 0;
+  const credited = [], held = [];
+  let changed = false, fs = null;
+  const getOrder = deps.getOrder || (async (id) => {
+    try {
+      if (!fs) { const sa = parseServiceAccount(env); fs = { token: await getServiceAccountAccessToken(env), project: sa.project_id }; }
+      return await getDoc(env, fs.token, fs.project, 'shopOrders/' + id);
+    } catch (_) { return undefined; }
+  });
+  for (const c of Object.values(d.creators)) {
+    const m = c.months[month] || (c.months[month] = {});
+    if (c.status !== 'active' || m.auto) continue;
+    const due = [];
+    for (const s of (c.sales || []).filter((x) => !x.paid && !x.own && !x.void && Date.parse(x.at) <= cutoff)) {
+      const o = await getOrder(s.order);                       // undefined: could not be read now, so it waits for next time
+      if (o === undefined) continue;
+      if (o && o.status === 'paid' && !o.refundedAt) due.push(s);
+      else { s.void = 'refunded or cancelled'; changed = true; } // never earns commission
+    }
+    const amount = Math.floor(due.reduce((t, s) => t + s.rupees, 0) * TERMS.commission);
+    if (amount < 1) continue;
+    if (used + amount > cfg.cashCap) { if (!m.heldTold) { held.push({ name: c.name, amount }); m.heldTold = true; } continue; }
+    const key = await walletKey(c.email), w = (await kv.get('wallet:' + key, 'json')) || emptyWallet(c.email);
+    const r = creditCreator(w, { refId: 'creator:' + c.id + ':' + month + ':auto', amount, note: 'Creator Circle ' + month + ' · orders on ' + c.code }, nowMs);
+    if (!r.duplicate) await kv.put('wallet:' + key, JSON.stringify(r.wallet));
+    due.forEach((s) => { s.paid = month; });
+    m.auto = amount; m.credited = (m.credited || 0) + amount; used += amount; d.auto[month] = used;
+    await writeStore(env, d); // after every creator, so a failure part-way never leaves a credit unrecorded
+    credited.push({ name: c.name, email: c.email, amount, orders: due.length, code: c.code });
+    try {
+      const text = 'Hi ' + c.name.split(' ')[0] + ',\n\n' + inr(amount) + ' of RoamWise Cash has been added to your account for ' + due.length + ' order' + (due.length === 1 ? '' : 's') + ' placed with your code ' + c.code + '.\n\nUse it at ' + SITE + '/shop/ with this email address at checkout. It is shop credit only and lapses ' + TERMS.creditDays + ' days from today.\n\nThank you for carrying RoamWise in ' + c.city + '.\n\nMohit Pandey\nFounder, RoamWise';
+      await (deps.sendMail || sendMail)(env, { to: c.email, subject: inr(amount) + ' RoamWise Cash added for your code ' + c.code, text, html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' });
+    } catch (_) { /* the credit stands; the founder summary below still goes */ }
+  }
+  if (held.length || changed) await writeStore(env, d);
+  if (credited.length || held.length) {
+    try {
+      await (deps.alertFounder || alertFounder)(env, { subject: 'Creator commission credited automatically: ' + inr(credited.reduce((t, x) => t + x.amount, 0)) + (held.length ? ' (' + held.length + ' waiting for you)' : ''),
+        short: credited.length + ' creator(s) credited, ' + held.length + ' over the monthly limit.',
+        text: [...credited.map((x) => x.name + ': ' + inr(x.amount) + ' for ' + x.orders + ' order(s) on ' + x.code), ...(held.length ? ['', 'Over the ' + inr(cfg.cashCap) + ' monthly limit, so NOT credited (credit from the desk if you agree):', ...held.map((x) => x.name + ': ' + inr(x.amount))] : []),
+          '', 'Automatic RoamWise Cash this month: ' + inr(used) + ' of ' + inr(cfg.cashCap) + '.', '', 'Creator desk:', await deskLink(env, nowMs)].join('\n'), link: await deskLink(env, nowMs) });
+    } catch (_) { /* the desk shows the same numbers */ }
+  }
+  return { ran: true, month, credited, held, used, cap: cfg.cashCap };
+}
 
 export async function handleCreators(request, env, path, deps = {}) {
   const now = deps.now ? deps.now() : new Date(), nowMs = now.getTime(), u = new URL(request.url);

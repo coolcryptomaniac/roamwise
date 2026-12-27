@@ -73,7 +73,7 @@
    decides whether the app talks to the Worker at all.
    ========================================================================= */
 
-import { handleCreators } from './lib/shop-creators.js';
+import { handleCreators, runCreatorAutoCredit } from './lib/shop-creators.js';
 import { handleAtelier } from './lib/shop-atelier.js';
 import { handleArtInbox as handleArtDrop } from './handlers/art-inbox.js';
 import { CORS, json } from './lib/http.js';
@@ -487,6 +487,8 @@ export default {
       /* Monthly creator/artist/partner payouts with TDS. Does nothing while the admin switch (payrun:cfg) is off. */
       try{ await runCapitalGuard(env); }catch(e){ /* retried next hour */ }
       try{ await runMonthlyPayrun(env); }catch(e){ /* retried next hour */ }
+      /* Creator Circle: commission on code orders becomes RoamWise Cash once a month, within the monthly limit. */
+      try{ await runCreatorAutoCredit(env); }catch(e){ /* retried next hour */ }
       try{ await runKvBackup(env); }catch(e){ /* resumes next hour */ }
       /* Group "pay your share": pots past their deadline refund every paid member to their own wallet. */
       try{ await runGroupPots(env); }catch(e){ /* retried next hour */ }
