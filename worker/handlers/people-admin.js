@@ -1,5 +1,6 @@
 /* People admin (27 Dec 2026). Founder/admin only (same Firebase admin check as the company ledger).
  *   GET  /admin/people/money      Creator Circle applications and seats + every money profile with what is missing
+ *   POST /admin/people/circle-config   Creator Circle screening: { auto: true|false, minFollowers } (auto-approve is OFF until switched on)
  *   POST /admin/users/identity    look up profiles with no email in Firebase Authentication and fill in
  *                                 email / phone / name / sign-in method on users/{uid}. { dryRun: true } only counts.
  * Reads: R2 shop-creators/*, KV wallet: earn: earnpayee:. Writes: only the four identity fields above. */
@@ -8,7 +9,7 @@ import { requireAdmin } from './company-ledger.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
 import { listDocs, updateDoc } from '../lib/firestore-rest.js';
 import { signLink } from '../lib/wallet-core.js';
-import { deskLink } from '../lib/shop-creators.js';
+import { deskLink, readConfig, writeConfig } from '../lib/shop-creators.js';
 import { buildMoneyProfiles, circleView, missingEmail, identityPatch } from '../lib/money-profiles.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -60,7 +61,15 @@ export async function handlePeopleAdmin(request, env, path, deps = {}) {
       if (a.status === 'pending' && env.WALLET_LINK_SECRET) a.approveLink = API + '/shop/creators/approve?a=' + a.id + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-approve', a.id, nowMs + 7 * 86400000));
     }
     const money = buildMoneyProfiles({ creators: Object.values(store.creators || {}), wallets: await kvAll(env, 'wallet:'), earnings: await kvAll(env, 'earn:'), payees: await kvAll(env, 'earnpayee:'), nowMs });
-    return json({ ok: true, at: new Date(nowMs).toISOString(), circle, desk: env.WALLET_LINK_SECRET ? await deskLink(env, nowMs) : '', ...money });
+    return json({ ok: true, at: new Date(nowMs).toISOString(), circle, screening: await readConfig(env), desk: env.WALLET_LINK_SECRET ? await deskLink(env, nowMs) : '', ...money });
+  }
+
+  if (path === 'admin/people/circle-config' && request.method === 'POST') {
+    if (!env.RECORDS) return json({ error: 'unavailable' }, 503);
+    let b; try { b = await request.json(); } catch (_) { return json({ error: 'bad' }, 400); }
+    const cur = await readConfig(env);
+    await writeConfig(env, { auto: typeof b.auto === 'boolean' ? b.auto : cur.auto, minFollowers: Number(b.minFollowers) >= 100 ? Math.round(Number(b.minFollowers)) : cur.minFollowers });
+    return json({ ok: true, screening: await readConfig(env) });
   }
 
   if (path === 'admin/users/identity' && request.method === 'POST') {

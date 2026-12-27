@@ -23,7 +23,7 @@ function demo(){
   ];
   const list = rows.map(fromCreatorRow).concat([fromPartner({ id: 'p', name: 'Sample Cottage', email: 'stay@example.com', city: 'nainital', status: 'live' }), fromArtist({ id: 'a', name: 'Sample Artist', instagram: 'https://www.instagram.com/sample.art', themes: ['aipan'] })]);
   S.raw = list.length; S.people = mergePeople(list);
-  S.money = { desk: '', circle: [{ id: 'a1', name: 'Ravi (sample)', email: 'ravi@example.com', phone: '9000000002', city: 'Sample Town', handle: 'ravi.sample', followers: '3000', about: 'Sample application.', at: new Date().toISOString(), status: 'pending', code: '' }],
+  S.money = { desk: '', circle: [{ id: 'a1', name: 'Ravi (sample)', email: 'ravi@example.com', phone: '9000000002', city: 'Sample Town', handle: 'ravi.sample', followers: '3000', about: 'Sample application.', at: new Date().toISOString(), status: 'pending', code: '', check: { verdict: 'approve', reasons: ['Passed every check (follower count is their own figure)'], verified: false } }], screening: { auto: false, minFollowers: 1000 },
     profiles: [{ email: 'asha@example.com', name: 'Asha (sample)', phone: '919000000001', roles: ['Creator Circle · Nainital', 'RoamWise Cash'], cash: 2000, earningsAvailable: 0, earningsProcessing: 0, earningsPaid: 0, payout: 'none', code: 'ASHA10', issues: [] },
       { email: 'stay@example.com', name: '', phone: '', roles: ['Earnings · property'], cash: 0, earningsAvailable: 24000, earningsProcessing: 0, earningsPaid: 0, payout: 'none', code: '', issues: ['No name', 'No phone number', 'Money waiting but no bank or UPI details'] }],
     orphans: [], counts: { profiles: 2, complete: 1, incomplete: 1, orphans: 0 } };
@@ -191,6 +191,15 @@ async function loadMoney(){
     S.money = d; S.moneyMsg = '';
   } catch (e) { S.moneyMsg = 'Creator Circle and money profiles: ' + (e.message || 'could not load'); }
 }
+window.ppScreen = async (auto) => {
+  if (DEMO) { S.money.screening = { auto: auto == null ? !!(S.money.screening || {}).auto : auto, minFollowers: Number($('#ppMinF').value) || 1000 }; return render(); }
+  try {
+    const u = firebase.auth().currentUser, body = { minFollowers: Number($('#ppMinF').value) }; if (auto != null) body.auto = auto;
+    const r = await fetch(API + '/admin/people/circle-config', { method: 'POST', headers: { authorization: 'Bearer ' + await u.getIdToken(), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json(); if (!r.ok) throw Error(d.message || 'Could not save.');
+    S.money.screening = d.screening; render();
+  } catch (e) { S.errors.push('Screening: ' + (e.message || 'could not save')); render(); }
+};
 const waHref = (phone, name) => { const d = String(phone || '').replace(/\D/g, ''); return d.length >= 10 ? 'https://wa.me/' + (d.length === 10 ? '91' + d : d) + '?text=' + encodeURIComponent('Hi ' + (String(name || '').split(/\s+/)[0] || 'there') + ', Mohit here from RoamWise (roamwise.co.in).') : ''; };
 function money(){
   const m = S.money;
@@ -200,6 +209,7 @@ function money(){
   const circle = m.circle.filter(hit).map((a) => { const wa = waHref(a.phone, a.name); return `<article class="pp-card${a.status === 'pending' ? ' pp-perfect' : ''}">
       <div class="pp-top"><div><div class="pp-name">${esc(a.name)}</div><div class="pp-sub">${esc(a.city)} · @${esc(a.handle)}${a.followers ? ' · ' + esc(a.followers) + ' followers' : ''}</div></div><span class="pp-tag">${esc(TAG[a.status] || a.status)}</span></div>
       <div class="pp-sub"><b>${esc(a.email)}</b> · ${esc(a.phone)}${a.code ? ' · code <b>' + esc(a.code) + '</b>' : ''} · applied ${esc(String(a.at).slice(0, 10))}</div>
+      ${a.check ? `<div class="pp-sub">Automatic check: <b>${esc({ approve: 'looks good to approve', review: 'please look first', waitlist: 'waiting list' }[a.check.verdict] || a.check.verdict)}</b> · ${a.check.reasons.map(esc).join('; ')}${a.approvedBy === 'auto' ? ' · approved automatically' : ''}</div>` : ''}
       ${a.about ? `<div class="pp-next">${esc(a.about)}</div>` : ''}
       <div class="pp-acts">${a.approveLink ? `<a href="${esc(a.approveLink)}" target="_blank" rel="noopener">Review and approve</a>` : ''}<a href="mailto:${esc(a.email)}">Email</a>${wa ? `<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a href="https://www.instagram.com/${encodeURIComponent(a.handle)}/" target="_blank" rel="noopener">Instagram</a></div></article>`; }).join('');
   const PAY = { none: 'no payout details', submitted: 'payout details submitted', verified: 'payout details verified' };
@@ -212,6 +222,11 @@ function money(){
     <div class="pp-bar"><input placeholder="Search name, email, phone, city or code" value="${esc(S.q)}" oninput="ppSet('q',this.value)" aria-label="Search"></div>
     <div class="hb-kpis">${kpi(num(m.circle.filter((a) => a.status === 'pending').length), 'Applications waiting')}${kpi(num(m.circle.filter((a) => a.status === 'approved').length), 'Circle seats filled')}${kpi(num(m.counts.profiles), 'Money profiles')}${kpi(num(m.counts.incomplete), 'Profiles to fix')}</div>
     ${m.orphans.length ? `<div class="hb-err">${esc(m.orphans.length + ' money record(s) have no usable email: ' + [...new Set(m.orphans.map((o) => o.source))].join(', '))}</div>` : ''}
+    <h2>Automatic screening</h2>
+    <p class="pp-note">Every application is checked as it arrives (city free, not a repeat, real-looking handle and email, enough followers, wrote about themselves). Auto-approve is <b>${m.screening && m.screening.auto ? 'ON' : 'OFF'}</b>: ${m.screening && m.screening.auto ? 'applications that pass every check get their seat and code at once, and you get an email each time.' : 'nothing is approved without you.'} Approval never credits RoamWise Cash.</p>
+    <div class="pp-bar"><label>Minimum followers <input id="ppMinF" inputmode="numeric" value="${esc(m.screening ? m.screening.minFollowers : 1000)}" style="width:7em"></label>
+      <button class="hb-btn" type="button" onclick="ppScreen(null)">Save minimum</button>
+      <button class="hb-btn" type="button" onclick="ppScreen(${m.screening && m.screening.auto ? 'false' : 'true'})">${m.screening && m.screening.auto ? 'Turn auto-approve off' : 'Turn auto-approve on'}</button></div>
     <h2>Creator Circle applications</h2>${m.desk ? `<p class="pp-note"><a href="${esc(m.desk)}" target="_blank" rel="noopener">Open the creator desk (monthly credits)</a></p>` : ''}
     <div class="pp-list">${circle || '<div class="pp-empty">No applications match.</div>'}</div>
     <h2>Money profiles</h2><div class="pp-list">${rows || '<div class="pp-empty">No money profiles match.</div>'}</div>`;
