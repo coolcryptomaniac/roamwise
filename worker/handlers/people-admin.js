@@ -61,14 +61,15 @@ export async function handlePeopleAdmin(request, env, path, deps = {}) {
       if (a.status === 'pending' && env.WALLET_LINK_SECRET) a.approveLink = API + '/shop/creators/approve?a=' + a.id + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-approve', a.id, nowMs + 7 * 86400000));
     }
     const money = buildMoneyProfiles({ creators: Object.values(store.creators || {}), wallets: await kvAll(env, 'wallet:'), earnings: await kvAll(env, 'earn:'), payees: await kvAll(env, 'earnpayee:'), nowMs });
-    return json({ ok: true, at: new Date(nowMs).toISOString(), circle, screening: await readConfig(env), desk: env.WALLET_LINK_SECRET ? await deskLink(env, nowMs) : '', ...money });
+    return json({ ok: true, at: new Date(nowMs).toISOString(), circle, screening: await readConfig(env), autoCashUsed: Number(((store.auto || {})[new Date(nowMs + 5.5 * 3600000).toISOString().slice(0, 7)]) || 0), desk: env.WALLET_LINK_SECRET ? await deskLink(env, nowMs) : '', ...money });
   }
 
   if (path === 'admin/people/circle-config' && request.method === 'POST') {
     if (!env.RECORDS) return json({ error: 'unavailable' }, 503);
     let b; try { b = await request.json(); } catch (_) { return json({ error: 'bad' }, 400); }
     const cur = await readConfig(env);
-    await writeConfig(env, { auto: typeof b.auto === 'boolean' ? b.auto : cur.auto, minFollowers: Number(b.minFollowers) >= 100 ? Math.round(Number(b.minFollowers)) : cur.minFollowers });
+    await writeConfig(env, { auto: typeof b.auto === 'boolean' ? b.auto : cur.auto, minFollowers: Number(b.minFollowers) >= 100 ? Math.round(Number(b.minFollowers)) : cur.minFollowers,
+      autoCash: typeof b.autoCash === 'boolean' ? b.autoCash : cur.autoCash, cashCap: Number(b.cashCap) >= 0 && b.cashCap !== '' && b.cashCap != null ? Number(b.cashCap) : cur.cashCap });
     return json({ ok: true, screening: await readConfig(env) });
   }
 
