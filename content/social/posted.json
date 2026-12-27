@@ -396,6 +396,40 @@
       },
       "buffer_asset": "6b2f5a7337cd741979672bf1",
       "drive_backup": "1HBHtRRG8Ujtp_ygbOvuuIwnlCHoVaVxP"
+    },
+    {
+      "date": "2026-12-27",
+      "theme": "CREATORS JOIN (Sunday; no Indian festival/national day in the next 7 days; Creator Circle week, 24 Dec was artists)",
+      "item": "creator-circle (₹2,000 RoamWise Cash/month for 2 reels + 4 stories, 10% on code, Pro free, one seat per city)",
+      "cta": "https://roamwise.co.in/circle/",
+      "music": {
+        "title": "Hairpin Raat",
+        "suno_id": "7674e030-4a3a-4c88-b2ce-a013be17a488",
+        "section": "154s-179s"
+      },
+      "images": [
+        "assets/editorial/binsar-india/3.webp (CC BY-SA 4.0)",
+        "assets/property-photos/woodbook-snow.webp",
+        "assets/property-photos/woodbook-balcony-view.webp",
+        "assets/editorial/binsar-india/1.webp (CC BY-SA 3.0)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b30ac657c55a0d3257dc6e5",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b30ac666a8dfd2bf78e857f",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b30ac6608ffecf39ecbed03",
+          "status": "draft awaiting approval"
+        },
+        "x": "not prepared (Sunday; X Mon/Thu only)"
+      },
+      "buffer_asset": "6b30ac508612112007fe4033",
+      "drive_backup": "1I6D3T79aQz97C3ctXP5qctUzky-935wJ"
     }
   ]
 }
