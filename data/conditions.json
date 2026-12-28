@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-27",
+ "checked": "2026-12-28",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,61 @@
    "regions": []
   },
   {
+   "id": "auto-20261227-advisory-issued-for-chopta-tungnath-othe",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Advisory issued for Chopta, Tungnath & other tourist destinations amid snow | Rain &…",
+   "detail": "Inshorts reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-27",
+   "until": "2026-12-30",
+   "source": "Inshorts",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOSmFOcGRwa0lsX2l2eWpvTjlSc2R5a0pWdjJtQXpETG9kNXNrdDBTQkxjM3lnWktYYVdFUUtwRHZGb0U0aENTNGh2ZFRrUmNoUzJWcVpnVG9wYjJ4cU1oTHRiaEhzMjVURGFmb2F0SXpYNGUzYm10ZHpuSWxUa3JYSXU0YlpPM3ItdGRoSThsdlB3LWJhUDhpM19Od0J2Z3ZCTU5PTWo1WFcwdFJpcjk1SUpveUxLaUhITnfSAb8BQVVfeXFMTk5VVEZfcXRNc25PSzhwVzlfaXdLVXNxWXNYMXR3LTQ4dVc3WDZnVElTTXJFT2FFcUhBRWJELXMyVTNuQVIwZkg2VmxMMGNheUNRLV9rd0huWmpfUUVGSXd6MmN0MHRJX1B1alMyNlYxcVdsclhQcFZCS2M2VE9uX1dxX3gwdjJUQW1YQkVOQUlBVjc3V0VQTmdlVUo4N1RkdmJsLTZ5YW81cG9TOHBDYklCNWNSbHhOcEJJbk53ZUk?oc=5",
+   "match": [
+    "chopta",
+    "tungnath"
+   ],
+   "regions": [
+    "rudraprayag"
+   ]
+  },
+  {
+   "id": "auto-20261228-not-just-sonamarg-and-auli-19-places-in-",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Not just Sonamarg and Auli, 19 places in India to experience snowfall in winter",
+   "detail": "India Today reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-28",
+   "until": "2026-12-31",
+   "source": "India Today",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPTUs0aXZBQVNQS0hVdmdUWk16M0didEx1RVV4cGE3ZEl2TzF4eFk2LV9NSTNrdVQ0cmRQQkNBNW1mR3IxNnNxUFFwMzEtb1N1MTJVUnhTWkJERktpN0ExQXJVdEF4aWQyQ2tza2hfdUZyeWxrY2ZXcUNPLUlhc3A1dFBQSUNnMDFkeEVFZUt0cUJlQmkxZzJQMDU0S21oZnJOZTdpZGROMVB0VmttUVExdTdNQ3hkMHMxZHVUQm5wN2hfeERVTkNQa1o1QXRlM1NUQXl4X0hieWY2N1J2N3d30gHkAUFVX3lxTE9GRDRtWUk2UHEyVFE5aWtoVWF0QzliV1BsSFdtZUllUG1QeVYxTnlqdVlLX0VyTFNqakpIVFkwZ2hzTXFmNlBYQnU3NkgxMUM2OEw0SnZfTFV6N3JRREM2V240Y1NhVDlQQnJoa1FOLVplNGxNa09pdzdyY3FkQWF3Ym54MXRiOFRlcjMtWjBrN1hTazZ6eXBLVWF4VF9DSHJ0dGNjWktHeVEwSzB0X1Q1ZXZxOXJlckRTYlBDWTBGbVB3NmVCN25iVkwyeVBFeEtjUmlOdnhpckF3M3NRODZ6a3NKRw?oc=5",
+   "match": [
+    "auli"
+   ],
+   "regions": [
+    "chamoli"
+   ]
+  },
+  {
+   "id": "auto-20261227-cabinet-minister-subodh-uniyal-gets-stuc",
+   "kind": "crowd",
+   "official": false,
+   "auto": true,
+   "title": "Cabinet Minister Subodh Uniyal gets stuck in a traffic jam in Mussoorie, arrives late…",
+   "detail": "Garhwal Post reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-27",
+   "until": "2026-12-30",
+   "source": "Garhwal Post",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPZkt2eVhqcVNTenp6U3BBUjlHWkxDV05Ba3d4TnFmLUVRdVNpTnExZm1rczNjQmczUzJnc1c4Z3B5QXpUWXhBelU1bWdxVXgwaWZERU1mcmdMTXg2WWZtWHBMWVAwckFyV0FXMV9TcGxUaWZxODNLYWFCN29QQnJzelRYY2hCVzlXVDFCQnBCbDBtRE5BU3ZLLWlTN2hXMTNhNWU3TkZuOTJTanpwMHlFRHl0YndKWFhTYl9LeWFXSlh6Rm9VS09nbmNuMm9sSVRpanIxTw?oc=5",
+   "match": [
+    "mussoorie"
+   ],
+   "regions": [
+    "dehradun"
+   ]
+  },
+  {
    "id": "auto-20261225-heavy-snowfall-shuts-mughal-road-bhaderw",
    "kind": "snow",
    "official": false,
@@ -375,24 +430,6 @@
    ],
    "regions": [
     "tehri"
-   ]
-  },
-  {
-   "id": "auto-20261225-centre-expedites-rs-4-000-crore-slope-pr",
-   "kind": "road",
-   "official": false,
-   "auto": true,
-   "title": "Centre expedites Rs 4,000 crore slope protection project to address landslide-prone…",
-   "detail": "Garhwal Post reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-25",
-   "until": "2026-12-27",
-   "source": "Garhwal Post",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQbFJXVnphNHpBQVNRdDhyVTVkeTlJTTdOa19oQ2Z2R0FjODJBeW5FYTI0WFpNdGI3RklmWlFYYXo5am1wbGc2ODNlM1ZSakZ0VWpGOEFxY1MzSWdEQjhGMjlYekpzakhJeEFMU0xad0twZXNtNXlsb21lRHhweUFuRWJKVE5SQUI1ZFRCUzc4b0xSTWJabVB0Qjg3RU04NmxwQ0FyYTFZd1B2dEtNYnhaQ2Z2UDQydUExRTdnYmdlRGJYSlJ3RjNsYzA0SW1mZw?oc=5",
-   "match": [
-    "badrinath"
-   ],
-   "regions": [
-    "chamoli"
    ]
   }
  ]
