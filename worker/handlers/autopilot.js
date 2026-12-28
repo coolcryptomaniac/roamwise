@@ -439,13 +439,24 @@ export async function runAutopilot(env, { nowMs = Date.now(), dry = false, deps 
 }
 
 /* ---------- routes ---------- */
+/* Share buttons under a certificate (29 Dec 2026): add it to LinkedIn in one tap, or share the verified link. */
+export function certShare(m, url) {
+  const d = String(m.last_day || m.end_date || ''), title = 'Internship · ' + (m.role_title || 'Intern') + ' at RoamWise';
+  const li = 'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=' + encodeURIComponent(title) + '&organizationName=RoamWise'
+    + (/^\d{4}-\d{2}/.test(d) ? '&issueYear=' + d.slice(0, 4) + '&issueMonth=' + Number(d.slice(5, 7)) : '') + '&certUrl=' + encodeURIComponent(url);
+  const text = 'I completed my ' + (m.role_title || 'internship') + ' at RoamWise, a Himalayan travel startup from Almora. Verified certificate: ' + url;
+  const btn = 'display:inline-block;margin:6px;padding:12px 18px;border-radius:999px;font:700 15px system-ui;text-decoration:none;';
+  return '<p style="text-align:center;margin:18px 0 40px"><a style="' + btn + 'background:#0A66C2;color:#fff" href="' + esc(li) + '" rel="noopener">Add to LinkedIn</a>'
+    + '<a style="' + btn + 'background:#25D366;color:#fff" href="' + esc('https://wa.me/?text=' + encodeURIComponent(text)) + '" rel="noopener">Share on WhatsApp</a>'
+    + '<a style="' + btn + 'background:#14141C;color:#fff" href="' + esc('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url)) + '" rel="noopener">Post on LinkedIn</a></p>';
+}
 async function certificate(request, env, nowMs) {
   const u = new URL(request.url), id = String(u.searchParams.get('m') || '').slice(0, 40), k = String(u.searchParams.get('k') || '');
   const page = (body, status = 200) => new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>RoamWise certificate</title><style>body{margin:0;background:#F4F1EA;font:16px/1.6 Georgia,serif;color:#14141C}.c{max-width:760px;margin:30px auto;background:#fff;border:3px double #C9A25B;padding:48px 40px;text-align:center}h1{font-size:30px;margin:.2em 0}small{color:#6a5a40}.n{font-size:26px;font-weight:700;margin:.6em 0}@media print{body{background:#fff}.c{margin:0}}</style></head><body>' + body + '</body></html>', { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (!env.DB || !(await verifyLink(env.WALLET_LINK_SECRET || '', 'cert', id, k, nowMs))) return page('<div class="c"><h1>Certificate not found</h1><p>This link is not valid. Ask the holder for the link in their email.</p></div>', 404);
   const m = ((await rows(env.DB, 'SELECT name, role_title, track, start_date, last_day, end_date, status FROM team_members WHERE id = ?', id)) || [])[0];
   if (!m || m.status !== 'alumni') return page('<div class="c"><h1>Certificate not found</h1></div>', 404);
-  return page('<div class="c"><small>ROAMWISE · ALMORA, UTTARAKHAND</small><h1>Certificate of Internship</h1><p>This certifies that</p><div class="n">' + esc(m.name) + '</div><p>completed an internship at RoamWise as <b>' + esc(m.role_title || 'Intern') + '</b> (' + esc(m.track || 'general') + ')<br>from <b>' + esc(m.start_date || '') + '</b> to <b>' + esc(m.last_day || m.end_date || '') + '</b>.</p><p style="margin-top:36px">Mohit Pandey<br><small>Founder, RoamWise · roamwise.co.in</small></p><p><small>Verified: this page is served by RoamWise from its own records (certificate ' + esc(id) + ').</small></p></div>');
+  return page('<div class="c"><small>ROAMWISE · ALMORA, UTTARAKHAND</small><h1>Certificate of Internship</h1><p>This certifies that</p><div class="n">' + esc(m.name) + '</div><p>completed an internship at RoamWise as <b>' + esc(m.role_title || 'Intern') + '</b> (' + esc(m.track || 'general') + ')<br>from <b>' + esc(m.start_date || '') + '</b> to <b>' + esc(m.last_day || m.end_date || '') + '</b>.</p><p style="margin-top:36px">Mohit Pandey<br><small>Founder, RoamWise · roamwise.co.in</small></p><p><small>Verified: this page is served by RoamWise from its own records (certificate ' + esc(id) + ').</small></p></div>' + certShare(m, request.url));
 }
 
 export async function handleAutopilot(request, env, path, deps = {}, nowMs = Date.now()) {

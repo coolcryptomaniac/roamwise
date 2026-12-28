@@ -24,6 +24,7 @@
 import { json } from '../lib/http.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { sendMail } from '../lib/mailer.js';
+import { screen, aiScreen, planTasks, coach, logFeedback } from '../lib/team-ai.js';
 
 const FIREBASE_PROJECT = 'roamwisepro';
 const FOUNDER = 'founder@roamwise.co.in';
@@ -99,12 +100,24 @@ export async function handleTeam(request, env, path, deps = {}) {
     await db.prepare('INSERT INTO team_members (id, uid, email, name, phone, college, kind, track, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, me.uid, me.email, name, str(b.phone, 20), str(b.college, 120), kind, track, str(b.note, 600)).run();
     await event(db, id, 'Applied (' + kind + ', ' + track + ')');
-    try { await (deps.sendMail || sendMail)(env, { to: FOUNDER, subject: 'RoamWise Work: new ' + kind + ' application from ' + name, text: name + ' (' + me.email + ') applied for ' + track + '.\nCollege: ' + str(b.college, 120) + '\nNote: ' + str(b.note, 600) + '\n\nReview at https://roamwise.co.in/work/?admin=1' }); } catch (e) { /* email best-effort */ }
+    const fresh = { name, track, phone: str(b.phone, 20), college: str(b.college, 120), note: str(b.note, 600) }, rules = screen(fresh);
+    await event(db, id, 'AI screen: ' + rules.score + '/100 (' + rules.band + ') · ' + rules.reasons.join('; '));
+    const ai = await aiScreen(env, deps, fresh, rules).catch(() => ({ ok: false }));
+    if (ai.ok) await event(db, id, 'AI note: ' + ai.text);
+    const fit = '\n\nFit score: ' + rules.score + '/100 (' + rules.band + ')\n' + rules.reasons.join('\n') + (ai.ok ? '\n\nAI note: ' + ai.text : '');
+    try { await (deps.sendMail || sendMail)(env, { to: FOUNDER, subject: 'RoamWise Work: new ' + kind + ' application from ' + name, text: name + ' (' + me.email + ') applied for ' + track + '.\nCollege: ' + str(b.college, 120) + '\nNote: ' + str(b.note, 600) + fit + '\n\nReview at https://roamwise.co.in/work/?admin=1' }); } catch (e) { /* email best-effort */ }
     return json(await profile(db, await db.prepare('SELECT * FROM team_members WHERE id = ?').bind(id).first()));
   }
   if (!m) return json({ error: 'not_member' }, 404);
   const b = isGet ? {} : await body(request);
 
+  let extra = null;
+  if (path === 'team/coach') {
+    if (!['active', 'onboarding'].includes(m.status)) return json({ error: 'not_active' }, 409);
+    const r = await coach(env, deps, { scene: b.scene === 'corporate' ? 'corporate' : 'property', history: b.history, msg: str(b.msg, 600), score: !!b.score });
+    if (r.ok && b.score) await event(db, m.id, 'Coach roleplay (' + (b.scene === 'corporate' ? 'corporate' : 'property') + '): ' + r.text.split('\n')[0]);
+    return json(r.ok ? { ok: true, text: r.text } : { ok: false, message: r.reason === 'cap' ? 'The coach has done enough calls today. Try again tomorrow.' : 'The coach is not available right now.' });
+  }
   if (path === 'team/accept') {
     const col = { offer: 'offer_accepted_at', nda: 'nda_accepted_at', policy: 'policy_accepted_at' }[b.what];
     if (!col) return json({ error: 'bad_request' }, 400);
@@ -128,6 +141,8 @@ export async function handleTeam(request, env, path, deps = {}) {
     if (!d || !summary) return json({ error: 'bad_request', message: 'Add a date and what you did.' }, 400);
     if (!['active', 'onboarding', 'exiting'].includes(m.status)) return json({ error: 'not_active' }, 409);
     await db.prepare('INSERT OR REPLACE INTO team_logs (member_id, day, hours, summary) VALUES (?, ?, ?, ?)').bind(m.id, d, hours, summary).run();
+    const fb = await logFeedback(env, deps, m, summary).catch(() => ({ ok: false }));
+    if (fb.ok) { extra = { manager: fb.text }; await event(db, m.id, 'Manager (' + d + '): ' + fb.text.replace(/\s+/g, ' ')); }
   } else if (path === 'team/task') {
     const r = await db.prepare("UPDATE team_tasks SET status = 'done', done_at = datetime('now') WHERE id = ? AND member_id = ? AND status = 'open'").bind(str(b.id, 40), m.id).run();
     if (!(r.meta && r.meta.changes)) return json({ error: 'not_found' }, 404);
@@ -142,14 +157,16 @@ export async function handleTeam(request, env, path, deps = {}) {
     try { await (deps.sendMail || sendMail)(env, { to: FOUNDER, subject: 'RoamWise Work: ' + m.name + ' started their exit', text: m.name + ' set their last day as ' + last + '.\nReason: ' + str(b.reason, 600) }); } catch (e) { /* best-effort */ }
   } else return json({ error: 'not_found' }, 404);
 
-  return json(await profile(db, await db.prepare('SELECT * FROM team_members WHERE id = ?').bind(m.id).first()));
+  return json({ ...(await profile(db, await db.prepare('SELECT * FROM team_members WHERE id = ?').bind(m.id).first())), ...(extra || {}) });
 }
 
 async function admin(request, env, db, action, deps) {
   if (action === 'list') {
     const r = await db.prepare(`SELECT m.*, (SELECT COUNT(*) FROM team_tasks t WHERE t.member_id = m.id AND t.status = 'open') AS open_tasks,
       (SELECT COALESCE(SUM(amount),0) FROM team_pay p WHERE p.member_id = m.id AND p.status != 'paid') AS pay_due,
-      (SELECT MAX(day) FROM team_logs l WHERE l.member_id = m.id) AS last_log
+      (SELECT MAX(day) FROM team_logs l WHERE l.member_id = m.id) AS last_log,
+      (SELECT what FROM team_events e WHERE e.member_id = m.id AND e.what LIKE 'AI screen:%' ORDER BY e.id DESC LIMIT 1) AS ai_screen,
+      (SELECT what FROM team_events e WHERE e.member_id = m.id AND e.what LIKE 'AI note:%' ORDER BY e.id DESC LIMIT 1) AS ai_note
       FROM team_members m ORDER BY CASE m.status WHEN 'applied' THEN 0 WHEN 'exiting' THEN 1 WHEN 'onboarding' THEN 2 WHEN 'offered' THEN 3 WHEN 'active' THEN 4 ELSE 5 END, m.name`).all();
     return json({ members: r.results || [] });
   }
@@ -195,6 +212,10 @@ async function admin(request, env, db, action, deps) {
     if (!/^https:\/\//.test(url) || !title) return json({ error: 'bad_request', message: 'Title and an https link are required.' }, 400);
     await db.prepare('INSERT INTO team_docs (id, member_id, kind, title, url) VALUES (?, ?, ?, ?, ?)').bind(rid(), id, kind, title, url).run();
     await event(db, id, 'Document added: ' + title);
+  } else if (action === 'plan') {
+    const start = day(b.start) || new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+    for (const t of planTasks(start)) await db.prepare('INSERT INTO team_tasks (id, member_id, title, detail, due) VALUES (?, ?, ?, ?, ?)').bind(rid(), id, t.title, t.detail, t.due).run();
+    await event(db, id, '2-week sales onboarding plan started on ' + start);
   } else if (action === 'task') {
     const title = str(b.title, 160);
     if (!title) return json({ error: 'bad_request' }, 400);

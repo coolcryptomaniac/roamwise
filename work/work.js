@@ -123,6 +123,7 @@
             h('button', { on: { click: function () { act('/team/task', { id: t.id }, 'Nice work'); } } }, 'Done'));
         })) : h('p', { class: 'muted', text: 'No open tasks. Check with the founder or pick something from your area.' }),
         done.length ? h('p', { class: 'small', text: done.length + ' task(s) completed.' }) : null),
+      data.manager ? h('section', { class: 'card' }, h('p', { class: 'eyebrow', text: 'Your AI manager' }), h('p', { style: 'white-space:pre-line', text: data.manager })) : null,
       h('section', { class: 'card' }, h('h2', { text: 'Daily log' }),
         h('div', { class: 'grid' }, h('div', { class: 'two' }, h('label', null, 'Date', d), h('label', null, 'Hours', hrs)), h('label', null, 'What you did', sum),
           h('button', { class: 'primary', on: { click: function () { act('/team/log', { day: d.value, hours: hrs.value, summary: sum.value }, 'Logged'); } } }, 'Save log')),
@@ -158,6 +159,31 @@
         h('button', { on: { click: function () { if (confirm('Start your exit?')) act('/team/exit', { lastDay: last.value, reason: why.value }, 'Exit started'); } } }, 'Start exit')))];
   }
 
+  var coachScene = 'property', coachHist = [], coachBusy = false;
+  async function coachSend(msg, score) {
+    if (coachBusy || (!score && !msg)) return;
+    coachBusy = true; if (!score) coachHist.push({ role: 'me', text: msg }); dashboard();
+    try {
+      var r = await call('/team/coach', { scene: coachScene, history: coachHist, msg: msg, score: !!score });
+      coachHist.push({ role: score ? 'score' : 'ai', text: r.ok ? r.text : (r.message || 'The coach is not available right now.') });
+    } catch (e) { toast(e.message); }
+    coachBusy = false; dashboard();
+  }
+  function coachTab() {
+    var scene = h('select', { on: { change: function () { coachScene = scene.value; coachHist = []; dashboard(); } } },
+      h('option', { value: 'property', selected: coachScene === 'property', text: 'Homestay owner (property onboarding)' }), h('option', { value: 'corporate', selected: coachScene === 'corporate', text: 'Company HR head (corporate retreat)' }));
+    var input = h('input', { placeholder: coachHist.length ? 'Your reply…' : 'Start the call: "Namaste ji, I am … from RoamWise"', on: { keydown: function (e) { if (e.key === 'Enter') coachSend(input.value.trim()); } } });
+    return [h('section', { class: 'card' }, h('p', { class: 'eyebrow', text: 'AI sales coach' }), h('h2', { text: 'Practise a real call' }),
+      h('p', { class: 'small', text: 'The coach plays the customer and raises real objections. Ask questions before you pitch, then end with a clear next step. Tap "Score my call" when you finish.' }),
+      h('label', null, 'Who are you calling?', scene),
+      h('div', { class: 'list', style: 'margin:12px 0' }, coachHist.map(function (x) {
+        return h('div', { class: 'item' + (x.role === 'me' ? ' mine' : '') }, h('div', { class: 'grow' }, h('b', { text: x.role === 'me' ? 'You' : x.role === 'score' ? 'Coach' : (coachScene === 'property' ? 'Pushpa ji' : 'Rahul, HR') }), h('p', { style: 'white-space:pre-line;margin:4px 0 0', text: x.text })));
+      })),
+      coachBusy ? h('p', { class: 'muted', text: 'Thinking…' }) : null,
+      h('div', { class: 'row' }, input, h('button', { class: 'primary', on: { click: function () { coachSend(input.value.trim()); } } }, 'Send')),
+      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { disabled: coachHist.length < 4 || coachBusy, on: { click: function () { coachSend('', true); } } }, 'Score my call'),
+        h('button', { class: 'ghost', on: { click: function () { coachHist = []; dashboard(); } } }, 'Start over')))];
+  }
   function dashboard() {
     var m = data.member, parts = [header(m)];
     if (m.status === 'applied') parts.push(h('section', { class: 'card' }, h('h2', { text: 'Application received' }), h('p', { class: 'muted', text: 'Thanks! The founder will review it and reply by email. If you get an offer it will appear right here.' })));
@@ -165,9 +191,9 @@
     if (m.status === 'offered') parts.push(offerCard(m));
     if (m.status === 'onboarding') parts.push(onboarding(m));
     if (['active', 'onboarding', 'exiting', 'alumni'].indexOf(m.status) >= 0) {
-      var tabs = [['today', 'Today'], ['pay', 'Pay'], ['docs', 'Documents'], ['timeline', 'Timeline'], ['exit', 'Exit']];
+      var tabs = [['today', 'Today'], ['coach', 'Coach'], ['pay', 'Pay'], ['docs', 'Documents'], ['timeline', 'Timeline'], ['exit', 'Exit']];
       parts.push(h('nav', { class: 'tabs', role: 'tablist' }, tabs.map(function (t) { return h('button', { role: 'tab', 'aria-selected': String(tab === t[0]), on: { click: function () { tab = t[0]; dashboard(); } } }, t[1]); })));
-      parts = parts.concat(({ today: todayTab, pay: payTab, docs: docsTab, timeline: timelineTab, exit: exitTab })[tab](m));
+      parts = parts.concat(({ today: todayTab, coach: coachTab, pay: payTab, docs: docsTab, timeline: timelineTab, exit: exitTab })[tab](m));
     }
     if (isAdminView) parts.push(h('section', { class: 'card' }, h('a', { href: '?admin=1', text: 'Founder view ↗' })));
     render.apply(null, parts);
