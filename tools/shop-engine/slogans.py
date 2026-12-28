@@ -1094,6 +1094,95 @@ def d_buransh_redder():
     return img, y
 
 
+# ---------------------------------------------------------------- 28 Dec 2026 weekly trend run
+
+def check_row(img, x, y, label, font, ok=True, fill=CREAM):
+    """One line of a hand-ticked list: a square box, a tick (or a red cross through the line), then the words."""
+    d = ImageDraw.Draw(img)
+    s = font.size
+    d.rounded_rectangle((x, y + s * 0.12, x + s * 0.8, y + s * 0.92), radius=int(s * 0.12), outline=fill, width=max(8, s // 14))
+    if ok:
+        d.line([(x + s * 0.14, y + s * 0.52), (x + s * 0.36, y + s * 0.76), (x + s * 0.92, y - s * 0.05)], fill=MARIGOLD, width=max(12, s // 9), joint='curve')
+    d.text((x + s * 1.15, y), label, font=font, fill=fill if ok else (150, 160, 185), anchor='lt')
+    if not ok:
+        b = d.textbbox((x + s * 1.15, y), label, font=font, anchor='lt')
+        strike(img, (x - 20, b[1] + 10, b[2] + 30, b[3] - 5), RED, max(16, s // 6))
+    return y + int(s * 1.25)
+
+
+def d_packing_list_2027():
+    """The 'things we're leaving in 2026' reels, turned into a packing list for the new year."""
+    img = canvas()
+    mountains(img, 120, 520, 2600, fill=(70, 80, 110), snow=CREAM)
+    y = text(img, '2027 PACKING LIST', fit_font('bebas', '2027 PACKING LIST', 2600, 700), 760, MARIGOLD, shadow=(0, 24, GERU))
+    y = text(img, 'pahadi edition', fit_font('pacifico', 'pahadi edition', 1500, 300), y + 30, CREAM)
+    f = F('bebas', 230)
+    rows = [('OONI TOPI', True), ('BHATT · GHUGHUTE · BAAL MITHAI', True), ('ONE HOODIE. FULL SUKOON.', True), ('GHAAM ON THE ROOF', True), ('STRESS', False)]
+    widest = max(ImageDraw.Draw(img).textbbox((0, 0), r, font=f)[2] for r, _ in rows) + int(f.size * 1.15)
+    x = (W - widest) // 2
+    y += 140
+    for label, ok in rows:
+        y = check_row(img, x, y, label, f, ok)
+    y = text(img, 'leaving the rest in 2026.', fit_font('kalam', 'leaving the rest in 2026.', 2200, 190), y + 60, GOLD)
+    return img, y
+
+
+def d_ghughutiya_tyar():
+    """Ghughutiya (Uttarayani, Makar Sankranti): ghughute are fried the evening before; next morning the children call the crows and the kauva gets the first bite."""
+    img = canvas()
+    sun(img, W // 2 + 760, 420, 200, MARIGOLD)
+    crow(img, W // 2 - 260, 640, 380)
+    ghughuti_mala(img, 1020, 2300)
+    y = text(img, 'घुघुतिया त्यार', fit_font('rozha', 'घुघुतिया त्यार', 2600, 800, lang='hi'), 1500, CREAM, shadow=(0, 26, GERU), lang='hi')
+    y = text(img, 'KAUVA EATS FIRST.', fit_font('bebas', 'KAUVA EATS FIRST.', 2500, 700), y + 70, MARIGOLD)
+    y = text(img, 'family rules. since forever.', fit_font('kalam', 'family rules. since forever.', 2200, 200), y + 60, GOLD)
+    return img, y
+
+
+def sarson(img, x0, x1, base, seed=12):
+    """A strip of flowering mustard (sarson) and wild yellow blooms: the colour of Basant."""
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(seed)
+    for _ in range(70):
+        x = rnd.randint(x0, x1)
+        top = base - rnd.randint(160, 520)
+        d.line((x, base, x + rnd.randint(-40, 40), top), fill=(90, 140, 70), width=12)
+        for _ in range(rnd.randint(3, 6)):
+            fx, fy, r = x + rnd.randint(-46, 46), top + rnd.randint(-40, 60), rnd.randint(18, 34)
+            d.ellipse((fx - r, fy - r, fx + r, fy + r), fill=rnd.choice([(250, 204, 40), (245, 180, 30), (255, 222, 90)]))
+
+
+def d_pingli_basant():
+    """Basant Panchami: Kumaon wears yellow. Pingli (पिंगली) is the Kumaoni word for it."""
+    img = canvas()
+    sun(img, W // 2, 520, 300, (255, 206, 60))
+    sarson(img, 260, W - 260, 1150)
+    y = text(img, 'PINGLI', fit_font('bebas', 'PINGLI', 2600, 1100), 1260, (255, 206, 60), shadow=(0, 30, (150, 96, 10)))
+    y = text(img, 'IS THE NEW BLACK', fit_font('bebas', 'IS THE NEW BLACK', 2500, 600), y + 20, CREAM)
+    y = text(img, 'बसंत ऐगो · पिंगली रंग', fit_font('rozha', 'बसंत ऐगो · पिंगली रंग', 2300, 300, lang='hi'), y + 90, GOLD, lang='hi')
+    return img, y
+
+
+def d_pahadi_before_trending():
+    """Nostalgia season (2026 was 'the new 2016'; the 1980s AI-portrait wave): an 80s sunset for the people who were pahadi first."""
+    img = canvas()
+    cx, cy, r = W // 2, 760, 560
+    sunset = gradient((2 * r, 2 * r), [(255, 210, 80), (245, 120, 60), (214, 40, 90)], vertical=True)
+    m = Image.new('L', (2 * r, 2 * r), 0)
+    md = ImageDraw.Draw(m)
+    md.ellipse((0, 0, 2 * r, 2 * r), fill=255)
+    for k in range(6):  # the retro slats across the lower half
+        yy = int(r * 1.05 + k * r * 0.16)
+        md.rectangle((0, yy, 2 * r, yy + int(18 + k * 9)), fill=0)
+    sunset.putalpha(m)
+    img.alpha_composite(sunset, (cx - r, cy - r))
+    mountains(img, 860, 560, 2700, fill=(40, 30, 80), snow=(255, 150, 190))
+    y = gradient_text(img, 'PAHADI', fit_font('bungee', 'PAHADI', 2600, 800), 1500, [(120, 220, 255), (200, 170, 255), (255, 120, 200)])
+    y = text(img, 'before it was trending', fit_font('pacifico', 'before it was trending', 2500, 420), y + 60, MARIGOLD, shadow=(12, 12, GERU))
+    y = text(img, 'NO FILTER. NO RELOCATION REEL. JUST BORN HERE.', fit_font('bebas', 'NO FILTER. NO RELOCATION REEL. JUST BORN HERE.', 2500), y + 80, CREAM)
+    return img, y
+
+
 AI = OUT / 'ai'  # cinematic art made in Suno (Visuals) or ChatGPT: shop/curated-src/slogans/ai/<short>.jpg, no text in it
 
 
@@ -1204,6 +1293,11 @@ DESIGNS = {
     'auto-20261221-slogan-arumora-japan': (d_arumora_japan, 'Arumōra, Japan? No.', 'The Japan-name trend, crossed out: अल्मोड़ा, कुमाऊँ. No visa, same sukoon, better mountains.', True),
     'auto-20261221-slogan-myar-gaun': (d_myar_gaun, 'Myar Gaun: Mine Has A View', 'Everyone’s from a village. Mine has slate roofs, terrace fields and the Himalaya out front. म्यर गौं.', True),
     'auto-20261221-slogan-buransh-redder': (d_buransh_redder, 'Buransh Is Redder', 'Roses are red. Buransh is redder. A pahadi Valentine: love grows wild at 2,000 m.', False),
+    # 28 Dec 2026 weekly trend run: drawn in code now; drop the cinematic art (PROMPTS.md) to upgrade each one
+    'auto-20261228-slogan-packing-list-2027': (d_packing_list_2027, '2027 Packing List: Pahadi Edition', 'Ooni topi, bhatt, ghughute, one hoodie and ghaam on the roof: ticked. Stress: left in 2026.', True),
+    'auto-20261228-slogan-ghughutiya-tyar': (d_ghughutiya_tyar, 'Ghughutiya Tyar: Kauva Eats First', 'घुघुतिया त्यार: the ghughute mala is ready, the crows are called, and the kauva gets the first bite. Family rules.', True),
+    'auto-20261228-slogan-pingli-basant': (d_pingli_basant, 'Pingli Is The New Black', 'Basant Panchami in Kumaon: बसंत ऐगो, and the hills wear pingli (yellow). Sarson, sun and spring.', True),
+    'auto-20261228-slogan-pahadi-before-trending': (d_pahadi_before_trending, 'Pahadi Before It Was Trending', 'An 80s sunset over the snow: no filter, no relocation reel, just born here.', True),
 }
 
 
@@ -1271,6 +1365,10 @@ AI_LINES = {
     'arumora-japan': [('अल्मोड़ा, कुमाऊँ', 'rozha', 600, CREAM, GERU), ('NOT JAPAN. NO VISA. SAME SUKOON.', 'bebas', 220, MARIGOLD, None)],
     'myar-gaun': [("EVERYONE'S FROM A VILLAGE.", 'bebas', 300, CREAM, None), ('Mine has a view.', 'pacifico', 380, MARIGOLD, GERU), ('म्यर गौं', 'rozha', 300, GOLD, None)],
     'buransh-redder': [('ROSES ARE RED.', 'bebas', 360, (150, 160, 185), None), ('BURANSH IS REDDER.', 'bebas', 560, (240, 70, 90), (110, 20, 30))],
+    'packing-list-2027': [('2027 PACKING LIST', 'bebas', 560, MARIGOLD, GERU), ('pahadi edition · stress not included', 'kalam', 200, CREAM, None)],
+    'ghughutiya-tyar': [('घुघुतिया त्यार', 'rozha', 620, CREAM, GERU), ('KAUVA EATS FIRST. FAMILY RULES.', 'bebas', 240, MARIGOLD, None)],
+    'pingli-basant': [('PINGLI', 'bebas', 760, (255, 206, 60), (150, 96, 10)), ('IS THE NEW BLACK', 'bebas', 360, CREAM, None), ('बसंत ऐगो', 'rozha', 260, GOLD, None)],
+    'pahadi-before-trending': [('PAHADI', 'bungee', 560, (200, 170, 255), (60, 20, 110)), ('before it was trending', 'pacifico', 300, MARIGOLD, GERU)],
 }
 
 
