@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "built": "2026-12-09",
+ "built": "2026-12-28",
  "regions": {
   "kumaon": {
    "label": "Kumaon",
@@ -14,7 +14,7 @@
    "hi": "गढ़वाल",
    "count": 750,
    "file": "garhwal.json",
-   "sha": "0cccd538285daa0b"
+   "sha": "fb3820e106a0c6b4"
   },
   "himachal": {
    "label": "Himachal Pradesh",
@@ -57,6 +57,6 @@
   "licence": "CC0",
   "villages": 0
  },
- "photoCount": 2351,
- "photoChecked": 2702
+ "photoCount": 2352,
+ "photoChecked": 2703
 }
