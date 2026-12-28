@@ -44,15 +44,15 @@
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^9.0.0",
-    "@capacitor/android": "^9.2.0",
-    "@capacitor/app": "^9.0.2",
-    "@capacitor/core": "^9.2.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
     "@capacitor/geolocation": "^9.0.1",
     "@capacitor/haptics": "^9.0.0",
-    "@capacitor/push-notifications": "^9.0.2"
+    "@capacitor/push-notifications": "^9.0.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.0",
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "jsdom": "31.3.0",
