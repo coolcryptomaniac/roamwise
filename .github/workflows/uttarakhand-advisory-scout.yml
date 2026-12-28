@@ -70,7 +70,7 @@ jobs:
         run: node tools/email/brand-report.mjs scout-report.md scout-report.html "New Uttarakhand travel advisories" "Advisory scout"
       - name: Email the team (only when something was added)
         if: env.MAILU != '' && steps.commit.outputs.added != '0' && steps.commit.outputs.added != ''
-        uses: dawidd6/action-send-mail@v24
+        uses: dawidd6/action-send-mail@v25
         with:
           server_address: smtp.gmail.com
           server_port: 465
