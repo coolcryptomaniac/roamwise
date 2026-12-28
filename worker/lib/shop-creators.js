@@ -93,7 +93,7 @@ export async function igFollowers(env, handle, fetchImpl = fetch) {
     return isFinite(n) ? n : null;
   } catch (_) { return null; }
 }
-const welcomeText = (a, code) => 'Hi ' + a.name.split(' ')[0] + '! 🏔️ Welcome to the RoamWise Creator Circle. You are our ambassador for ' + a.city + '.\n\nYour code: *' + code + '* (your followers get ' + Math.round(TERMS.followerPct * 100) + '% off)\nYour link: ' + SITE + '/shop/?code=' + code + '\n\nEach month: ' + TERMS.minReels + ' reels + ' + TERMS.minStories + ' stories = ' + inr(TERMS.base) + ' RoamWise Cash, plus ' + Math.round(TERMS.commission * 100) + '% of every order on your code. Please tag posts #Collaboration.\n\nSend me your sizes and I will get your first pieces on the way. Mohit';
+const welcomeText = (a, code) => 'Hi ' + a.name.split(' ')[0] + '! 🏔️ Welcome to the RoamWise Creator Circle. You are our ambassador for ' + a.city + '.\n\nYour code: *' + code + '* (your followers get ' + Math.round(TERMS.followerPct * 100) + '% off)\nYour link: ' + SITE + '/shop/?code=' + code + '\n\nEach month: ' + TERMS.minReels + ' reels + ' + TERMS.minStories + ' stories = ' + inr(TERMS.base) + ' RoamWise Cash, plus ' + Math.round(TERMS.commission * 100) + '% of every order on your code. Please tag posts #Collaboration.';
 /* The one place an application becomes a creator: seat + personal code. Returns the code. */
 async function approveApplication(env, d, a, now, how) {
   const code = await addCreatorCode(env, { name: a.name, creatorId: a.id, pct: TERMS.followerPct });
@@ -224,7 +224,7 @@ export async function handleCreators(request, env, path, deps = {}) {
     if (cfg.auto && app.triage.verdict === 'approve') {
       try {
         const code = await approveApplication(env, d, app, now, 'auto');
-        const text = welcomeText(app, code).replace(/\*/g, '').replace(/ Mohit$/, '\n\nMohit Pandey\nFounder, RoamWise');
+        const text = welcomeText(app, code).replace(/\*/g, '') + '\n\nMohit Pandey\nFounder, RoamWise';
         const mail = await (deps.sendMail || sendMail)(env, { to: a.email, subject: 'Welcome to the RoamWise Creator Circle, ' + a.name.split(' ')[0], text,
           html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' }).catch(() => ({ ok: false }));
         await (deps.alertFounder || alertFounder)(env, { subject: 'Creator approved automatically: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' is now the ambassador for ' + a.city + '. Code ' + code + '.',
