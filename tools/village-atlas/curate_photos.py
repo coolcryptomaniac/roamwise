@@ -128,9 +128,10 @@ def main():
     vids = [v['id'] for v in villages()]
     for vid, pk in load('photo-picks.json', {'picks': {}})['picks'].items():  # hand-picked, licence checked by a person
         kept = photos.get(vid, [])
-        # An automatic match may list an R2 copy that never arrived (Mukteshwar did), so a pick always makes its own.
+        # An automatic match may list an R2 copy that never arrived (Mukteshwar did), so a pick only
+        # trusts the '-c-' copy that mirror() makes for it.
         old = next((p for p in kept if p['f'] == pk['f']), {})
-        photos[vid] = [{**pk, 'km': None, 'src': 'picked', **({'r2': old['r2']} if old.get('r2') and old.get('src') == 'picked' else {})}] + [p for p in kept if p['f'] != pk['f']]
+        photos[vid] = [{**pk, 'km': None, 'src': 'picked', **({'r2': old['r2']} if '-c-' in (old.get('r2') or '') else {})}] + [p for p in kept if p['f'] != pk['f']]
     best = choose(photos, maps, vids)
     kinds = {k: sum(1 for b in best.values() if b['kind'] == k) for k in ('photo', 'map')}
     exact = sum(1 for b in best.values() if b['kind'] == 'photo' and (b['src'] in EXACT or (b['km'] or 0) <= 1))
