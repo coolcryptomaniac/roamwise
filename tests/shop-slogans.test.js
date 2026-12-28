@@ -72,6 +72,20 @@ test('21 Dec 2026 trend-run designs: listed, on disk, Valentine line off kids it
   assert.ok(fs.existsSync(path.join(root, 'shop/ads/reel-kumaon-japan.mp4')));
 });
 
+test('28 Dec 2026 trend-run designs: listed, on disk, kids-safe, Leaving in 2026 format built', () => {
+  for (const s of ['packing-list-2027', 'ghughutiya-tyar', 'pingli-basant', 'pahadi-before-trending']) {
+    const d = slogans.find((x) => x.id === 'auto-20261228-slogan-' + s);
+    assert.ok(d, s);
+    assert.strictEqual(d.collection, 'slogans', s);
+    assert.ok(fs.existsSync(path.join(root, 'shop/curated-src', d.src)), s + ' art on disk');
+    assert.ok(d.products.includes('kids-tee'), s + ' is gentle enough for kids items');
+  }
+  const viral = fs.readFileSync(path.join(root, 'tools/shop-engine/viral.py'), 'utf8');
+  assert.match(viral, /def leaving_2026\(/);
+  for (const n of [0, 1, 2, 3, 4, 5, 6]) assert.ok(fs.existsSync(path.join(root, 'shop/ads/carousel-leaving-2026-' + n + '.jpg')), 'slide ' + n);
+  assert.ok(fs.existsSync(path.join(root, 'shop/ads/reel-leaving-2026.mp4')));
+});
+
 test('shop shows the collection chip and rail', () => {
   assert.match(fs.readFileSync(path.join(root, 'shop/shop.js'), 'utf8'), /slogans: '😂 Pahadi slogans'/);
   assert.match(fs.readFileSync(path.join(root, 'shop/shop-plus.js'), 'utf8'), /rail-slogans/);
