@@ -58,6 +58,7 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `FIRECRAWL_API_KEY` | firecrawl.dev → API keys |
 | `TOMTOM_KEY` | TomTom developer portal |
 | `TICKETMASTER_KEY` | Ticketmaster developer portal |
+| `MAPILLARY_TOKEN` | Optional. Free client token from mapillary.com/dashboard/developers (register an app). Enables street-level village photos in the Village atlas workflow. |
 | `YT_API_KEY` | Google Cloud console → APIs & Services → Credentials |
 | `TELEGRAM_BOT_TOKEN` | Telegram @BotFather → /token |
 | `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `IG_GRAPH_TOKEN` | Meta for Developers → your app → WhatsApp / Instagram Graph |

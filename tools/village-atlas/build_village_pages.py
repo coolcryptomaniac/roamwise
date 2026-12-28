@@ -11,6 +11,7 @@ photos.json (credited Commons photos in R2) and curated.json (team-verified note
 import html, json, os, re, sys, unicodedata
 sys.path.insert(0, os.path.dirname(__file__))
 from village_profile import profile, haversine, MONTHS  # noqa: E402
+from curate_photos import card_image  # noqa: E402
 from village_i18n import S, fill, client_js, place_hi, num_words, HI_NAMES, KEY_OF_BEST, KEY_OF_BIZ  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -48,10 +49,16 @@ def slugify(s):
 
 def load():
     photos = _rj(os.path.join(SRC, 'photos.json')).get('photos', {})
+    images = _rj(os.path.join(SRC, 'images.json')).get('images', {}) if os.path.exists(os.path.join(SRC, 'images.json')) else None
+    fpath = os.path.join(SRC, 'featured.json')
+    featured = {f['id']: f for f in _rj(fpath)['villages']} if os.path.exists(fpath) else {}
     data = {}
     for key, label, state in REGIONS:
         d = _rj(os.path.join(SRC, key + '.json'))
         data[key] = [v for v in d['villages'] if not v.get('hidden')]
+        for v in data[key]:
+            if v['id'] in featured:
+                v['feat'] = featured[v['id']]
         for v in data[key]:
             if not v.get('hi') and v['n'] in HI_NAMES.get(key, {}): v['hi'] = HI_NAMES[key][v['n']]
     # Stable, unique slugs per region: name, then name-district, then name-id.
@@ -67,6 +74,11 @@ def load():
             ph = next((p for p in photos.get(v['id'], []) if p.get('r2')), None)
             if v.get('photo') and v['photo'].get('url'):
                 v['img'] = {'src': v['photo']['url'], 'credit': v['photo'].get('credit', ''), 'lic': v['photo'].get('licence', '')}
+            elif images is not None:
+                ci = card_image(images.get(v['id']))
+                if ci:
+                    credit = ci['credit'].replace('Photo: ', '', 1).replace(', via Wikimedia Commons', '') if ci['kind'] == 'photo' else ci['credit']
+                    v['img'] = {'src': ci['url'], 'credit': credit, 'lic': ci['licence'] if ci['kind'] == 'photo' else '', 'page': ci['page'], 'kind': ci['kind'], 'km': ci['km']}
             elif ph:
                 v['img'] = {'src': MEDIA + ph['r2'], 'credit': ph.get('a') or 'Unknown author', 'lic': ph.get('l', ''), 'page': ph.get('p', '')}
     return data
@@ -217,13 +229,20 @@ def village_page(v, region, label, state, neighbours, treks_here):
     if img:
         cr = v['img']
         link = f' (<a href="{e(cr["page"])}" rel="nofollow">source</a>)' if cr.get('page') else ''
-        out.append(f'<div class="credit">{T("photo", {"credit": cr["credit"], "lic": cr["lic"]})}{link}</div>')
+        if cr.get('kind') == 'map':
+            out.append(f'<div class="credit">{e(cr["credit"])}{link}</div>')
+        else:
+            away = f' · {cr["km"]:g} km from the village' if cr.get('km') and cr['km'] >= 1 else ''
+            out.append(f'<div class="credit">{T("photo", {"credit": cr["credit"], "lic": cr["lic"]})}{e(away)}{link}</div>')
     facts = [('f_elev', f"{v['e']:,} m")]
     if v.get('town'): facts.append(('f_town', f"{v['town'][0]} · {v['town'][1]:g} km"))
     if v.get('rail'): facts.append(('f_rail', f"{v['rail'][0]} · {v['rail'][1]} km"))
     if v.get('air'): facts.append(('f_air', f"{v['air'][0]} · {v['air'][1]} km"))
     facts.append(('f_hotels', str(v.get('hotels') or 0)))
     out.append('<div class="facts">' + ''.join(f'<div class="fact"><b>{T(a)}</b>{e(b)}</div>' for a, b in facts) + '</div>')
+    if v.get('feat'):
+        out.append(f'<div class="card feat"><h3>&#9733; Featured: known for</h3><p>{e(v["feat"]["why"])}</p>'
+                   f'<p><a href="/villages/featured/">More featured villages</a></p></div>')
     if v.get('note'):
         out.append(f'<div class="card"><h3>{T("note_h")}</h3><p>{e(v["note"])}' + (f' (verified {e(v["verified"])})' if v.get('verified') else '') + '</p></div>')
     if treks_here:
@@ -306,6 +325,31 @@ def region_page(region, label, rows):
     return ''.join(out)
 
 
+FEAT_ORDER = ['trek', 'temple', 'monastery', 'culture', 'wildlife', 'food', 'heritage', 'lake', 'peak', 'river', 'border', 'springs', 'snow', 'stars', 'adventure']
+
+
+def featured_page(data, themes):
+    allv = [v for rows in data.values() for v in rows if v.get('feat')]
+    allv.sort(key=lambda v: (v['feat']['source'] != 'editorial', REGION_ORDER[v['r']], -(v.get('s') or 0)))
+    title = f"{len(allv)} featured Himalayan villages: treks, temples, monasteries, culture and food | RoamWise"
+    desc = 'Villages known for something special: famous treks, temples and monasteries, living culture, wildlife, orchards, lakes and last villages before the border.'
+    out = [head(title, desc, '/villages/featured/'), f'<nav class="crumb"><a href="/villages/">{T("corner")}</a> › Featured</nav>',
+           '<style>.chips{display:flex;flex-wrap:wrap;gap:8px}.chips a{text-decoration:none;white-space:nowrap}'
+           'a.card{display:block;text-decoration:none;color:inherit}a.card h3{color:var(--acc2);margin:0 0 4px}a.card h3 small{color:var(--mut);font-weight:400}'
+           'a.card p{margin:0;color:var(--ink)}</style>',
+           f'<h1>Featured villages</h1><p>{e(desc)} {len(allv)} of the atlas villages.</p>',
+           '<p class="chips">' + ''.join(f'<a class="badge" href="#{t}">{e(themes.get(t, t))}</a>' for t in FEAT_ORDER if any(t in v['feat']['themes'] for v in allv)) + '</p>']
+    for t in FEAT_ORDER:
+        rows = [v for v in allv if t in v['feat']['themes']]
+        if not rows: continue
+        out.append(f'<h2 id="{t}">{e(themes.get(t, t))}</h2><div class="grid">')
+        for v in rows:
+            out.append(f'<a class="card" href="{v["url"]}"><h3>{e(v["n"])} <small>{e(v.get("d") or "")}</small></h3><p>{e(v["feat"]["why"])}</p></a>')
+        out.append('</div>')
+    out.append('<p class="credit">Notes marked by the RoamWise team; other picks come from map data (treks, glaciers, lakes, waterfalls). Check access and permits locally.</p>' + foot())
+    return ''.join(out)
+
+
 def hub_page(data, treks):
     total = sum(len(r) for r in data.values())
     title = f"Village Corner: {total:,} Himalayan villages to stay, work, marry and trek | RoamWise"
@@ -319,6 +363,11 @@ def hub_page(data, treks):
         out.append(f'<a class="vc" href="/villages/{key}/"{bg}><span><b>{e(label)}</b><small>{T("n_villages", {"n": f"{len(rows):,}"})}</small></span></a>')
     out.append('</div>')
     allv = [v for rows in data.values() for v in rows]
+    feats = sorted([v for v in allv if v.get('feat') and v['feat']['source'] == 'editorial'], key=lambda x: (REGION_ORDER[x['r']], -(x.get('s') or 0)))
+    if feats:
+        out.append('<h2>&#9733; Featured villages</h2><p>Villages known for a famous trek, temple, monastery, custom, food or view.</p><div class="vlist">'
+                   + ''.join(vcard(v, e(v['feat']['why'][:60] + ('…' if len(v['feat']['why']) > 60 else ''))) for v in feats[:16]) + '</div>'
+                   f'<p><a class="btn" href="/villages/featured/">All {sum(1 for v in allv if v.get("feat"))} featured villages</a></p>')
     bases = sorted([v for v in allv if v.get('trek_base')], key=lambda x: (REGION_ORDER[x['r']], -(x.get('s') or 0)))
     out.append(f'<h2>{T("imp_h")}</h2><p>{T("imp_p")}</p><div class="vlist">' + ''.join(vcard(v, e(v['trek_base'])) for v in bases[:24]) + '</div>'
                f'<p><a class="btn" href="/villages/treks/">{T("all_treks")}</a></p>')
@@ -395,11 +444,13 @@ def build():
             index.append([v['n'], v.get('d') or label, v['e'], v['url'], v.get('hi') or ''])
     files['villages/index.html'] = hub_page(data, treks)
     files['villages/treks/index.html'] = treks_page(treks)
+    ftheme = _rj(os.path.join(SRC, 'featured.json'))['themes'] if os.path.exists(os.path.join(SRC, 'featured.json')) else {}
+    files['villages/featured/index.html'] = featured_page(data, ftheme)
     files['villages/treks.json'] = json.dumps([{k: t[k] for k in ('id', 'name', 'hi', 'region', 'max', 'days', 'diff', 'crowd', 'months', 'permit', 'note')} | {
         'start': t['start'][0], 'start_url': t['start_v']['url'] if t['start_v'] else None, 'villages': [v['url'] for v in t['route_v']]} for t in treks], ensure_ascii=False, indent=0) + '\n'
     files['villages/voice-lines.json'] = json.dumps({'about': 'Village summaries the Pahari voice may read (worker/handlers/pahari-voice.js). Generated.', **voice}, ensure_ascii=False, indent=0) + '\n'
     files['villages/search-index.json'] = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
-    urls = ['/villages/', '/villages/treks/'] + [f'/villages/{k}/' for k, _, _ in REGIONS] + [r[3] for r in index]
+    urls = ['/villages/', '/villages/treks/', '/villages/featured/'] + [f'/villages/{k}/' for k, _, _ in REGIONS] + [r[3] for r in index]
     files['villages/sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><changefreq>monthly</changefreq></url>\n' for u in urls) + '</urlset>\n'
     # Village id -> page path, for the app and the connector.
     files['villages/go.html'] = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>RoamWise village</title></head><body>'
