@@ -59,6 +59,7 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `TOMTOM_KEY` | TomTom developer portal |
 | `TICKETMASTER_KEY` | Ticketmaster developer portal |
 | `MAPILLARY_TOKEN` | Optional. Free client token from mapillary.com/dashboard/developers (register an app). Enables street-level village photos in the Village atlas workflow. |
+| `MAPPLS_API_KEY` | Mappls World console (developers.mappls.world/console) → project Roamwise → Keys and usage → Secret key (msk_). Worker secret (road times, creator briefs) and GitHub secret. Free plan: 60/min, 50,000/month. |
 | `YT_API_KEY` | Google Cloud console → APIs & Services → Credentials |
 | `TELEGRAM_BOT_TOKEN` | Telegram @BotFather → /token |
 | `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `IG_GRAPH_TOKEN` | Meta for Developers → your app → WhatsApp / Instagram Graph |

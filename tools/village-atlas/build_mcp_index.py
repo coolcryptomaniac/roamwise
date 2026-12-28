@@ -44,6 +44,7 @@ def build():
                 'near': [[k, n, km] for k, n, km in (v.get('near') or [])[:2]],
                 'town': v.get('town'), 'rail': v.get('rail'), 'air': v.get('air'),
                 'hotels': v.get('hotels', 0), 's': v.get('s', 0),
+                'la': round(float(v['la']), 4), 'lo': round(float(v['lo']), 4),
             }
             if c.get('hiFix') or v.get('hi'):
                 row['hi'] = c.get('hiFix') or v.get('hi')

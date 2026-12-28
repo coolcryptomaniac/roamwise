@@ -91,8 +91,9 @@ def build():
         out[v['id']] = {'id': v['id'], 'n': v['n'], 'r': v['r'], 'd': v.get('d', ''), 'themes': list(dict.fromkeys(p['themes'])),
                         'why': '; '.join(p['reasons'][:2]) + '.', 'source': 'data', 's': v.get('s') or 0}
     rows = sorted(out.values(), key=lambda x: (x['source'] != 'editorial', -x['s']))
+    pos = {v['id']: (round(float(v['la']), 4), round(float(v['lo']), 4)) for v in villages}
     for r in rows:
-        r.pop('s')
+        r.pop('s'); r['la'], r['lo'] = pos[r['id']]  # for live road times from a traveller's city
     return {'schema': 1, 'themes': ed['themes'], 'count': len(rows), 'villages': rows}, missing
 
 

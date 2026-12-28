@@ -111,7 +111,7 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  if(body.method!=='tools/call')return rpcError(body.id,-32601,'Method not found');
  const name=body.params?.name,args=body.params?.arguments??{};
  if(ACTION_TOOLS.some(t=>t.name===name)&&actionsEnabled(env)){const out=await runAction(name,args,env,deps);return rpc(body.id,toolResult(out,out.ok===false),modern);}
- if(EXPLORE_TOOLS.some(t=>t.name===name)){const out=await runExplore(name,args,deps);return rpc(body.id,toolResult(out,out.ok===false),modern);}
+ if(EXPLORE_TOOLS.some(t=>t.name===name)){const out=await runExplore(name,args,{...deps,env});return rpc(body.id,toolResult(out,out.ok===false),modern);}
  if(!DISCOVERY_TOOLS.some(t=>t.name===name))return rpcError(body.id,-32602,'Unknown tool: '+String(name).slice(0,64)+'. Call tools/list for the available tools.');
  if(!validateToolArgs(name,args))return rpc(body.id,toolResult({ok:false,error:'invalid_arguments',message:explainToolArgs(name,args)},true),modern);
  try{
