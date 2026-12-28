@@ -14,7 +14,9 @@ Needs curated.py builds of the designs below (shop/curated/<id>/lifestyle-*.jpg)
 
 usage: python3 tools/shop-engine/viral.py            (carousel + pahadi vs plains)
        python3 tools/shop-engine/viral.py hisaab     (Saal Ka Hisaab only; needs no curated build)
-       python3 tools/shop-engine/viral.py matrix     (The Pahadi Matrix only; needs no curated build)"""
+       python3 tools/shop-engine/viral.py matrix     (The Pahadi Matrix only; needs no curated build)
+       python3 tools/shop-engine/viral.py japan      (Kumaon, Japan? only; needs no curated build)
+  carousel-kumaon-japan-*.jpg, reel-kumaon-japan.mp4   (21 Dec 2026) Japan-name-swap joke over our cinematic art, then the Kumaon reveal"""
 import math, os, pathlib, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFilter
 import ads  # same folder: fonts, colours, card(), cover(), pill(), txt(), render_reel()
@@ -355,6 +357,85 @@ def pahadi_matrix():
     render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-pahadi-matrix.mp4', dur=2.6)
 
 
+# ---------------------------------------------------------------- 7. "Kumaon, Japan?" name-swap reel (21 Dec 2026)
+# Rides the December 2026 reels that give Indian towns Japanese-sounding names over scenic footage ("Dehradūnu,
+# Japan"). Our version runs the joke over our own cinematic slogan art (slogans/ai/*.jpg, no text in it), then
+# reveals it is Kumaon all along. Town and food names only: no deity, temple or real person gets a joke name.
+AI_ART = SRC_ART / 'ai'
+JAPAN = [  # cinematic art, the Japan-style caption, the small line, the real name (for the reveal)
+    ('pahadi-wifi', 'KUMAON-KEN, JAPAN', 'day 1 of my winter trip to japan', 'Kumaon'),
+    ('maal-baal-pataal', 'RARA BAZĀRU, ARUMŌRA', 'the old shopping street. very japan.', 'Lala Bazaar, Almora'),
+    ('my-hair-is-sweet', 'BĀRU MITAI', 'local sweet. sugar balls. 10/10.', 'Baal mithai'),
+    ('chai-chill-chotiyan', 'CHĀYU, 1,642 M', 'the national drink. (it is chai.)', 'Chai, at Almora height'),
+    ('monal-mode', 'MONARU-CHAN', 'the state bird. very kawaii.', 'Monal, Uttarakhand state bird'),
+]
+
+
+def _photo_slide(art, w, h, kicker, big, small, big_col=CREAM):
+    img = shade(cover(Image.open(AI_ART / f'{art}.jpg'), w, h, cy=0.35), start=0.4)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    pill(d, w // 2, m, kicker, F('bebas', int(46 * s)))
+    big_f = F('bebas', int(150 * s))
+    while d.textbbox((0, 0), big, font=big_f)[2] > w * 0.88:
+        big_f = F('bebas', int(big_f.size * 0.93))
+    y = int(h - 330 * s - m)
+    txt(d, (w // 2, y), big, big_f, big_col)
+    txt(d, (w // 2, y + int(90 * s)), small, F('mukta', int(46 * s)), GOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def japan_slide(k, w=1080, h=1350):
+    art, big, small, _ = JAPAN[k]
+    return _photo_slide(art, w, h, f'MY TRIP TO JAPAN  ·  {k + 1}/{len(JAPAN)}', big, small)
+
+
+def japan_reveal(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    y = m + int(190 * s)
+    txt(d, (w // 2, y), 'Plot twist:', F('pacifico', int(96 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(160 * s)), 'NOT JAPAN.', F('bebas', int(170 * s)), CREAM)
+    txt(d, (w // 2, y + int(280 * s)), 'कुमाऊँ', F('mukta', int(120 * s)), MARIGOLD, lang='hi')
+    y += int(380 * s)
+    for _, big, _, real in JAPAN:  # the answer key
+        f = F('mukta', int(40 * s))
+        txt(d, (w // 2, y), f'{big.title()}  =  {real}', f, CREAM)
+        y += int(62 * s)
+    txt(d, (w // 2, y + int(40 * s)), 'No visa. Same sukoon. Better mountains.', F('abril', int(50 * s)), GOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def japan_end(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    a = _art('auto-20261221-slogan-arumora-japan', int(w * 0.62), int(h * 0.36))
+    img.paste(a, ((w - a.width) // 2, _margin(w, h) + int(30 * s)), a)
+    y = int(h * 0.56)
+    txt(d, (w // 2, y), 'Your turn.', F('abril', int(110 * s)), CREAM)
+    txt(d, (w // 2, y + int(130 * s)), 'Japan-ise your pahadi town.', F('pacifico', int(64 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(220 * s)), 'Pithoragaru? Bagesuwaru? Nainitāru? Comment below.', F('mukta', int(40 * s)), CREAM)
+    pill(d, w // 2, y + int(290 * s), '10% OFF · CODE ROAMWISE10', F('bebas', int(64 * s)), RED, CREAM)
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(56 * s)), GOLD)
+    return img
+
+
+def kumaon_japan():
+    """Instagram carousel (1080x1350, 7 slides) + a 9:16 reel of the same beats, with Mohit's own ambient theme."""
+    slides = [japan_slide(k) for k in range(len(JAPAN))] + [japan_reveal(), japan_end()]
+    for n, im in enumerate(slides):
+        im.save(OUT / f'carousel-kumaon-japan-{n}.jpg', quality=88)
+    RW, RH = int(1080 * 1.12), int(1920 * 1.12)
+    scenes = [japan_slide(k, RW, RH) for k in range(len(JAPAN))] + [japan_reveal(RW, RH), japan_end(RW, RH)]
+    render_reel(scenes, AUDIO / 'ambient-theme-30s.mp3', 0, OUT / 'reel-kumaon-japan.mp4', dur=2.6)
+
+
 if __name__ == '__main__':
     import sys
     only = sys.argv[1:]
@@ -363,6 +444,8 @@ if __name__ == '__main__':
         saal_ka_hisaab()
     elif only == ['matrix']:
         pahadi_matrix()
+    elif only == ['japan']:
+        kumaon_japan()
     else:
         carousel(); pahadi_vs_plains()
     print('viral pieces written')

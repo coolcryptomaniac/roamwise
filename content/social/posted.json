@@ -305,6 +305,131 @@
       "buffer_asset_id": "6b2b6637084b6bffa11de47b",
       "drive_backup_id": "1gO2TvxrQXwzbLoaRUj1KYl2BTcltvGuc",
       "note": "Photos: Woodbook and Big Bro partner photos from assets/property-photos. Earlier IG/YT reminders errored with 'no mobile device linked'; today's may too until the Buffer app is linked."
+    },
+    {
+      "date": "2026-12-24",
+      "theme": "CREATORS JOIN (artists week; 17 Dec was Creator Circle)",
+      "item": "artist-join + featured artist spotlight: Aipan Art Rakhi (Rakhi, Haldwani; RoamWise Founding Artist)",
+      "cta": "https://roamwise.co.in/creators/join-artist.html (+ https://roamwise.co.in/creators/artists.html)",
+      "music": {
+        "title": "Lauh-Mukut Score: What the Fire Remembers",
+        "suno_id": "8bfebc03-6f30-427a-b3a1-018b2e1fe312",
+        "section": "132s-157s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2cb7c319ced2050a9710f6",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2cb7c3fbf01ead73f3df19",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2cb7c319ced2050a97110d",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "typefully_draft_id": 12936940,
+          "status": "draft awaiting approval"
+        }
+      },
+      "buffer_asset_id": "6b2cb7aca8521f015f9ae6b6",
+      "drive_backup_id": "10J7vWMaNro-jouYqXcyZ59IQOTh2YQd5",
+      "note": "Artwork images from assets/img/aipan-art-rakhi (credited on screen and in captions); Binsar photos from assets/editorial. Natasha Guleria not used (public figure). Every IG/YT reminder since 18 Dec has errored in Buffer with 'no mobile device linked'."
+    },
+    {
+      "date": "2026-12-25",
+      "theme": "SHOP",
+      "item": "Ghaam: The Third Temperature range (auto-20261221-slogan-ghaam: --hd hoodie ₹2,549, --sw sweatshirt ₹1,699, --kh kids' hoodie ₹1,199, --mg mug ₹649)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "Taal Ni Tutan (ताल नि टुटन)",
+        "suno_id": "924d8acf-2e5f-4128-bcdd-2946b1edbe16",
+        "section": "138s-163s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2e097f2b0a871074b29ec1",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2e097f1190b2fe8477e1ba",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2e09802b0a871074b29ec5",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Friday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b2e096937cd74197965ab2f",
+      "drive_backup_id": "1hg8n7z105VAgKnKd4i0SyUFzJ1ynsRoV",
+      "note": "Photos: shop mockups for the Ghaam range. Christmas Day; festival angle not used (Friday = SHOP)."
+    },
+    {
+      "date": "2026-12-26",
+      "theme": "STAY",
+      "item": "soulmate-homestay (Soulmate Homestay, Kotyura, Almora; signed partner; last featured 11 Dec in a trio)",
+      "cta": "https://roamwise.co.in/stays/almora/ (/stays/ still 404)",
+      "music": {
+        "title": "Pahadon Wali Valentine",
+        "suno_id": "8442e3d8-94b9-4be8-a4ea-cd20bdbfe3c2",
+        "section": "103s-128s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2f5a851190b2fe84e6221a",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2f5a8673b72b98a4fc8b26",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2f5a862b0a871074210b9d",
+          "status": "draft awaiting approval"
+        },
+        "x": "not prepared (Saturday)"
+      },
+      "buffer_asset": "6b2f5a7337cd741979672bf1",
+      "drive_backup": "1HBHtRRG8Ujtp_ygbOvuuIwnlCHoVaVxP"
+    },
+    {
+      "date": "2026-12-27",
+      "theme": "CREATORS JOIN (Sunday; no Indian festival/national day in the next 7 days; Creator Circle week, 24 Dec was artists)",
+      "item": "creator-circle (₹2,000 RoamWise Cash/month for 2 reels + 4 stories, 10% on code, Pro free, one seat per city)",
+      "cta": "https://roamwise.co.in/circle/",
+      "music": {
+        "title": "Hairpin Raat",
+        "suno_id": "7674e030-4a3a-4c88-b2ce-a013be17a488",
+        "section": "154s-179s"
+      },
+      "images": [
+        "assets/editorial/binsar-india/3.webp (CC BY-SA 4.0)",
+        "assets/property-photos/woodbook-snow.webp",
+        "assets/property-photos/woodbook-balcony-view.webp",
+        "assets/editorial/binsar-india/1.webp (CC BY-SA 3.0)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b30ac657c55a0d3257dc6e5",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b30ac666a8dfd2bf78e857f",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b30ac6608ffecf39ecbed03",
+          "status": "draft awaiting approval"
+        },
+        "x": "not prepared (Sunday; X Mon/Thu only)"
+      },
+      "buffer_asset": "6b30ac508612112007fe4033",
+      "drive_backup": "1I6D3T79aQz97C3ctXP5qctUzky-935wJ"
     }
   ]
 }

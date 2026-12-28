@@ -1,0 +1,44 @@
+name: Vibe Match learning (weekly)
+
+# Turns anonymous Vibe Match totals (Worker GET /vibe/stats) into ranking boosts in
+# vibe/learned.json, so listings each travel personality actually opens rise over time.
+# No secrets: the stats endpoint is public and holds only daily totals.
+# Commits only when the boosts change; that push redeploys the static site.
+
+on:
+  schedule:
+    - cron: '17 21 * * 0'   # Monday 02:47 IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write   # start the Pages deploy right away (pushes by this token do not trigger it)
+
+concurrency:
+  group: vibe-learn
+  cancel-in-progress: false
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Build learned.json
+        run: node tools/vibe-learn.mjs
+      - name: Check
+        run: node --test tests/vibe-match.test.mjs tests/vibe-events.test.mjs
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- vibe/learned.json; then echo "No change"; exit 0; fi
+          git config user.name "roamwise-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add vibe/learned.json
+          git commit -m "Vibe Match: weekly learned ranking update"
+          git push
+          gh workflow run static.yml --ref main || echo "::warning::deploy not started; the daily scheduled deploy will pick it up"
+        env:
+          GH_TOKEN: ${{ github.token }}

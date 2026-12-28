@@ -56,6 +56,7 @@
      POST /admin/creator/ig-rating     admin-only: rate a creator from Instagram Business Discovery -> handlers/creator-rating.js
      POST /admin/creator/public-check  admin-only: YouTube Data API numbers + web footprint links -> handlers/creator-public-check.js
      POST /nomad/advise                public: Workers AI explains Nomad Match picks (cached, capped) -> handlers/nomad-ai.js
+     GET  /admin/people/money, POST /admin/users/identity   admin-only: Creator Circle + money profiles, fill in missing emails -> handlers/people-admin.js
      GET  /admin/ledger, POST /admin/ledger/run   admin-only read-only company ledger -> handlers/company-ledger.js
      GET  /admin/shop/kpis              admin-only shop revenue, cost and profit per order -> handlers/company-ledger.js + lib/shop-kpi.js
      GET/POST /admin/shop/referrers     admin-only shop sales links list (private R2) -> lib/shop-referrers.js
@@ -72,7 +73,7 @@
    decides whether the app talks to the Worker at all.
    ========================================================================= */
 
-import { handleCreators } from './lib/shop-creators.js';
+import { handleCreators, runCreatorAutoCredit } from './lib/shop-creators.js';
 import { handleAtelier } from './lib/shop-atelier.js';
 import { handleArtInbox as handleArtDrop } from './handlers/art-inbox.js';
 import { CORS, json } from './lib/http.js';
@@ -88,6 +89,7 @@ import { handleReferral, runReferralRewards } from './handlers/referrals.js';
 import { handleContests, runContests } from './handlers/contests.js';
 import { handleEarnings } from './handlers/earnings.js';
 import { handlePayrun, runMonthlyPayrun } from './handlers/payrun.js';
+import { handlePeopleAdmin } from './handlers/people-admin.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
@@ -155,6 +157,7 @@ import { handleNearPush, runNearPush } from './handlers/near-push.js';
 import { handleMatch } from './handlers/match-swipe.js';
 import { handleI18n, runI18nCron } from './handlers/i18n.js';
 import { handleAff } from './handlers/aff.js';
+import { handleVibeEvents } from './handlers/vibe-events.js';
 import { handleCreatorRating } from './handlers/creator-rating.js';
 import { handleCreatorPublicCheck } from './handlers/creator-public-check.js';
 import { handleNomadAdvise } from './handlers/nomad-ai.js';
@@ -318,6 +321,7 @@ export default {
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
     if(path === 'referral/me' || path === 'referral/claim' || path === 'referral/welcome') return handleReferral(request, env, path);
     if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
+    if(path === 'admin/people/money' || path === 'admin/people/circle-config' || path === 'admin/users/identity') return handlePeopleAdmin(request, env, path); // Creator Circle + money profiles, missing-email lookup
     if(path === 'earnings/payee' || path === 'admin/payrun' || path.startsWith('admin/payrun/')) return handlePayrun(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);
@@ -402,6 +406,7 @@ export default {
     if(path === 'push/near') return handleNearPush(request, env);
     if(path.startsWith('i18n/')) return handleI18n(request, env, path);
     if(path.startsWith('aff/')) return handleAff(request, env, path, ctx);   // partner-offer counters and switches (anonymous totals)
+    if(path === 'vibe/event' || path === 'vibe/stats') return handleVibeEvents(request, env, path, ctx);   // Vibe Match learning counters (anonymous totals)
     if(path === 'voice/pahari/status') return json(await pahariVoiceStatus(env));
     if(path === 'voice/pahari') return handlePahariVoice(request, env);
     if(path === 'match/me' || path === 'match/names' || path === 'match/deck' || path === 'match/swipe' || path === 'match/report') return handleMatch(request, env, path);
@@ -484,6 +489,8 @@ export default {
       /* Monthly creator/artist/partner payouts with TDS. Does nothing while the admin switch (payrun:cfg) is off. */
       try{ await runCapitalGuard(env); }catch(e){ /* retried next hour */ }
       try{ await runMonthlyPayrun(env); }catch(e){ /* retried next hour */ }
+      /* Creator Circle: commission on code orders becomes RoamWise Cash once a month, within the monthly limit. */
+      try{ await runCreatorAutoCredit(env); }catch(e){ /* retried next hour */ }
       try{ await runKvBackup(env); }catch(e){ /* resumes next hour */ }
       /* Group "pay your share": pots past their deadline refund every paid member to their own wallet. */
       try{ await runGroupPots(env); }catch(e){ /* retried next hour */ }
