@@ -57,7 +57,11 @@ export async function mappls(env, { method = 'GET', path, body, units = 1, ip },
     res = await doFetch(MAPPLS_BASE + path, { method, headers: { 'X-Mappls-Key': env.MAPPLS_API_KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: payload || undefined });
   } catch { return { ok: false, error: 'unreachable' }; }
   if (res.status === 429) return { ok: false, error: 'rate_limited', message: 'Road times are busy right now. Try again in a minute.' };
-  if (!res.ok) return { ok: false, error: 'mappls_' + res.status };
+  if (!res.ok) {
+    let code = '', message = '';
+    try { const e = (await res.json()).error || {}; code = e.code || ''; message = String(e.message || '').slice(0, 200); } catch {}
+    return { ok: false, error: 'mappls_' + res.status + (code ? '_' + code : ''), detail: message };
+  }
   const text = await res.text();
   let data; try { data = JSON.parse(text); } catch { return { ok: false, error: 'bad_answer' }; }
   const cc = res.headers.get('Cache-Control') || '';
@@ -124,10 +128,27 @@ export async function geocode(env, q, opts = {}, deps = {}) {
   return { ok: true, place: { name, region: [a.district, a.state].filter(Boolean).join(', '), lat: it.location.lat, lng: it.location.lng, source: 'mappls' } };
 }
 
-/** Drive times by car from one point to many. Returns [{minutes, km}|null] in the order of `to`. */
+export function crowKm(a, b) {
+  const p = Math.PI / 180, x = Math.sin((b.lat - a.lat) * p / 2) ** 2 + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin((b.lng - a.lng) * p / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+
+/** Drive times by car from one point to many. Returns [{minutes, km}|null] in the order of `to`.
+ *  Mappls answers a table of up to 9 cells with real routes (same as directions); bigger tables give free-flow
+ *  approximations ("no bends, slopes or time of day") for points at most 500 km apart. opts.exact keeps every call
+ *  at <= 9 cells so each time is a real route. */
 export async function driveTimes(env, from, to, opts = {}, deps = {}) {
   const dest = to.slice(0, MAX_TO);
   if (!dest.length) return { ok: true, times: [] };
+  if (opts.exact && dest.length > 9) {
+    const parts = [];
+    for (let i = 0; i < dest.length; i += 9) {
+      const r = await driveTimes(env, from, dest.slice(i, i + 9), { ...opts, exact: false }, deps);
+      if (!r.ok) return r;
+      parts.push(...r.times);
+    }
+    return { ok: true, times: parts };
+  }
   const r = await mappls(env, { method: 'POST', path: '/v1/matrix', ip: opts.ip, units: matrixUnits(1, dest.length),
     body: { origins: [{ lat: from.lat, lng: from.lng }], destinations: dest.map(p => ({ lat: p.lat, lng: p.lng })), profile: 'car' } }, deps);
   if (!r.ok) return r;
