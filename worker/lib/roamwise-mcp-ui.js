@@ -87,8 +87,8 @@ const HOSTS=new Set(['www.roamwise.co.in','roamwise.co.in','roamwise-api.founder
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function send(method,params,id){parent.postMessage({jsonrpc:'2.0',method,params,...(id!==undefined?{id}:{})},'*')}
 function allowedUrl(raw){try{const u=new URL(raw);return u.protocol==='https:'&&HOSTS.has(u.hostname)?u.href:null}catch{return null}}
-function open(raw){const url=allowedUrl(raw);if(!url)return;send('ui/open-link',{url},++serial)}
-function tool(name,args){return new Promise((resolve,reject)=>{const id=++serial;requests.set(id,{resolve,reject});send('tools/call',{name,arguments:args},id);setTimeout(()=>{if(requests.has(id)){requests.delete(id);reject(Error('Chat host did not return a quote. Please continue on RoamWise.'))}},14000)})}
+function open(raw){const url=allowedUrl(raw);if(!url)return;if(window.openai?.openExternal){try{window.openai.openExternal({href:url});return}catch{}}send('ui/open-link',{url},++serial)}
+function tool(name,args){if(window.openai?.callTool)return Promise.resolve(window.openai.callTool(name,args)).then(r=>r&&(r.structuredContent||r.content)?r:{structuredContent:r});return new Promise((resolve,reject)=>{const id=++serial;requests.set(id,{resolve,reject});send('tools/call',{name,arguments:args},id);setTimeout(()=>{if(requests.has(id)){requests.delete(id);reject(Error('Chat host did not return a quote. Please continue on RoamWise.'))}},14000)})}
 function money(paise){return '₹'+(Number(paise)/100).toLocaleString('en-IN',{maximumFractionDigits:2})}
 function kind(i){return i.category==='product'?'Merchandise':i.category==='artist'?'Featured creator':i.category==='stay'?'Handpicked stay':i.category==='package'?'Curated experience':i.category==='itinerary'?'Shareable itinerary':i.category==='village'?'Himalayan village':'Travel copilot'}
 function eligibleImage(url){try{const u=new URL(url);return u.protocol==='https:'&&HOSTS.has(u.hostname)}catch{return false}}
@@ -223,7 +223,11 @@ window.addEventListener('message',e=>{
 });
 document.getElementById('prev').onclick=()=>rail.scrollBy({left:-300,behavior:'smooth'});
 document.getElementById('next').onclick=()=>rail.scrollBy({left:300,behavior:'smooth'});
-if(window.openai?.toolOutput)accept({structuredContent:window.openai.toolOutput});
+// ChatGPT Apps SDK bridge: data and theme can arrive after load via openai:set_globals.
+let seen=null;
+function fromOpenAI(g){if(!g)return;if(g.theme)applyContext({theme:g.theme});const out=g.toolOutput;if(out&&out!==seen){seen=out;accept(out.structuredContent||out.content?out:{structuredContent:out})}}
+if(window.openai)fromOpenAI(window.openai);
+window.addEventListener('openai:set_globals',e=>fromOpenAI(e.detail?.globals||window.openai));
 send('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'roamwise-discovery',version:'3.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}},1);
 })();
 </script></body></html>`;
