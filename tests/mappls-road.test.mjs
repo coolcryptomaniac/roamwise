@@ -70,3 +70,21 @@ test('road endpoints: times, reachable featured villages and creator briefs carr
   const off = await handleRoad(new Request('https://x/road/times?from=Delhi&to=1,1'), {}, 'road/times', deps);
   assert.equal(off.status, 503);
 });
+
+test('a city wins over a shop or market with the same name, and to= can be a place name', async () => {
+  const fetch = async (url, init = {}) => {
+    if (url.includes('/v1/geocode')) {
+      const q = new URL(url).searchParams.get('q');
+      if (q.startsWith('Delhi')) return new Response(JSON.stringify({ items: [
+        { name: 'Dilli Haat INA', kind: 'poi', location: { lat: 28.57, lng: 77.2 } },
+        { name: 'Delhi', kind: 'locality', location: { lat: 28.65, lng: 77.23 } }] }));
+      return new Response(JSON.stringify({ items: [{ name: 'Kausani', kind: 'village', location: { lat: 29.84, lng: 79.6 } }] }));
+    }
+    const n = JSON.parse(init.body).destinations.length;
+    return new Response(JSON.stringify({ durationsS: [Array(n).fill(33240)], distancesM: [Array(n).fill(426700)] }));
+  };
+  const d = await geocode(env, 'Delhi', {}, { fetch, cache: null });
+  assert.equal(d.place.name, 'Delhi');
+  const r = await (await handleRoad(new Request('https://x/road/times?from=Delhi&to=Kausani'), env, 'road/times', { fetch, cache: null })).json();
+  assert.equal(r.to.name, 'Kausani'); assert.equal(r.times[0].text, '9 h 14 min'); assert.equal(r.times[0].km, 426.7);
+});

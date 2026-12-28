@@ -80,9 +80,13 @@ export async function geocode(env, q, opts = {}, deps = {}) {
   if (pt) return { ok: true, place: { name: opts.label || 'your location', ...pt } };
   const text = String(q || '').trim().slice(0, 80);
   if (text.length < 2) return { ok: false, error: 'bad_from' };
-  const r = await mappls(env, { path: '/v1/geocode?' + new URLSearchParams({ q: /india/i.test(text) ? text : text + ', India', limit: '1' }), ip: opts.ip }, deps);
+  const r = await mappls(env, { path: '/v1/geocode?' + new URLSearchParams({ q: /india/i.test(text) ? text : text + ', India', limit: '5' }), ip: opts.ip }, deps);
   if (!r.ok) return r;
-  const it = (r.data.items || [])[0];
+  const items = r.data.items || [], low = text.toLowerCase().replace(/,.*$/, '').trim();
+  // A city or town, not a shop or market that shares its name ("Delhi" must not become "Dilli Haat").
+  const AREA = /^(locality|city|town|village|district|state|region|admin|place)/i;
+  const it = items.find(x => AREA.test(x.kind || '') && String(x.name || '').toLowerCase() === low)
+    || items.find(x => AREA.test(x.kind || '')) || items.find(x => String(x.name || '').toLowerCase() === low) || items[0];
   if (!it || !it.location) return { ok: false, error: 'not_found', message: 'Could not find ' + text + '.' };
   const a = it.address || {};
   return { ok: true, place: { name: it.name || text, region: [a.district, a.state].filter(Boolean).join(', '), lat: it.location.lat, lng: it.location.lng } };
