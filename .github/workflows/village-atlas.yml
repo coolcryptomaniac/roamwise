@@ -19,7 +19,7 @@ on:
         default: 'false'
   schedule:
     - cron: '17 3 2 1 *'   # 2 January every year, 08:47 IST: full rebuild, then batches
-    - cron: '41 21 * * 6'  # Sundays 03:11 IST: restarts the batch chain if it ever stopped
+    - cron: '41 21 * * 6'  # Sundays 03:11 IST: photo watch (re-checks villages without their own photo) + restarts the chain
     - cron: '23 20 * * *'  # daily 01:53 IST: climate normals while still missing (the climate server is flaky), plus a batch
   push:
     branches: [main]
@@ -37,10 +37,13 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+      # Photo watch: the weekly run looks again for real photos of villages that still show a district image.
+      RECHECK: ${{ github.event.schedule == '41 21 * * 6' && '30' || '0' }}
       GH_TOKEN: ${{ github.token }}
       BATCH: ${{ github.event.inputs.batch || '150' }}
       CHAIN: ${{ github.event.inputs.chain || 'true' }}
@@ -72,20 +75,30 @@ jobs:
       - name: Find licensed Commons photos (one batch)
         timeout-minutes: 40
         continue-on-error: true
-        run: python3 tools/village-atlas/fetch_photos.py --max "$BATCH" --download /tmp/village-photos 
+        run: python3 tools/village-atlas/fetch_photos.py --max "$BATCH" --download /tmp/village-photos --recheck-days "$RECHECK"
       - name: Exact village photos from Wikidata (GeoNames id -> image / Commons category)
         timeout-minutes: 30
         continue-on-error: true
-        run: python3 tools/village-atlas/wikidata_photos.py --max 1000 --download /tmp/village-photos
+        run: python3 tools/village-atlas/wikidata_photos.py --max 1000 --download /tmp/village-photos --recheck-days "$RECHECK"
+      - name: Street-level photos from Mapillary (only when the MAPILLARY_TOKEN secret is set)
+        timeout-minutes: 15
+        continue-on-error: true
+        run: python3 tools/village-atlas/mapillary_photos.py --max 600 --download /tmp/village-photos
       - name: Choose one honest image per village (no space photos, no photo reused) and copy picks to R2
         continue-on-error: true
         run: python3 tools/village-atlas/curate_photos.py --download /tmp/village-photos
-      - name: District map + district photo for villages without their own photo
-        timeout-minutes: 30
+      - name: Keep district boundaries and district photo pools between runs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/geoboundaries
+          key: village-atlas-geo-v2-${{ github.run_id }}
+          restore-keys: village-atlas-geo-v2-
+      - name: District map + a different district photo for each village without its own photo
+        timeout-minutes: 50
         continue-on-error: true
         run: |
           fc-list 2>/dev/null | grep -qi dejavu || sudo apt-get install -y -qq fonts-dejavu-core >/dev/null || true
-          python3 tools/village-atlas/render_maps.py --out /tmp/village-maps --cache /tmp/geoboundaries --max 3000
+          python3 tools/village-atlas/render_maps.py --out /tmp/village-maps --cache /tmp/geoboundaries --max 900 --remaining /tmp/maps-left
           python3 tools/village-atlas/curate_photos.py
       - name: Back up this batch's photos to R2 (8 at a time)
         timeout-minutes: 15
@@ -114,6 +127,7 @@ jobs:
           set -- $(python3 -c "import json,os;m=json.load(open('itinerary-library/villages/manifest.json'));f='itinerary-library/villages/photos.json';c=len(json.load(open(f))['checked']) if os.path.exists(f) else 0;print(m['total']-c, c)")
           left=$1; now=$2
           echo "left=$left" >> "$GITHUB_OUTPUT"; echo "checked_now=$((now - before))" >> "$GITHUB_OUTPUT"
+          echo "maps_left=$(cat /tmp/maps-left 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
           echo "This batch checked $((now - before)) villages; $left still to check."
           python3 tools/village-atlas/build_village_pages.py
           python3 tools/village-atlas/build_mcp_index.py
@@ -146,7 +160,7 @@ jobs:
           for f in itinerary-library/villages/*.json; do wrangler r2 object put "roamwise-records/village-atlas/$day/$(basename "$f")" --file "$f" --content-type application/json --remote >/dev/null; done
       - name: Start the next batch
         # Stops on its own when every village is checked, or when Commons slowed us down (fewer than 5 villages done).
-        if: env.CHAIN == 'true' && steps.save.outputs.saved == 'true' && steps.save.outputs.left != '0' && fromJSON(steps.save.outputs.checked_now || '0') >= 5
+        if: env.CHAIN == 'true' && steps.save.outputs.saved == 'true' && ((steps.save.outputs.left != '0' && fromJSON(steps.save.outputs.checked_now || '0') >= 5) || fromJSON(steps.save.outputs.maps_left || '0') > 0)
         run: |
-          echo "${{ steps.save.outputs.left }} villages still to check; starting the next batch."
+          echo "${{ steps.save.outputs.left }} villages still to check, ${{ steps.save.outputs.maps_left }} maps still to draw; starting the next batch."
           gh workflow run village-atlas.yml --ref main -f batch="$BATCH" -f chain=true -f rebuild=false

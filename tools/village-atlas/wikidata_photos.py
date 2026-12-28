@@ -64,10 +64,16 @@ def describe(data, src):
     return out
 
 
-def run(max_n, download=None, get=None, sleep=1.0):
+def run(max_n, download=None, get=None, sleep=1.0, recheck_days=0):
     store = fp.DIR / 'photos.json'
     db = json.loads(store.read_text()) if store.exists() else {'schema': 1, 'photos': {}, 'checked': {}}
     seen = db.setdefault('wikidata', {})
+    if recheck_days:  # photo watch: Wikidata gains images over time
+        imgs = fp.DIR / 'images.json'
+        own = {k for k, i in (json.loads(imgs.read_text()).get('images', {}) if imgs.exists() else {}).items() if i.get('kind') == 'photo'}
+        cutoff = (datetime.date.today() - datetime.timedelta(days=recheck_days)).isoformat()
+        for vid in [k for k, d in seen.items() if k not in own and d < cutoff]:
+            seen.pop(vid)
     todo = []
     for region in json.loads((fp.DIR / 'manifest.json').read_text())['regions']:
         todo += [v for v in json.loads((fp.DIR / (region + '.json')).read_text())['villages'] if v['id'] not in seen and v['id'].startswith('gn')]
@@ -119,4 +125,5 @@ def run(max_n, download=None, get=None, sleep=1.0):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--max', type=int, default=3000); ap.add_argument('--download')
-    a = ap.parse_args(); run(a.max, a.download)
+    ap.add_argument('--recheck-days', type=int, default=0)
+    a = ap.parse_args(); run(a.max, a.download, recheck_days=a.recheck_days)

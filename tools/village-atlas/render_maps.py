@@ -6,7 +6,9 @@ map panel showing the state outline, the district highlighted, and a pin at the 
 Without a district photo the map fills the image. The district is found by point-in-polygon on the village
 coordinates, not from the text field, so a mislabelled district is corrected here.
 
-Sources: geoBoundaries gbOpen IND ADM1/ADM2 (CC BY 4.0), Wikidata district images (Commons, free licences).
+Sources: geoBoundaries gbOpen IND ADM1/ADM2 (CC BY 4.0); district photos from the district's Commons category tree
+(found via Wikidata) and nearby Commons photos, all free-licensed. Each village gets a DIFFERENT district photo,
+the nearest unused one, until a district runs out of photos.
 Writes itinerary-library/villages/maps.json; --out DIR saves the WebP files for R2 (villages/maps/<id>.webp).
 
   python3 tools/village-atlas/render_maps.py --out /tmp/village-maps [--max 3000] [--only gn123,gn456]
@@ -17,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / 'itinerary-library' / 'villages'
 UA = 'RoamWiseVillageAtlas/1.0 (https://roamwise.co.in; support@roamwise.co.in)'
-VERSION = 1
+VERSION = 2  # 2: a different district photo for each village
 W, H, SS = 1280, 800, 2  # output size and supersampling factor
 GB_API = 'https://www.geoboundaries.org/api/current/gbOpen/IND/{level}/'
 GB_RAW = 'https://github.com/wmgeolab/geoBoundaries/raw/main/releaseData/gbOpen/IND/{level}/geoBoundaries-IND-{level}_simplified.geojson'
@@ -108,47 +110,155 @@ def load_boundaries(cache):
 
 
 # ---------------------------------------------------------------- district photos
-def district_photos(shapes, cache, get_json=None):
-    """{district shapeName: photo record} from Wikidata districts of India that have an image (P18)."""
-    f = Path(cache) / 'district-photos.json'
-    if f.exists():
-        return json.loads(f.read_text())
-    q = ('SELECT ?d ?label ?coord ?img WHERE { ?d wdt:P31/wdt:P279* wd:Q1149652 ; wdt:P625 ?coord ; wdt:P18 ?img . '
-         'OPTIONAL { ?d rdfs:label ?label FILTER(lang(?label)="en") } }')
-    get_json = get_json or (lambda url, data: json.loads(fetch(url, data, 'application/sparql-results+json')))
+FREE_LIC = re.compile(r'^(cc0|public domain|pd|cc by(-sa)?( [\d.]+)?( \w+)?)$', re.I)
+NOT_PHOTO = re.compile(r'map|locator|diagram|logo|flag|emblem|seal|chart|graph|\.svg$|\.gif$|\.pdf$|\.tif|^ISS\d|view of (earth|india)|'
+                       r'satellite|selfie|portrait|idol|murti|statue', re.I)
+COMMONS = 'https://commons.wikimedia.org/w/api.php'
+
+
+def _clean(x): return re.sub(r'<[^>]+>', '', x or '').strip()
+
+
+def _records(data):
+    """Commons API pages -> free-licensed landscape photo records with coordinates when known."""
+    out = []
+    for page in (data.get('query', {}).get('pages') or {}).values():
+        info = (page.get('imageinfo') or [{}])[0]; meta = info.get('extmetadata') or {}
+        title = page.get('title', '')[5:]
+        lic = _clean((meta.get('LicenseShortName') or {}).get('value'))
+        author = _clean((meta.get('Artist') or {}).get('value'))[:80] or 'Unknown author'
+        if not FREE_LIC.match(lic) or NOT_PHOTO.search(title) or re.search(r'nasa|earth science and remote sensing', author, re.I):
+            continue
+        if info.get('width', 0) < 900 or info.get('width', 0) < info.get('height', 1) or not info.get('thumburl'):
+            continue
+        c = (page.get('coordinates') or [{}])[0]
+        out.append({'f': title, 't': info['thumburl'], 'p': info.get('descriptionurl', ''), 'l': lic, 'a': author,
+                    'la': c.get('lat'), 'lo': c.get('lon')})
+    return out
+
+
+def _category_files(cat, get, limit=200):
+    params = {'action': 'query', 'format': 'json', 'generator': 'categorymembers', 'gcmtitle': 'Category:' + cat, 'gcmtype': 'file',
+              'gcmlimit': limit, 'prop': 'imageinfo|coordinates', 'iiprop': 'url|size|extmetadata', 'iiurlwidth': 1600}
+    return _records(get(COMMONS + '?' + urllib.parse.urlencode(params)))
+
+
+def _subcats(cat, get, limit=25):
+    params = {'action': 'query', 'format': 'json', 'list': 'categorymembers', 'cmtitle': 'Category:' + cat, 'cmtype': 'subcat', 'cmlimit': limit}
+    data = get(COMMONS + '?' + urllib.parse.urlencode(params))
+    return [m['title'][9:] for m in data.get('query', {}).get('categorymembers', [])]
+
+
+def district_items(shapes, get_json):
+    """{district shapeName: {'cat': Commons category, 'img': P18 file}} from Wikidata, matched by point-in-polygon."""
+    q = ('SELECT ?d ?coord ?img ?cat WHERE { ?d wdt:P31/wdt:P279* wd:Q1149652 ; wdt:P625 ?coord . '
+         'OPTIONAL { ?d wdt:P18 ?img } OPTIONAL { ?d wdt:P373 ?cat } }')
     res = get_json('https://query.wikidata.org/sparql', urllib.parse.urlencode({'query': q, 'format': 'json'}).encode())
-    picks = {}
+    out = {}
     for b in res.get('results', {}).get('bindings', []):
         m = re.match(r'Point\(([-\d.]+) ([-\d.]+)\)', b['coord']['value'])
         if not m:
             continue
         name, _ = shapes.district(float(m.group(1)), float(m.group(2)))
-        title = urllib.parse.unquote(b['img']['value'].rsplit('/', 1)[-1]).replace('_', ' ')
-        if name and name not in picks and not re.search(r'map|locator|\.svg$', title, re.I):
-            picks[name] = {'f': title, 'wd': b['d']['value'], 'label': b.get('label', {}).get('value', name)}
-    # Licence and author for each chosen file (Commons, 40 titles per request).
-    names = list(picks)
-    for i in range(0, len(names), 40):
-        chunk = names[i:i + 40]
-        params = {'action': 'query', 'format': 'json', 'prop': 'imageinfo', 'iiprop': 'url|size|extmetadata', 'iiurlwidth': 1600,
-                  'titles': '|'.join('File:' + picks[n]['f'] for n in chunk)}
+        if not name:
+            continue
+        row = out.setdefault(name, {'cat': None, 'img': None})
+        if b.get('cat') and not row['cat']:
+            row['cat'] = b['cat']['value']
+        if b.get('img') and not row['img']:
+            row['img'] = urllib.parse.unquote(b['img']['value'].rsplit('/', 1)[-1]).replace('_', ' ')
+    return out
+
+
+def district_pools(shapes, cache, needed, extra=None, get=None, get_json=None, per_district=300, sleep=1.0):
+    """{district: [photo records]} — many different free-licensed photos of each district.
+
+    Sources, in order: the district's Commons category and its subcategories (towns, temples, lakes, valleys),
+    and Commons photos already found near this district's villages (extra). Cached in the cache dir so later
+    runs only fetch districts they have not seen.
+    """
+    f = Path(cache) / 'district-pools.json'
+    pools = json.loads(f.read_text()) if f.exists() else {}
+    get = get or (lambda url: json.loads(fetch(url)))
+    get_json = get_json or (lambda url, data: json.loads(fetch(url, data, 'application/sparql-results+json')))
+    todo = [d for d in needed if d not in pools]
+    items = {}
+    if todo:
         try:
-            data = json.loads(fetch('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(params)))
+            items = district_items(shapes, get_json)
         except Exception as e:
-            print('Commons metadata failed:', e); continue
-        by_title = {p.get('title', '')[5:]: p for p in (data.get('query', {}).get('pages') or {}).values()}
-        norm = {n['from']: n['to'] for n in data.get('query', {}).get('normalized', [])}
-        for n in chunk:
-            page = by_title.get(norm.get('File:' + picks[n]['f'], 'File:' + picks[n]['f'])[5:])
-            info = ((page or {}).get('imageinfo') or [{}])[0]; meta = info.get('extmetadata') or {}
-            lic = re.sub(r'<[^>]+>', '', (meta.get('LicenseShortName') or {}).get('value', '')).strip()
-            if not re.match(r'^(cc0|public domain|pd|cc by(-sa)?( [\d.]+)?( \w+)?)$', lic, re.I) or not info.get('thumburl'):
-                picks.pop(n); continue
-            picks[n].update({'t': info['thumburl'], 'p': info.get('descriptionurl', ''), 'l': lic,
-                             'a': re.sub(r'<[^>]+>', '', (meta.get('Artist') or {}).get('value', '')).strip()[:80] or 'Unknown author'})
-        time.sleep(1)
-    f.write_text(json.dumps(picks, ensure_ascii=False))
-    return picks
+            print('Wikidata district lookup failed:', e)
+    for d in todo:
+        recs, seen = [], set()
+        def add(rs):
+            for r in rs:
+                if r['f'] not in seen:
+                    seen.add(r['f']); recs.append(r)
+        it = items.get(d) or {}
+        cats = [it['cat']] if it.get('cat') else []
+        cats += [f'{d} district', d]  # common Commons naming, tried when Wikidata has no category
+        for cat in dict.fromkeys(cats):
+            try:
+                add(_category_files(cat, get)); time.sleep(sleep)
+                for sub in _subcats(cat, get)[:20]:
+                    if len(recs) >= per_district:
+                        break
+                    add(_category_files(sub, get, 60)); time.sleep(sleep)
+            except Exception as e:
+                print('Commons category failed', cat, e)
+            if len(recs) >= 40:
+                break
+        if it.get('img'):
+            try:
+                params = {'action': 'query', 'format': 'json', 'titles': 'File:' + it['img'], 'prop': 'imageinfo|coordinates',
+                          'iiprop': 'url|size|extmetadata', 'iiurlwidth': 1600}
+                add(_records(get(COMMONS + '?' + urllib.parse.urlencode(params)))); time.sleep(sleep)
+            except Exception:
+                pass
+        pools[d] = recs[:per_district]
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(pools, ensure_ascii=False))
+    out = {d: list(pools.get(d, [])) for d in needed}
+    for d, recs in (extra or {}).items():  # nearby Commons photos not used as any village's own photo
+        if d in out:
+            have = {r['f'] for r in out[d]}
+            out[d] += [r for r in recs if r['f'] not in have]
+    return out
+
+
+def assign_district_photos(rows, pools, used_files=()):
+    """rows: [(village, district)]. Gives every village a different district photo where the pool allows,
+    nearest first (photos without coordinates count as 60 km away); only when a district runs out of photos
+    is one reused, choosing the least-used photo nearest the village."""
+    def km(v, r):
+        if r.get('la') is None:
+            return 60.0
+        return haversine(float(v['la']), float(v['lo']), r['la'], r['lo'])
+    pick, uses = {}, {}
+    by_d = {}
+    for v, d in rows:
+        by_d.setdefault(d, []).append(v)
+    for d, vs in by_d.items():
+        pool = [r for r in pools.get(d, []) if r['f'] not in used_files]
+        if not pool:
+            continue
+        pairs = sorted((km(v, r), v['id'], i) for v in vs for i, r in enumerate(pool))
+        taken = set()
+        for dist, vid, i in pairs:
+            if vid not in pick and i not in taken:
+                pick[vid] = (pool[i], round(dist, 1) if dist < 60 else None); taken.add(i); uses[pool[i]['f']] = 1
+        for v in vs:
+            if v['id'] not in pick:
+                r = min(pool, key=lambda r: (uses.get(r['f'], 0), km(v, r)))
+                uses[r['f']] = uses.get(r['f'], 0) + 1
+                dist = km(v, r); pick[v['id']] = (r, round(dist, 1) if dist < 60 else None)
+    return pick
+
+
+def haversine(a, b, c, d):
+    p = math.pi / 180
+    x = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
+    return 12742 * math.asin(math.sqrt(x))
 
 
 # ---------------------------------------------------------------- drawing
@@ -236,49 +346,84 @@ def villages():
     return out
 
 
-def run(out_dir, cache, max_n=3000, only=None, shapes=None, dphotos=None, image_loader=None):
+def run(out_dir, cache, max_n=3000, only=None, shapes=None, pools=None, image_loader=None, remaining_file=None):
     from PIL import Image
     store = DIR / 'maps.json'
     db = json.loads(store.read_text()) if store.exists() else {'schema': 1, 'maps': {}}
     images = json.loads((DIR / 'images.json').read_text()).get('images', {}) if (DIR / 'images.json').exists() else {}
+    own = {vid: i['f'] for vid, i in images.items() if i.get('kind') == 'photo'}
     shapes = shapes or load_boundaries(cache)
-    dphotos = dphotos if dphotos is not None else district_photos(shapes, cache)
     image_loader = image_loader or (lambda url: Image.open(io.BytesIO(fetch(url))))
-    photo_cache, done = {}, 0
-    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    # Every village without its own photo, with its real district (point-in-polygon).
+    rows = []
     for v in villages():
+        if v['id'] in own or (only and v['id'] not in only):
+            continue
+        lon, lat = float(v['lo']), float(v['la'])
+        rows.append((v, shapes.district(lon, lat)[0]))
+    needed = sorted({d for _, d in rows if d})
+    if pools is None:
+        extra = nearby_extra(rows, set(own.values()))
+        pools = district_pools(shapes, cache, needed, extra)
+    picks = assign_district_photos([(v, d) for v, d in rows if d], pools, set(own.values()))
+    done = 0
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    for v, dname in rows:
+        pick = picks.get(v['id'])
+        key = pick[0]['f'] if pick else None
+        cur = db['maps'].get(v['id'], {})
+        if not only and cur.get('v') == VERSION and cur.get('photo') in (key, f'failed:{key}'):
+            continue  # this exact image is already drawn (or its photo would not download; the map alone was drawn)
         if done >= max_n:
             break
-        if only and v['id'] not in only:
-            continue
-        if not only and (images.get(v['id'], {}).get('kind') == 'photo' or db['maps'].get(v['id'], {}).get('v') == VERSION):
-            continue  # has its own photo, or its map is current
         lon, lat = float(v['lo']), float(v['la'])
         sname, srings = shapes.state(lon, lat)
-        dname, drings = shapes.district(lon, lat)
+        _, drings = shapes.district(lon, lat)
         if not srings:
             print('no state outline for', v['id'], v['n']); continue
-        ph = dphotos.get(dname) if dname else None
         img = None
-        if ph:
-            if dname not in photo_cache:
-                try:
-                    photo_cache[dname] = image_loader(ph['t']); time.sleep(0.5)
-                except Exception as e:
-                    print('district photo failed', dname, e); photo_cache[dname] = None
-            img = photo_cache[dname]
+        if pick:
+            try:
+                img = image_loader(pick[0]['t']); time.sleep(0.3)
+            except Exception as e:
+                print('district photo failed', v['id'], e)
         pic = render(v, sname, srings, shapes.districts_in(srings), dname, drings, img)
         pic.save(out / f"{v['id']}.webp", 'WEBP', quality=78, method=6)
-        credit = MAP_CREDIT + (f" · District photo: {ph['a']}, {ph['l']}" if img is not None else '')
+        r, km = (pick if img is not None else (None, None))
+        credit = MAP_CREDIT + (f" · District photo: {r['a']}, {r['l']}" + (f', {km:g} km from the village' if km else '') if r else '')
         db['maps'][v['id']] = {'v': VERSION, 'r2': f"villages/maps/{v['id']}.webp", 'district': dname, 'state': sname,
-                               'credit': credit[:160], 'licence': ph['l'] if img is not None else 'CC BY 4.0',
-                               'page': ph['p'] if img is not None else 'https://www.geoboundaries.org/'}
+                               'photo': key if r else (f'failed:{key}' if key else None), 'photoKm': km if r else None,
+                               'credit': credit[:200], 'licence': r['l'] if r else 'CC BY 4.0',
+                               'page': r['p'] if r else 'https://www.geoboundaries.org/'}
         done += 1
         if done % 50 == 0:
             save(db, store)
     save(db, store)
-    print(f'render_maps: drew {done} location images; {len(db["maps"])} villages have one')
+    def current(vid):
+        m = db['maps'].get(vid, {}); want = (picks.get(vid) or ({},))[0].get('f')
+        return m.get('v') == VERSION and m.get('photo') in (want, f'failed:{want}')
+    left = sum(1 for v, _ in rows if not current(v['id']))
+    print(f'render_maps: drew {done} location images; {len(db["maps"])} villages have one; {left} still to draw')
+    if remaining_file:
+        Path(remaining_file).write_text(str(left))
     return db
+
+
+def nearby_extra(rows, used):
+    """Commons photos already found near each district's villages (photos.json), not used as any village's own photo."""
+    store = DIR / 'photos.json'
+    if not store.exists():
+        return {}
+    photos = json.loads(store.read_text()).get('photos', {})
+    by_id = {v['id']: v for v, _ in rows}
+    extra = {}
+    for v, d in rows:
+        for p in photos.get(v['id'], []):
+            if p['f'] in used or not p.get('t') or NOT_PHOTO.search(p['f']) or re.search(r'nasa|earth science and remote sensing', p.get('a', ''), re.I):
+                continue
+            extra.setdefault(d, []).append({'f': p['f'], 't': p['t'], 'p': p.get('p', ''), 'l': p.get('l', ''), 'a': p.get('a') or 'Unknown author',
+                                            'la': float(by_id[v['id']]['la']), 'lo': float(by_id[v['id']]['lo'])})
+    return extra
 
 
 def save(db, store):
@@ -289,6 +434,6 @@ def save(db, store):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True); ap.add_argument('--cache', default='/tmp/geoboundaries')
-    ap.add_argument('--max', type=int, default=3000); ap.add_argument('--only')
+    ap.add_argument('--max', type=int, default=3000); ap.add_argument('--only'); ap.add_argument('--remaining')
     a = ap.parse_args()
-    run(a.out, a.cache, a.max, set(a.only.split(',')) if a.only else None)
+    run(a.out, a.cache, a.max, set(a.only.split(',')) if a.only else None, remaining_file=a.remaining)

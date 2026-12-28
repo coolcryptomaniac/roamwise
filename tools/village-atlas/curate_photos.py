@@ -58,7 +58,8 @@ def choose(photos, maps, vids):
             pick[vid] = exact[0]; used.add(exact[0]['f'])
     pairs = [(p['km'], -(p.get('w', 0) * p.get('h', 0)), vid, p) for vid in vids for p in photos.get(vid, [])
              if p.get('src') not in EXACT and ok(p) and p.get('km') is not None and p['km'] <= MAX_KM]
-    for km, _, vid, p in sorted(pairs, key=lambda x: x[:3]):
+    # Commons photos first; Mapillary street-level photos only for villages still without one.
+    for km, _, vid, p in sorted(pairs, key=lambda x: (x[3].get('src') == 'mapillary',) + x[:3]):
         if vid not in pick and p['f'] not in used:
             pick[vid] = p; used.add(p['f'])
     best = {}
@@ -82,7 +83,8 @@ def card_image(img):
         return None  # cards and pages only show images served from RoamWise's own R2 (see mirror())
     url = MEDIA + img['r2']
     if img['kind'] == 'photo':
-        credit = 'Photo: ' + (img.get('a') or 'Unknown author')[:60] + (', ' + img['l'] if img.get('l') else '') + ', via Wikimedia Commons'
+        via = 'Mapillary' if img.get('src') == 'mapillary' else 'Wikimedia Commons'
+        credit = 'Photo: ' + (img.get('a') or 'Unknown author')[:60] + (', ' + img['l'] if img.get('l') else '') + ', via ' + via
     else:
         credit = img.get('a') or 'Map: geoBoundaries (CC BY 4.0)'
     return {'url': url, 'kind': img['kind'], 'credit': credit[:170], 'licence': img.get('l', ''), 'page': img.get('p', ''),
