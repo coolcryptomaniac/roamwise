@@ -10,7 +10,6 @@
 import { hasMappls, geocode, driveTimes, parsePoint, hm, CREDIT } from '../lib/mappls.js';
 
 const SITE = 'https://roamwise.co.in';
-const ORIGINS = new Set(['https://roamwise.co.in', 'https://www.roamwise.co.in', 'https://roamwise.tech', 'https://www.roamwise.tech']);
 const THEME_HOOK = {
   trek: 'the trail starts here', temple: 'the temple everyone talks about', monastery: 'a monastery older than most cities',
   wildlife: 'where the wild things still are', culture: 'a village that still lives its own way', food: 'what this valley grows',
@@ -20,8 +19,8 @@ const THEME_HOOK = {
 };
 
 function cors(request) {
-  const o = request.headers.get('Origin');
-  return ORIGINS.has(o) ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin' } : {};
+  // Public, rate-limited lookups: the website, roamwise.tech and the Android app (capacitor/localhost origin) all call them.
+  return { 'Access-Control-Allow-Origin': '*' };
 }
 function json(request, body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors(request) } });
@@ -75,13 +74,19 @@ export async function handleRoad(request, env, path, deps = {}) {
   const q = new URL(request.url).searchParams;
   try {
     if (path === 'road/times') {
-      const to = String(q.get('to') || '').split('|').map(parsePoint).filter(Boolean).slice(0, 50);
-      if (!to.length) return json(request, { ok: false, error: 'bad_to', message: 'to must be lat,lng points separated by |' }, 400);
+      const raw = String(q.get('to') || '');
+      let to = raw.split('|').map(parsePoint).filter(Boolean).slice(0, 50), toPlace = null;
+      if (!to.length && raw.trim().length >= 2) {  // one place name, e.g. to=Kausani
+        const g = await geocode(env, raw, { ip: ip(request) }, deps);
+        if (!g.ok) return json(request, g, g.error === 'budget' ? 429 : 400);
+        toPlace = g.place; to = [{ lat: g.place.lat, lng: g.place.lng }];
+      }
+      if (!to.length) return json(request, { ok: false, error: 'bad_to', message: 'to must be a place name or lat,lng points separated by |' }, 400);
       const place = await geocode(env, q.get('from'), { ip: ip(request) }, deps);
       if (!place.ok) return json(request, place, place.error === 'budget' ? 429 : 400);
       const t = await driveTimes(env, place.place, to, { ip: ip(request) }, deps);
       if (!t.ok) return json(request, t, t.error === 'budget' || t.error === 'rate_limited' ? 429 : 502);
-      return json(request, { ok: true, from: place.place, times: t.times.map(x => x && { ...x, text: hm(x.minutes) }), credit: CREDIT });
+      return json(request, { ok: true, from: place.place, ...(toPlace ? { to: toPlace } : {}), times: t.times.map(x => x && { ...x, text: hm(x.minutes) }), credit: CREDIT });
     }
     const hours = Number(q.get('hours') || 10);
     if (path === 'road/featured') {

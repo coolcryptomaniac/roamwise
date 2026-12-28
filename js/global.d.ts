@@ -31,6 +31,8 @@ interface Window {
   RWAudioFocus?: RWAudioFocusGlobal;
   /** Defined in js/core/include-partial.js; re-runs the data-include fetch-and-inject pass. */
   includeAllPartials?: () => void;
+  /** The itinerary on screen (js/itinerary/build.js); road-time.js adds .road with the live Mappls road time. */
+  _lastItin?: any;
 }
 
 /**
