@@ -224,7 +224,7 @@ export async function handleCreators(request, env, path, deps = {}) {
     if (cfg.auto && app.triage.verdict === 'approve') {
       try {
         const code = await approveApplication(env, d, app, now, 'auto');
-        const text = welcomeText(app, code).replace(/\*/g, '').replace(/ Mohit$/, '\n\nMohit Pandey\nFounder, RoamWise');
+        const text = welcomeText(app, code).replace(/\*/g, '') + '\n\nMohit Pandey\nFounder, RoamWise';
         const mail = await (deps.sendMail || sendMail)(env, { to: a.email, subject: 'Welcome to the RoamWise Creator Circle, ' + a.name.split(' ')[0], text,
           html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' }).catch(() => ({ ok: false }));
         await (deps.alertFounder || alertFounder)(env, { subject: 'Creator approved automatically: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' is now the ambassador for ' + a.city + '. Code ' + code + '.',
