@@ -47,15 +47,15 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
-    "@capacitor/geolocation": "^9.0.0",
+    "@capacitor/geolocation": "^9.0.1",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/push-notifications": "^9.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "jsdom": "31.2.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

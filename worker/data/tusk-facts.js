@@ -17,7 +17,7 @@
    ========================================================================= */
 export const TUSK_FACTS = {
   v: 1,
-  reviewedAt: '2026-12-14',
+  reviewedAt: '2026-12-27',
   items: [
     {
       id: 'emergency-india',
@@ -75,7 +75,7 @@ export const TUSK_FACTS = {
         'The Atal Tunnel route to Sissu/Lahaul needs no Rohtang permit, but heavy snow can still shut the road. Check the district administration before driving in winter.'
       ],
       sources: ['https://rohtangpermits.hp.gov.in', 'https://hpkullu.nic.in'],
-      checkedAt: '2026-11-14',
+      checkedAt: '2026-12-27',
       validUntil: '2027-05-31'
     },
     {

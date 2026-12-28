@@ -157,7 +157,9 @@ function drawCard(i){
  if(i.category==='village'){
   if(i.known_for||i.why)body.append(el('p','desc',i.known_for||i.why));
   const grid=el('div','facts');
-  if(i.town)grid.append(fact('to '+i.town[0],i.town[1]+' km'));
+  if(i.road)grid.append(fact('by road from '+i.road.from,i.road.text));
+  if(i.town&&!i.road)grid.append(fact('to '+i.town[0],i.town[1]+' km'));
+  else if(i.road)grid.append(fact('road distance',i.road.km+' km'));
   if(i.railhead)grid.append(fact(i.railhead[0]+' rail',i.railhead[1]+' km'));
   if(i.weather)grid.append(fact(String(i.weather.month).toUpperCase()+' temp',i.weather.low_c+'–'+i.weather.high_c+'°C'));
   if(i.weather)grid.append(fact('Rain',i.weather.rain_mm+' mm'));
@@ -196,6 +198,7 @@ function render(data){
  if(data.fallback&&data.note){banner.textContent=data.note;banner.hidden=false}else banner.hidden=true;
  count.textContent=data.count>cards.length?'Showing '+cards.length+' of '+Number(data.count).toLocaleString('en-IN'):'';
  if(data.disclaimer)document.getElementById('footer').textContent=data.disclaimer;
+ if(data.road_credit){const f=document.getElementById('footer');f.append(' ');const a=el('a','',data.road_credit.text);a.href='#';a.style.color='inherit';a.style.fontWeight='700';a.onclick=e=>{e.preventDefault();send('ui/open-link',{url:data.road_credit.url},++serial)};f.append(a)}
  if(cards.length)headline.textContent=cards[0].category==='village'?'Find your Himalayan village.':cards[0].category==='itinerary'?'Share a beautiful journey.':cards[0].category==='artist'?'Meet remarkable creators.':cards[0].category==='stay'?'Find your next quiet escape.':cards[0].category==='product'?'Curated for the journey.':cards[0].category==='package'?'Journeys worth sharing.':'Discover the extraordinary.';
  if(!cards.length){rail.append(el('p','small','No published listing matched your search.'));return}
  cards.slice(0,12).forEach(c=>rail.append(drawCard(c)));

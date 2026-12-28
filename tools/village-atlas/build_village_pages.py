@@ -148,6 +148,13 @@ def head(title, desc, url, img=None, extra=''):
 <p class="draft" id="lang-draft" hidden><span></span> · <a href="https://wa.me/919987379730?text=Village%20Corner%20translation%20fix">WhatsApp</a></p>"""
 
 
+ROAD_JS = ('<script>function rwRoad(f){var o=f.querySelector(".out"),q=f.from.value.trim();if(!q)return false;o.textContent="Checking…";'
+           'fetch("https://roamwise-api.founder-f53.workers.dev/road/times?from="+encodeURIComponent(q)+"&to="+encodeURIComponent(f.dataset.to))'
+           '.then(function(r){return r.json()}).then(function(d){o.textContent="";if(!d.ok||!d.times[0]){o.textContent=d.message||"Road time not available right now.";return}'
+           'var t=d.times[0];o.append(t.text+" by road from "+d.from.name+" ("+t.km+" km). ");var a=document.createElement("a");a.href=d.credit.url;'
+           'a.target="_blank";a.rel="noopener";a.textContent=d.credit.text;o.append(a)}).catch(function(){o.textContent="Road time not available right now."});return false}</script>')
+
+
 def foot():
     return (f'<p class="note">{T("foot")} {T("foot_cta")} <a href="/partner/join">/partner/join</a></p></main></body></html>\n')
 
@@ -240,6 +247,11 @@ def village_page(v, region, label, state, neighbours, treks_here):
     if v.get('air'): facts.append(('f_air', f"{v['air'][0]} · {v['air'][1]} km"))
     facts.append(('f_hotels', str(v.get('hotels') or 0)))
     out.append('<div class="facts">' + ''.join(f'<div class="fact"><b>{T(a)}</b>{e(b)}</div>' for a, b in facts) + '</div>')
+    # Live drive time from the visitor's own city (Mappls through the RoamWise Worker; nothing stored in the page).
+    out.append(f'<form class="card road" data-to="{v["la"]},{v["lo"]}" onsubmit="return rwRoad(this)"><h3>Drive time from your city</h3>'
+               '<p><input name="from" required maxlength="80" placeholder="e.g. Delhi" aria-label="Your city"> <button type="submit">Check</button></p>'
+               '<p class="out" aria-live="polite"></p></form>')
+    out.append(ROAD_JS)
     if v.get('feat'):
         out.append(f'<div class="card feat"><h3>&#9733; Featured: known for</h3><p>{e(v["feat"]["why"])}</p>'
                    f'<p><a href="/villages/featured/">More featured villages</a></p></div>')

@@ -1,6 +1,6 @@
 {
  "_about": "Group trips and hostels for RoamWise Vibe Match. Real entries researched by ChatGPT (V2 handoff, checked 27 Dec 2026): public business info only, no copied ratings, no safety claims. Prices are indicative and change by date. Entries with sample:true are fictional and show only with ?preview=1.",
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "entries": [
   {
    "id": "go4explore-kedarkantha",
@@ -319,7 +319,7 @@
    "name": "Bam Dehradun City Centre",
    "chain": "The Hosteller",
    "place": "Dehradun, Uttarakhand",
-   "priceFrom": 1300,
+   "priceFrom": 1040,
    "url": "https://www.thehosteller.com/hostels/bam-hostels-dehradun-city-centre/",
    "vibe": {
     "social": 8,
@@ -338,7 +338,7 @@
     "cafe": true,
     "privateRooms": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
@@ -482,7 +482,7 @@
    "name": "The Hosteller Chakrata",
    "chain": "The Hosteller",
    "place": "Chakrata, Uttarakhand",
-   "priceFrom": 1929,
+   "priceFrom": 1415,
    "url": "https://www.thehosteller.com/hostels/the-hosteller-chakrata/",
    "vibe": {
     "social": 5,
@@ -500,7 +500,7 @@
    "features": {
     "cafe": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
@@ -510,7 +510,7 @@
    "name": "The Hosteller Kasar Devi",
    "chain": "The Hosteller",
    "place": "Kasar Devi, Almora, Uttarakhand",
-   "priceFrom": 1612,
+   "priceFrom": 1169,
    "url": "https://www.thehosteller.com/hostels/the-hosteller-kasar-devi/",
    "vibe": {
     "social": 4,
@@ -529,7 +529,7 @@
     "cafe": true,
     "privateRooms": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
@@ -539,7 +539,7 @@
    "name": "The Hosteller Lansdowne",
    "chain": "The Hosteller",
    "place": "Lansdowne, Uttarakhand",
-   "priceFrom": 974,
+   "priceFrom": 662,
    "url": "https://www.thehosteller.com/hostels/the-hosteller-lansdowne/",
    "vibe": {
     "social": 4,
@@ -557,7 +557,7 @@
    "features": {
     "cafe": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
@@ -567,7 +567,7 @@
    "name": "The Hosteller Mussoorie Kempty",
    "chain": "The Hosteller",
    "place": "Mussoorie, Kempty, Uttarakhand",
-   "priceFrom": 1169,
+   "priceFrom": 1072,
    "url": "https://www.thehosteller.com/hostels/the-hosteller-mussoorie/",
    "vibe": {
     "social": 3,
@@ -585,7 +585,7 @@
    "features": {
     "cafe": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
@@ -595,7 +595,7 @@
    "name": "The Hosteller Mussoorie Mall Road",
    "chain": "The Hosteller",
    "place": "Mussoorie, Uttarakhand",
-   "priceFrom": 974,
+   "priceFrom": 1169,
    "url": "https://www.thehosteller.com/hostels/the-hosteller-mussoorie-mall-road/",
    "vibe": {
     "social": 6,
@@ -613,7 +613,7 @@
    "features": {
     "cafe": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
@@ -623,7 +623,7 @@
    "name": "The Hosteller Nainital",
    "chain": "The Hosteller",
    "place": "Nainital, Uttarakhand",
-   "priceFrom": 974,
+   "priceFrom": 628,
    "url": "https://www.thehosteller.com/hostels/the-hosteller-nainital/",
    "vibe": {
     "social": 7,
@@ -642,7 +642,7 @@
     "cafe": true,
     "privateRooms": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
@@ -652,7 +652,7 @@
    "name": "The Hosteller Rishikesh Ganges",
    "chain": "The Hosteller",
    "place": "Rishikesh, Uttarakhand",
-   "priceFrom": 1949,
+   "priceFrom": 1299,
    "url": "https://www.thehosteller.com/hostels/the-hosteller-rishikesh-ganges/",
    "vibe": {
     "social": 6,
@@ -671,7 +671,7 @@
     "cafe": true,
     "privateRooms": true
    },
-   "checked": "2026-12-27",
+   "checked": "2026-12-28",
    "sourceUrl": "https://www.thehosteller.com/destinations/uttarakhand/",
    "instagram": "@thehosteller"
   },
