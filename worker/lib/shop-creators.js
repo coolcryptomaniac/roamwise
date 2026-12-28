@@ -20,24 +20,25 @@ import { addCreatorCode, setCodeOff, creatorOfCode } from './shop-discount.js';
 import { sendMail } from './mailer.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from './service-account.js';
 import { getDoc } from './firestore-rest.js';
+import { handleSpace, spaceLink, monthCounts } from './creator-space.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const SITE = 'https://roamwise.co.in';
 const STORE = 'shop-creators/creators.json';
 export const TERMS = Object.freeze({ base: 2000, minReels: 2, minStories: 4, commission: 0.10, followerPct: 0.10, creditDays: CREATOR_CREDIT_DAYS });
 
-const clean = (v, n) => String(v == null ? '' : v).replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const clean = (v, n) => String(v == null ? '' : v).replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const cityKey = (c) => clean(c, 60).toLowerCase().replace(/[^a-zऀ-ॿ]/g, '');
-const monthOf = (d) => new Date(d.getTime() + 5.5 * 3600000).toISOString().slice(0, 7); // IST month
-const inr = (r) => '₹' + Number(r).toLocaleString('en-IN');
+export const monthOf = (d) => new Date(d.getTime() + 5.5 * 3600000).toISOString().slice(0, 7); // IST month
+export const inr = (r) => '₹' + Number(r).toLocaleString('en-IN');
 const rnd = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const page = (title, body, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' + esc(title) + '</title><style>body{font:16px system-ui;background:#100c1c;color:#fff0dc;padding:22px;max-width:620px;margin:auto}input{width:90px;margin:4px 10px 10px 0;padding:10px;border-radius:10px;border:1px solid #444;background:#1b1630;color:#fff;font:inherit}button,.btn{display:inline-block;background:#E8BA6C;color:#140f05;border:0;border-radius:999px;padding:12px 18px;font:800 15px system-ui;text-decoration:none;margin:6px 6px 6px 0;cursor:pointer}.wa{background:#25D366;color:#fff}.quiet{background:#2a2440;color:#fff0dc}section{border:1px solid #3a3358;border-radius:14px;padding:14px 16px;margin:14px 0}small{opacity:.75}pre{white-space:pre-wrap;background:#1b1630;padding:12px;border-radius:12px}</style><h1>' + esc(title) + '</h1>' + body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+export const page = (title, body, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' + esc(title) + '</title><style>body{font:16px system-ui;background:#100c1c;color:#fff0dc;padding:22px;max-width:620px;margin:auto}input{width:90px;margin:4px 10px 10px 0;padding:10px;border-radius:10px;border:1px solid #444;background:#1b1630;color:#fff;font:inherit}button,.btn{display:inline-block;background:#E8BA6C;color:#140f05;border:0;border-radius:999px;padding:12px 18px;font:800 15px system-ui;text-decoration:none;margin:6px 6px 6px 0;cursor:pointer}.wa{background:#25D366;color:#fff}.quiet{background:#2a2440;color:#fff0dc}section{border:1px solid #3a3358;border-radius:14px;padding:14px 16px;margin:14px 0}small{opacity:.75}pre{white-space:pre-wrap;background:#1b1630;padding:12px;border-radius:12px}</style><h1>' + esc(title) + '</h1>' + body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
-async function readStore(env) {
+export async function readStore(env) {
   try { const o = await env.RECORDS.get(STORE); const d = o ? JSON.parse(await o.text()) : null; return d && d.creators ? d : { creators: {} }; } catch (_) { return null; }
 }
-const writeStore = (env, d) => env.RECORDS.put(STORE, JSON.stringify(d), { httpMetadata: { contentType: 'application/json' } });
+export const writeStore = (env, d) => env.RECORDS.put(STORE, JSON.stringify(d), { httpMetadata: { contentType: 'application/json' } });
 const active = (d) => Object.values(d.creators).filter((c) => c.status === 'active');
 export const deskLink = async (env, nowMs) => API + '/shop/creators/desk?t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-desk', 'desk', nowMs + 90 * 86400000));
 
@@ -93,7 +94,7 @@ export async function igFollowers(env, handle, fetchImpl = fetch) {
     return isFinite(n) ? n : null;
   } catch (_) { return null; }
 }
-const welcomeText = (a, code) => 'Hi ' + a.name.split(' ')[0] + '! 🏔️ Welcome to the RoamWise Creator Circle. You are our ambassador for ' + a.city + '.\n\nYour code: *' + code + '* (your followers get ' + Math.round(TERMS.followerPct * 100) + '% off)\nYour link: ' + SITE + '/shop/?code=' + code + '\n\nEach month: ' + TERMS.minReels + ' reels + ' + TERMS.minStories + ' stories = ' + inr(TERMS.base) + ' RoamWise Cash, plus ' + Math.round(TERMS.commission * 100) + '% of every order on your code. Please tag posts #Collaboration.';
+const welcomeText = (a, code, space) => 'Hi ' + a.name.split(' ')[0] + '! 🏔️ Welcome to the RoamWise Creator Circle. You are our ambassador for ' + a.city + '.\n\nYour code: *' + code + '* (your followers get ' + Math.round(TERMS.followerPct * 100) + '% off)\nYour link: ' + SITE + '/shop/?code=' + code + '\n\nEach month: ' + TERMS.minReels + ' reels + ' + TERMS.minStories + ' stories = ' + inr(TERMS.base) + ' RoamWise Cash, plus ' + Math.round(TERMS.commission * 100) + '% of every order on your code. Please tag posts #Collaboration and @roamwise_ai.' + (space ? '\n\nYour Creator Space (your orders, posts and reel ideas): ' + space : '');
 /* The one place an application becomes a creator: seat + personal code. Returns the code. */
 async function approveApplication(env, d, a, now, how) {
   const code = await addCreatorCode(env, { name: a.name, creatorId: a.id, pct: TERMS.followerPct });
@@ -197,6 +198,7 @@ export async function handleCreators(request, env, path, deps = {}) {
   const now = deps.now ? deps.now() : new Date(), nowMs = now.getTime(), u = new URL(request.url);
   if (!env.RECORDS) return json({ error: 'unavailable' }, 503);
   const kv = deps.kv || env.RW_KV;
+  if (path === 'shop/creators/space' || path === 'shop/creators/space-link') return handleSpace(request, env, path, deps);
 
   if (path === 'shop/creators/cities' && request.method === 'GET') {
     const d = await readStore(env);
@@ -224,7 +226,7 @@ export async function handleCreators(request, env, path, deps = {}) {
     if (cfg.auto && app.triage.verdict === 'approve') {
       try {
         const code = await approveApplication(env, d, app, now, 'auto');
-        const text = welcomeText(app, code).replace(/\*/g, '') + '\n\nMohit Pandey\nFounder, RoamWise';
+        const text = welcomeText(app, code, await spaceLink(env, app.id, nowMs)).replace(/\*/g, '') + '\n\nMohit Pandey\nFounder, RoamWise';
         const mail = await (deps.sendMail || sendMail)(env, { to: a.email, subject: 'Welcome to the RoamWise Creator Circle, ' + a.name.split(' ')[0], text,
           html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' }).catch(() => ({ ok: false }));
         await (deps.alertFounder || alertFounder)(env, { subject: 'Creator approved automatically: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' is now the ambassador for ' + a.city + '. Code ' + code + '.',
@@ -255,7 +257,7 @@ export async function handleCreators(request, env, path, deps = {}) {
     if (taken) return page('City taken', '<p>' + esc(a.city) + ' already has ' + esc(taken.name) + '. End that partnership on the desk first, or ask ' + esc(a.name) + ' to take another city.</p>', 409);
     if (!f) return page('Approve ' + a.name + '?', '<p>@' + esc(a.handle) + ' · ' + esc(a.city) + ' · ' + esc(a.email) + '</p><p>Approving gives them the ' + esc(a.city) + ' seat and a personal ' + Math.round(TERMS.followerPct * 100) + '% code. Nothing is credited yet.</p><form method="post" action="/shop/creators/approve"><input type="hidden" name="a" value="' + esc(id) + '"><input type="hidden" name="t" value="' + esc(t) + '"><button type="submit">Approve</button></form>');
     const code = await approveApplication(env, d, { ...a, id }, now, 'founder');
-    const msg = welcomeText(a, code);
+    const msg = welcomeText(a, code, await spaceLink(env, id, nowMs));
     const digits = a.phone.replace(/\D/g, ''), wa = 'https://wa.me/' + (digits.length === 10 ? '91' + digits : digits) + '?text=' + encodeURIComponent(msg);
     return page('Approved 🎉', '<p><b>' + esc(a.name) + '</b> is the RoamWise ambassador for <b>' + esc(a.city) + '</b>.<br>Code: <b style="font-size:24px;letter-spacing:.06em">' + esc(code) + '</b></p><a class="btn wa" href="' + esc(wa) + '">Send welcome on WhatsApp</a><pre>' + esc(msg) + '</pre><p><b>One thing to do by hand:</b> switch Pro on for ' + esc(a.email) + ' in RW Admin once they have registered.</p><p><a class="btn quiet" href="' + esc(await deskLink(env, nowMs)) + '">Open the creator desk</a></p>');
   }
@@ -292,11 +294,12 @@ export async function handleCreators(request, env, path, deps = {}) {
         }
       }
     }
-    const rows = Object.values(d.creators).sort((a, b) => a.city.localeCompare(b.city)).map((c) => {
+    const rows = (await Promise.all(Object.values(d.creators).sort((a, b) => a.city.localeCompare(b.city)).map(async (c) => {
+      const n = monthCounts(c.months[month]), posts = ((c.months[month] || {}).posts || []).map((p) => '<a href="' + esc(p.url) + '" rel="noopener">' + (p.kind === 'reel' ? 'reel' : 'story') + '</a>').join(' · ');
       const m = c.months[month] || {}, sales = (c.sales || []).filter((s) => !s.own), form = (act, label, cls, extra = '') => '<form method="post" action="/shop/creators/desk" style="display:inline"><input type="hidden" name="t" value="' + esc(t) + '"><input type="hidden" name="id" value="' + esc(c.id) + '"><input type="hidden" name="act" value="' + act + '">' + extra + '<button class="' + cls + '" type="submit">' + label + '</button></form>';
-      return '<section><b>' + esc(c.name) + '</b> · ' + esc(c.city) + ' · @' + esc(c.handle) + (c.status !== 'active' ? ' · <i>ended</i>' : '') + '<br><small>Code ' + esc(c.code) + ' · ' + sales.length + ' orders, ' + inr(sales.reduce((s, x) => s + x.rupees, 0)) + ' in all · unpaid commission ' + inr(unpaidCommission(c)) + ' · ' + month + ': ' + (m.base ? 'base credited' : 'base not yet credited') + '</small><br>'
-        + (c.status === 'active' ? form('credit', 'Credit ' + month, '', '<label>Reels <input name="reels" inputmode="numeric" value="0"></label><label>Stories <input name="stories" inputmode="numeric" value="0"></label><br>') + form('end', 'End partnership', 'quiet') : '') + '</section>';
-    }).join('');
+      return '<section><b>' + esc(c.name) + '</b> · ' + esc(c.city) + ' · @' + esc(c.handle) + (c.status !== 'active' ? ' · <i>ended</i>' : '') + '<br><small>Code ' + esc(c.code) + ' · ' + sales.length + ' orders, ' + inr(sales.reduce((s, x) => s + x.rupees, 0)) + ' in all · unpaid commission ' + inr(unpaidCommission(c)) + ' · ' + month + ': ' + (m.base ? 'base credited' : 'base not yet credited') + '</small><br><small>Posted this month (from their Creator Space): ' + n.reels + ' reels, ' + n.stories + ' stories' + (posts ? ' · ' + posts : '') + '</small><br>'
+        + (c.status === 'active' ? form('credit', 'Credit ' + month, '', '<label>Reels <input name="reels" inputmode="numeric" value="' + n.reels + '"></label><label>Stories <input name="stories" inputmode="numeric" value="' + n.stories + '"></label><br>') + form('end', 'End partnership', 'quiet') + '<br><small>Their Creator Space link: <a href="' + esc(await spaceLink(env, c.id, nowMs)) + '">open</a> (send it to them on WhatsApp)</small>' : '') + '</section>';
+    }))).join('');
     return page('Creator desk · ' + month, (note ? '<section><b>' + esc(note) + '</b></section>' : '') + '<p><small>Count the reels and stories posted this month, then credit. Base: ' + inr(TERMS.base) + ' for ' + TERMS.minReels + '+ reels and ' + TERMS.minStories + '+ stories. Commission: ' + Math.round(TERMS.commission * 100) + '% of paid orders on their code.</small></p>' + (rows || '<p>No creators yet. Share ' + SITE + '/creators/</p>'));
   }
   return json({ error: 'not_found' }, 404);
