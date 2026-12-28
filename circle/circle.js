@@ -27,4 +27,16 @@
       if (r.ok) $('form').reset(); else $('send').disabled = false;
     } catch (_) { out.className = 'bad'; out.textContent = 'No connection. Please try again.'; $('send').disabled = false; }
   });
+  $('space-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = String(new FormData($('space-form')).get('email') || '').trim(), out = $('space-out');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { out.className = 'bad'; out.textContent = 'Please enter the email you applied with.'; return; }
+    $('space-send').disabled = true; out.className = ''; out.textContent = 'Sending…';
+    try {
+      const r = await fetch(API + '/shop/creators/space-link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
+      const d = await r.json().catch(() => ({}));
+      out.className = r.ok ? 'ok' : 'bad'; out.textContent = d.message || (r.ok ? 'Check your email.' : 'That did not go through. Please try again.');
+    } catch (_) { out.className = 'bad'; out.textContent = 'No connection. Please try again.'; }
+    $('space-send').disabled = false;
+  });
 })();
