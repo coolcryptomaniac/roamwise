@@ -74,22 +74,54 @@ export function parsePoint(s) {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
 
-/** A place name (city, town) -> {name, lat, lng}, preferring India. */
+// Major Indian cities by their centre (no API call, no quota). Keys are lower-case names and common spellings.
+const CITIES = {
+  delhi: ['Delhi', 28.6139, 77.2090], 'new delhi': ['New Delhi', 28.6139, 77.2090], noida: ['Noida', 28.5355, 77.3910],
+  gurgaon: ['Gurugram', 28.4595, 77.0266], gurugram: ['Gurugram', 28.4595, 77.0266], ghaziabad: ['Ghaziabad', 28.6692, 77.4538],
+  faridabad: ['Faridabad', 28.4089, 77.3178], mumbai: ['Mumbai', 19.0760, 72.8777], bombay: ['Mumbai', 19.0760, 72.8777],
+  pune: ['Pune', 18.5204, 73.8567], bengaluru: ['Bengaluru', 12.9716, 77.5946], bangalore: ['Bengaluru', 12.9716, 77.5946],
+  hyderabad: ['Hyderabad', 17.3850, 78.4867], chennai: ['Chennai', 13.0827, 80.2707], kolkata: ['Kolkata', 22.5726, 88.3639],
+  ahmedabad: ['Ahmedabad', 23.0225, 72.5714], jaipur: ['Jaipur', 26.9124, 75.7873], lucknow: ['Lucknow', 26.8467, 80.9462],
+  chandigarh: ['Chandigarh', 30.7333, 76.7794], dehradun: ['Dehradun', 30.3165, 78.0322], haldwani: ['Haldwani', 29.2183, 79.5130],
+  kathgodam: ['Kathgodam', 29.2668, 79.5463], nainital: ['Nainital', 29.3919, 79.4542], almora: ['Almora', 29.5971, 79.6591],
+  rishikesh: ['Rishikesh', 30.0869, 78.2676], haridwar: ['Haridwar', 29.9457, 78.1642], shimla: ['Shimla', 31.1048, 77.1734],
+  manali: ['Manali', 32.2432, 77.1892], dharamshala: ['Dharamshala', 32.2190, 76.3234], amritsar: ['Amritsar', 31.6340, 74.8723],
+  ludhiana: ['Ludhiana', 30.9010, 75.8573], ambala: ['Ambala', 30.3782, 76.7767], meerut: ['Meerut', 28.9845, 77.7064],
+  agra: ['Agra', 27.1767, 78.0081], kanpur: ['Kanpur', 26.4499, 80.3319], varanasi: ['Varanasi', 25.3176, 82.9739],
+  bareilly: ['Bareilly', 28.3670, 79.4304], moradabad: ['Moradabad', 28.8386, 78.7733], indore: ['Indore', 22.7196, 75.8577],
+  bhopal: ['Bhopal', 23.2599, 77.4126], patna: ['Patna', 25.5941, 85.1376], guwahati: ['Guwahati', 26.1445, 91.7362],
+  siliguri: ['Siliguri', 26.7271, 88.3953], gangtok: ['Gangtok', 27.3389, 88.6065], leh: ['Leh', 34.1526, 77.5771],
+  srinagar: ['Srinagar', 34.0837, 74.7973], jammu: ['Jammu', 32.7266, 74.8570], surat: ['Surat', 21.1702, 72.8311],
+  nagpur: ['Nagpur', 21.1458, 79.0882], kochi: ['Kochi', 9.9312, 76.2673], goa: ['Goa (Panaji)', 15.4909, 73.8278]
+};
+const AREA = new Set(['locality', 'city', 'district', 'state']);
+const norm = s => String(s || '').toLowerCase().replace(/,?\s*india$/, '').replace(/[^a-z\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const title = s => String(s).trim().replace(/\s+/g, ' ').replace(/(^|\s)\S/g, c => c.toUpperCase());
+
+/** A place name (city, town, village) -> {name, lat, lng}. Order: a coordinate, the built-in city list,
+ *  the caller's own known places (opts.known: name -> {lat,lng}), then Mappls geocoding. */
 export async function geocode(env, q, opts = {}, deps = {}) {
   const pt = parsePoint(q);
   if (pt) return { ok: true, place: { name: opts.label || 'your location', ...pt } };
-  const text = String(q || '').trim().slice(0, 80);
-  if (text.length < 2) return { ok: false, error: 'bad_from' };
-  const r = await mappls(env, { path: '/v1/geocode?' + new URLSearchParams({ q: /india/i.test(text) ? text : text + ', India', limit: '5' }), ip: opts.ip }, deps);
+  const text = String(q || '').trim().slice(0, 80), key = norm(text);
+  if (key.length < 2) return { ok: false, error: 'bad_from' };
+  const c = CITIES[key];
+  if (c) return { ok: true, place: { name: c[0], lat: c[1], lng: c[2], source: 'roamwise' } };
+  const k = opts.known && opts.known(key);
+  if (k) return { ok: true, place: { name: k.name, region: k.region || '', lat: k.lat, lng: k.lng, source: 'roamwise' } };
+  const r = await mappls(env, { path: '/v1/geocode?' + new URLSearchParams({ q: text + (/india/i.test(text) ? '' : ', India'), limit: '10' }), ip: opts.ip }, deps);
   if (!r.ok) return r;
-  const items = r.data.items || [], low = text.toLowerCase().replace(/,.*$/, '').trim();
-  // A city or town, not a shop or market that shares its name ("Delhi" must not become "Dilli Haat").
-  const AREA = /^(locality|city|town|village|district|state|region|admin|place)/i;
-  const it = items.find(x => AREA.test(x.kind || '') && String(x.name || '').toLowerCase() === low)
-    || items.find(x => AREA.test(x.kind || '')) || items.find(x => String(x.name || '').toLowerCase() === low) || items[0];
-  if (!it || !it.location) return { ok: false, error: 'not_found', message: 'Could not find ' + text + '.' };
+  const items = (r.data.items || []).filter(x => x && x.location && (!x.address || !x.address.countryCode || x.address.countryCode === 'IN'));
+  if (!items.length) return { ok: false, error: 'not_found', message: 'Could not find ' + text + '.' };
+  const named = x => norm(x.name) === key;
+  const inPlace = x => { const a = x.address || {}; return [a.locality, a.city, a.district].some(v => norm(v) === key); };
+  // A town or area with this name first; then any place inside a town of this name; then the best match.
+  const it = items.find(x => AREA.has(x.kind) && named(x)) || items.find(x => AREA.has(x.kind) && inPlace(x))
+    || items.find(inPlace) || items.find(x => AREA.has(x.kind)) || items[0];
   const a = it.address || {};
-  return { ok: true, place: { name: it.name || text, region: [a.district, a.state].filter(Boolean).join(', '), lat: it.location.lat, lng: it.location.lng } };
+  // Show the traveller's own words unless Mappls found a town or area by that very name (never "SBI ATM").
+  const name = AREA.has(it.kind) && named(it) ? it.name : title(text);
+  return { ok: true, place: { name, region: [a.district, a.state].filter(Boolean).join(', '), lat: it.location.lat, lng: it.location.lng, source: 'mappls' } };
 }
 
 /** Drive times by car from one point to many. Returns [{minutes, km}|null] in the order of `to`. */
