@@ -40,12 +40,12 @@ test('answers are cached only when Cache-Control allows it', async () => {
   const store = new Map();
   const cache = { match: async (k) => store.get(k.url)?.clone(), put: async (k, v) => { store.set(k.url, v); } };
   const log = [];
-  await geocode(env, 'Delhi', {}, { fetch: fakeMappls(log, 'no-store'), cache });
+  await geocode(env, 'Delhi Cantt', {}, { fetch: fakeMappls(log, 'no-store'), cache });
   assert.equal(store.size, 0);
-  await geocode(env, 'Delhi', {}, { fetch: fakeMappls(log, 'public, max-age=600'), cache });
+  await geocode(env, 'Delhi Cantt', {}, { fetch: fakeMappls(log, 'public, max-age=600'), cache });
   assert.equal(store.size, 1);
   const before = log.length;
-  const again = await geocode(env, 'Delhi', {}, { fetch: fakeMappls(log), cache });
+  const again = await geocode(env, 'Delhi Cantt', {}, { fetch: fakeMappls(log), cache });
   assert.equal(again.ok, true); assert.equal(log.length, before);
 });
 
@@ -71,20 +71,29 @@ test('road endpoints: times, reachable featured villages and creator briefs carr
   assert.equal(off.status, 503);
 });
 
-test('a city wins over a shop or market with the same name, and to= can be a place name', async () => {
+test('places resolve to towns, never to a shop that shares the name', async () => {
+  let calls = 0;
   const fetch = async (url, init = {}) => {
+    if (url.includes('/mcp/')) return new Response(JSON.stringify({ villages: url.includes('kumaon') ? [{ n: 'Kausani', d: 'Bageshwar', la: 29.84, lo: 79.6, s: 9 }] : [] }));
     if (url.includes('/v1/geocode')) {
+      calls++;
       const q = new URL(url).searchParams.get('q');
-      if (q.startsWith('Delhi')) return new Response(JSON.stringify({ items: [
+      if (q.startsWith('Kasar Devi')) return new Response(JSON.stringify({ items: [
+        { name: 'State Bank of India ATM', kind: 'poi', location: { lat: 29.62, lng: 79.67 }, address: { locality: 'Kasar Devi', district: 'Almora', state: 'Uttarakhand', countryCode: 'IN' } }] }));
+      return new Response(JSON.stringify({ items: [
         { name: 'Dilli Haat INA', kind: 'poi', location: { lat: 28.57, lng: 77.2 } },
-        { name: 'Delhi', kind: 'locality', location: { lat: 28.65, lng: 77.23 } }] }));
-      return new Response(JSON.stringify({ items: [{ name: 'Kausani', kind: 'village', location: { lat: 29.84, lng: 79.6 } }] }));
+        { name: 'Mussoorie', kind: 'city', location: { lat: 30.45, lng: 78.07 }, address: { district: 'Dehradun', state: 'Uttarakhand' } }] }));
     }
     const n = JSON.parse(init.body).destinations.length;
     return new Response(JSON.stringify({ durationsS: [Array(n).fill(33240)], distancesM: [Array(n).fill(426700)] }));
   };
   const d = await geocode(env, 'Delhi', {}, { fetch, cache: null });
-  assert.equal(d.place.name, 'Delhi');
+  assert.equal(d.place.name, 'Delhi'); assert.equal(calls, 0);           // built-in city list, no quota used
+  const m = await geocode(env, 'Mussoorie', {}, { fetch, cache: null });
+  assert.equal(m.place.name, 'Mussoorie');                               // a city by that name beats the shop
+  const k = await geocode(env, 'Kasar Devi', {}, { fetch, cache: null });
+  assert.equal(k.place.name, 'Kasar Devi');                              // the traveller's words, never "State Bank of India ATM"
   const r = await (await handleRoad(new Request('https://x/road/times?from=Delhi&to=Kausani'), env, 'road/times', { fetch, cache: null })).json();
-  assert.equal(r.to.name, 'Kausani'); assert.equal(r.times[0].text, '9 h 14 min'); assert.equal(r.times[0].km, 426.7);
+  assert.equal(r.to.name, 'Kausani'); assert.equal(r.to.lat, 29.84);    // atlas village coordinates, no geocode
+  assert.equal(r.from.name, 'Delhi'); assert.equal(r.times[0].text, '9 h 14 min');
 });

@@ -36,10 +36,28 @@ async function featured(deps) {
   return rows;
 }
 
+
+const REGIONS = ['kumaon', 'garhwal', 'himachal', 'northeast', 'ladakh'];
+let ATLAS = null;
+/** name -> {name, region, lat, lng} for atlas villages (best-known first), from the site's own data. */
+async function atlas(deps) {
+  if (ATLAS && Date.now() - ATLAS.t < 3600000) return ATLAS.map;
+  const map = new Map();
+  const rows = await Promise.all(REGIONS.map(r => (deps.fetch || fetch)(SITE + '/itinerary-library/villages/mcp/' + r + '.json', { cf: { cacheTtl: 86400, cacheEverything: true } })
+    .then(x => x.ok ? x.json() : { villages: [] }).catch(() => ({ villages: [] }))));
+  for (const d of rows) for (const v of (d.villages || []).slice().sort((a, b) => (b.s || 0) - (a.s || 0))) {
+    const k = String(v.n || '').toLowerCase().trim();
+    if (k && !map.has(k) && typeof v.la === 'number') map.set(k, { name: v.n, region: v.d || '', lat: v.la, lng: v.lo });
+  }
+  if (map.size) ATLAS = { t: Date.now(), map };  // never keep an empty list from a failed load
+  return map;
+}
+async function knownPlaces(deps) { try { const m = await atlas(deps); return key => m.get(key); } catch { return null; } }
+
 function ip(request) { return request.headers.get('CF-Connecting-IP') || ''; }
 
 export async function reachable(env, from, hours, deps = {}, ipAddr = '') {
-  const place = await geocode(env, from, { ip: ipAddr }, deps);
+  const place = await geocode(env, from, { ip: ipAddr, known: await knownPlaces(deps) }, deps);
   if (!place.ok) return place;
   const rows = await featured(deps);
   const t = await driveTimes(env, place.place, rows.map(v => ({ lat: v.la, lng: v.lo })), { ip: ipAddr }, deps);
@@ -77,12 +95,12 @@ export async function handleRoad(request, env, path, deps = {}) {
       const raw = String(q.get('to') || '');
       let to = raw.split('|').map(parsePoint).filter(Boolean).slice(0, 50), toPlace = null;
       if (!to.length && raw.trim().length >= 2) {  // one place name, e.g. to=Kausani
-        const g = await geocode(env, raw, { ip: ip(request) }, deps);
+        const g = await geocode(env, raw, { ip: ip(request), known: await knownPlaces(deps) }, deps);
         if (!g.ok) return json(request, g, g.error === 'budget' ? 429 : 400);
         toPlace = g.place; to = [{ lat: g.place.lat, lng: g.place.lng }];
       }
       if (!to.length) return json(request, { ok: false, error: 'bad_to', message: 'to must be a place name or lat,lng points separated by |' }, 400);
-      const place = await geocode(env, q.get('from'), { ip: ip(request) }, deps);
+      const place = await geocode(env, q.get('from'), { ip: ip(request), known: await knownPlaces(deps) }, deps);
       if (!place.ok) return json(request, place, place.error === 'budget' ? 429 : 400);
       const t = await driveTimes(env, place.place, to, { ip: ip(request) }, deps);
       if (!t.ok) return json(request, t, t.error === 'budget' || t.error === 'rate_limited' ? 429 : 502);
