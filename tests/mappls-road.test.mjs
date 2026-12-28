@@ -97,3 +97,22 @@ test('places resolve to towns, never to a shop that shares the name', async () =
   assert.equal(r.to.name, 'Kausani'); assert.equal(r.to.lat, 29.84);    // atlas village coordinates, no geocode
   assert.equal(r.from.name, 'Delhi'); assert.equal(r.times[0].text, '9 h 14 min');
 });
+
+test('creator briefs: far villages skipped, real routes (<= 9 cells) for the final picks', async () => {
+  const sizes = [];
+  const villages = Array.from({ length: 30 }, (_, i) => ({ id: 'v' + i, n: 'V' + i, d: 'D', r: 'kumaon', themes: ['peak'], why: 'View.', la: 29 + i * 0.05, lo: 79.5 }));
+  villages.push({ id: 'far', n: 'Tawang', d: 'Tawang', r: 'northeast', themes: ['monastery'], why: 'Monastery.', la: 27.59, lo: 91.86 });
+  const fetch = async (url, init = {}) => {
+    if (url.includes('featured.json')) return new Response(JSON.stringify({ villages }));
+    if (url.includes('/mcp/')) return new Response(JSON.stringify({ villages: [] }));
+    const body = JSON.parse(init.body); sizes.push(body.destinations.length);
+    const t = body.destinations.map(p => Math.round((p.lat - 28) * 9000));
+    return new Response(JSON.stringify({ durationsS: [t], distancesM: [t.map(x => x * 15)] }));
+  };
+  const b = await (await handleRoad(new Request('https://x/creator/brief?city=Delhi&hours=9'), env, 'creator/brief', { fetch, cache: null })).json();
+  assert.equal(b.ok, true);
+  assert.ok(b.briefs.length > 0 && b.briefs.length <= 8);
+  assert.ok(b.briefs.every(x => /^V\d+$/.test(x.village)));            // the 31 villages of this test, not a cached list
+  assert.ok(!b.briefs.some(x => x.village === 'Tawang'));              // 2,000 km away: never sent to Mappls
+  assert.ok(sizes.slice(1).every(n => n <= 9));                         // exact calls are real routes
+});

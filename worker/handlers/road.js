@@ -7,7 +7,7 @@
  * Every answer carries credit {text:'© MAPPLS', url} and must be shown beside the times (Mappls terms).
  * Nothing is stored beyond the cache life Mappls allows; see lib/mappls.js.
  */
-import { hasMappls, geocode, driveTimes, parsePoint, hm, CREDIT } from '../lib/mappls.js';
+import { hasMappls, geocode, driveTimes, parsePoint, hm, crowKm, CREDIT } from '../lib/mappls.js';
 
 const SITE = 'https://roamwise.co.in';
 const THEME_HOOK = {
@@ -28,11 +28,12 @@ function json(request, body, status = 200) {
 
 let FEATURED = null;
 async function featured(deps) {
-  if (FEATURED && Date.now() - FEATURED.t < 3600000) return FEATURED.rows;
+  const src = deps.fetch || fetch;
+  if (FEATURED && FEATURED.src === src && Date.now() - FEATURED.t < 3600000) return FEATURED.rows;
   const r = await (deps.fetch || fetch)(SITE + '/itinerary-library/villages/featured.json', { cf: { cacheTtl: 86400, cacheEverything: true } });
   if (!r.ok) throw new Error('featured_unavailable');
   const rows = ((await r.json()).villages || []).filter(v => typeof v.la === 'number' && typeof v.lo === 'number');
-  FEATURED = { t: Date.now(), rows };
+  if (rows.length) FEATURED = { t: Date.now(), rows, src };
   return rows;
 }
 
@@ -41,7 +42,8 @@ const REGIONS = ['kumaon', 'garhwal', 'himachal', 'northeast', 'ladakh'];
 let ATLAS = null;
 /** name -> {name, region, lat, lng} for atlas villages (best-known first), from the site's own data. */
 async function atlas(deps) {
-  if (ATLAS && Date.now() - ATLAS.t < 3600000) return ATLAS.map;
+  const src = deps.fetch || fetch;
+  if (ATLAS && ATLAS.src === src && Date.now() - ATLAS.t < 3600000) return ATLAS.map;
   const map = new Map();
   const rows = await Promise.all(REGIONS.map(r => (deps.fetch || fetch)(SITE + '/itinerary-library/villages/mcp/' + r + '.json', { cf: { cacheTtl: 86400, cacheEverything: true } })
     .then(x => x.ok ? x.json() : { villages: [] }).catch(() => ({ villages: [] }))));
@@ -49,7 +51,7 @@ async function atlas(deps) {
     const k = String(v.n || '').toLowerCase().trim();
     if (k && !map.has(k) && typeof v.la === 'number') map.set(k, { name: v.n, region: v.d || '', lat: v.la, lng: v.lo });
   }
-  if (map.size) ATLAS = { t: Date.now(), map };  // never keep an empty list from a failed load
+  if (map.size) ATLAS = { t: Date.now(), map, src };  // never keep an empty list from a failed load
   return map;
 }
 async function knownPlaces(deps) { try { const m = await atlas(deps); return key => m.get(key); } catch { return null; } }
@@ -59,12 +61,21 @@ function ip(request) { return request.headers.get('CF-Connecting-IP') || ''; }
 export async function reachable(env, from, hours, deps = {}, ipAddr = '') {
   const place = await geocode(env, from, { ip: ipAddr, known: await knownPlaces(deps) }, deps);
   if (!place.ok) return place;
-  const rows = await featured(deps);
-  const t = await driveTimes(env, place.place, rows.map(v => ({ lat: v.la, lng: v.lo })), { ip: ipAddr }, deps);
-  if (!t.ok) return t;
   const max = Math.max(1, Math.min(24, hours || 10)) * 60;
-  const villages = rows.map((v, i) => ({ id: v.id, name: v.n, district: v.d, region: v.r, themes: v.themes, known_for: v.why,
-      url: SITE + '/villages/go.html?id=' + v.id, road: t.times[i] && { ...t.times[i], text: hm(t.times[i].minutes) } }))
+  // 1. Straight-line shortlist: hill roads average well under 55 km/h, and Mappls' fast table stops at 500 km.
+  const reach = Math.min(500, (max / 60) * 55);
+  const rows = (await featured(deps)).map(v => ({ v, crow: crowKm(place.place, { lat: v.la, lng: v.lo }) }))
+    .filter(x => x.crow <= reach).sort((a, b) => a.crow - b.crow).slice(0, 120);
+  if (!rows.length) return { ok: true, from: place.place, hours: max / 60, villages: [], credit: CREDIT };
+  // 2. One fast table (free-flow estimate) to rank them; 3. real routes (<= 9 cells per call) for the best 8.
+  const quick = rows.length > 9 ? await driveTimes(env, place.place, rows.map(x => ({ lat: x.v.la, lng: x.v.lo })), { ip: ipAddr }, deps) : null;
+  if (quick && !quick.ok) return quick;
+  const ranked = rows.map((x, i) => ({ ...x, est: quick ? quick.times[i] : null }))
+    .filter(x => !quick || (x.est && x.est.minutes <= max * 1.15)).sort((a, b) => (a.est ? a.est.minutes : a.crow) - (b.est ? b.est.minutes : b.crow)).slice(0, 8);
+  const exact = await driveTimes(env, place.place, ranked.map(x => ({ lat: x.v.la, lng: x.v.lo })), { ip: ipAddr, exact: true }, deps);
+  if (!exact.ok) return exact;
+  const villages = ranked.map((x, i) => ({ id: x.v.id, name: x.v.n, district: x.v.d, region: x.v.r, themes: x.v.themes, known_for: x.v.why,
+      url: SITE + '/villages/go.html?id=' + x.v.id, road: exact.times[i] && { ...exact.times[i], text: hm(exact.times[i].minutes) } }))
     .filter(v => v.road && v.road.minutes <= max).sort((a, b) => a.road.minutes - b.road.minutes);
   return { ok: true, from: place.place, hours: max / 60, villages, credit: CREDIT };
 }
