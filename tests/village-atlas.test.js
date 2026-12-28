@@ -44,6 +44,7 @@ bad=['Pseudergolis wedah 94350014.jpg',"Red-rumped Swallow at Camp Shiva's Den, 
 good=['Tungnath temple (3530112713).jpg','Khurpa lake nainital.jpg','Kareri village, Kangra district, Himachal Pradesh.jpg','Katarmal Sun Temple 21.jpg','Chitkul Village.JPG']
 print(json.dumps([[f for f in bad if ok({'f':f})],[f for f in good if not ok({'f':f})]]))`;
   assert.deepEqual(JSON.parse(execFileSync('python3', ['-c', py], { cwd: root, encoding: 'utf8' })), [[], []]);
+  assert.match(fs.readFileSync(path.join(root, 'tools/village-atlas/curate_photos.py'), 'utf8'), /'-c-' in \(old\.get\('r2'\)/, 'a pick never reuses an unverified copy');
   const picks = JSON.parse(fs.readFileSync(path.join(dir, 'photo-picks.json'), 'utf8')).picks, images = JSON.parse(fs.readFileSync(path.join(dir, 'images.json'), 'utf8')).images;
   for (const [id, p] of Object.entries(picks)) { assert.match(p.l, /^(CC0|Public domain|CC BY)/); assert.ok(p.a && p.p); assert.equal(images[id].f, p.f, p.village); }
 });
