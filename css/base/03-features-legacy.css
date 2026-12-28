@@ -58,6 +58,12 @@ body.shell .v{display:none!important}
 body.shell[data-view="home"] .v-home{display:revert!important}
 body.shell[data-view="plan"] .v-plan{display:revert!important}
 body.shell[data-view="explore"] .v-explore{display:revert!important}
+/* AdSense units (js/misc/adsense-whatsapp.js): block-level only in their own view, hidden until an ad-unit ID
+   is set and when Google returns no ad, and labelled "Advertisements" once filled. */
+body.shell[data-view="plan"] .rw-ad.v-plan,body.shell[data-view="explore"] .rw-ad.v-explore{display:block!important}
+body.shell .rw-ad.v:not([data-ad-slot]),body.shell .rw-ad.v[data-ad-status="unfilled"]{display:none!important}
+.rw-ad{position:relative}
+.rw-ad[data-ad-status="filled"]:before{content:"Advertisements";position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7A7C94}
 body.shell[data-view="extras"] .v-extras{display:revert!important}
 body.shell[data-view="store"] .v-store{display:revert!important}
 body.shell[data-view="film"] .v-film{display:revert!important}

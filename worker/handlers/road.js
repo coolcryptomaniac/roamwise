@@ -1,0 +1,99 @@
+/* Road times (Mappls) for travellers and Creator Circle reel briefs.
+ *
+ *  GET /road/times?from=<city | lat,lng>&to=lat,lng|lat,lng…   drive time and road km to up to 50 points
+ *  GET /road/featured?from=<city>&hours=10                       featured villages reachable within N hours by road
+ *  GET /creator/brief?city=<city>&hours=10                       ready reel briefs for a Creator Circle city
+ *
+ * Every answer carries credit {text:'© MAPPLS', url} and must be shown beside the times (Mappls terms).
+ * Nothing is stored beyond the cache life Mappls allows; see lib/mappls.js.
+ */
+import { hasMappls, geocode, driveTimes, parsePoint, hm, CREDIT } from '../lib/mappls.js';
+
+const SITE = 'https://roamwise.co.in';
+const ORIGINS = new Set(['https://roamwise.co.in', 'https://www.roamwise.co.in', 'https://roamwise.tech', 'https://www.roamwise.tech']);
+const THEME_HOOK = {
+  trek: 'the trail starts here', temple: 'the temple everyone talks about', monastery: 'a monastery older than most cities',
+  wildlife: 'where the wild things still are', culture: 'a village that still lives its own way', food: 'what this valley grows',
+  lake: 'a lake most people never reach', peak: 'the view that stops you', river: 'the river valley weekend', heritage: 'a place with a story',
+  border: 'the last village on the road', springs: 'hot springs in the cold', snow: 'snow within a weekend', stars: 'the darkest skies in India',
+  adventure: 'the jump you have been putting off'
+};
+
+function cors(request) {
+  const o = request.headers.get('Origin');
+  return ORIGINS.has(o) ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin' } : {};
+}
+function json(request, body, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors(request) } });
+}
+
+let FEATURED = null;
+async function featured(deps) {
+  if (FEATURED && Date.now() - FEATURED.t < 3600000) return FEATURED.rows;
+  const r = await (deps.fetch || fetch)(SITE + '/itinerary-library/villages/featured.json', { cf: { cacheTtl: 86400, cacheEverything: true } });
+  if (!r.ok) throw new Error('featured_unavailable');
+  const rows = ((await r.json()).villages || []).filter(v => typeof v.la === 'number' && typeof v.lo === 'number');
+  FEATURED = { t: Date.now(), rows };
+  return rows;
+}
+
+function ip(request) { return request.headers.get('CF-Connecting-IP') || ''; }
+
+export async function reachable(env, from, hours, deps = {}, ipAddr = '') {
+  const place = await geocode(env, from, { ip: ipAddr }, deps);
+  if (!place.ok) return place;
+  const rows = await featured(deps);
+  const t = await driveTimes(env, place.place, rows.map(v => ({ lat: v.la, lng: v.lo })), { ip: ipAddr }, deps);
+  if (!t.ok) return t;
+  const max = Math.max(1, Math.min(24, hours || 10)) * 60;
+  const villages = rows.map((v, i) => ({ id: v.id, name: v.n, district: v.d, region: v.r, themes: v.themes, known_for: v.why,
+      url: SITE + '/villages/go.html?id=' + v.id, road: t.times[i] && { ...t.times[i], text: hm(t.times[i].minutes) } }))
+    .filter(v => v.road && v.road.minutes <= max).sort((a, b) => a.road.minutes - b.road.minutes);
+  return { ok: true, from: place.place, hours: max / 60, villages, credit: CREDIT };
+}
+
+/** Reel briefs: one per village, built only from the featured note and the live road time. */
+export function briefs(r, code) {
+  return r.villages.slice(0, 8).map(v => {
+    const theme = (v.themes || [])[0];
+    const hook = `${r.from.name} to ${v.name} in ${v.road.text}: ${THEME_HOOK[theme] || 'a weekend worth the drive'}.`;
+    return {
+      village: v.name, district: v.district, road: v.road.text + ' by road (' + v.road.km + ' km)', known_for: v.known_for,
+      hook,
+      shots: ['0-2 s: the hook on screen over the first view of the road or the village', `2-8 s: what ${v.name} is known for: ${v.known_for}`,
+              '8-15 s: the stay, the food or the people, filmed only with their permission', '15-20 s: how to get there and the best months; end on your code'],
+      caption: `${r.from.name} → ${v.name} · ${v.road.text} by road. ${v.known_for} Plan it on RoamWise${code ? ' (code ' + code + ')' : ''}. #RoamWise #Collaboration`,
+      note: 'Road time from Mappls; check the road before you go. Label the post #Collaboration or #Ad.', page: v.url
+    };
+  });
+}
+
+export async function handleRoad(request, env, path, deps = {}) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(request), 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } });
+  if (request.method !== 'GET') return json(request, { ok: false, error: 'method' }, 405);
+  if (!hasMappls(env)) return json(request, { ok: false, error: 'not_configured', message: 'Road times are not switched on yet.' }, 503);
+  const q = new URL(request.url).searchParams;
+  try {
+    if (path === 'road/times') {
+      const to = String(q.get('to') || '').split('|').map(parsePoint).filter(Boolean).slice(0, 50);
+      if (!to.length) return json(request, { ok: false, error: 'bad_to', message: 'to must be lat,lng points separated by |' }, 400);
+      const place = await geocode(env, q.get('from'), { ip: ip(request) }, deps);
+      if (!place.ok) return json(request, place, place.error === 'budget' ? 429 : 400);
+      const t = await driveTimes(env, place.place, to, { ip: ip(request) }, deps);
+      if (!t.ok) return json(request, t, t.error === 'budget' || t.error === 'rate_limited' ? 429 : 502);
+      return json(request, { ok: true, from: place.place, times: t.times.map(x => x && { ...x, text: hm(x.minutes) }), credit: CREDIT });
+    }
+    const hours = Number(q.get('hours') || 10);
+    if (path === 'road/featured') {
+      const r = await reachable(env, q.get('from'), hours, deps, ip(request));
+      return json(request, r, r.ok ? 200 : (r.error === 'budget' ? 429 : 400));
+    }
+    if (path === 'creator/brief') {
+      const r = await reachable(env, q.get('city'), hours, deps, ip(request));
+      if (!r.ok) return json(request, r, r.error === 'budget' ? 429 : 400);
+      const code = /^[A-Z0-9]{3,16}$/.test(q.get('code') || '') ? q.get('code') : '';
+      return json(request, { ok: true, city: r.from, hours: r.hours, briefs: briefs(r, code), credit: r.credit });
+    }
+  } catch { return json(request, { ok: false, error: 'unavailable', message: 'Road times could not be loaded right now.' }, 503); }
+  return json(request, { ok: false, error: 'not_found' }, 404);
+}

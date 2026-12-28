@@ -37,7 +37,9 @@ var WA_NUMBER='', WA_CHANNEL='', WA_GROUP='';
          slot id the <ins> can never fill, which looks identical to "not
          approved yet" and wastes days of debugging. Set ADSENSE_SLOT in the
          admin Config tab once the ad unit exists in your AdSense account. */
-      var slot = (typeof ADSENSE_SLOT!=='undefined' && ADSENSE_SLOT) ? ADSENSE_SLOT : '';
+      /* Slot: admin Config (ADSENSE_SLOT) wins, else the shared file assets/ads/ad-slots.js. */
+      var slot = (typeof ADSENSE_SLOT!=='undefined' && ADSENSE_SLOT) ? ADSENSE_SLOT
+        : ((window.RW_AD_SLOTS && window.RW_AD_SLOTS.display) || '');
       document.querySelectorAll('.rw-ad').forEach(function(a){
         if(slot) a.setAttribute('data-ad-slot', slot);
         if(!a.getAttribute('data-ad-slot')){ return; }  /* skip: would never fill */

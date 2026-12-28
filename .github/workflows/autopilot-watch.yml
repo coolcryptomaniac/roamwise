@@ -1,0 +1,34 @@
+name: RoamWise Autopilot watchdog
+
+# Who watches the watcher: the daily Autopilot runs inside the Cloudflare Worker. This free, credential-less job
+# asks the Worker's public heartbeat when Autopilot last ran and fails (GitHub then emails the repo owner) if it
+# has been silent for more than 48 hours. It reads one timestamp and nothing else.
+on:
+  schedule:
+    - cron: '23 5 * * *'   # 10:53 IST, after the morning run
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ask the Worker when Autopilot last ran
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 --retry 2 \
+            https://roamwise-api.founder-f53.workers.dev/autopilot/heartbeat -o /tmp/hb.json
+          python3 - <<'PY'
+          import json
+          hb = json.load(open('/tmp/hb.json', encoding='utf-8'))
+          assert hb.get('ok') is True, 'heartbeat did not answer ok'
+          if hb.get('lastRun') is None:
+              print('Autopilot has not run yet (first run pending). Nothing to check.')
+          else:
+              print(f"Autopilot last ran {hb['lastRun']} ({hb['ageHours']} h ago).")
+              assert not hb.get('stale'), 'Autopilot has been silent for more than 48 hours: check the Worker cron and KV.'
+          PY

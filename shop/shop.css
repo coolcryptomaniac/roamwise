@@ -453,3 +453,6 @@ body.rw-focus #all-h{font-size:1.5rem}
 body.rw-focus .filters-bar{margin:6px 0 10px}
 body.rw-focus #clear{display:inline-block;padding:7px 14px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);text-decoration:none;font-weight:600}
 body.rw-focus .spot,body.rw-focus .cine-rail{display:none!important}
+.gift-deadline{margin:8px 16px 0;padding:8px 12px;border-radius:12px;background:rgba(232,186,108,.12);border:1px solid rgba(232,186,108,.35);color:var(--ink,#f3efe6);font-size:.92rem;line-height:1.35}
+.gift-deadline b{color:var(--gold,#e8ba6c)}
+#buy-eta:empty{display:none}

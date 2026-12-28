@@ -5,9 +5,14 @@ import {JSDOM} from 'jsdom';
 import {webcrypto} from 'node:crypto';
 import {AICreditAccount,AICreditBudget} from '../worker/lib/ai-credit-ledger.js';
 import {handleAICredits} from '../worker/handlers/ai-credits.js';
-import {AI_CREDIT_PACKS,AI_CREDIT_RATE_VERSION,AI_CREDIT_MODELS,creditPrice,creditHash,creditModel} from '../worker/lib/ai-credit-policy.js';
+import {AI_CREDIT_PACKS,AI_CREDIT_RATE_VERSION,AI_CREDIT_RATES_UNTIL,AI_CREDIT_MODELS,creditPrice,creditHash,creditModel} from '../worker/lib/ai-credit-policy.js';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const day=86400000;
+/* The rate card is reviewed every month and the handler fails closed once AI_CREDIT_RATES_UNTIL has passed. The
+   handler tests below check its rules, not today's date, so each runs on a clock set inside the published window
+   (time still moves forward). One test at the end checks the fail-closed behaviour after the window. */
+const realNow=Date.now.bind(Date);
+function inRateWindow(t,at=AI_CREDIT_RATES_UNTIL-7*day){const shift=at-realNow();t.mock.method(Date,'now',()=>realNow()+shift);}
 function storage(){
  const map=new Map();let alarm=null,tail=Promise.resolve();
  const s={get:async k=>structuredClone(map.get(k)),put:async(k,v)=>{if(typeof k==='string')map.set(k,structuredClone(v));else for(const [a,b]of Object.entries(k))map.set(a,structuredClone(b));},delete:async k=>map.delete(k),list:async opts=>new Map([...map].filter(([k])=>k.startsWith(opts.prefix)).slice(0,opts.limit)),getAlarm:async()=>alarm,setAlarm:async t=>{alarm=t;},deleteAll:async()=>map.clear(),map};
@@ -99,7 +104,8 @@ async function paid(x){
  const d=await(await x.send('order',{packId:'inr10',phone:'9999999999',termsVersion:AI_CREDIT_RATE_VERSION})).json();
  x.cf.get(d.orderId).order_status='PAID';const r=await x.send('orders/'+d.orderId);assert.equal(r.status,200);return d.orderId;
 }
-test('auth, feature flag, streamed size and server-owned pack amounts fail closed',async()=>{
+test('auth, feature flag, streamed size and server-owned pack amounts fail closed',async t=>{
+ inRateWindow(t);
  const x=setup();for(const token of ['', 'bad','anon','unverified'])assert.ok((await x.send('balance',undefined,token)).status>=400);
  x.env.AI_CREDITS_ENABLED='false';assert.equal((await x.send('order',{})).status,503);x.env.AI_CREDITS_ENABLED='true';
  assert.equal((await x.send('order',{packId:'inr1'})).status,400);
@@ -107,7 +113,8 @@ test('auth, feature flag, streamed size and server-owned pack amounts fail close
  assert.equal(x.cf.get(d.orderId).order_amount,10);assert.equal((await(await x.send('balance')).json()).balancePaise,0);
  assert.equal((await x.send('order',{prompt:'x'.repeat(17000)})).status,413);
 });
-test('order replay reuses checkout; server verifies payment amount, ownership and refunds before credit',async()=>{
+test('order replay reuses checkout; server verifies payment amount, ownership and refunds before credit',async t=>{
+ inRateWindow(t);
  const x=setup(),body={packId:'inr10',phone:'9999999999',termsVersion:AI_CREDIT_RATE_VERSION};
  const first=await(await x.send('order',body)).json(),second=await(await x.send('order',body)).json();assert.equal(first.orderId,second.orderId);
  assert.equal((await x.send('orders/'+first.orderId,undefined,'bob')).status,404);
@@ -116,7 +123,8 @@ test('order replay reuses checkout; server verifies payment amount, ownership an
  await Promise.all(Array.from({length:5},()=>x.send('orders/'+first.orderId)));assert.equal((await(await x.send('balance')).json()).balancePaise,1000);
  o.refunds=[{order_id:first.orderId,cf_payment_id:'123',refund_currency:'INR',refund_id:'r1',refund_amount:5,refund_status:'SUCCESS'}];await x.send('orders/'+first.orderId);assert.equal((await(await x.send('balance')).json()).balancePaise,500);
 });
-test('paid model requests require confirmed quotes; replay returns same result without another inference',async()=>{
+test('paid model requests require confirmed quotes; replay returns same result without another inference',async t=>{
+ inRateWindow(t);
  const x=setup();await paid(x);const body={prompt:'Plan a quiet weekend',modelId:'standard'};
  assert.equal((await x.send('run',body)).status,400);const q=await(await x.send('quote',body)).json();
  assert.equal((await x.send('run',{...body,quoteId:q.quote.id,prompt:'different'})).status,409);
@@ -124,7 +132,8 @@ test('paid model requests require confirmed quotes; replay returns same result w
  assert.equal(first.text,again.text);assert.equal(x.modelCalls.length,1);assert.equal(x.modelCalls[0][0],AI_CREDIT_MODELS.standard.model);
  assert.ok(first.chargedPaise<=q.quote.price.totalPaise);assert.equal((await(await x.send('balance')).json()).heldPaise,0);
 });
-test('provider failure or missing telemetry cannot debit invented usage',async()=>{
+test('provider failure or missing telemetry cannot debit invented usage',async t=>{
+ inRateWindow(t);
  const x=setup();await paid(x);const b={prompt:'Plan a quiet weekend',modelId:'standard'};
  x.env.AI.run=async()=>{throw Error('secret-upstream-message');};let q=await(await x.send('quote',b)).json();
  const failed=await x.send('run',{...b,quoteId:q.quote.id});assert.equal(failed.status,503);assert.ok(!(await failed.text()).includes('secret'));
@@ -132,12 +141,14 @@ test('provider failure or missing telemetry cannot debit invented usage',async()
  x.env.AI.run=async()=>({response:'An answer without usage'});q=await(await x.send('quote',b)).json();
  assert.equal((await(await x.send('run',{...b,quoteId:q.quote.id})).json()).chargedPaise,0);
 });
-test('invalid webhook signatures cannot add credit or freeze an account',async()=>{
+test('invalid webhook signatures cannot add credit or freeze an account',async t=>{
+ inRateWindow(t);
  const x=setup();await paid(x);const req=new Request('https://worker.test/ai/credits/webhook',{method:'POST',body:JSON.stringify({type:'DISPUTE',data:{order_id:[...x.cf.keys()][0]}})});
  assert.equal((await handleAICredits(req,x.env,'ai/credits/webhook',x.deps)).status,401);
  assert.equal((await(await x.send('balance')).json()).accountHold,false);
 });
-test('signed refund webhook reconciles from Cashfree rather than trusting event amounts',async()=>{
+test('signed refund webhook reconciles from Cashfree rather than trusting event amounts',async t=>{
+ inRateWindow(t);
  const x=setup(),id=await paid(x);x.cf.get(id).refunds=[{order_id:id,cf_payment_id:'123',refund_currency:'INR',refund_id:'r',refund_amount:3,refund_status:'SUCCESS'}];
  const raw=JSON.stringify({type:'REFUND_STATUS_WEBHOOK',data:{refund:{order_id:id,refund_amount:9999}}}),timestamp=String(Date.now());
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(x.env.CASHFREE_SECRET_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -184,6 +195,13 @@ test('signed-in UI requires checkout consent and a quote, then recovers the same
 });
 
 
+test('after the rate card review date, paid AI fails closed until the prices are re-checked',async t=>{
+ inRateWindow(t,AI_CREDIT_RATES_UNTIL+60000);const x=setup();
+ assert.equal((await x.send('order',{packId:'inr10',phone:'9999999999',termsVersion:AI_CREDIT_RATE_VERSION})).status,503);
+ assert.equal(x.calls.length,0,'no checkout is created');
+ assert.equal(creditModel('standard',x.env),null);
+ assert.equal((await x.send('balance')).status,200,'balances stay readable');
+});
 test('staged credit sales and gateway default off',()=>{
   const config=readFileSync('worker/wrangler.toml','utf8');
   assert.match(config,/AI_CREDITS_ENABLED = "false"/);

@@ -56,11 +56,14 @@
      POST /admin/creator/ig-rating     admin-only: rate a creator from Instagram Business Discovery -> handlers/creator-rating.js
      POST /admin/creator/public-check  admin-only: YouTube Data API numbers + web footprint links -> handlers/creator-public-check.js
      POST /nomad/advise                public: Workers AI explains Nomad Match picks (cached, capped) -> handlers/nomad-ai.js
+     GET  /admin/people/money, POST /admin/users/identity   admin-only: Creator Circle + money profiles, fill in missing emails -> handlers/people-admin.js
      GET  /admin/ledger, POST /admin/ledger/run   admin-only read-only company ledger -> handlers/company-ledger.js
      GET  /admin/shop/kpis              admin-only shop revenue, cost and profit per order -> handlers/company-ledger.js + lib/shop-kpi.js
+     GET/POST /admin/shop/referrers     admin-only shop sales links list (private R2) -> lib/shop-referrers.js
      POST /admin/ai-ca/review          admin-only redacted finance/compliance review -> handlers/ai-ca.js
      POST /admin/invoices/sweep        admin-only: issue invoices for paid orders with none yet -> handlers/invoices.js
      POST /admin/advisory-alerts/run   admin-only: advisory alerts + team digest (dry-run default) -> handlers/advisory-alerts.js
+     GET  /exit/check, POST /exit/submit, /admin/exit/*   invite-only encrypted exit feedback (24 h, one use) -> handlers/exit-feedback.js
      POST /b2b/mou-signed              public, token-gated: a partner's MOU signature recorded on its B2B deal -> handlers/b2b-mou.js
      GET  /home/daily                  today's home page feed (rotated curated stays + advisories in force) -> handlers/home-daily.js
 
@@ -70,7 +73,7 @@
    decides whether the app talks to the Worker at all.
    ========================================================================= */
 
-import { handleCreators } from './lib/shop-creators.js';
+import { handleCreators, runCreatorAutoCredit } from './lib/shop-creators.js';
 import { handleAtelier } from './lib/shop-atelier.js';
 import { handleArtInbox as handleArtDrop } from './handlers/art-inbox.js';
 import { CORS, json } from './lib/http.js';
@@ -86,6 +89,7 @@ import { handleReferral, runReferralRewards } from './handlers/referrals.js';
 import { handleContests, runContests } from './handlers/contests.js';
 import { handleEarnings } from './handlers/earnings.js';
 import { handlePayrun, runMonthlyPayrun } from './handlers/payrun.js';
+import { handlePeopleAdmin } from './handlers/people-admin.js';
 import { creditPacks, createCreditOrder, creditOrderStatus, handleCreditWebhook, runCreditExpiry } from './handlers/credit-packs.js';
 import { createTripOrder, redeemVoucher } from './handlers/trip-wallet.js';
 import { runPartnerPayouts, handlePayoutMark, handlePayoutAdmin, handlePayeeSubmit } from './handlers/stay-finance.js';
@@ -93,6 +97,7 @@ import { handleOnboard, runOnboardingAI } from './handlers/onboard.js';
 import { handleOnboardPay, runOnboardingDaily } from './handlers/onboard-pay.js';
 import { runOnboardingErasure } from './handlers/onboard-erase.js';
 import { handleOnboardAdmin } from './handlers/onboard-admin.js';
+import { handleExitFeedback } from './handlers/exit-feedback.js';
 import { handlePromos } from './handlers/promos.js';
 import { handlePartnerPlan, runPartnerPlansDaily } from './handlers/partner-plan.js';
 import { handlePartnerMedia } from './handlers/partner-media.js';
@@ -103,11 +108,13 @@ import { handleDirectPay, runDirectPayDaily } from './handlers/direct-pay.js';
 import { handleStayRescue, runStayEscalations } from './handlers/stay-rescue.js';
 import { handleCaptcha } from './handlers/captcha.js';
 import { handleBooksDownload, runMonthlyBooks } from './handlers/stay-books.js';
+import { handleAutopilot, runAutopilot } from './handlers/autopilot.js';
 import { runKvBackup, handleMediaGet } from './lib/records.js';
 import { handleShopCatalog } from './handlers/shop-catalog-admin.js';
 import { handleSupport } from './handlers/support.js';
 import { handleTeam } from './handlers/team-portal.js';
 import { requireAdmin } from './handlers/push.js';
+import { handleReferrersAdmin } from './lib/shop-referrers.js';
 import { handleArtInbox } from './lib/shop-art-inbox.js';
 import { parseServiceAccount } from './lib/service-account.js';
 import { handleShopDecide, runShopRefundCron } from './handlers/shop-order.js';
@@ -150,6 +157,7 @@ import { handleNearPush, runNearPush } from './handlers/near-push.js';
 import { handleMatch } from './handlers/match-swipe.js';
 import { handleI18n, runI18nCron } from './handlers/i18n.js';
 import { handleAff } from './handlers/aff.js';
+import { handleVibeEvents } from './handlers/vibe-events.js';
 import { handleCreatorRating } from './handlers/creator-rating.js';
 import { handleCreatorPublicCheck } from './handlers/creator-public-check.js';
 import { handleNomadAdvise } from './handlers/nomad-ai.js';
@@ -195,6 +203,7 @@ import { handleCapitalAdmin, runCapitalGuard } from './lib/capital-guard.js';
 import { handleShopPersonal } from './lib/shop-personal.js';
 import { blanksFor } from './lib/qikink-autosetup.js';
 import { SHOP_ENGINE_BLANKS } from './lib/shop-engine-blanks.js';
+import { handleRoad } from './handlers/road.js';
 const { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide, handleShopReferrerReport } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
@@ -290,6 +299,7 @@ export default {
     if(path === 'tusk/learned/drop' && request.method === 'POST') return handleTuskLearnedDrop(request, env);
     if(path.startsWith('art/inbox/')) return handleArtDrop(request, env, path);
 
+    if(path === 'road/times' || path === 'road/featured' || path === 'creator/brief') return handleRoad(request, env, path);   // Mappls road times (© MAPPLS shown with them)
     if(path === 'geo') return handleGeo(request, env, ctx);
     if(path === 'live' || path === 'live/forecast' || path === 'live/route' || path === 'live/nearby') return handleLive(request, env, ctx);
 
@@ -312,6 +322,7 @@ export default {
     if(path === 'wallet' || /^wallet\/(keep|bank|link)$/.test(path)) return handleWallet(request, env, path);
     if(path === 'referral/me' || path === 'referral/claim' || path === 'referral/welcome') return handleReferral(request, env, path);
     if(path === 'contests' || path === 'contests/enter' || path === 'contests/vote' || path === 'admin/contests') return handleContests(request, env, path);
+    if(path === 'admin/people/money' || path === 'admin/people/circle-config' || path === 'admin/users/identity') return handlePeopleAdmin(request, env, path); // Creator Circle + money profiles, missing-email lookup
     if(path === 'earnings/payee' || path === 'admin/payrun' || path.startsWith('admin/payrun/')) return handlePayrun(request, env, path);
     if(path === 'earnings/me' || path === 'admin/earnings' || path === 'admin/earnings/add' || path === 'admin/earnings/paid') return handleEarnings(request, env, path);
     if(path === 'credit/packs' && request.method === 'GET') return creditPacks(request, env);
@@ -322,6 +333,7 @@ export default {
     if(path === 'payees/submit') return handlePayeeSubmit(request, env);
     if(path === 'books/download' && request.method === 'GET') return handleBooksDownload(request, env);
     if(path.startsWith('media/r2/') && request.method === 'GET') return handleMediaGet(request, env, '/' + path);
+    if(path === 'team/certificate' || path === 'continuity/checkin' || path === 'autopilot/heartbeat' || path === 'admin/autopilot' || path.startsWith('admin/autopilot/')) return handleAutopilot(request, env, path); // ops autopilot + certificates
     if(path.startsWith('team/')) return handleTeam(request, env, path, {
       isAdmin: async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } } });
     if(path === 'admin/payees' || path === 'admin/payouts' || path === 'admin/stays/net') return handlePayoutAdmin(request, env, path,
@@ -346,6 +358,8 @@ export default {
     if(path === 'shop/staff/catalogue' && request.method === 'POST') return handleShopStaffCatalogue(request, env); // team-only range (lib/shop-staff.js)
     if(path === 'shop/quote' && request.method === 'POST') return handleShopQuote(request, env);
     if(path === 'shop/referrers/report' && request.method === 'GET') return handleShopReferrerReport(request, env); // founder's signed referral-link report
+    if(path === 'admin/shop/referrers') return handleReferrersAdmin(request, env, { cors: CORS, // admin page: add/edit shop sales links
+      isAdmin: async (req, e) => { try { const r = await requireAdmin(req, e, parseServiceAccount(e).project_id); return !r.error; } catch (_) { return false; } } });
     const shopPin=path.match(/^shop\/pin\/(\d{6})$/);
     if(shopPin && request.method === 'GET') return handleShopPin(request, env, shopPin[1]);
     if(path === 'shop/feed.xml' && request.method === 'GET') return feedResponse(buildFeed(await shopCatalogueFor(env, SHOP_CATALOGUE)));
@@ -392,9 +406,11 @@ export default {
     if(path === 'push/near') return handleNearPush(request, env);
     if(path.startsWith('i18n/')) return handleI18n(request, env, path);
     if(path.startsWith('aff/')) return handleAff(request, env, path, ctx);   // partner-offer counters and switches (anonymous totals)
+    if(path === 'vibe/event' || path === 'vibe/stats') return handleVibeEvents(request, env, path, ctx);   // Vibe Match learning counters (anonymous totals)
     if(path === 'voice/pahari/status') return json(await pahariVoiceStatus(env));
     if(path === 'voice/pahari') return handlePahariVoice(request, env);
     if(path === 'match/me' || path === 'match/names' || path === 'match/deck' || path === 'match/swipe' || path === 'match/report') return handleMatch(request, env, path);
+    if(path === 'exit/check' || path === 'exit/submit' || path.startsWith('admin/exit/')) return handleExitFeedback(request, env, path);   // invite-only encrypted exit feedback
     if(path === 'admin/notifications/run') return handleNotificationDispatch(request, env);
 
     if(path === 'email/unsubscribe' || path === 'admin/reminders/run') return handleReminders(request, env, path);
@@ -473,6 +489,8 @@ export default {
       /* Monthly creator/artist/partner payouts with TDS. Does nothing while the admin switch (payrun:cfg) is off. */
       try{ await runCapitalGuard(env); }catch(e){ /* retried next hour */ }
       try{ await runMonthlyPayrun(env); }catch(e){ /* retried next hour */ }
+      /* Creator Circle: commission on code orders becomes RoamWise Cash once a month, within the monthly limit. */
+      try{ await runCreatorAutoCredit(env); }catch(e){ /* retried next hour */ }
       try{ await runKvBackup(env); }catch(e){ /* resumes next hour */ }
       /* Group "pay your share": pots past their deadline refund every paid member to their own wallet. */
       try{ await runGroupPots(env); }catch(e){ /* retried next hour */ }
@@ -495,6 +513,7 @@ export default {
     try{ await runOnboardingAI(env); }catch(e){ /* AI second looks + document expiry; retried tomorrow */ }
     /* 1st of the month: last month's sales, GSTR-1, payouts and margin files for the CA (signed links). */
     try{ await runMonthlyBooks(env); }catch(e){ /* retried tomorrow */ }
+    try{ await runAutopilot(env); }catch(e){ /* the next daily run catches up */ }
     /* Company ledger: read-only daily snapshot of money held for guests and partners. */
     /* Referral rewards: bonus coins to both people once the friend's first paid stay is finished. Off unless REFERRALS_ENABLED. */
     try{ await runReferralRewards(env); }catch(e){ /* retried tomorrow */ }

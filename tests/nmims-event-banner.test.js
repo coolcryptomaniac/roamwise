@@ -52,7 +52,8 @@ test('banner shows the RoamWise logo crest from a real, small asset and respects
   assert.match(src,/roamwise-logo-176\.webp/);
   assert.match(src,/crest\.alt='RoamWise'/);
   const f=path.join(__dirname,'..','assets/img/roamwise-logo-176.webp');
-  assert.ok(fs.existsSync(f)&&fs.statSync(f).size<20000);
+  // Lossless alpha-preserving golden-border art; keep the shared 176px asset under 40 KB.
+  assert.ok(fs.existsSync(f)&&fs.statSync(f).size<40000);
   assert.match(src,/prefers-reduced-motion:reduce[^']*sg-crest/);
 });
 test('real RoamWise logo replaces the placeholder R/RW boxes, favicon and install prompt use it',()=>{
@@ -61,7 +62,7 @@ test('real RoamWise logo replaces the placeholder R/RW boxes, favicon and instal
   assert.doesNotMatch(html,/<div class="logo-icon">RW?<\/div>/);
   assert.equal((html.match(/class="logo-icon logo-img" src="\/assets\/img\/roamwise-logo-176\.webp"/g)||[]).length,2);
   assert.doesNotMatch(html,/rel="icon" href="data:image\/svg/);
-  assert.match(html,/rel="icon" type="image\/png" sizes="32x32" href="\/icons\/favicon-32\.png\?v=20261018"/);
+  assert.match(html,/rel="icon" type="image\/png" sizes="32x32" href="\/icons\/favicon-32\.png\?v=20261217"/);
   assert.match(rd('css/base/02-shell.css'),/\.logo-img\{/);
   assert.match(rd('js/boot/init.js'),/roamwise-logo-176\.webp[^]*Install RoamWise/);
   assert.match(rd('sw.js'),/'\/assets\/img\/roamwise-logo-176\.webp'/);

@@ -76,3 +76,11 @@ test('traveller-facing failures do not expose backend names or raw provider erro
   assert.doesNotMatch(publicFiles, /Firebase Console|Firestore rules|firestore\.rules|Checking which Firestore/);
   assert.doesNotMatch(publicFiles, /(?:Chat unavailable|Send failed|Sync failed|Delete failed):\s*['"]?\s*\+\s*\(?e(?:rr)?\.message/);
 });
+
+test('profile identity backfill: an existing profile with no email gets identity fields only', () => {
+  const authInit = fs.readFileSync(path.join(root, 'js/boot/auth-init.js'), 'utf8');
+  const m = /Identity backfill[\s\S]{0,700}?ref\.set\(fix,\{merge:true\}\)/.exec(authInit);
+  assert.ok(m, 'backfill block present');
+  assert.match(m[0], /if\(!x\.email&&u\.email\)fix\.email=u\.email/);
+  assert.doesNotMatch(m[0], /pro[A-Z]?\w*\s*[:=]/, 'never writes a Pro field');
+});

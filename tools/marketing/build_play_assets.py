@@ -5,13 +5,14 @@ No AI-generated person, fake bookings, or invented UI.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
-import math, os, textwrap
+import math, os, textwrap, shutil
 BASE=Path(__file__).resolve().parents[2]
 OUT=BASE/"build"/"play-console-2026"
 OUT.mkdir(parents=True,exist_ok=True)
 PHOTO=BASE/"assets/img/natasha/natasha-with-painting.jpg"
 ART=BASE/"assets/img/natasha/manimanash.jpg"
 LOGO=BASE/"assets/img/roamwise-logo-176.webp"
+PLAY_ICON=BASE/"icons/play-store-icon-512.png"
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BOLD="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 NAVY=(7,12,27); GOLD=(238,196,112); IVORY=(249,245,238)
@@ -90,7 +91,11 @@ def screenshots():
     else:img=ImageOps.fit(img,(1080,1920),method=Image.Resampling.LANCZOS)
     img.save(OUT/(f"phone-{i:02d}-{name}-1080x1920.png"),optimize=True)
 def readme():
-  (OUT/"README.txt").write_text("""RoamWise Play Console creative pack — 22 Nov 2026
+  (OUT/"README.txt").write_text("""RoamWise Play Console creative pack — golden-border brand (17 Dec 2026)
+
+play-store-icon-512.png
+  Canonical RoamWise gold-bordered icon on a square navy canvas. 512x512
+  RGBA PNG under 1024 KB, for the Play Console app icon field.
 
 feature-graphic-1024x500.png
   Google Play Feature Graphic (1024x500) made using the existing authorized RoamWise
@@ -109,5 +114,9 @@ Keep originals in repository and verify published artist endorsement permission.
 """,encoding="utf-8")
 if __name__=="__main__":
   if not PHOTO.exists() or not ART.exists() or not LOGO.exists():raise SystemExit("Expected existing repository art assets missing")
+  with Image.open(PLAY_ICON) as icon:
+    if icon.size != (512,512) or icon.mode != "RGBA" or PLAY_ICON.stat().st_size > 1024*1024:
+      raise SystemExit("Play icon must be 512x512 RGBA PNG under 1024 KB")
+  shutil.copyfile(PLAY_ICON, OUT/"play-store-icon-512.png")
   feature();artist_social();screenshots();readme()
   for p in sorted(OUT.glob("*.png")):print(p.name,Image.open(p).size,p.stat().st_size)

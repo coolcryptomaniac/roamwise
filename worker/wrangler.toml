@@ -52,6 +52,9 @@ id = "be31e0935be843219cea1edf2203877b"   # <-- the ONLY line you edit in this f
 # unless PAYMENT_PROVIDER=cashfree and CASHFREE_ENVIRONMENT=live there too.
 # ---------------------------------------------------------------------------
 [vars]
+# Exit feedback (handlers/exit-feedback.js): also copy each encrypted response into this Drive folder
+# ("RoamWise Exit Feedback (encrypted)"). Works once the folder is shared with the service account as Editor; until then responses stay in Firestore only.
+EXIT_FEEDBACK_DRIVE_FOLDER_ID = "1F589uQ2oKfkmHoEIsLAHHirWCGihdHn_"
 # Shop engine (shop/ENGINE.md): auto designs + in-site "Popular now" by clicks and purchases. No paid ads.
 # Safe before setup: nothing new is sellable until worker/lib/shop-engine-blanks.js has Qikink blank SKUs.
 SHOP_ENGINE_ENABLED = "true"

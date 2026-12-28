@@ -42,6 +42,9 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `ROAMWISE_SHEETS_SERVICE_ACCOUNT_JSON` | Google Cloud console (project `roamwisepro`) → IAM → Service accounts → Keys → Add key (JSON); delete the old key |
 | `GOOGLE_SERVICES_JSON_B64` (Android build) | Firebase console → Project settings → Android app → download `google-services.json`, then base64 it |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN`, `CF_AI_TOKEN` | Cloudflare → My Profile → API Tokens (the account ID is on the dashboard sidebar) |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (weekly second-home copy only) | Cloudflare → R2 → API tokens → a new read-only token for `roamwise-media` and `roamwise-records` |
+| `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN` (weekly second-home copy only) | Google Cloud console → APIs & Services → Credentials, then one new sign-in for the refresh token (steps in `tools/backup/RESTORE.md`). Losing them loses no data: make new ones |
+| `MIRROR_GIT_URL` (site code mirror) | The second git host → the mirror project → a new access token; the secret is the project address with the token in it |
 | `TURNSTILE_SECRET`, `TURNSTILE_SITE_KEY`, `CAPTCHA_SECRET` | Cloudflare → Turnstile |
 | `BREVO_API_KEY` | Brevo → SMTP & API |
 | `RESEND_API_KEY` | Resend → API Keys |
@@ -55,6 +58,8 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `FIRECRAWL_API_KEY` | firecrawl.dev → API keys |
 | `TOMTOM_KEY` | TomTom developer portal |
 | `TICKETMASTER_KEY` | Ticketmaster developer portal |
+| `MAPILLARY_TOKEN` | Optional. Free client token from mapillary.com/dashboard/developers (register an app). Enables street-level village photos in the Village atlas workflow. |
+| `MAPPLS_API_KEY` | Mappls World console (developers.mappls.world/console) → project Roamwise → Keys and usage → Secret key (msk_). Worker secret (road times, creator briefs) and GitHub secret. Free plan: 60/min, 50,000/month. |
 | `YT_API_KEY` | Google Cloud console → APIs & Services → Credentials |
 | `TELEGRAM_BOT_TOKEN` | Telegram @BotFather → /token |
 | `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `IG_GRAPH_TOKEN` | Meta for Developers → your app → WhatsApp / Instagram Graph |

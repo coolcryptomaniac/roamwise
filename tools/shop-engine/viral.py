@@ -14,7 +14,11 @@ Needs curated.py builds of the designs below (shop/curated/<id>/lifestyle-*.jpg)
 
 usage: python3 tools/shop-engine/viral.py            (carousel + pahadi vs plains)
        python3 tools/shop-engine/viral.py hisaab     (Saal Ka Hisaab only; needs no curated build)
-       python3 tools/shop-engine/viral.py matrix     (The Pahadi Matrix only; needs no curated build)"""
+       python3 tools/shop-engine/viral.py matrix     (The Pahadi Matrix only; needs no curated build)
+       python3 tools/shop-engine/viral.py japan      (Kumaon, Japan? only; needs no curated build)
+       python3 tools/shop-engine/viral.py leaving    (Leaving in 2026 / Taking to 2027 only; needs no curated build)
+  carousel-kumaon-japan-*.jpg, reel-kumaon-japan.mp4   (21 Dec 2026) Japan-name-swap joke over our cinematic art, then the Kumaon reveal
+  carousel-leaving-2026-*.jpg, reel-leaving-2026.mp4   (28 Dec 2026) "Things we're leaving in 2026" listicle, pahadi edition"""
 import math, os, pathlib, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFilter
 import ads  # same folder: fonts, colours, card(), cover(), pill(), txt(), render_reel()
@@ -355,6 +359,160 @@ def pahadi_matrix():
     render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-pahadi-matrix.mp4', dur=2.6)
 
 
+# ---------------------------------------------------------------- 7. "Kumaon, Japan?" name-swap reel (21 Dec 2026)
+# Rides the December 2026 reels that give Indian towns Japanese-sounding names over scenic footage ("Dehradūnu,
+# Japan"). Our version runs the joke over our own cinematic slogan art (slogans/ai/*.jpg, no text in it), then
+# reveals it is Kumaon all along. Town and food names only: no deity, temple or real person gets a joke name.
+AI_ART = SRC_ART / 'ai'
+JAPAN = [  # cinematic art, the Japan-style caption, the small line, the real name (for the reveal)
+    ('pahadi-wifi', 'KUMAON-KEN, JAPAN', 'day 1 of my winter trip to japan', 'Kumaon'),
+    ('maal-baal-pataal', 'RARA BAZĀRU, ARUMŌRA', 'the old shopping street. very japan.', 'Lala Bazaar, Almora'),
+    ('my-hair-is-sweet', 'BĀRU MITAI', 'local sweet. sugar balls. 10/10.', 'Baal mithai'),
+    ('chai-chill-chotiyan', 'CHĀYU, 1,642 M', 'the national drink. (it is chai.)', 'Chai, at Almora height'),
+    ('monal-mode', 'MONARU-CHAN', 'the state bird. very kawaii.', 'Monal, Uttarakhand state bird'),
+]
+
+
+def _photo_slide(art, w, h, kicker, big, small, big_col=CREAM):
+    img = shade(cover(Image.open(AI_ART / f'{art}.jpg'), w, h, cy=0.35), start=0.4)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    pill(d, w // 2, m, kicker, F('bebas', int(46 * s)))
+    big_f = F('bebas', int(150 * s))
+    while d.textbbox((0, 0), big, font=big_f)[2] > w * 0.88:
+        big_f = F('bebas', int(big_f.size * 0.93))
+    y = int(h - 330 * s - m)
+    txt(d, (w // 2, y), big, big_f, big_col)
+    txt(d, (w // 2, y + int(90 * s)), small, F('mukta', int(46 * s)), GOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def japan_slide(k, w=1080, h=1350):
+    art, big, small, _ = JAPAN[k]
+    return _photo_slide(art, w, h, f'MY TRIP TO JAPAN  ·  {k + 1}/{len(JAPAN)}', big, small)
+
+
+def japan_reveal(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    y = m + int(190 * s)
+    txt(d, (w // 2, y), 'Plot twist:', F('pacifico', int(96 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(160 * s)), 'NOT JAPAN.', F('bebas', int(170 * s)), CREAM)
+    txt(d, (w // 2, y + int(280 * s)), 'कुमाऊँ', F('mukta', int(120 * s)), MARIGOLD, lang='hi')
+    y += int(380 * s)
+    for _, big, _, real in JAPAN:  # the answer key
+        f = F('mukta', int(40 * s))
+        txt(d, (w // 2, y), f'{big.title()}  =  {real}', f, CREAM)
+        y += int(62 * s)
+    txt(d, (w // 2, y + int(40 * s)), 'No visa. Same sukoon. Better mountains.', F('abril', int(50 * s)), GOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def japan_end(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    a = _art('auto-20261221-slogan-arumora-japan', int(w * 0.62), int(h * 0.36))
+    img.paste(a, ((w - a.width) // 2, _margin(w, h) + int(30 * s)), a)
+    y = int(h * 0.56)
+    txt(d, (w // 2, y), 'Your turn.', F('abril', int(110 * s)), CREAM)
+    txt(d, (w // 2, y + int(130 * s)), 'Japan-ise your pahadi town.', F('pacifico', int(64 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(220 * s)), 'Pithoragaru? Bagesuwaru? Nainitāru? Comment below.', F('mukta', int(40 * s)), CREAM)
+    pill(d, w // 2, y + int(290 * s), '10% OFF · CODE ROAMWISE10', F('bebas', int(64 * s)), RED, CREAM)
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(56 * s)), GOLD)
+    return img
+
+
+def kumaon_japan():
+    """Instagram carousel (1080x1350, 7 slides) + a 9:16 reel of the same beats, with Mohit's own ambient theme."""
+    slides = [japan_slide(k) for k in range(len(JAPAN))] + [japan_reveal(), japan_end()]
+    for n, im in enumerate(slides):
+        im.save(OUT / f'carousel-kumaon-japan-{n}.jpg', quality=88)
+    RW, RH = int(1080 * 1.12), int(1920 * 1.12)
+    scenes = [japan_slide(k, RW, RH) for k in range(len(JAPAN))] + [japan_reveal(RW, RH), japan_end(RW, RH)]
+    render_reel(scenes, AUDIO / 'ambient-theme-30s.mp3', 0, OUT / 'reel-kumaon-japan.mp4', dur=2.6)
+
+
+# ---------------------------------------------------------------- 8. "Leaving in 2026 / Taking to 2027" (28 Dec 2026)
+# Rides the late-December 2026 "Things we're leaving in 2026" reels (title card, one item per cut, funny last line,
+# ask what viewers are leaving). Ours: the plains habit crossed out on top, the pahadi swap below, over our own
+# cinematic slogan art. Works from 29 Dec to about 5 Jan ("what I left in 2026"); after that, retire it.
+LEAVING = [  # cinematic art, what we leave (crossed out), what we take instead
+    ('just-2-km', '2-hour traffic jams', '"bas 2 km aur" (it was 9)'),
+    ('pahadi-wifi', '5G with zero peace', '1 bar network. full sukoon.'),
+    ('bhatt-ki-daal', '600-rupee quinoa bowls', "bhatt ki churkani at aama's"),
+    ('thand-nahi-lagti', 'heater on, window shut', 'ghaam on the roof'),
+    ('out-of-office', '"as per my last email"', 'out of office. currently in Kumaon.'),
+]
+
+
+def leaving_slide(k, w=1080, h=1350):
+    art, old, new = LEAVING[k]
+    img = shade(cover(Image.open(AI_ART / f'{art}.jpg'), w, h, cy=0.35), start=0.35)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    m = _margin(w, h)
+    pill(d, w // 2, m, f'LEAVING IN 2026  ·  {k + 1}/{len(LEAVING)}', F('bebas', int(46 * s)))
+    y = int(h - 430 * s - m)
+    old_f = F('abril', int(78 * s))
+    while d.textbbox((0, 0), old, font=old_f)[2] > w * 0.86:
+        old_f = F('abril', int(old_f.size * 0.93))
+    txt(d, (w // 2, y), old, old_f, (190, 194, 206))
+    b = d.textbbox((w // 2, y), old, font=old_f, anchor='mm')
+    d.line([(b[0] - 18 * s, b[3] - 4 * s), (b[2] + 18 * s, b[1] + 8 * s)], fill=RED, width=int(12 * s))
+    txt(d, (w // 2, y + int(110 * s)), 'TAKING TO 2027:', F('bebas', int(56 * s)), GOLD)
+    new_f = F('pacifico', int(80 * s))
+    while d.textbbox((0, 0), new, font=new_f)[2] > w * 0.9:
+        new_f = F('pacifico', int(new_f.size * 0.93))
+    txt(d, (w // 2, y + int(210 * s)), new, new_f, MARIGOLD)
+    txt(d, (w // 2, h - m + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def leaving_cover(w=1080, h=1350):
+    img = shade(cover(Image.open(AI_ART / 'kumaon-is-heaven.jpg'), w, h, cy=0.4), start=0.3)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    y = int(h * 0.52)
+    txt(d, (w // 2, y), 'Things we\'re', F('abril', int(110 * s)), CREAM)
+    txt(d, (w // 2, y + int(130 * s)), 'leaving in 2026', F('pacifico', int(104 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(250 * s)), 'pahadi edition', F('mukta', int(56 * s)), GOLD)
+    pill(d, w // 2, y + int(320 * s), 'SWIPE  >>', F('bebas', int(56 * s)))
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(48 * s)), GOLD)
+    return img
+
+
+def leaving_end(w=1080, h=1350):
+    img = Image.new('RGB', (w, h), NIGHT)
+    d = ImageDraw.Draw(img)
+    s = w / 1080
+    a = _art('auto-20261228-slogan-packing-list-2027', int(w * 0.6), int(h * 0.44))
+    img.paste(a, ((w - a.width) // 2, _margin(w, h) + int(20 * s)), a)
+    y = int(h * 0.6)
+    txt(d, (w // 2, y), 'Your turn.', F('abril', int(110 * s)), CREAM)
+    txt(d, (w // 2, y + int(130 * s)), 'What are you leaving in 2026?', F('pacifico', int(60 * s)), MARIGOLD)
+    txt(d, (w // 2, y + int(215 * s)), 'Comment below. Tag who needs a pahad break.', F('mukta', int(42 * s)), CREAM)
+    pill(d, w // 2, y + int(285 * s), '10% OFF · CODE ROAMWISE10', F('bebas', int(64 * s)), RED, CREAM)
+    txt(d, (w // 2, h - _margin(w, h) + int(6 * s)), 'ROAMWISE.CO.IN/SHOP', F('bebas', int(56 * s)), GOLD)
+    return img
+
+
+def leaving_2026():
+    """Instagram carousel (1080x1350, 7 slides) + a 9:16 reel of the same beats, scored with Mohit's own opening theme."""
+    slides = [leaving_cover()] + [leaving_slide(k) for k in range(len(LEAVING))] + [leaving_end()]
+    for n, im in enumerate(slides):
+        im.save(OUT / f'carousel-leaving-2026-{n}.jpg', quality=88)
+    RW, RH = int(1080 * 1.12), int(1920 * 1.12)
+    scenes = [leaving_cover(RW, RH)] + [leaving_slide(k, RW, RH) for k in range(len(LEAVING))] + [leaving_end(RW, RH)]
+    render_reel(scenes, AUDIO / 'opening-theme-30s.mp3', 0, OUT / 'reel-leaving-2026.mp4', dur=2.6)
+    scenes[0].convert('RGB').resize((1080, 1920)).save(OUT / 'reel-leaving-2026-cover.jpg', quality=82)
+
+
 if __name__ == '__main__':
     import sys
     only = sys.argv[1:]
@@ -363,6 +521,10 @@ if __name__ == '__main__':
         saal_ka_hisaab()
     elif only == ['matrix']:
         pahadi_matrix()
+    elif only == ['japan']:
+        kumaon_japan()
+    elif only == ['leaving']:
+        leaving_2026()
     else:
         carousel(); pahadi_vs_plains()
     print('viral pieces written')

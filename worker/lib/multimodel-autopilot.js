@@ -4,7 +4,7 @@
  */
 const DEFAULT_MODELS=Object.freeze({
  routine:['cloudflare/auto','openai/gpt-6-luna'],
- engineering:['openai/gpt-6.1-sol','anthropic/claude-sonnet-5.5'],
+ engineering:['openai/gpt-6.2-sol','anthropic/claude-sonnet-5.5'],
  independent:['groq/llama-3.3-70b-versatile','google/gemini-3.8-flash'],
 });
 const SAFE=/^[a-zA-Z0-9@._/-]{1,110}$/;

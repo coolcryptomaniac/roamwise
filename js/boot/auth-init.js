@@ -94,7 +94,15 @@ if (AUTH_READY && typeof firebase !== 'undefined') try {
       if(lsGet('rw_sec_pass')) setTimeout(function(){ try{ rwSyncKeysDown(true); }catch(e){ /* best-effort, ignore */ } }, 600);
       var ref = db.collection('users').doc(u.uid);
       ref.get().then(function(d){
-        if(!d.exists) ref.set({email:u.email||'', phone:u.phoneNumber||'', name:u.displayName||'', created:firebase.firestore.FieldValue.serverTimestamp()});
+        if(!d.exists){ ref.set({email:u.email||'', phone:u.phoneNumber||'', name:u.displayName||'', created:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); return; }
+        /* Identity backfill (27 Dec 2026): another merge-write (push token, last-active stamp) can create this
+           profile before the line above runs, leaving it with no email, so admin saw only a user id. Fill in
+           whichever of email / phone / name is still empty. Identity fields only: nothing here touches Pro. */
+        var x=d.data()||{}, fix={};
+        if(!x.email&&u.email)fix.email=u.email;
+        if(!x.phone&&u.phoneNumber)fix.phone=u.phoneNumber;
+        if(!x.name&&u.displayName)fix.name=u.displayName;
+        if(Object.keys(fix).length)ref.set(fix,{merge:true}).catch(function(){ /* best-effort */ });
       });
       /* ---- DAU instrumentation (added alongside js/admin/user-activity.js) ----
          REVENUE-GROWTH-STRATEGY.md flagged that this codebase has NO per-user

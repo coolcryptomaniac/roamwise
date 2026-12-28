@@ -9,6 +9,7 @@ import {ACTION_TOOLS,actionsEnabled,runAction} from '../lib/roamwise-mcp-actions
 import {EXPLORE_TOOLS,runExplore} from '../lib/roamwise-mcp-explore.js';
 import {COMMERCE_TOOLS,runCommercePreview,validateCommerceArgs,explainCommerceArgs} from '../lib/roamwise-commerce-preview.js';
 const BASE='https://roamwise.co.in';
+const CARD_DOMAINS=['https://www.roamwise.co.in','https://roamwise.co.in','https://roamwise-api.founder-f53.workers.dev'];
 const SERVER={name:'roamwise-discovery',version:'1.0.0',title:'RoamWise · Himalayan travel and art'};
 const MODERN='2026-07-28';
 const LEGACY=['2025-11-25','2025-06-18','2025-03-26'];
@@ -105,12 +106,12 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  if(body.method==='resources/list')return rpc(body.id,{resources:[{uri:ROAMWISE_CARDS_URI,name:'RoamWise listing carousel',description:'Image-first, swipeable public discovery cards',mimeType:'text/html;profile=mcp-app'}]},modern);
  if(body.method==='resources/read'){
   if(body.params?.uri!==ROAMWISE_CARDS_URI)return rpcError(body.id,-32602,'Unknown resource');
-  return rpc(body.id,{contents:[{uri:ROAMWISE_CARDS_URI,mimeType:'text/html;profile=mcp-app',text:ROAMWISE_CARDS_HTML,_meta:{ui:{prefersBorder:true,csp:{resourceDomains:['https://www.roamwise.co.in','https://roamwise.co.in','https://roamwise-api.founder-f53.workers.dev']}}}}]},modern);
+  return rpc(body.id,{contents:[{uri:ROAMWISE_CARDS_URI,mimeType:'text/html;profile=mcp-app',text:ROAMWISE_CARDS_HTML,_meta:{ui:{prefersBorder:true,csp:{resourceDomains:CARD_DOMAINS}},'openai/widgetCSP':{resource_domains:CARD_DOMAINS,connect_domains:[]},'openai/widgetPrefersBorder':true,'openai/widgetDescription':'Swipeable RoamWise cards for stays, villages, itineraries, artists and shop items.'}}]},modern);
  }
  if(body.method!=='tools/call')return rpcError(body.id,-32601,'Method not found');
  const name=body.params?.name,args=body.params?.arguments??{};
  if(ACTION_TOOLS.some(t=>t.name===name)&&actionsEnabled(env)){const out=await runAction(name,args,env,deps);return rpc(body.id,toolResult(out,out.ok===false),modern);}
- if(EXPLORE_TOOLS.some(t=>t.name===name)){const out=await runExplore(name,args,deps);return rpc(body.id,toolResult(out,out.ok===false),modern);}
+ if(EXPLORE_TOOLS.some(t=>t.name===name)){const out=await runExplore(name,args,{...deps,env});return rpc(body.id,toolResult(out,out.ok===false),modern);}
  if(!DISCOVERY_TOOLS.some(t=>t.name===name))return rpcError(body.id,-32602,'Unknown tool: '+String(name).slice(0,64)+'. Call tools/list for the available tools.');
  if(!validateToolArgs(name,args))return rpc(body.id,toolResult({ok:false,error:'invalid_arguments',message:explainToolArgs(name,args)},true),modern);
  try{

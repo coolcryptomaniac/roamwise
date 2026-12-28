@@ -6,7 +6,7 @@
 .rwb-bar{position:sticky;top:0;z-index:999;background:rgba(8,11,24,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rw-b1);font-family:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif}
 .rwb-in{max-width:1080px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:14px}
 .rwb-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--rw-t1)!important;font-weight:800;letter-spacing:.2em;font-size:13px}
-.rwb-logo img{width:32px;height:32px;border-radius:10px;border:1px solid var(--rw-gold2);box-shadow:0 0 18px rgba(232,186,108,.25)}
+.rwb-logo img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 0 5px rgba(232,186,108,.18))}
 .rwb-links{margin-left:auto;display:flex;gap:8px;align-items:center}
 .rwb-links a{color:var(--rw-t2)!important;text-decoration:none;font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px}
 .rwb-links a:hover{color:var(--rw-t1)!important}

@@ -17,6 +17,9 @@ import { signLink, verifyLink, walletKey, emptyWallet, creditCreator, validEmail
 import { alertFounder } from './qikink-wallet-alert.js';
 import { overLimit, clientIp } from './rate-limit.js';
 import { addCreatorCode, setCodeOff, creatorOfCode } from './shop-discount.js';
+import { sendMail } from './mailer.js';
+import { getServiceAccountAccessToken, parseServiceAccount } from './service-account.js';
+import { getDoc } from './firestore-rest.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const SITE = 'https://roamwise.co.in';
@@ -38,6 +41,77 @@ const writeStore = (env, d) => env.RECORDS.put(STORE, JSON.stringify(d), { httpM
 const active = (d) => Object.values(d.creators).filter((c) => c.status === 'active');
 export const deskLink = async (env, nowMs) => API + '/shop/creators/desk?t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-desk', 'desk', nowMs + 90 * 86400000));
 
+/* ---------- Automatic screening (27 Dec 2026): the founder cannot read every application once there are thousands ----------
+ * Every application is checked the moment it arrives and gets a verdict with plain reasons:
+ *   approve   every check passed
+ *   waitlist  the city already has its ambassador
+ *   review    something a person should look at (small or unknown following, repeat application, odd details)
+ * With the auto-approve switch on (shop-creators/config.json, default OFF) an "approve" verdict is approved at once
+ * and the creator is emailed their code; everything else waits for the founder as before. Approval only ever gives
+ * the city seat and the follower code. RoamWise Cash is still credited from the desk after the posts are counted. */
+const CONFIG = 'shop-creators/config.json';
+export const SCREEN = Object.freeze({ minFollowers: 1000, minAbout: 40 });
+const THROWAWAY = /@(mailinator|guerrillamail|10minutemail|tempmail|temp-mail|yopmail|trashmail|sharklasers|getnada|dispostable)\./i;
+export function followersNum(v) {
+  const m = /^([\d.,]+)\s*([kml])?/i.exec(String(v == null ? '' : v).trim().replace(/\s+/g, ''));
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(/,/g, '')); if (!isFinite(n)) return null;
+  const mult = { k: 1e3, m: 1e6, l: 1e5 }[(m[2] || '').toLowerCase()] || 1;
+  return Math.round(n * mult);
+}
+export const AUTO_CASH = Object.freeze({ monthlyCap: 100000, holdDays: 15 });
+const cleanCfg = (c) => ({ auto: c.auto === true, minFollowers: Number(c.minFollowers) >= 100 ? Math.min(1e7, Math.round(Number(c.minFollowers))) : SCREEN.minFollowers,
+  autoCash: c.autoCash !== false, cashCap: Number(c.cashCap) >= 0 && c.cashCap !== '' && c.cashCap != null ? Math.min(1e7, Math.round(Number(c.cashCap))) : AUTO_CASH.monthlyCap });
+export async function readConfig(env) {
+  try { const o = await env.RECORDS.get(CONFIG); return cleanCfg(o ? JSON.parse(await o.text()) : {}); } catch (_) { return { ...cleanCfg({}), autoCash: false }; } // unreadable settings: credit nothing by itself
+}
+export const writeConfig = (env, c) => env.RECORDS.put(CONFIG, JSON.stringify(cleanCfg(c)), { httpMetadata: { contentType: 'application/json' } });
+/* a: the application. creators: everyone ever approved. earlier: earlier applications (any status).
+   verified: follower count read from Instagram itself, or null when that could not be read. */
+export function triage(a, { creators = [], earlier = [], verified = null, minFollowers = SCREEN.minFollowers } = {}) {
+  const reasons = [], digits = (p) => String(p || '').replace(/\D/g, '').slice(-10), handle = String(a.handle || '').toLowerCase();
+  const said = followersNum(a.followers), followers = verified != null ? verified : said;
+  if (creators.some((c) => c.status === 'active' && c.cityKey === cityKey(a.city))) return { verdict: 'waitlist', followers, verified: verified != null, reasons: ['This city already has its ambassador'] };
+  const same = (o) => o.id !== a.id && (normEmail(o.email) === a.email || (digits(o.phone) && digits(o.phone) === digits(a.phone)) || String(o.handle || '').toLowerCase() === handle);
+  if (creators.some(same)) reasons.push('Same email, mobile or Instagram as an existing creator');
+  else if (earlier.some(same)) reasons.push('This person has applied before');
+  if (!/^[a-z0-9._]{2,30}$/i.test(a.handle || '')) reasons.push('Instagram handle does not look right');
+  if (THROWAWAY.test(a.email || '')) reasons.push('Throwaway email address');
+  if (followers == null) reasons.push('Follower count not given');
+  else if (followers < minFollowers) reasons.push('Under ' + minFollowers.toLocaleString('en-IN') + ' followers (' + followers.toLocaleString('en-IN') + ')');
+  if (verified != null && said != null && said > verified * 1.5 && said - verified > 500) reasons.push('Said ' + said.toLocaleString('en-IN') + ' followers, Instagram shows ' + verified.toLocaleString('en-IN'));
+  if (String(a.about || '').length < SCREEN.minAbout) reasons.push('Wrote very little about themselves');
+  return { verdict: reasons.length ? 'review' : 'approve', followers, verified: verified != null, reasons: reasons.length ? reasons : ['Passed every check' + (verified != null ? ' (followers confirmed on Instagram)' : ' (follower count is their own figure)')] };
+}
+/* Follower count from Instagram's official Business Discovery API. null when it is not set up or the account is private/personal. */
+export async function igFollowers(env, handle, fetchImpl = fetch) {
+  if (!env.IG_BUSINESS_ID || !env.IG_GRAPH_TOKEN || !/^[a-z0-9._]{2,30}$/i.test(handle || '')) return null;
+  try {
+    const res = await fetchImpl('https://graph.facebook.com/v21.0/' + encodeURIComponent(env.IG_BUSINESS_ID) + '?fields=' + encodeURIComponent('business_discovery.username(' + handle + '){followers_count}') + '&access_token=' + encodeURIComponent(env.IG_GRAPH_TOKEN));
+    const out = await res.json().catch(() => ({}));
+    const n = res.ok && out.business_discovery ? Number(out.business_discovery.followers_count) : NaN;
+    return isFinite(n) ? n : null;
+  } catch (_) { return null; }
+}
+const welcomeText = (a, code) => 'Hi ' + a.name.split(' ')[0] + '! 🏔️ Welcome to the RoamWise Creator Circle. You are our ambassador for ' + a.city + '.\n\nYour code: *' + code + '* (your followers get ' + Math.round(TERMS.followerPct * 100) + '% off)\nYour link: ' + SITE + '/shop/?code=' + code + '\n\nEach month: ' + TERMS.minReels + ' reels + ' + TERMS.minStories + ' stories = ' + inr(TERMS.base) + ' RoamWise Cash, plus ' + Math.round(TERMS.commission * 100) + '% of every order on your code. Please tag posts #Collaboration.\n\nSend me your sizes and I will get your first pieces on the way. Mohit';
+/* The one place an application becomes a creator: seat + personal code. Returns the code. */
+async function approveApplication(env, d, a, now, how) {
+  const code = await addCreatorCode(env, { name: a.name, creatorId: a.id, pct: TERMS.followerPct });
+  d.creators[a.id] = { id: a.id, name: a.name, email: a.email, phone: a.phone, city: a.city, cityKey: cityKey(a.city), handle: a.handle, code, status: 'active', since: now.toISOString(), approvedBy: how, sales: [], months: {} };
+  await writeStore(env, d);
+  return code;
+}
+async function listApplications(env, max = 400) {
+  if (!env.RECORDS.list) return [];
+  const keys = []; let cursor;
+  try {
+    do { const pg = await env.RECORDS.list({ prefix: 'shop-creators/applications/', cursor }); for (const o of pg.objects || []) keys.push(o.key); cursor = pg.truncated ? pg.cursor : undefined; } while (cursor);
+    const out = [];
+    for (const k of keys.sort().slice(-max)) { const o = await env.RECORDS.get(k); if (o) { try { out.push(JSON.parse(await o.text())); } catch (_) { /* skip a broken record */ } } }
+    return out;
+  } catch (_) { return []; }
+}
+
 /* Called when a shop order is paid with a code: tallies the sale for that code's creator (credited monthly). */
 export async function creatorSale(env, order, deps = {}) {
   try {
@@ -53,7 +127,71 @@ export async function creatorSale(env, order, deps = {}) {
     return true;
   } catch (_) { return false; }
 }
-export const unpaidCommission = (c) => Math.floor((c.sales || []).filter((s) => !s.paid && !s.own).reduce((t, s) => t + s.rupees, 0) * TERMS.commission);
+export const unpaidCommission = (c) => Math.floor((c.sales || []).filter((s) => !s.paid && !s.own && !s.void).reduce((t, s) => t + s.rupees, 0) * TERMS.commission);
+
+/* ---------- Automatic commission credit (founder decision 27 Dec 2026) ----------
+ * Once a month the commission each active creator has earned on their code is credited as RoamWise Cash without the
+ * founder. Only commission: it is exact (COMMISSION of paid orders on the code, never the creator's own orders). The
+ * content credit still needs the founder to look at the posts. Rules:
+ *   - an order counts once it is AUTO_CASH.holdDays old AND is still a paid, un-refunded order when checked;
+ *   - at most cashCap (default AUTO_CASH.monthlyCap) rupees a calendar month across ALL creators. A creator whose
+ *     credit would cross the limit is left for the founder, who is told;
+ *   - one automatic credit per creator per month; each has its own wallet reference, so a re-run never double credits.
+ * Switch and limit live in shop-creators/config.json (People Hub). RoamWise Cash stays merch-only and lapses. */
+export async function runCreatorAutoCredit(env, deps = {}) {
+  const now = deps.now ? deps.now() : new Date(), nowMs = now.getTime(), kv = deps.kv || env.RW_KV;
+  if (!env.RECORDS || !kv) return { ran: false, reason: 'unavailable' };
+  const cfg = await readConfig(env);
+  if (!cfg.autoCash) return { ran: false, reason: 'off' };
+  const d = await readStore(env);
+  if (!d) return { ran: false, reason: 'unavailable' };
+  const month = monthOf(now), cutoff = nowMs - AUTO_CASH.holdDays * 86400000;
+  d.auto = d.auto || {};
+  let used = Number(d.auto[month]) || 0;
+  const credited = [], held = [];
+  let changed = false, fs = null;
+  const getOrder = deps.getOrder || (async (id) => {
+    try {
+      if (!fs) { const sa = parseServiceAccount(env); fs = { token: await getServiceAccountAccessToken(env), project: sa.project_id }; }
+      return await getDoc(env, fs.token, fs.project, 'shopOrders/' + id);
+    } catch (_) { return undefined; }
+  });
+  for (const c of Object.values(d.creators)) {
+    const m = c.months[month] || (c.months[month] = {});
+    if (c.status !== 'active' || m.auto) continue;
+    const due = [];
+    for (const s of (c.sales || []).filter((x) => !x.paid && !x.own && !x.void && Date.parse(x.at) <= cutoff)) {
+      const o = await getOrder(s.order);                       // undefined: could not be read now, so it waits for next time
+      if (o === undefined) continue;
+      if (o && o.status === 'paid' && !o.refundedAt) due.push(s);
+      else { s.void = 'refunded or cancelled'; changed = true; } // never earns commission
+    }
+    const amount = Math.floor(due.reduce((t, s) => t + s.rupees, 0) * TERMS.commission);
+    if (amount < 1) continue;
+    if (used + amount > cfg.cashCap) { if (!m.heldTold) { held.push({ name: c.name, amount }); m.heldTold = true; } continue; }
+    const key = await walletKey(c.email), w = (await kv.get('wallet:' + key, 'json')) || emptyWallet(c.email);
+    const r = creditCreator(w, { refId: 'creator:' + c.id + ':' + month + ':auto', amount, note: 'Creator Circle ' + month + ' · orders on ' + c.code }, nowMs);
+    if (!r.duplicate) await kv.put('wallet:' + key, JSON.stringify(r.wallet));
+    due.forEach((s) => { s.paid = month; });
+    m.auto = amount; m.credited = (m.credited || 0) + amount; used += amount; d.auto[month] = used;
+    await writeStore(env, d); // after every creator, so a failure part-way never leaves a credit unrecorded
+    credited.push({ name: c.name, email: c.email, amount, orders: due.length, code: c.code });
+    try {
+      const text = 'Hi ' + c.name.split(' ')[0] + ',\n\n' + inr(amount) + ' of RoamWise Cash has been added to your account for ' + due.length + ' order' + (due.length === 1 ? '' : 's') + ' placed with your code ' + c.code + '.\n\nUse it at ' + SITE + '/shop/ with this email address at checkout. It is shop credit only and lapses ' + TERMS.creditDays + ' days from today.\n\nThank you for carrying RoamWise in ' + c.city + '.\n\nMohit Pandey\nFounder, RoamWise';
+      await (deps.sendMail || sendMail)(env, { to: c.email, subject: inr(amount) + ' RoamWise Cash added for your code ' + c.code, text, html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' });
+    } catch (_) { /* the credit stands; the founder summary below still goes */ }
+  }
+  if (held.length || changed) await writeStore(env, d);
+  if (credited.length || held.length) {
+    try {
+      await (deps.alertFounder || alertFounder)(env, { subject: 'Creator commission credited automatically: ' + inr(credited.reduce((t, x) => t + x.amount, 0)) + (held.length ? ' (' + held.length + ' waiting for you)' : ''),
+        short: credited.length + ' creator(s) credited, ' + held.length + ' over the monthly limit.',
+        text: [...credited.map((x) => x.name + ': ' + inr(x.amount) + ' for ' + x.orders + ' order(s) on ' + x.code), ...(held.length ? ['', 'Over the ' + inr(cfg.cashCap) + ' monthly limit, so NOT credited (credit from the desk if you agree):', ...held.map((x) => x.name + ': ' + inr(x.amount))] : []),
+          '', 'Automatic RoamWise Cash this month: ' + inr(used) + ' of ' + inr(cfg.cashCap) + '.', '', 'Creator desk:', await deskLink(env, nowMs)].join('\n'), link: await deskLink(env, nowMs) });
+    } catch (_) { /* the desk shows the same numbers */ }
+  }
+  return { ran: true, month, credited, held, used, cap: cfg.cashCap };
+}
 
 export async function handleCreators(request, env, path, deps = {}) {
   const now = deps.now ? deps.now() : new Date(), nowMs = now.getTime(), u = new URL(request.url);
@@ -79,12 +217,27 @@ export async function handleCreators(request, env, path, deps = {}) {
     if (!d) return json({ error: 'unavailable' }, 503);
     const taken = active(d).find((c) => c.cityKey === cityKey(a.city));
     const id = now.toISOString().replace(/[-:.TZ]/g, '').slice(0, 14) + rnd(3);
-    await env.RECORDS.put('shop-creators/applications/' + id + '.json', JSON.stringify({ id, ...a, at: now.toISOString(), waitlist: !!taken }), { httpMetadata: { contentType: 'application/json' } });
+    const cfg = await readConfig(env);
+    const app = { id, ...a, at: now.toISOString(), waitlist: !!taken };
+    app.triage = triage(app, { creators: Object.values(d.creators), earlier: await listApplications(env), verified: await (deps.igFollowers || igFollowers)(env, a.handle), minFollowers: cfg.minFollowers });
+    await env.RECORDS.put('shop-creators/applications/' + id + '.json', JSON.stringify(app), { httpMetadata: { contentType: 'application/json' } });
+    if (cfg.auto && app.triage.verdict === 'approve') {
+      try {
+        const code = await approveApplication(env, d, app, now, 'auto');
+        const text = welcomeText(app, code).replace(/\*/g, '').replace(/ Mohit$/, '\n\nMohit Pandey\nFounder, RoamWise');
+        const mail = await (deps.sendMail || sendMail)(env, { to: a.email, subject: 'Welcome to the RoamWise Creator Circle, ' + a.name.split(' ')[0], text,
+          html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' }).catch(() => ({ ok: false }));
+        await (deps.alertFounder || alertFounder)(env, { subject: 'Creator approved automatically: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' is now the ambassador for ' + a.city + '. Code ' + code + '.',
+          text: ['Approved automatically because every check passed.', 'Name: ' + a.name, 'City: ' + a.city, 'Instagram: @' + a.handle + ' · followers: ' + (app.triage.followers == null ? 'not given' : app.triage.followers) + (app.triage.verified ? ' (confirmed on Instagram)' : ' (their own figure)'), 'Email: ' + a.email, 'Mobile: ' + a.phone, 'Code: ' + code,
+            mail && mail.ok ? 'Welcome email sent.' : 'The welcome email could NOT be sent: please message them yourself.', '', 'To end this partnership, open the creator desk:', await deskLink(env, nowMs), '', 'One thing to do by hand: switch Pro on for ' + a.email + ' in RW Admin once they have registered.'].join('\n'), link: await deskLink(env, nowMs) });
+        return json({ ok: true, waitlist: false, approved: true, message: 'Welcome to the Creator Circle! You are our ambassador for ' + a.city + '. Your code and next steps are on their way to ' + a.email + '.' });
+      } catch (_) { /* fall through: the founder approves by hand */ }
+    }
     try {
       const approve = API + '/shop/creators/approve?a=' + id + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-approve', id, nowMs + 60 * 86400000));
       await (deps.alertFounder || alertFounder)(env, { subject: 'Creator application: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' applied for ' + a.city + (taken ? ' (seat taken: waitlist)' : '') + '.',
-        text: ['Name: ' + a.name, 'City: ' + a.city + (taken ? ' (seat already held by ' + taken.name + ': waitlist)' : ' (seat free)'), 'Instagram: @' + a.handle + ' · followers: ' + (a.followers || 'not given'), 'Email: ' + a.email, 'Mobile: ' + a.phone, 'About: ' + (a.about || 'none'), '',
-          'Look at their profile, then approve:', approve, '', 'Creator desk (monthly credits):', await deskLink(env, nowMs)].join('\n'), link: approve });
+        text: ['Automatic check: ' + ({ approve: 'looks good to approve', review: 'please look before approving', waitlist: 'waiting list' }[app.triage.verdict]) + ' · ' + app.triage.reasons.join('; '), '', 'Name: ' + a.name, 'City: ' + a.city + (taken ? ' (seat already held by ' + taken.name + ': waitlist)' : ' (seat free)'), 'Instagram: @' + a.handle + ' · followers: ' + (a.followers || 'not given'), 'Email: ' + a.email, 'Mobile: ' + a.phone, 'About: ' + (a.about || 'none'), '',
+          'Look at their profile, then approve:', approve, '', 'Creator desk (monthly credits):', await deskLink(env, nowMs), '', 'Every application stays in Admin > People Hub > Circle & money: ' + SITE + '/admin/people/#money'].join('\n'), link: approve });
     } catch (_) { /* stored; the desk still works */ }
     return json({ ok: true, waitlist: !!taken, message: taken ? 'Thank you! ' + a.city + ' already has its ambassador, so you are first on the waiting list.' : 'Thank you! Mohit will look at your profile and write to you within two days.' });
   }
@@ -101,11 +254,8 @@ export async function handleCreators(request, env, path, deps = {}) {
     const taken = active(d).find((c) => c.cityKey === cityKey(a.city));
     if (taken) return page('City taken', '<p>' + esc(a.city) + ' already has ' + esc(taken.name) + '. End that partnership on the desk first, or ask ' + esc(a.name) + ' to take another city.</p>', 409);
     if (!f) return page('Approve ' + a.name + '?', '<p>@' + esc(a.handle) + ' · ' + esc(a.city) + ' · ' + esc(a.email) + '</p><p>Approving gives them the ' + esc(a.city) + ' seat and a personal ' + Math.round(TERMS.followerPct * 100) + '% code. Nothing is credited yet.</p><form method="post" action="/shop/creators/approve"><input type="hidden" name="a" value="' + esc(id) + '"><input type="hidden" name="t" value="' + esc(t) + '"><button type="submit">Approve</button></form>');
-    const code = await addCreatorCode(env, { name: a.name, creatorId: id, pct: TERMS.followerPct });
-    d.creators[id] = { id, name: a.name, email: a.email, phone: a.phone, city: a.city, cityKey: cityKey(a.city), handle: a.handle, code, status: 'active', since: now.toISOString(), sales: [], months: {} };
-    await writeStore(env, d);
-    const first = a.name.split(' ')[0];
-    const msg = 'Hi ' + first + '! 🏔️ Welcome to the RoamWise Creator Circle. You are our ambassador for ' + a.city + '.\n\nYour code: *' + code + '* (your followers get ' + Math.round(TERMS.followerPct * 100) + '% off)\nYour link: ' + SITE + '/shop/?code=' + code + '\n\nEach month: ' + TERMS.minReels + ' reels + ' + TERMS.minStories + ' stories = ' + inr(TERMS.base) + ' RoamWise Cash, plus ' + Math.round(TERMS.commission * 100) + '% of every order on your code. Please tag posts #Collaboration.\n\nSend me your sizes and I will get your first pieces on the way. Mohit';
+    const code = await approveApplication(env, d, { ...a, id }, now, 'founder');
+    const msg = welcomeText(a, code);
     const digits = a.phone.replace(/\D/g, ''), wa = 'https://wa.me/' + (digits.length === 10 ? '91' + digits : digits) + '?text=' + encodeURIComponent(msg);
     return page('Approved 🎉', '<p><b>' + esc(a.name) + '</b> is the RoamWise ambassador for <b>' + esc(a.city) + '</b>.<br>Code: <b style="font-size:24px;letter-spacing:.06em">' + esc(code) + '</b></p><a class="btn wa" href="' + esc(wa) + '">Send welcome on WhatsApp</a><pre>' + esc(msg) + '</pre><p><b>One thing to do by hand:</b> switch Pro on for ' + esc(a.email) + ' in RW Admin once they have registered.</p><p><a class="btn quiet" href="' + esc(await deskLink(env, nowMs)) + '">Open the creator desk</a></p>');
   }
