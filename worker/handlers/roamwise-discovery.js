@@ -4,6 +4,9 @@
  */
 import {publicSearch,publicItem,toCard,CATALOG_VERSION} from '../lib/roamwise-discovery-catalog.js';
 import {ROAMWISE_CARDS_URI,ROAMWISE_CARDS_HTML} from '../lib/roamwise-mcp-ui.js';
+import {ROAMWISE_CARDS_V2_URI,ROAMWISE_CARDS_V2_HTML} from '../lib/roamwise-mcp-ui-v2.js';
+// Card files stay readable for as long as a published plugin version points at them (ChatGPT v1.1.1 uses v2).
+const CARD_FILES={[ROAMWISE_CARDS_URI]:ROAMWISE_CARDS_HTML,[ROAMWISE_CARDS_V2_URI]:ROAMWISE_CARDS_V2_HTML};
 import {publicCapabilities} from '../lib/roamwise-mcp-capabilities.js';
 import {ACTION_TOOLS,actionsEnabled,runAction} from '../lib/roamwise-mcp-actions.js';
 import {EXPLORE_TOOLS,runExplore} from '../lib/roamwise-mcp-explore.js';
@@ -105,8 +108,9 @@ export async function handleRoamwiseMcp(request,env={},deps={}){
  if(body.method==='tools/list')return rpc(body.id,{tools},modern);
  if(body.method==='resources/list')return rpc(body.id,{resources:[{uri:ROAMWISE_CARDS_URI,name:'RoamWise listing carousel',description:'Image-first, swipeable public discovery cards',mimeType:'text/html;profile=mcp-app'}]},modern);
  if(body.method==='resources/read'){
-  if(body.params?.uri!==ROAMWISE_CARDS_URI)return rpcError(body.id,-32602,'Unknown resource');
-  return rpc(body.id,{contents:[{uri:ROAMWISE_CARDS_URI,mimeType:'text/html;profile=mcp-app',text:ROAMWISE_CARDS_HTML,_meta:{ui:{prefersBorder:true,csp:{resourceDomains:CARD_DOMAINS}},'openai/widgetCSP':{resource_domains:CARD_DOMAINS,connect_domains:[]},'openai/widgetPrefersBorder':true,'openai/widgetDescription':'Swipeable RoamWise cards for stays, villages, itineraries, artists and shop items.'}}]},modern);
+  const uri=String(body.params?.uri||'');
+  if(!Object.hasOwn(CARD_FILES,uri))return rpcError(body.id,-32602,'Unknown resource');
+  return rpc(body.id,{contents:[{uri,mimeType:'text/html;profile=mcp-app',text:CARD_FILES[uri],_meta:{ui:{prefersBorder:true,csp:{resourceDomains:CARD_DOMAINS}},'openai/widgetCSP':{resource_domains:CARD_DOMAINS,connect_domains:[]},'openai/widgetPrefersBorder':true,'openai/widgetDescription':'Swipeable RoamWise cards for stays, villages, itineraries, artists and shop items.'}}]},modern);
  }
  if(body.method!=='tools/call')return rpcError(body.id,-32601,'Method not found');
  const name=body.params?.name,args=body.params?.arguments??{};
