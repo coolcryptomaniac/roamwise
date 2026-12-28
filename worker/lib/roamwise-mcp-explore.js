@@ -105,10 +105,12 @@ export async function planTrip(args,deps={}){
 
 /* ---------- villages ---------- */
 const VCACHE=new Map();
+// Raise when code and data must change together; otherwise new village data shows within about an hour or two.
+const DATA_VERSION=2;
 async function loadRegion(region,deps){
  const hit=VCACHE.get(region);if(hit&&Date.now()-hit.t<3600000)return hit.rows;
  const get=deps.fetch||fetch;
- const r=await get(SITE+'/itinerary-library/villages/mcp/'+region+'.json',{cf:{cacheTtl:86400,cacheEverything:true}});
+ const r=await get(SITE+'/itinerary-library/villages/mcp/'+region+'.json?v='+DATA_VERSION,{cf:{cacheTtl:3600,cacheEverything:true}});
  if(!r.ok)throw new Error('village_data_unavailable');
  const rows=(await r.json()).villages||[];
  VCACHE.set(region,{t:Date.now(),rows});
