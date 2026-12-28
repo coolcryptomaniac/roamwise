@@ -88,7 +88,7 @@ jobs:
         continue-on-error: true
         run: python3 tools/village-atlas/curate_photos.py --download /tmp/village-photos
       - name: Keep district boundaries and district photo pools between runs
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/geoboundaries
           key: village-atlas-geo-v2-${{ github.run_id }}
