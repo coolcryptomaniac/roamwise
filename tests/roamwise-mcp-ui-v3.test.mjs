@@ -102,3 +102,15 @@ test('v3 performance: coalesced size notifications, sized async images, one DOM 
  assert.ok(h.includes("i.loading=idx<2?'eager':'lazy'"),'first two images load eagerly, the rest lazily');
  assert.ok(h.includes('rail.replaceChildren(frag)'),'cards are inserted with one fragment');
 });
+
+test('v3 mobile fit: safe-area insets from both hosts, 44px touch targets, color-scheme declared',()=>{
+ const h=ROAMWISE_CARDS_HTML;
+ assert.ok(h.includes('<meta name="color-scheme" content="light dark">'),'color-scheme meta avoids an opaque iframe backdrop flash');
+ assert.ok(h.includes('document.documentElement.style.colorScheme=d'),'root color-scheme follows the host theme');
+ assert.ok(h.includes('setInsets(h.safeAreaInsets)'),'MCP Apps hostContext.safeAreaInsets is applied');
+ assert.ok(h.includes('if(h.safeAreaInsets)setInsets(h.safeAreaInsets)'),'inset changes from host-context-changed are applied');
+ assert.ok(h.includes('setInsets(OA.safeArea&&OA.safeArea.insets)')&&h.includes("if('safeArea' in g)"),'ChatGPT window.openai.safeArea is applied, also when it arrives late');
+ assert.ok(h.includes('scroll-padding-inline:var(--sal,0px) var(--sar,0px)'),'carousel cards come to rest inside the safe area');
+ assert.ok(/@media\(pointer:coarse\)\{[^\n]*min-height:44px/.test(h)&&h.includes('.heart{min-height:44px;min-width:44px}'),'touch targets are at least 44px on touch screens');
+ assert.ok(h.includes('Math.max(0,Math.min(n,200))'),'insets are clamped to sane numbers');
+});

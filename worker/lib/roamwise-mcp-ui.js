@@ -9,13 +9,13 @@
 export const ROAMWISE_CARDS_URI='ui://roamwise-discovery/cards-v3.html';
 export const ROAMWISE_UI_DOMAINS=['https://www.roamwise.co.in','https://roamwise.co.in','https://roamwise-api.founder-f53.workers.dev'];
 export const ROAMWISE_CARDS_HTML=String.raw`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>RoamWise</title>
 <style>
 :root{--navy:#10162A;--crimson:#9B1B30;--gold:#D7A84E;--goldlt:#E8BA6C;--blue:#1E3A8A;--bg:#F6F1E7;--surface:#FFFFFF;--soft:#FBF6EC;--line:#E9DFC9;--ink:#1F2330;--muted:#5E6270;--chip:#FFFFFF;--shadow:0 10px 30px rgba(16,22,42,.08);
  font-family:Outfit,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:transparent}
 [data-theme="dark"]{--bg:#0E1322;--surface:#161C30;--soft:#1C2340;--line:#2A3150;--ink:#F1EDE4;--muted:#A8AEC0;--chip:#1C2340;--shadow:0 10px 30px rgba(0,0,0,.35)}
-*{box-sizing:border-box}body{margin:0;background:transparent}button,input,select{font:inherit;color:inherit}
+*{box-sizing:border-box}body{margin:0;background:transparent;padding:var(--sat,0px) var(--sar,0px) var(--sab,0px) var(--sal,0px)}button,input,select{font:inherit;color:inherit}
 .shell{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:14px;overflow:hidden;position:relative}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .chip{min-height:32px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
 [data-theme="dark"] .chip[aria-pressed="true"]{background:var(--gold);color:var(--navy);border-color:var(--gold)}
-.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--sal,0px) var(--sar,0px);padding:2px 2px 12px;scrollbar-width:thin;overscroll-behavior-inline:contain}
 .full .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));overflow:visible;scroll-snap-type:none}
 .card{scroll-snap-align:start;flex:0 0 min(290px,84vw);background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;animation:rise .28s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -95,6 +95,7 @@ h2{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.02em}
 .cmp thead th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--soft)}
 .cmp tbody th{font-weight:700}
 .cmp td button{min-height:32px;padding:4px 10px;font-size:11px;font-weight:700}
+@media(pointer:coarse){button,.search input,.fields input,.fields select{min-height:44px}.ask button,.tray button{min-height:44px;padding-inline:14px}.heart{min-height:44px;min-width:44px}.ask{gap:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head>
 <body><main class="shell" id="shell" aria-label="RoamWise interactive cards">
@@ -164,7 +165,8 @@ function offline(){return typeof navigator!=='undefined'&&navigator.onLine===fal
 function failText(e){return offline()?'You seem to be offline. Reconnect, then tap Try again — your saved picks are kept.':(e&&e.message)||'RoamWise could not load this right now.'}
 function ph(cat){const s=el('span','ph',ICON[cat]||'✦');s.setAttribute('aria-hidden','true');return s}
 function money(p){return '₹'+(Number(p)/100).toLocaleString('en-IN',{maximumFractionDigits:2})}
-function setTheme(t){document.documentElement.dataset.theme=t==='dark'?'dark':'light'}
+function setTheme(th){const d=th==='dark'?'dark':'light';document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}
+function setInsets(a){if(!a||typeof a!=='object')return;const r=document.documentElement.style;[['top','--sat'],['right','--sar'],['bottom','--sab'],['left','--sal']].forEach(([k,v])=>{const n=Number(a[k]);r.setProperty(v,(Number.isFinite(n)?Math.max(0,Math.min(n,200)):0)+'px')});resize()}
 function setMode(m){shell.classList.toggle('full',m==='fullscreen');$('expand').hidden=m==='fullscreen';resize()}
 let sizeQueued=false,lastHeight=0;
 function resize(){if(sizeQueued)return;sizeQueued=true;(window.requestAnimationFrame||setTimeout)(()=>{sizeQueued=false;const h=Math.ceil(document.documentElement.scrollHeight);if(h===lastHeight)return;lastHeight=h;notify('ui/notifications/size-changed',{height:h})})}
@@ -353,19 +355,19 @@ function toolInput(args,name){if(name)last={name,args:args||{}};const q=args&&(a
 window.addEventListener('message',e=>{
  if(e.source!==parent||!e.data||e.data.jsonrpc!=='2.0')return;const m=e.data;
  if(m.id!==undefined&&pending.has(m.id)&&!m.method){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(new Error(m.error.message||'Request failed')):p.resolve(m.result);return}
- if(m.id===1&&m.result){const h=m.result.hostContext||{};pickLang(h.locale);setTheme(h.theme);setMode(h.displayMode);notify('ui/notifications/initialized',{});return}
+ if(m.id===1&&m.result){const h=m.result.hostContext||{};pickLang(h.locale);setTheme(h.theme);setMode(h.displayMode);setInsets(h.safeAreaInsets);notify('ui/notifications/initialized',{});return}
  if(m.method==='ui/notifications/tool-input'){toolInput(m.params&&m.params.arguments,m.params&&m.params.name);return}
  if(m.method==='ui/notifications/tool-result'){render(parseResult(m.params));return}
  if(m.method==='ui/notifications/tool-cancelled'){errorState('Cancelled.');return}
- if(m.method==='ui/notifications/host-context-changed'){const h=m.params||{};pickLang(h.locale);if(h.theme)setTheme(h.theme);if(h.displayMode)setMode(h.displayMode);return}
+ if(m.method==='ui/notifications/host-context-changed'){const h=m.params||{};pickLang(h.locale);if(h.theme)setTheme(h.theme);if(h.displayMode)setMode(h.displayMode);if(h.safeAreaInsets)setInsets(h.safeAreaInsets);return}
  if(m.method==='ui/resource-teardown'&&m.id!==undefined){post({jsonrpc:'2.0',id:m.id,result:{}});return}
  if(m.method==='ping'&&m.id!==undefined)post({jsonrpc:'2.0',id:m.id,result:{}});
 });
 if(OA){
- pickLang(OA.locale);setTheme(OA.theme);setMode(OA.displayMode);
+ pickLang(OA.locale);setTheme(OA.theme);setMode(OA.displayMode);setInsets(OA.safeArea&&OA.safeArea.insets);
  if(OA.toolInput)toolInput(OA.toolInput);
  if(OA.toolOutput)render(OA.toolOutput);
- window.addEventListener('openai:set_globals',e=>{const g=(e.detail&&e.detail.globals)||{};if('locale' in g)pickLang(g.locale);if('theme' in g)setTheme(g.theme);if('displayMode' in g)setMode(g.displayMode);if('toolInput' in g&&g.toolInput&&!g.toolOutput)toolInput(g.toolInput);if('toolOutput' in g&&g.toolOutput)render(g.toolOutput)},{passive:true});
+ window.addEventListener('openai:set_globals',e=>{const g=(e.detail&&e.detail.globals)||{};if('locale' in g)pickLang(g.locale);if('theme' in g)setTheme(g.theme);if('displayMode' in g)setMode(g.displayMode);if('safeArea' in g)setInsets(g.safeArea&&g.safeArea.insets);if('toolInput' in g&&g.toolInput&&!g.toolOutput)toolInput(g.toolInput);if('toolOutput' in g&&g.toolOutput)render(g.toolOutput)},{passive:true});
 }else{
  setTheme(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
  post({jsonrpc:'2.0',id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'roamwise-discovery',version:'3.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}});

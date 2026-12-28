@@ -15,6 +15,7 @@
 - **Search inside the card:** re-runs `search_roamwise` (or `browse_roamwise_shop` for merch words) without a new chat turn; category filter chips; "Show more" pages the shop with `offset`.
 - **Saved picks + compare:** ♥ up to 6 picks (kept with `setWidgetState` / model context); "Compare here" shows them side by side in an accessible table inside the card; "Compare in chat" sends one follow-up so the assistant compares them.
 - **Hindi labels:** buttons, filters, badges, headings and notices switch to Hindi when the host locale is `hi-*` or the user types in Devanagari; tap-started follow-ups then ask for a Hindi reply. Listing content stays as the server sends it.
+- **Fits phones and safe areas:** honours `safeAreaInsets` (MCP Apps) and `window.openai.safeArea` (ChatGPT) so nothing sits under the composer or nav bar; carousel cards rest inside the safe area; every control is at least 44px tall on touch screens; `color-scheme` is declared so the frame never flashes an opaque backdrop.
 - **Light on the host:** size updates are sent at most once per frame and only when the height changes; images reserve their space, decode asynchronously and load lazily after the first two.
 - **Ask chips (works with other apps):** each card hands a ready question back to the assistant — plan a trip here, how to get there, add the route to my calendar, workation check, gift advice — so maps, trains, calendar or other connected apps can take over. Every hand-off starts from a user tap.
 - **Quotes:** stay and shop quotes as before, plus "Discuss in chat" and the quote summary shared into model context.
@@ -60,3 +61,17 @@ Verified: MCP tests 55/55 pass. Full suite: no new failures against main (38 fai
 No tool, input or `_meta` changed; the frozen v2 widget is untouched.
 
 Verified: MCP tests 58/58 pass (3 new). Full suite: no new failures against main (38 failures already exist on main). The esbuild bundle builds. Playwright renders were checked in a fake MCP Apps host (English light, `hi-IN` dark, compare table) and a fake ChatGPT host (late `openai:set_globals`, light, and dark with Devanagari input), with no page errors.
+
+### 2026-12-28 (scheduled research run)
+**Research.** OpenAI [plugin/Apps SDK changelog](https://developers.openai.com/plugins/changelog): no entry newer than 2026-11-30 (generated widget origins; checked live today). [ext-apps](https://github.com/modelcontextprotocol/ext-apps): spec 2026-01-26 still stable, no deprecations. Anthropic's [pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria) is unchanged. New reading this run: Claude's MCP Apps [design guidelines](https://claude.com/docs/connectors/building/mcp-apps/design-guidelines), [theme blending](https://claude.com/docs/connectors/building/mcp-apps/transparent-theming) and [instance supersession](https://claude.com/docs/connectors/building/mcp-apps/instance-supersession) pages. The changes below follow from them.
+
+**Changed**
+- **Safe areas.** The design guidelines ask apps to read `hostContext.safeAreaInsets` and pad the root, and to use them as `scroll-padding` on carousels, because on mobile (and under the web composer) anything outside the safe area cannot be tapped. The card now applies those insets on `ui/initialize` and on `host-context-changed`, and the same from ChatGPT's `window.openai.safeArea` (also when it arrives late through `openai:set_globals`). Values are clamped to 0-200px.
+- **44px touch targets.** The guidelines set a 44 x 44pt minimum tap target. On touch screens (`pointer: coarse`) every button, the search box, quote fields, ask chips (were 30px), the tray buttons (34px) and the save heart (36px) are now at least 44px. Desktop sizes are unchanged.
+- **`color-scheme` declared.** Browsers paint an opaque white or black backdrop behind an iframe whose `color-scheme` differs from the host's ([theme blending](https://claude.com/docs/connectors/building/mcp-apps/transparent-theming)). The card now has `<meta name="color-scheme" content="light dark">` and sets the root `color-scheme` to the host theme.
+
+No tool, input or `_meta` changed; the frozen v2 widget is untouched.
+
+**For Mohit to decide (not done):** Claude's guidelines suggest that when a tool is called several times in one chat, older cards should grey themselves out ("supersession") so only the newest one updates the assistant. Doing that needs a small server change (an order key in each tool result). It is optional, not a review rule.
+
+Verified: MCP tests 59/59 pass (1 new). Full suite: 2605 pass, 0 fail on both this branch and main. The esbuild bundle builds. Playwright renders checked on a 390px touch viewport in a fake MCP Apps host (with safe-area insets) and a fake ChatGPT host (late `openai:set_globals` with `safeArea`), light and dark, with no page errors.
