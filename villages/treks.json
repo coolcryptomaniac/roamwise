@@ -14,16 +14,16 @@
 "start": "Binsar",
 "start_url": "/villages/kumaon/binsar-almora.html",
 "villages": [
+"/villages/kumaon/barechhina.html",
 "/villages/kumaon/badoli.html",
+"/villages/kumaon/bhatgara.html",
 "/villages/kumaon/doba.html",
 "/villages/kumaon/dhari-bageshwar.html",
 "/villages/kumaon/bhul.html",
 "/villages/kumaon/gari.html",
+"/villages/kumaon/kotuli.html",
 "/villages/kumaon/bachhradi.html",
-"/villages/kumaon/nakot.html",
-"/villages/kumaon/jamkhetola.html",
-"/villages/kumaon/baheri.html",
-"/villages/kumaon/ratbe.html"
+"/villages/kumaon/nakot.html"
 ]
 },
 {
@@ -41,8 +41,11 @@
 "start": "Munsiyari",
 "start_url": "/villages/kumaon/munsiyari.html",
 "villages": [
+"/villages/kumaon/girgaon.html",
 "/villages/kumaon/lilam.html",
+"/villages/kumaon/bona.html",
 "/villages/kumaon/namik.html",
+"/villages/kumaon/dhamigaon.html",
 "/villages/kumaon/didihat.html"
 ]
 },
@@ -143,6 +146,7 @@
 "start_url": "/villages/kumaon/namik.html",
 "villages": [
 "/villages/kumaon/khati.html",
+"/villages/kumaon/girgaon.html",
 "/villages/kumaon/lohakhet.html",
 "/villages/kumaon/harani.html",
 "/villages/kumaon/bhadung.html",
@@ -150,8 +154,7 @@
 "/villages/kumaon/jatholi.html",
 "/villages/kumaon/munsiyari.html",
 "/villages/kumaon/uingia.html",
-"/villages/kumaon/karmi.html",
-"/villages/kumaon/laumi.html"
+"/villages/kumaon/karmi.html"
 ]
 },
 {
@@ -169,8 +172,11 @@
 "start": "Munsiyari",
 "start_url": "/villages/kumaon/munsiyari.html",
 "villages": [
+"/villages/kumaon/girgaon.html",
 "/villages/kumaon/lilam.html",
+"/villages/kumaon/bona.html",
 "/villages/kumaon/namik.html",
+"/villages/kumaon/dhamigaon.html",
 "/villages/kumaon/didihat.html",
 "/villages/kumaon/martoli.html"
 ]
@@ -190,8 +196,11 @@
 "start": "Munsiyari",
 "start_url": "/villages/kumaon/munsiyari.html",
 "villages": [
+"/villages/kumaon/girgaon.html",
 "/villages/kumaon/lilam.html",
+"/villages/kumaon/bona.html",
 "/villages/kumaon/namik.html",
+"/villages/kumaon/dhamigaon.html",
 "/villages/kumaon/didihat.html",
 "/villages/kumaon/martoli.html"
 ]
@@ -211,8 +220,11 @@
 "start": "Munsiyari",
 "start_url": "/villages/kumaon/munsiyari.html",
 "villages": [
+"/villages/kumaon/girgaon.html",
 "/villages/kumaon/lilam.html",
+"/villages/kumaon/bona.html",
 "/villages/kumaon/namik.html",
+"/villages/kumaon/dhamigaon.html",
 "/villages/kumaon/didihat.html"
 ]
 },
@@ -230,7 +242,12 @@
 "note": "Darma valley villages and the five Panchachuli peaks.",
 "start": "Dar",
 "start_url": null,
-"villages": []
+"villages": [
+"/villages/kumaon/sobala.html",
+"/villages/kumaon/baling.html",
+"/villages/kumaon/bona.html",
+"/villages/kumaon/sona.html"
+]
 },
 {
 "id": "adi-kailash-om-parvat",
@@ -247,6 +264,7 @@
 "start": "Gunji",
 "start_url": "/villages/kumaon/gunji.html",
 "villages": [
+"/villages/kumaon/garbyang.html",
 "/villages/kumaon/kuti.html"
 ]
 },
@@ -265,6 +283,7 @@
 "start": "Gunji",
 "start_url": "/villages/kumaon/gunji.html",
 "villages": [
+"/villages/kumaon/garbyang.html",
 "/villages/kumaon/kuti.html"
 ]
 },
@@ -382,16 +401,16 @@
 "start": "Pantwari",
 "start_url": null,
 "villages": [
-"/villages/garhwal/phedi.html",
-"/villages/garhwal/matauli.html",
-"/villages/garhwal/bhanswari.html",
-"/villages/garhwal/kimoi.html",
-"/villages/garhwal/rautu-ki-beli.html",
-"/villages/garhwal/kanalta.html",
-"/villages/garhwal/sister-bazar.html",
-"/villages/garhwal/jabbarkhet.html",
-"/villages/garhwal/kaphlani.html",
-"/villages/garhwal/suakholi.html"
+"/villages/garhwal/kapholta.html",
+"/villages/garhwal/majaipur.html",
+"/villages/garhwal/agyarna.html",
+"/villages/garhwal/lagarasu.html",
+"/villages/garhwal/thapla-tehri-garhwal.html",
+"/villages/garhwal/kimora.html",
+"/villages/garhwal/mawana.html",
+"/villages/garhwal/kanda-tehri-garhwal.html",
+"/villages/garhwal/kameta.html",
+"/villages/garhwal/mathlaon-nichla.html"
 ]
 },
 {
@@ -409,6 +428,7 @@
 "start": "Sankri",
 "start_url": null,
 "villages": [
+"/villages/garhwal/rari.html",
 "/villages/garhwal/osla.html",
 "/villages/himachal/katol.html",
 "/villages/himachal/dodra.html"
@@ -715,6 +735,7 @@
 "start": "Sankri",
 "start_url": null,
 "villages": [
+"/villages/garhwal/rari.html",
 "/villages/garhwal/osla.html",
 "/villages/himachal/katol.html",
 "/villages/himachal/dodra.html"
@@ -794,18 +815,18 @@
 "permit": "Forest entry fee",
 "note": "Crosses from Uttarakhand into Kinnaur, ending near Sangla.",
 "start": "Dhaula",
-"start_url": null,
+"start_url": "/villages/garhwal/saras.html",
 "villages": [
+"/villages/garhwal/bamsu.html",
+"/villages/garhwal/thhauli.html",
+"/villages/garhwal/deota.html",
+"/villages/garhwal/balcha.html",
+"/villages/garhwal/deoti.html",
+"/villages/garhwal/ugmir.html",
+"/villages/garhwal/bindri.html",
 "/villages/garhwal/hanol-kiari.html",
-"/villages/garhwal/hanol.html",
-"/villages/garhwal/kotia-mund.html",
-"/villages/garhwal/biolar.html",
-"/villages/garhwal/molta.html",
-"/villages/garhwal/maunda.html",
-"/villages/garhwal/bhakwari.html",
-"/villages/garhwal/kukrera.html",
-"/villages/garhwal/satang.html",
-"/villages/garhwal/aulai-khera.html"
+"/villages/garhwal/makuri.html",
+"/villages/garhwal/hanol.html"
 ]
 },
 {
@@ -823,6 +844,7 @@
 "start": "Sankri",
 "start_url": null,
 "villages": [
+"/villages/garhwal/rari.html",
 "/villages/garhwal/osla.html",
 "/villages/himachal/katol.html",
 "/villages/himachal/dodra.html"
@@ -843,6 +865,7 @@
 "start": "Sankri",
 "start_url": null,
 "villages": [
+"/villages/garhwal/rari.html",
 "/villages/garhwal/osla.html",
 "/villages/himachal/katol.html",
 "/villages/himachal/dodra.html"

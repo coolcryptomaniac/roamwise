@@ -1,0 +1,49 @@
+{
+ "about": "Photos chosen by a person for well-known villages; they beat any automatic match. Key = village id. Copy file name, author, licence and URLs from the Commons file page; free licences only (CC0, public domain, CC BY, CC BY-SA). curate_photos.py makes the R2 copy.",
+ "picks": {
+  "gn7870656": {
+   "village": "Pangot",
+   "f": "Pangot.jpg",
+   "w": 5344,
+   "h": 3006,
+   "a": "Pratima m",
+   "l": "CC BY-SA 4.0",
+   "u": "https://creativecommons.org/licenses/by-sa/4.0",
+   "p": "https://commons.wikimedia.org/wiki/File:Pangot.jpg",
+   "t": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Pangot.jpg/1280px-Pangot.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "gn1258673": {
+   "village": "Ramgarh",
+   "f": "Ramgarh.jpg",
+   "w": 3072,
+   "h": 2304,
+   "a": "Ricky ponting183",
+   "l": "CC BY-SA 3.0",
+   "u": "https://creativecommons.org/licenses/by-sa/3.0",
+   "p": "https://commons.wikimedia.org/wiki/File:Ramgarh.jpg",
+   "t": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Ramgarh.jpg/1280px-Ramgarh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "gn6954178": {
+   "village": "Mukteshwar",
+   "f": "Choli ki Jali rocks in Mukteshwar.jpg",
+   "w": 4208,
+   "h": 3120,
+   "a": "Capankajsmilyo",
+   "l": "CC BY-SA 4.0",
+   "u": "https://creativecommons.org/licenses/by-sa/4.0",
+   "p": "https://commons.wikimedia.org/wiki/File:Choli_ki_Jali_rocks_in_Mukteshwar.jpg",
+   "t": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Choli_ki_Jali_rocks_in_Mukteshwar.jpg/1280px-Choli_ki_Jali_rocks_in_Mukteshwar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "gn10820351": {
+   "village": "Barechhina",
+   "f": "Rectangle designs, Painted Rock Shelter, Prehistoric art, Lakhudiyar caves, Hindu, Almora, Uttarakhand, India, One Lakh caves, India.jpg",
+   "w": 1600,
+   "h": 720,
+   "a": "Rajeevkh14",
+   "l": "CC BY-SA 4.0",
+   "u": "https://creativecommons.org/licenses/by-sa/4.0",
+   "p": "https://commons.wikimedia.org/wiki/File:Rectangle_designs,_Painted_Rock_Shelter,_Prehistoric_art,_Lakhudiyar_caves,_Hindu,_Almora,_Uttarakhand,_India,_One_Lakh_caves,_India.jpg",
+   "t": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Rectangle_designs%2C_Painted_Rock_Shelter%2C_Prehistoric_art%2C_Lakhudiyar_caves%2C_Hindu%2C_Almora%2C_Uttarakhand%2C_India%2C_One_Lakh_caves%2C_India.jpg/1280px-Rectangle_designs%2C_Painted_Rock_Shelter%2C_Prehistoric_art%2C_Lakhudiyar_caves%2C_Hindu%2C_Almora%2C_Uttarakhand%2C_India%2C_One_Lakh_caves%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  }
+ }
+}
