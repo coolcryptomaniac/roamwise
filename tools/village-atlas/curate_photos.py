@@ -20,14 +20,26 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parents[2] / 'itinerary-library' / 'villages'
 MEDIA = 'https://roamwise-api.founder-f53.workers.dev/media/r2/'
 MAX_KM = 3.0
-EXACT = ('wikidata', 'category')  # linked from the village's own Wikidata item
+EXACT = ('picked', 'wikidata', 'category')  # chosen by hand in photo-picks.json, or linked from the village's own Wikidata item
 SPACE = re.compile(r'^ISS\d|\bISS0\d|view of (earth|india|the himalaya)|from (the )?(iss|space)|astronaut|satellite|landsat|sentinel-?\d|'
                    r'modis|terra ?(sat|modis)|copernicus|\bmap\b|locator|topographic|relief|\.svg$', re.I)
 SPACE_AUTHOR = re.compile(r'earth science and remote sensing|nasa|esa\b|jaxa|copernicus', re.I)
 
+# The nearest geotagged file is often a butterfly, a bird or a plate of food: a fine photo, but not of the village.
+# iNaturalist imports are "Genus species 94350014.jpg"; species plates carry "(Author, 1758)".
+NOT_PLACE = re.compile(r'[a-z]+,? \(?1[789]\d\d\)|'
+                       r'\b(wings?|puddling|basking|nectaring|butterfl(y|ies)|moth|dead specimen|matting of)\b|'
+                       r'\b(swallow|magpie|flycatcher|jay|siva|sibia|barbet|monal|vulture|eagle|ladybird|leopard|jackal|monkey|marmots?|birdandsnow|yak)\b|'
+                       r'^(pinus|pegia|viola|thalictrum|ardisia|gastrochilus|cyclidia|cissa|dahlia|flower)\b|mallow|barberry|'
+                       r'\b(thali|roti making|tea \(chai\)|namkeen|sawchiar|ford figo|wiki session)', re.I)
+PLACE_WORD = r'temple|mandir|gompa|monastery|village|valley|waterfall|falls|roads?|bridge|lake|river|fort|glacier|peak|hills?|ridge|ranges?|weather|view|mountains?|snow|sunset|clouds?|hymns|huts'
+NOT_PLACE_CASED = re.compile(r'^(?!.*\b(' + PLACE_WORD + r')\b)[A-Z][a-z]+ [a-z]{4,}( [a-z]+)? \(?\d{6,}|^[A-Z][a-z]+ [a-z]{4,} - .+ - \d{6,}')
+
 
 def ok(p):
-    return not (SPACE.search(p.get('f', '')) or SPACE_AUTHOR.search(p.get('a', '')))
+    if p.get('src') == 'picked':
+        return True
+    return not (NOT_PLACE.search(p.get('f', '')) or NOT_PLACE_CASED.search(p.get('f', '')) or SPACE.search(p.get('f', '')) or SPACE_AUTHOR.search(p.get('a', '')))
 
 
 def load(name, default=None):
@@ -53,7 +65,7 @@ def choose(photos, maps, vids):
     pick, used = {}, set()
     for vid in vids:
         exact = [p for p in photos.get(vid, []) if p.get('src') in EXACT and ok(p) and p['f'] not in used]
-        exact.sort(key=lambda p: -(p.get('w', 0) >= p.get('h', 0)) * p.get('w', 0) * p.get('h', 0))
+        exact.sort(key=lambda p: (p.get('src') != 'picked', -(p.get('w', 0) >= p.get('h', 0)) * p.get('w', 0) * p.get('h', 0)))
         if exact:
             pick[vid] = exact[0]; used.add(exact[0]['f'])
     pairs = [(p['km'], -(p.get('w', 0) * p.get('h', 0)), vid, p) for vid in vids for p in photos.get(vid, [])
@@ -114,6 +126,10 @@ def main():
     photos = db.get('photos', {})
     maps = load('maps.json', {}).get('maps', {})
     vids = [v['id'] for v in villages()]
+    for vid, pk in load('photo-picks.json', {'picks': {}})['picks'].items():  # hand-picked, licence checked by a person
+        kept = photos.get(vid, [])
+        old = next((p for p in kept if p['f'] == pk['f']), {})
+        photos[vid] = [{**pk, 'km': None, 'src': 'picked', **({'r2': old['r2']} if old.get('r2') else {})}] + [p for p in kept if p['f'] != pk['f']]
     best = choose(photos, maps, vids)
     kinds = {k: sum(1 for b in best.values() if b['kind'] == k) for k in ('photo', 'map')}
     exact = sum(1 for b in best.values() if b['kind'] == 'photo' and (b['src'] in EXACT or (b['km'] or 0) <= 1))

@@ -19,6 +19,17 @@ def load(name):
     with open(os.path.join(ROOT, name), encoding='utf-8') as f:
         return json.load(f)
 
+def near_for_card(v):
+    """The two closest features, plus the one that backs the trek and temple tags, so the card can name it."""
+    near = v.get('near') or []
+    out = near[:2]
+    for tag, kinds in (('trek', ('peak', 'pass', 'glacier')), ('temple', ('temple',))):
+        hit = next((f for f in near if f[0] in kinds), None)
+        if tag in v.get('tags', []) and hit and hit not in out:
+            out.append(hit)
+    return out
+
+
 def build():
     photos = load('photos.json').get('photos', {})
     featured = {f['id']: f for f in load('featured.json')['villages']} if os.path.exists(os.path.join(ROOT, 'featured.json')) else {}
@@ -41,11 +52,13 @@ def build():
             row = {
                 'id': v['id'], 'n': c.get('nameFix') or v['n'],
                 'd': v.get('d', ''), 'e': v.get('e'), 'tags': v.get('tags', []),
-                'near': [[k, n, km] for k, n, km in (v.get('near') or [])[:2]],
+                'near': [[k, n, km] for k, n, km in near_for_card(v)],
                 'town': v.get('town'), 'rail': v.get('rail'), 'air': v.get('air'),
                 'hotels': v.get('hotels', 0), 's': v.get('s', 0),
                 'la': round(float(v['la']), 4), 'lo': round(float(v['lo']), 4),
             }
+            if v.get('known'):
+                row['k'] = 1
             if c.get('hiFix') or v.get('hi'):
                 row['hi'] = c.get('hiFix') or v.get('hi')
             if urls.get(v['id']):

@@ -3,7 +3,7 @@ import {geocode,driveTimes,hasMappls,hm,CREDIT} from './mappls.js';
  * plan_roamwise_trip:       full day-by-day plan from RoamWise's 48 published destination routes,
  *                           with local food, transport and etiquette, so the traveller gets the plan
  *                           inside ChatGPT/Claude and opens roamwise.co.in only to save, share or book.
- * explore_roamwise_villages: 2,680 Himalayan villages (Village Atlas) with photo, elevation, distances,
+ * explore_roamwise_villages: about 2,800 Himalayan villages (Village Atlas) with photo, elevation, distances,
  *                           monthly climate and why it suits remote work / weddings / treks.
  * Data: itinerary-library (published on roamwise.co.in). No personal data in or out. */
 import DESTINATIONS from '../../itinerary-library/data/destinations.json' with { type: 'json' };
@@ -28,7 +28,7 @@ export const EXPLORE_TOOLS=[
    style:{type:'string',enum:VARIANTS,description:'essential = shortest highlights, signature = balanced, deep-dive = slower, expedition = longest'}
   },additionalProperties:false},annotations:READ},
  {name:'explore_roamwise_villages',title:'Explore Himalayan villages',
-  description:'Find Himalayan villages from RoamWise\'s Village Atlas (2,680 villages in Kumaon, Garhwal, Himachal, North East India and Ladakh) by name, district or purpose: remote work, destination wedding, trekking base, less-visited, temple. Set featured to get the about 100 villages famous for something specific (a trek, temple, monastery, wildlife, living culture, food, lake, last-village-before-the-border), each with what it is known for; theme narrows them. Returns a photo with credit, elevation, distance to the nearest town, railhead and airport, nearby lakes, peaks and temples, and typical temperature and rain for a chosen month. Facts are computed from open map and climate data; RoamWise has not visited every village.',
+  description:'Find Himalayan villages from RoamWise\'s Village Atlas (about 2,800 villages in Kumaon, Garhwal, Himachal, North East India and Ladakh) by name, district or purpose: remote work, destination wedding, trekking base, less-visited, temple. Set featured to get the about 100 villages famous for something specific (a trek, temple, monastery, wildlife, living culture, food, lake, last-village-before-the-border), each with what it is known for; theme narrows them. Returns a photo with credit, elevation, distance to the nearest town, railhead and airport, nearby lakes, peaks and temples, and typical temperature and rain for a chosen month. Facts are computed from open map and climate data; RoamWise has not visited every village.',
   inputSchema:{type:'object',properties:{
    q:{type:'string',maxLength:80,description:'Village, district or area name, e.g. "Munsiyari", "Pithoragarh", "Kullu"'},
    region:{type:'string',enum:REGIONS},
@@ -114,10 +114,35 @@ async function loadRegion(region,deps){
  VCACHE.set(region,{t:Date.now(),rows});
  return rows;
 }
-const WHY={'remote-work':'Good for remote work: 1,200 to 2,600 m and within 30 km of a town','wedding':'Wedding-friendly: reachable, within 25 km of a town and 160 km of a railhead','trek':'Trekking base: high or close to a peak, pass, glacier or lake','less-visited':'Less visited: far from towns, no mapped hotel within 10 km','temple':'Temple nearby'};
+const HOST_URL=SITE+'/partner/join/?source=village';
+/* Reasons use this village's own numbers, so two villages never read the same. */
+const km=x=>Number(x).toLocaleString('en-IN',{maximumFractionDigits:1})+' km';
+const metres=x=>Number(x).toLocaleString('en-IN')+' m';
+const closest=(v,kinds,max)=>(v.near||[]).find(z=>kinds.includes(z[0])&&z[2]<=max);
+const beds=v=>v.hotels>0?v.hotels+' mapped hotel'+(v.hotels===1?'':'s')+' within 10 km':v.k?'an established destination, so ask for current hotels':'guests would stay in '+(v.town?v.town[0]:'the nearest town')+' or local homestays';
+const WHY={
+ 'remote-work':v=>'Remote work: '+metres(v.e)+(v.town?', '+km(v.town[1])+' from '+v.town[0]:'')+'; test the mobile network before a long stay',
+ 'wedding':v=>'Weddings: '+(v.rail?v.rail[0]+' railhead '+km(v.rail[1])+' away, ':'')+beds(v),
+ 'trek':v=>{const f=closest(v,['peak','pass','glacier'],20);return f?'Trekking: '+f[1]+' ('+f[0]+') '+km(f[2])+' away':'Trekking: base village at '+metres(v.e);},
+ 'less-visited':v=>'Less visited: '+(v.town?km(v.town[1])+' from '+v.town[0]+', ':'')+'no mapped hotel within 10 km',
+ 'temple':v=>{const f=closest(v,['temple'],8);return f?f[1]+(/temple|mandir|devalaya/i.test(f[1])?' ':' temple ')+km(f[2])+' away':'Temple within 8 km';}
+};
+const flat=(a,b,c,d)=>{const y=(c-a)*111,x=(d-b)*111*Math.cos((a+c)*Math.PI/360);return Math.sqrt(x*x+y*y);};
+/* Browsing a district by score alone returned eight neighbours of the best-mapped town. Well-known villages come
+   first, then each next pick must be at least SPREAD_KM from every earlier one; near-duplicates fill leftover places. */
+const SPREAD_KM=8;
+export function spread(rows,max){
+ const picked=[],rest=[];
+ for(const x of rows){
+  if(picked.length>=max)break;
+  const v=x.v;
+  if(v.la!==undefined&&picked.some(p=>p.v.la!==undefined&&flat(v.la,v.lo,p.v.la,p.v.lo)<SPREAD_KM))rest.push(x);else picked.push(x);
+ }
+ return picked.concat(rest).slice(0,max);
+}
 export async function exploreVillages(args,deps={}){
  const regions=args.region?[args.region]:REGIONS;
- const n=low(args.q),max=Math.max(1,Math.min(8,args.limit||5)),mi=args.month?MONTHS.indexOf(args.month):-1;
+ const n=low(args.q).replace(/^naini tal$/,'nainital').replace(/\s+(district|zila)$/,''),max=Math.max(1,Math.min(8,args.limit||5)),mi=args.month?MONTHS.indexOf(args.month):-1;
  let rows=[];
  for(const reg of regions){
   try{for(const v of await loadRegion(reg,deps))rows.push({reg,v});}catch{}
@@ -128,15 +153,17 @@ export async function exploreVillages(args,deps={}){
  // feat: [themes, known for, 'editorial'|'data']
  if(args.featured||args.theme)rows=rows.filter(x=>x.v.feat&&(!args.theme||x.v.feat[0].includes(args.theme)));
  if(n){
-  const exact=rows.filter(x=>low(x.v.n)===n||low(x.v.hi)===n);
-  rows=exact.length?exact:rows.filter(x=>low(x.v.n).includes(n)||low(x.v.d).includes(n)||low(x.v.st).includes(n)||(x.v.near||[]).some(z=>low(z[1]).includes(n))||low(x.v.town?.[0]).includes(n));
+  const exact=rows.filter(x=>low(x.v.n)===n||low(x.v.hi)===n),inDistrict=rows.filter(x=>low(x.v.d)===n);
+  rows=exact.length?exact:inDistrict.length?inDistrict:rows.filter(x=>low(x.v.n).includes(n)||low(x.v.d).includes(n)||low(x.v.st).includes(n)||(x.v.near||[]).some(z=>low(z[1]).includes(n))||low(x.v.town?.[0]).includes(n));
  }
- const ed=x=>x.v.feat?.[2]==='editorial'?1:0;
- rows.sort((a,b)=>(args.featured||args.theme?ed(b)-ed(a):0)||(b.v.s||0)-(a.v.s||0));
- const pick=rows.slice(0,max).map(({reg,v})=>{
+ const fame=x=>x.v.feat?.[2]==='editorial'?3:x.v.k?2:x.v.feat?1:0;
+ rows.sort((a,b)=>fame(b)-fame(a)||(b.v.s||0)-(a.v.s||0));
+ const pick=spread(rows,max).map(({reg,v})=>{
   const facts=[v.e?v.e.toLocaleString('en-IN')+' m':null,v.town?v.town[1]+' km to '+v.town[0]:null,v.rail?'Railhead: '+v.rail[0]+' ('+v.rail[1]+' km)':null,v.air?'Airport: '+v.air[0]+' ('+v.air[1]+' km)':null].filter(Boolean);
   const weather=mi>=0&&v.cl?{month:args.month,high_c:v.cl.tx[mi],low_c:v.cl.tn[mi],rain_mm:v.cl.p[mi]}:undefined;
-  const why=(v.tags||[]).map(t=>WHY[t]).filter(Boolean);
+  // The purpose the traveller asked for is explained first.
+  const order=args.purpose?[args.purpose,...(v.tags||[]).filter(t=>t!==args.purpose)]:(v.tags||[]);
+  const why=order.map(t=>WHY[t]?.(v)).filter(Boolean);
   const url=SITE+(v.u||'/?village='+v.id);
   // img: [url, credit, kind 'photo'|'map', km from the village|null, district]  (legacy ph: [r2 key, author, licence])
   const photo=v.img?{image_url:v.img[0],credit:v.img[1],image_kind:v.img[2],image_km:v.img[3]??null,image_district:v.img[4]||null}
@@ -160,10 +187,11 @@ export async function exploreVillages(args,deps={}){
  }
  if(!pick.length)return {ok:true,count:0,villages:[],cards:[],note:'No village matched. Try a district (e.g. Pithoragarh, Kullu) or a purpose such as remote-work, wedding or trek.',total_villages:total};
  return {ok:true,count:rows.length,showing:pick.length,villages:pick,
-  cards:pick.map(p=>({id:p.id,title:p.name,subtitle:[p.district,p.state].filter(Boolean).join(' · '),description:[p.why[0],p.facts.slice(0,2).join(' · ')].filter(Boolean).join('. ')+(p.weather?'. '+p.weather.month.toUpperCase()+': '+p.weather.low_c+'–'+p.weather.high_c+'°C, '+p.weather.rain_mm+' mm rain':''),
+  cards:pick.map(p=>({id:p.id,title:p.name,subtitle:[p.district,p.state].filter(Boolean).join(' · '),description:[args.purpose?p.why[0]:(p.known_for||p.why[0])?.replace(/\.$/,''),p.facts.slice(0,2).join(' · ')].filter(Boolean).join('. ')+(p.weather?'. '+p.weather.month.toUpperCase()+': '+p.weather.low_c+'–'+p.weather.high_c+'°C, '+p.weather.rain_mm+' mm rain':''),
    image_url:p.image_url,credit:p.credit,image_kind:p.image_kind||null,image_km:p.image_km??null,image_district:p.image_district||null,url:p.url,category:'village',region:p.state,booking_mode:'external_handoff',
    elevation_m:p.elevation_m,why:p.why[0]||null,featured:p.featured,known_for:p.known_for||null,themes:p.themes||null,road:p.road||null,tags:p.tags,town:p.town,railhead:p.railhead,airport:p.airport,weather:p.weather})),
-  disclaimer:'Computed from GeoNames, OpenStreetMap and TerraClimate (1991-2020) data. RoamWise has not visited every village: check access, stays and permits locally.'+(pick.some(p=>p.road)?' Road times: © MAPPLS (mappls.world).':''),
+  for_hosts:{message:'Run a homestay in one of these villages? Listing on RoamWise is free.',url:HOST_URL},
+  disclaimer:'Computed from GeoNames, OpenStreetMap and TerraClimate (1991-2020) data. Distances are straight-line unless shown as by road; hill roads are longer. Hotel counts come from open maps and miss many places. RoamWise has not visited every village: check access, stays and permits locally.'+(pick.some(p=>p.road)?' Road times: © MAPPLS (mappls.world).':''),
   ...(pick.some(p=>p.road)?{road_credit:CREDIT}:{}),...(roadNote?{road_note:roadNote}:{})};
 }
 

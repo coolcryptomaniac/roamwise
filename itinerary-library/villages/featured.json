@@ -17,7 +17,7 @@
 "springs": "Hot springs",
 "adventure": "Adventure"
 },
-"count": 105,
+"count": 107,
 "villages": [
 {
 "id": "gn1264150",
@@ -672,7 +672,7 @@
 "id": "gn1264162",
 "n": "Malana",
 "r": "himachal",
-"d": "Kulu",
+"d": "Kullu",
 "themes": [
 "culture"
 ],
@@ -713,7 +713,7 @@
 "id": "gn1276771",
 "n": "Bashist",
 "r": "himachal",
-"d": "Kulu",
+"d": "Kullu",
 "themes": [
 "springs",
 "temple",
@@ -879,7 +879,7 @@
 "id": "gn8740477",
 "n": "Barshaini",
 "r": "himachal",
-"d": "Kulu",
+"d": "Kullu",
 "themes": [
 "trek"
 ],
@@ -927,7 +927,7 @@
 "id": "gn1262252",
 "n": "Nagar",
 "r": "himachal",
-"d": "Kulu",
+"d": "Kullu",
 "themes": [
 "heritage"
 ],
@@ -1001,7 +1001,7 @@
 "id": "gn1267561",
 "n": "Kasol",
 "r": "himachal",
-"d": "Kulu",
+"d": "Kullu",
 "themes": [
 "river",
 "trek"
@@ -1077,6 +1077,20 @@
 "source": "editorial",
 "la": 25.6542,
 "lo": 94.0218
+},
+{
+"id": "gn10820351",
+"n": "Barechhina",
+"r": "kumaon",
+"d": "Almora",
+"themes": [
+"heritage",
+"culture"
+],
+"why": "Prehistoric rock paintings at the Lakhudiyar shelter on the Suyal river, on the road from Almora to Munsiyari.",
+"source": "editorial",
+"la": 29.6434,
+"lo": 79.753
 },
 {
 "id": "gn1254832",
@@ -1316,19 +1330,6 @@
 "lo": 79.4393
 },
 {
-"id": "gn9170440",
-"n": "Barechhina",
-"r": "kumaon",
-"d": "Nainital",
-"themes": [
-"lake"
-],
-"why": "Sarin Tal 0.8 km away.",
-"source": "data",
-"la": 29.38,
-"lo": 79.44
-},
-{
 "id": "gn10329345",
 "n": "Chilkwanch",
 "r": "garhwal",
@@ -1340,6 +1341,19 @@
 "source": "data",
 "la": 30.6797,
 "lo": 79.9593
+},
+{
+"id": "gn10809160",
+"n": "Gaihar Khet",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake"
+],
+"why": "Sarin Tal 1.4 km away.",
+"source": "data",
+"la": 29.3857,
+"lo": 79.4194
 },
 {
 "id": "gn10809179",
@@ -1508,6 +1522,22 @@
 ],
 "la": 30.1298,
 "lo": 79.5763
+},
+{
+"id": "gn10741879",
+"n": "Saras",
+"r": "garhwal",
+"d": "Uttarkashi",
+"themes": [
+"trek"
+],
+"why": "Start of the Rupin Pass trek (8 days, up to 4,650 m).",
+"source": "data",
+"treks": [
+"Rupin Pass"
+],
+"la": 31.0312,
+"lo": 77.9711
 },
 {
 "id": "gn10806878",

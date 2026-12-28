@@ -81,3 +81,20 @@ test('explore_roamwise_villages returns featured villages with what they are kno
   const bad = await call('explore_roamwise_villages', {theme: 'party'});
   assert.match(bad.structuredContent.message, /theme must be one of/);
 });
+
+test('browsing a district leads with known places, spreads out and gives each village its own reason', async () => {
+  const r = (await call('explore_roamwise_villages', {q: 'Nainital', limit: 8})).structuredContent;
+  const names = r.villages.map(v => v.name);
+  for (const n of ['Pangot', 'Ramgarh', 'Mukteshwar']) assert.ok(names.includes(n), n + ' missing from ' + names);
+  assert.ok(r.villages.every(v => v.district === 'Nainital'));
+  assert.ok(r.villages.filter(v => v.town[0] === 'Nainital' && v.town[1] < 5).length <= 2, 'not all beside the town');
+  const why = r.villages.flatMap(v => v.why);
+  assert.equal(new Set(why).size, why.length, 'reasons repeat');
+  assert.match(r.for_hosts.url, /^https:\/\/roamwise\.co\.in\/partner\/join\//);
+  const old = (await call('explore_roamwise_villages', {q: 'Naini Tal', limit: 8})).structuredContent;
+  assert.deepEqual(old.villages.map(v => v.id), r.villages.map(v => v.id));
+  const w = (await call('explore_roamwise_villages', {q: 'Nainital', purpose: 'wedding'})).structuredContent;
+  assert.ok(w.villages.every(v => /^Weddings:/.test(v.why[0])));
+  const b = (await call('explore_roamwise_villages', {q: 'Barechhina'})).structuredContent;
+  assert.equal(b.villages[0].district, 'Almora'); assert.match(b.villages[0].known_for, /Lakhudiyar/);
+});

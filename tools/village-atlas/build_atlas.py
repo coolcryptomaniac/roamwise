@@ -23,8 +23,8 @@ OUT = ROOT / 'itinerary-library' / 'villages'
 SCHEMA = 1
 # region: (states admin1, districts admin2 or None=all, min elevation m, quota, min spacing km, label, hi)
 REGIONS = {
-    'kumaon': (['39'], ['062', '063', '064', '065', '066'], 1000, 750, 1.6, 'Kumaon', 'कुमाऊँ'),
-    'garhwal': (['39'], ['056', '057', '058', '059', '060', '061'], 1000, 750, 1.6, 'Garhwal', 'गढ़वाल'),
+    'kumaon': (['39'], ['062', '063', '064', '065', '066'], 1000, 755, 1.6, 'Kumaon', 'कुमाऊँ'),
+    'garhwal': (['39'], ['056', '057', '058', '059', '060', '061'], 1000, 752, 1.6, 'Garhwal', 'गढ़वाल'),
     'himachal': (['11'], None, 1200, 600, 3.0, 'Himachal Pradesh', 'हिमाचल प्रदेश'),
     'northeast': (['29', '30', '18', '20', '17', '31'], None, 500, 420, 3.0, 'North East', 'पूर्वोत्तर'),
     'ladakh': (['41'], None, 2500, 160, 3.0, 'Ladakh', 'लद्दाख'),
@@ -39,7 +39,8 @@ FAMOUS = {
     'kumaon': ['munsiyari', 'munsyari', 'kausani', 'jageshwar', 'khati', 'dhakuri', 'gunji', 'kuti', 'kuthi', 'dhanachuli', 'pangot', 'binsar', 'chaukori',
                'didihat', 'sattal', 'mukteshwar', 'ramgarh', 'jalna', 'shitlakhet', 'lohaghat', 'abbott mount', 'patal bhuvaneshwar', 'bageshwar', 'kapkot', 'loharkhet',
                # trek trailheads (Village Corner trek routes)
-               'milam', 'lilam', 'namik', 'martoli'],
+               'milam', 'lilam', 'namik', 'martoli',
+               'bari chhina', 'peora'],
     'garhwal': ['mana', 'harsil', 'gangi', 'chopta', 'khirsu', 'lansdowne', 'auli', 'saur', 'sankri', 'osla', 'kalap', 'lohajung', 'wan', 'ghes', 'ukhimath',
                 'sari', 'triyuginarayan', 'niti', 'malari', 'dharali', 'mukhba', 'raithal', 'dayara', 'jakhol', 'dodital', 'agoda', 'kanatal', 'dhanaulti',
                 'ghangaria', 'govindghat', 'gangotri', 'gaurikund', 'ransi', 'lata', 'kanol', 'gwaldam', 'kharsali'],
@@ -61,11 +62,21 @@ FAMOUS_AT = {
     'agoda': (30.835, 78.470), 'raithal': (30.820, 78.600), 'dharali': (31.040, 78.790), 'mukhba': (31.030, 78.730), 'malari': (30.680, 79.890),
     'niti': (30.780, 79.860), 'triyuginarayan': (30.650, 78.980), 'gaurikund': (30.660, 79.032), 'ukhimath': (30.520, 79.100),
     'chaukori': (29.880, 80.030), 'kanol': (30.330, 79.590), 'ramgarh': (29.437, 79.553), 'jalna': (29.450, 79.720),
+    'bari chhina': (29.6434, 79.7530), 'peora': (29.4961, 79.6533),
     'bir': (32.040, 76.720), 'naggar': (32.120, 77.170), 'tosh': (32.020, 77.450), 'kalga': (32.000, 77.430), 'pulga': (32.000, 77.430),
     'thangi': (31.555, 78.483), 'jaon': (31.646, 77.168), 'kugti': (32.420, 76.630), 'barot': (31.970, 76.830), 'kalpa': (31.540, 78.260),
     'sangla': (31.420, 78.260), 'nako': (31.880, 78.630), 'tabo': (32.090, 78.380), 'kibar': (32.330, 78.010), 'kibber': (32.330, 78.010),
     'langza': (32.270, 78.080), 'komic': (32.250, 78.090), 'dhankar': (32.090, 78.220), 'jana': (32.140, 77.200),
 }
+# Every Uttarakhand district keeps at least this many villages. The score counts mapped features, and GeoNames maps
+# Nainital and Almora far better than Pithoragarh, Uttarkashi or Tehri, so on score alone those almost vanished
+# (Pithoragarh had 9 villages). Villages are only ADDED for this; nobody loses a page.
+DISTRICT_MIN = {'kumaon': 40, 'garhwal': 40}
+# Out-of-date or misspelt source names -> the name travellers know. Towns, features and districts only.
+NAME_FIX = {'Naini Tal': 'Nainital', 'Kulu': 'Kullu', 'Darjiling': 'Darjeeling',
+            "Imperial Bacteriological Labratory's Forest": 'Mukteshwar forest (old Imperial Bacteriological Laboratory)'}
+# Same, but the name is common elsewhere: (name, lat, lon) within 3 km. Cheena/China Peak was renamed after 1962.
+NAME_FIX_AT = [('China', 29.4044, 79.4423, 'Naina Peak')]
 UT_BOX = (28.7, 31.5, 77.5, 81.1)
 # Geographic sanity box per region: some GeoNames records carry a wrong state code (e.g. a Tamil Nadu village coded 18)
 BOX = {'kumaon': UT_BOX, 'garhwal': UT_BOX, 'himachal': (30.3, 33.3, 75.5, 79.1), 'northeast': (21.5, 29.6, 87.9, 97.5), 'ladakh': (32.2, 36.1, 75.2, 80.5)}  # old GeoNames records still carry the pre-2000 Uttar Pradesh code (36) here
@@ -106,6 +117,30 @@ class Grid:
         return None
 
 
+def fix_name(n, la, lo):
+    for name, a, b, new in NAME_FIX_AT:
+        if n == name and hav(la, lo, a, b) <= 3: return new
+    return NAME_FIX.get(n, n)
+
+
+def purpose_tags(e, town_km, rail_km, hotels, nearby, known=False, trek_start=False):
+    """What a village suits. A tag most villages carry tells a traveller nothing, so each needs a real reason."""
+    def within(kinds, km): return any(k in kinds and d <= km for k, _, d in nearby)
+    town = town_km if town_km is not None else 999
+    tags = []
+    if 1200 <= e <= 2600 and town <= 15: tags.append('remote-work')
+    # Guests need beds: a mapped hotel within 10 km, a town close enough to host them, or an established destination
+    # (GeoNames maps few hotels, e.g. none in Mukteshwar).
+    if e <= 2400 and town <= 25 and rail_km is not None and rail_km <= 160 and (hotels > 0 or town <= 8 or known): tags.append('wedding')
+    # A lake or a far-off summit is a view, not a trek.
+    if trek_start or e >= 2600 or within({'glacier'}, 15) or within({'peak', 'pass'}, 6): tags.append('trek')
+    # An established destination with no mapped hotel is a gap in the map, not an undiscovered village.
+    if town_km is not None and town_km >= 25 and hotels == 0 and not known: tags.append('less-visited')
+    if e >= 2200: tags.append('snow')
+    if within({'temple'}, 8): tags.append('temple')
+    return tags
+
+
 def devanagari(alts):
     for a in alts.split(','):
         if any('ऀ' <= ch <= 'ॿ' for ch in a): return a.strip()
@@ -119,7 +154,7 @@ def admin2_names(gdir):
     out = {}
     for line in path.read_text(encoding='utf-8').splitlines():
         parts = line.split('\t')
-        if parts[0].startswith('IN.'): out[parts[0][3:]] = parts[2] if len(parts) > 2 and parts[2] else parts[1]
+        if parts[0].startswith('IN.'): out[parts[0][3:]] = NAME_FIX.get(parts[2] or parts[1], parts[2] or parts[1])
     return out
 
 
@@ -135,6 +170,7 @@ def load(gdir):
         code, pop = r[7], int(r[14] or 0)
         rec = {'id': int(r[0]), 'n': r[2] or r[1], 'alt': [a.strip().lower() for a in r[3].split(',') if a.strip()][:12], 'la': la, 'lo': lo, 'a1': r[10], 'a2': r[11], 'e': int(r[16]) if r[16].lstrip('-').isdigit() else None,
                'hi': devanagari(r[3]), 'pop': pop, 'code': code}
+        if r[6] != 'P' or code in ('PPLA', 'PPLA2', 'PPLA3') or pop >= 10000: rec['n'] = fix_name(rec['n'], la, lo)
         if r[6] == 'P':
             if code in ('PPLA', 'PPLA2', 'PPLA3') or pop >= 10000: towns.append(rec)
             if code in ('PPL', 'PPLX', 'PPLA3', 'PPLA4') and pop < 15000: places.append(rec)
@@ -177,6 +213,9 @@ def build(gdir, check=False):
                 'notes': ['Distances are straight-line (as the crow flies), not road distance.',
                           'Tags are computed from elevation and nearby mapped features; RoamWise has not visited or verified each village.',
                           '"Less-visited" means far from towns with no hotel mapped nearby — not that nobody has been there.']}
+    # Published trek start points, and villages our own notes describe as trek bases (Munsiyari, Namik...).
+    trek_starts = [t['start'][1:] for t in json.loads((OUT / 'treks.json').read_text(encoding='utf-8'))['treks']]
+    trek_known = {(e['r'], e['n']) for e in json.loads((OUT / 'featured-editorial.json').read_text(encoding='utf-8'))['villages'] if 'trek' in e['themes']}
     written = {}
     for key, (states, districts, floor, quota, spacing, label, hi) in REGIONS.items():
         cand = []
@@ -223,18 +262,20 @@ def build(gdir, check=False):
             if cell in grid and p['id'] not in fam_ids: continue
             grid[cell] = True; picked.append((score, p, nearby, hotels, t))
             if len(picked) >= quota: break
+        if DISTRICT_MIN.get(key):  # top up thinly mapped districts, best-scoring first, same spacing
+            have = {}
+            for c in picked: have[c[1]['a2']] = have.get(c[1]['a2'], 0) + 1
+            chosen = {c[1]['id'] for c in picked}
+            for c in cand:
+                p = c[1]; cell = (round(p['la'] / (spacing / 111)), round(p['lo'] / (spacing / 100)))
+                if p['id'] in chosen or cell in grid or have.get(p['a2'], 0) >= DISTRICT_MIN[key]: continue
+                grid[cell] = True; picked.append(c); have[p['a2']] = have.get(p['a2'], 0) + 1
         rows = []
         for score, p, nearby, hotels, t in picked:
             r = RG.nearest(p['la'], p['lo'], 25, 800); a = AG.nearest(p['la'], p['lo'], 50, 1600)
             town_km = round(t[0], 1) if t else None
-            kinds = {k for k, _, _ in nearby}
-            tags = []
-            if 1200 <= p['e'] <= 2600 and town_km is not None and town_km <= 30: tags.append('remote-work')
-            if p['e'] <= 2400 and town_km is not None and town_km <= 25 and r and r[0] <= 160: tags.append('wedding')
-            if p['e'] >= 2200 or kinds & {'peak', 'pass', 'glacier', 'lake'}: tags.append('trek')
-            if (town_km or 0) >= 25 and hotels == 0: tags.append('less-visited')
-            if p['e'] >= 2200: tags.append('snow')
-            if 'temple' in kinds: tags.append('temple')
+            tags = purpose_tags(p['e'], town_km, r[0] if r else None, hotels, nearby, p['id'] in fam_ids,
+                                any(hav(p['la'], p['lo'], a, b) <= 2 for a, b in trek_starts) or (key, p['n']) in trek_known)
             row = {'id': 'gn' + str(p['id']), 'n': p['n'], 'hi': p['hi'], 'r': key, 'd': KUMAON_GARHWAL_DISTRICT.get(p['a2']) if p['a1'] == '39' else A2.get(p['a1'] + '.' + p['a2'], ''), 'st': STATE.get(p['a1'], ''),
                    'la': round(p['la'], 4), 'lo': round(p['lo'], 4), 'e': p['e'], 'tags': tags, 'near': nearby,
                    'town': [t[1]['n'], town_km] if t else None, 'rail': [r[1]['n'], round(r[0])] if r else None,
