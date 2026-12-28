@@ -138,7 +138,8 @@ export async function exploreVillages(args,deps={}){
  if(!pick.length)return {ok:true,count:0,villages:[],cards:[],note:'No village matched. Try a district (e.g. Pithoragarh, Kullu) or a purpose such as remote-work, wedding or trek.',total_villages:total};
  return {ok:true,count:rows.length,showing:pick.length,villages:pick,
   cards:pick.map(p=>({id:p.id,title:p.name,subtitle:[p.district,p.state].filter(Boolean).join(' · '),description:[p.why[0],p.facts.slice(0,2).join(' · ')].filter(Boolean).join('. ')+(p.weather?'. '+p.weather.month.toUpperCase()+': '+p.weather.low_c+'–'+p.weather.high_c+'°C, '+p.weather.rain_mm+' mm rain':''),
-   image_url:p.image_url,credit:p.credit,url:p.url,category:'village',region:p.state,booking_mode:'external_handoff'})),
+   image_url:p.image_url,credit:p.credit,url:p.url,category:'village',region:p.state,booking_mode:'external_handoff',
+   elevation_m:p.elevation_m,why:p.why[0]||null,tags:p.tags,town:p.town,railhead:p.railhead,airport:p.airport,weather:p.weather})),
   disclaimer:'Computed from GeoNames, OpenStreetMap and TerraClimate (1991-2020) data. RoamWise has not visited every village: check access, stays and permits locally.'};
 }
 
