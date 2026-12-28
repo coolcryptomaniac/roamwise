@@ -68,3 +68,16 @@ test('widget allows the API image host and renders village and day-plan cards', 
   assert.match(ROAMWISE_CARDS_HTML, /showPlan/);
   assert.match(ROAMWISE_CARDS_HTML, /Village guide/);
 });
+
+test('explore_roamwise_villages returns featured villages with what they are known for', async () => {
+  const r = (await call('explore_roamwise_villages', {featured: true, region: 'himachal', limit: 8})).structuredContent;
+  assert.equal(r.ok, true);
+  assert.ok(r.villages.length >= 5);
+  for (const v of r.villages) { assert.equal(v.featured, true); assert.ok(v.known_for.length > 10); }
+  assert.ok(r.cards.every(c => c.featured && c.known_for));
+  const m = (await call('explore_roamwise_villages', {theme: 'monastery', limit: 8})).structuredContent;
+  assert.ok(m.villages.some(v => v.name === 'Tabo'));
+  assert.ok(m.villages.every(v => v.themes.includes('monastery')));
+  const bad = await call('explore_roamwise_villages', {theme: 'party'});
+  assert.match(bad.structuredContent.message, /theme must be one of/);
+});

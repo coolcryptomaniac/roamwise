@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://roamwise.co.in/villages/</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/treks/</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://roamwise.co.in/villages/featured/</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/kumaon/</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/garhwal/</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://roamwise.co.in/villages/himachal/</loc><changefreq>monthly</changefreq></url>

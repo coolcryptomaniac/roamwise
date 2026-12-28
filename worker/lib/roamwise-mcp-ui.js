@@ -50,6 +50,7 @@ h2{margin:0;font-size:18px;letter-spacing:-.03em;line-height:1.18;font-weight:70
 .fact b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fact small{display:block;font-size:10px;color:var(--color-text-secondary,var(--rw-muted));text-transform:uppercase;letter-spacing:.06em}
 .pills{display:flex;gap:5px;flex-wrap:wrap}
+.pill.feat{background:var(--rw-gold);color:#1b1726;font-weight:700}
 .pill{font-size:10.5px;background:var(--rw-chip);color:var(--color-text-secondary,var(--rw-muted));padding:4px 8px;border-radius:99px}
 .price{font-weight:750;font-size:15px;letter-spacing:-.02em}
 .small{font-size:11px;color:var(--color-text-secondary,var(--rw-muted))}
@@ -154,7 +155,7 @@ function drawCard(i){
  visual.append(el('span','corner',i.category==='stay'?'Enquiry only':i.category==='product'?'New quote required':i.category==='artist'?'Artist profile':i.category==='itinerary'?'Ready-made route':i.category==='village'?(i.image_kind==='map'?'District map':i.image_kind==='photo'&&i.image_km>=1?'Photo '+Number(i.image_km).toLocaleString('en-IN',{maximumFractionDigits:1})+' km away':i.image_kind==='photo'?'Village photo':'Village guide'):'Explore'));
  const body=el('div','content');body.append(el('div','kind',kind(i)),el('h2','',i.title||'RoamWise listing'),el('div','location','⌖ '+(i.subtitle||i.region||'India')));
  if(i.category==='village'){
-  if(i.why)body.append(el('p','desc',i.why));
+  if(i.known_for||i.why)body.append(el('p','desc',i.known_for||i.why));
   const grid=el('div','facts');
   if(i.town)grid.append(fact('to '+i.town[0],i.town[1]+' km'));
   if(i.railhead)grid.append(fact(i.railhead[0]+' rail',i.railhead[1]+' km'));
@@ -168,7 +169,8 @@ function drawCard(i){
  if(i.category==='stay')tags.append(el('span','pill','Availability unconfirmed'));
  if(i.category==='itinerary'){tags.append(el('span','pill',String(i.days||'?')+'-day plan'));tags.append(el('span','pill','Routes need rechecking'))}
  if(i.category==='product')tags.append(el('span','pill','Delivery varies'));
- if(i.category==='village')for(const t of (i.tags||[]).slice(0,3))tags.append(el('span','pill',({'remote-work':'Remote work','wedding':'Weddings','trek':'Trek base','less-visited':'Less visited','temple':'Temple nearby','snow':'Snow'})[t]||t));
+ if(i.category==='village'&&i.featured)tags.append(el('span','pill feat','★ Featured'));
+ if(i.category==='village')for(const t of (i.tags||[]).slice(0,i.featured?2:3))tags.append(el('span','pill',({'remote-work':'Remote work','wedding':'Weddings','trek':'Trek base','less-visited':'Less visited','temple':'Temple nearby','snow':'Snow'})[t]||t));
  body.append(tags);
  if(i.credit)body.append(el('div','credit',i.credit));
  if(i.price_text)body.append(el('div','price',i.price_text));

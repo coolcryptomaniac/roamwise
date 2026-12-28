@@ -129,6 +129,7 @@ jobs:
           echo "left=$left" >> "$GITHUB_OUTPUT"; echo "checked_now=$((now - before))" >> "$GITHUB_OUTPUT"
           echo "maps_left=$(cat /tmp/maps-left 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
           echo "This batch checked $((now - before)) villages; $left still to check."
+          python3 tools/village-atlas/build_featured.py
           python3 tools/village-atlas/build_village_pages.py
           python3 tools/village-atlas/build_mcp_index.py
           if git diff --quiet -- itinerary-library/villages villages && [ -z "$(git ls-files --others --exclude-standard itinerary-library/villages villages)" ]; then echo "No data changes."; exit 0; fi

@@ -21,6 +21,7 @@ def load(name):
 
 def build():
     photos = load('photos.json').get('photos', {})
+    featured = {f['id']: f for f in load('featured.json')['villages']} if os.path.exists(os.path.join(ROOT, 'featured.json')) else {}
     images = load('images.json').get('images', {}) if os.path.exists(os.path.join(ROOT, 'images.json')) else None
     curated = load('curated.json') if os.path.exists(os.path.join(ROOT, 'curated.json')) else {}
     curated = curated.get('villages', curated) if isinstance(curated, dict) else {}
@@ -60,6 +61,9 @@ def build():
             elif ph:
                 # Legacy: [r2 key, author, licence]. The Worker serves r2 keys under /media/r2/villages/photos/.
                 row['ph'] = [ph['r2'], (ph.get('a') or 'Unknown author')[:60], ph.get('l', '')]
+            if v['id'] in featured:
+                f = featured[v['id']]
+                row['feat'] = [f['themes'], f['why'], f['source']]  # [themes, known for, 'editorial' | 'data']
             if c.get('homestays'):
                 row['stays'] = [h.get('name', '') for h in c['homestays']][:3]
             rows.append(row)
