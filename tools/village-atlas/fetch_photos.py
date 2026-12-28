@@ -16,7 +16,9 @@ DIR = ROOT / 'itinerary-library' / 'villages'
 UA = 'RoamWiseVillageAtlas/1.0 (https://roamwise.co.in; support@roamwise.co.in)'
 API = 'https://commons.wikimedia.org/w/api.php'
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [\d.]+( \w+)?|cc by(-sa)?)$', re.I)
-SKIP = re.compile(r'idol|murti|statue|selfie|portrait|people|wedding|logo|map|diagram|\.svg$|\.gif$', re.I)
+SKIP = re.compile(r'idol|murti|statue|selfie|portrait|people|wedding|logo|map|diagram|\.svg$|\.gif$|^ISS\d|view of (earth|india)|astronaut|satellite|landsat', re.I)
+# Astronaut photos are geotagged with ground coordinates; they are never a picture OF a village.
+SKIP_AUTHOR = re.compile(r'earth science and remote sensing|nasa', re.I)
 
 
 def strip(s): return html.unescape(re.sub(r'<[^>]+>', '', s or '')).strip()[:120]
@@ -40,7 +42,7 @@ def pick(data, la=None, lo=None, keep=10):
     for page in (data.get('query', {}).get('pages') or {}).values():
         title = page.get('title', ''); info = (page.get('imageinfo') or [{}])[0]; meta = info.get('extmetadata') or {}
         lic = strip((meta.get('LicenseShortName') or {}).get('value'))
-        if not FREE.match(lic) or SKIP.search(title): continue
+        if not FREE.match(lic) or SKIP.search(title) or SKIP_AUTHOR.search(strip((meta.get('Artist') or {}).get('value'))): continue
         w, h = info.get('width', 0), info.get('height', 0)
         if w < 1000 or w < h: continue  # landscape, reasonably large
         c = (page.get('coordinates') or [{}])[0]

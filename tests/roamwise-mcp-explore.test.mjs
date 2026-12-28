@@ -55,7 +55,7 @@ test('explore_roamwise_villages finds villages with photo credit and month weath
   for (const v of r.villages) {
     assert.ok(v.tags.includes('remote-work'));
     assert.equal(typeof v.weather.high_c, 'number');
-    if (v.image_url) { assert.match(v.image_url, /^https:\/\/roamwise-api\.founder-f53\.workers\.dev\/media\/r2\/villages\/photos\//); assert.match(v.credit, /Wikimedia Commons/); }
+    if (v.image_url) { assert.match(v.image_url, /^https:\/\/roamwise-api\.founder-f53\.workers\.dev\/media\/r2\/villages\/(photos|maps)\//); assert.match(v.credit, v.image_kind === 'map' ? /geoBoundaries/ : /Wikimedia Commons/); }
   }
   const m = (await call('explore_roamwise_villages', {q: 'Munsiyari'})).structuredContent;
   assert.ok(m.villages.some(v => v.name === 'Munsiyari'));

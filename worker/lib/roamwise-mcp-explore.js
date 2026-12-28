@@ -130,7 +130,9 @@ export async function exploreVillages(args,deps={}){
   const weather=mi>=0&&v.cl?{month:args.month,high_c:v.cl.tx[mi],low_c:v.cl.tn[mi],rain_mm:v.cl.p[mi]}:undefined;
   const why=(v.tags||[]).map(t=>WHY[t]).filter(Boolean);
   const url=SITE+(v.u||'/?village='+v.id);
-  const photo=v.ph?{image_url:MEDIA+v.ph[0],credit:'Photo: '+v.ph[1]+', '+v.ph[2]+', via Wikimedia Commons'}:{image_url:null,credit:null};
+  // img: [url, credit, kind 'photo'|'map', km from the village|null, district]  (legacy ph: [r2 key, author, licence])
+  const photo=v.img?{image_url:v.img[0],credit:v.img[1],image_kind:v.img[2],image_km:v.img[3]??null,image_district:v.img[4]||null}
+   :v.ph?{image_url:MEDIA+v.ph[0],credit:'Photo: '+v.ph[1]+', '+v.ph[2]+', via Wikimedia Commons',image_kind:'photo',image_km:null}:{image_url:null,credit:null};
   return {id:v.id,name:v.n,hindi:v.hi||undefined,district:v.d,region:reg,state:v.st||({kumaon:'Uttarakhand',garhwal:'Uttarakhand',himachal:'Himachal Pradesh',ladakh:'Ladakh'})[reg]||'',
    elevation_m:v.e,tags:v.tags,why,nearby:(v.near||[]).map(z=>z[1]+' ('+z[0]+', '+z[2]+' km)'),
    town:v.town,railhead:v.rail,airport:v.air,mapped_hotels:v.hotels,roamwise_stays:v.stays,weather,facts,url,...photo};
@@ -138,7 +140,7 @@ export async function exploreVillages(args,deps={}){
  if(!pick.length)return {ok:true,count:0,villages:[],cards:[],note:'No village matched. Try a district (e.g. Pithoragarh, Kullu) or a purpose such as remote-work, wedding or trek.',total_villages:total};
  return {ok:true,count:rows.length,showing:pick.length,villages:pick,
   cards:pick.map(p=>({id:p.id,title:p.name,subtitle:[p.district,p.state].filter(Boolean).join(' · '),description:[p.why[0],p.facts.slice(0,2).join(' · ')].filter(Boolean).join('. ')+(p.weather?'. '+p.weather.month.toUpperCase()+': '+p.weather.low_c+'–'+p.weather.high_c+'°C, '+p.weather.rain_mm+' mm rain':''),
-   image_url:p.image_url,credit:p.credit,url:p.url,category:'village',region:p.state,booking_mode:'external_handoff',
+   image_url:p.image_url,credit:p.credit,image_kind:p.image_kind||null,image_km:p.image_km??null,image_district:p.image_district||null,url:p.url,category:'village',region:p.state,booking_mode:'external_handoff',
    elevation_m:p.elevation_m,why:p.why[0]||null,tags:p.tags,town:p.town,railhead:p.railhead,airport:p.airport,weather:p.weather})),
   disclaimer:'Computed from GeoNames, OpenStreetMap and TerraClimate (1991-2020) data. RoamWise has not visited every village: check access, stays and permits locally.'};
 }

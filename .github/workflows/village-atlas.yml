@@ -73,6 +73,38 @@ jobs:
         timeout-minutes: 40
         continue-on-error: true
         run: python3 tools/village-atlas/fetch_photos.py --max "$BATCH" --download /tmp/village-photos 
+      - name: Exact village photos from Wikidata (GeoNames id -> image / Commons category)
+        timeout-minutes: 30
+        continue-on-error: true
+        run: python3 tools/village-atlas/wikidata_photos.py --max 1000 --download /tmp/village-photos
+      - name: Choose one honest image per village (no space photos, no photo reused) and copy picks to R2
+        continue-on-error: true
+        run: python3 tools/village-atlas/curate_photos.py --download /tmp/village-photos
+      - name: District map + district photo for villages without their own photo
+        timeout-minutes: 30
+        continue-on-error: true
+        run: |
+          fc-list 2>/dev/null | grep -qi dejavu || sudo apt-get install -y -qq fonts-dejavu-core >/dev/null || true
+          python3 tools/village-atlas/render_maps.py --out /tmp/village-maps --cache /tmp/geoboundaries --max 3000
+          python3 tools/village-atlas/curate_photos.py
+      - name: Back up this batch's photos to R2 (8 at a time)
+        timeout-minutes: 15
+        continue-on-error: true
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Cloudflare secrets missing; skipping R2 backup."; exit 0; fi
+          [ -d /tmp/village-photos ] || { echo "No new photo files."; exit 0; }
+          npm i -g wrangler@4 >/dev/null 2>&1
+          ls /tmp/village-photos/*.webp 2>/dev/null | xargs -r -P 8 -I{} sh -c 'wrangler r2 object put "roamwise-media/villages/photos/$(basename {})" --file {} --content-type image/webp --remote >/dev/null 2>&1 || echo "upload failed: {}"'
+          echo "Uploaded $(ls /tmp/village-photos/*.webp | wc -l) files."
+      - name: Back up this batch's location maps to R2 (8 at a time)
+        timeout-minutes: 40
+        continue-on-error: true
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Cloudflare secrets missing; skipping map upload."; exit 0; fi
+          [ -d /tmp/village-maps ] || { echo "No new maps."; exit 0; }
+          command -v wrangler >/dev/null || npm i -g wrangler@4 >/dev/null 2>&1
+          ls /tmp/village-maps/*.webp 2>/dev/null | xargs -r -P 8 -I{} sh -c 'wrangler r2 object put "roamwise-media/villages/maps/$(basename {})" --file {} --content-type image/webp --remote >/dev/null 2>&1 || echo "upload failed: {}"'
+          echo "Uploaded $(ls /tmp/village-maps/*.webp | wc -l) maps."
       - name: Save the batch (data-only commit to main)
         id: save
         run: |
@@ -104,15 +136,6 @@ jobs:
         if: steps.save.outputs.saved == 'true'
         continue-on-error: true
         run: gh workflow run cloudflare-pages.yml --ref main
-      - name: Back up this batch's photos to R2 (8 at a time)
-        timeout-minutes: 15
-        continue-on-error: true
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Cloudflare secrets missing; skipping R2 backup."; exit 0; fi
-          [ -d /tmp/village-photos ] || { echo "No new photo files."; exit 0; }
-          npm i -g wrangler@4 >/dev/null 2>&1
-          ls /tmp/village-photos/*.webp 2>/dev/null | xargs -r -P 8 -I{} sh -c 'wrangler r2 object put "roamwise-media/villages/photos/$(basename {})" --file {} --content-type image/webp --remote >/dev/null 2>&1 || echo "upload failed: {}"'
-          echo "Uploaded $(ls /tmp/village-photos/*.webp | wc -l) files."
       - name: Archive a dated snapshot to R2 (rebuild runs)
         if: env.REBUILD == 'true'
         continue-on-error: true

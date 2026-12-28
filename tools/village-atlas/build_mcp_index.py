@@ -10,6 +10,8 @@ Worker to parse per request.
   python3 tools/village-atlas/build_mcp_index.py --check  # fail if out of date
 """
 import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from curate_photos import card_image
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'itinerary-library', 'villages')
 REGIONS = ['kumaon', 'garhwal', 'himachal', 'northeast', 'ladakh']
 
@@ -19,6 +21,7 @@ def load(name):
 
 def build():
     photos = load('photos.json').get('photos', {})
+    images = load('images.json').get('images', {}) if os.path.exists(os.path.join(ROOT, 'images.json')) else None
     curated = load('curated.json') if os.path.exists(os.path.join(ROOT, 'curated.json')) else {}
     curated = curated.get('villages', curated) if isinstance(curated, dict) else {}
     urls = {}
@@ -49,8 +52,13 @@ def build():
                 row['st'] = v.get('st', '')
             if v.get('cl'):
                 row['cl'] = {'tx': v['cl']['tx'], 'tn': v['cl']['tn'], 'p': v['cl']['p']}
-            if ph:
-                # [r2 key, author, licence]. The Worker serves r2 keys under /media/r2/villages/photos/.
+            if images is not None:
+                ci = card_image(images.get(v['id']))
+                if ci:
+                    # [url, credit, kind ('photo' | 'map'), km from the village or null, district]
+                    row['img'] = [ci['url'], ci['credit'], ci['kind'], ci['km'], ci['district']]
+            elif ph:
+                # Legacy: [r2 key, author, licence]. The Worker serves r2 keys under /media/r2/villages/photos/.
                 row['ph'] = [ph['r2'], (ph.get('a') or 'Unknown author')[:60], ph.get('l', '')]
             if c.get('homestays'):
                 row['stays'] = [h.get('name', '') for h in c['homestays']][:3]

@@ -11,6 +11,7 @@ photos.json (credited Commons photos in R2) and curated.json (team-verified note
 import html, json, os, re, sys, unicodedata
 sys.path.insert(0, os.path.dirname(__file__))
 from village_profile import profile, haversine, MONTHS  # noqa: E402
+from curate_photos import card_image  # noqa: E402
 from village_i18n import S, fill, client_js, place_hi, num_words, HI_NAMES, KEY_OF_BEST, KEY_OF_BIZ  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -48,6 +49,7 @@ def slugify(s):
 
 def load():
     photos = _rj(os.path.join(SRC, 'photos.json')).get('photos', {})
+    images = _rj(os.path.join(SRC, 'images.json')).get('images', {}) if os.path.exists(os.path.join(SRC, 'images.json')) else None
     data = {}
     for key, label, state in REGIONS:
         d = _rj(os.path.join(SRC, key + '.json'))
@@ -67,6 +69,11 @@ def load():
             ph = next((p for p in photos.get(v['id'], []) if p.get('r2')), None)
             if v.get('photo') and v['photo'].get('url'):
                 v['img'] = {'src': v['photo']['url'], 'credit': v['photo'].get('credit', ''), 'lic': v['photo'].get('licence', '')}
+            elif images is not None:
+                ci = card_image(images.get(v['id']))
+                if ci:
+                    credit = ci['credit'].replace('Photo: ', '', 1).replace(', via Wikimedia Commons', '') if ci['kind'] == 'photo' else ci['credit']
+                    v['img'] = {'src': ci['url'], 'credit': credit, 'lic': ci['licence'] if ci['kind'] == 'photo' else '', 'page': ci['page'], 'kind': ci['kind'], 'km': ci['km']}
             elif ph:
                 v['img'] = {'src': MEDIA + ph['r2'], 'credit': ph.get('a') or 'Unknown author', 'lic': ph.get('l', ''), 'page': ph.get('p', '')}
     return data
@@ -217,7 +224,11 @@ def village_page(v, region, label, state, neighbours, treks_here):
     if img:
         cr = v['img']
         link = f' (<a href="{e(cr["page"])}" rel="nofollow">source</a>)' if cr.get('page') else ''
-        out.append(f'<div class="credit">{T("photo", {"credit": cr["credit"], "lic": cr["lic"]})}{link}</div>')
+        if cr.get('kind') == 'map':
+            out.append(f'<div class="credit">{e(cr["credit"])}{link}</div>')
+        else:
+            away = f' · {cr["km"]:g} km from the village' if cr.get('km') and cr['km'] >= 1 else ''
+            out.append(f'<div class="credit">{T("photo", {"credit": cr["credit"], "lic": cr["lic"]})}{e(away)}{link}</div>')
     facts = [('f_elev', f"{v['e']:,} m")]
     if v.get('town'): facts.append(('f_town', f"{v['town'][0]} · {v['town'][1]:g} km"))
     if v.get('rail'): facts.append(('f_rail', f"{v['rail'][0]} · {v['rail'][1]} km"))

@@ -151,7 +151,7 @@ function drawCard(i){
  if(eligibleImage(i.image_url)){const img=el('img');img.src=i.image_url;img.alt=i.title+' picture';img.loading='lazy';img.onerror=()=>{img.remove();visual.prepend(placeholder(i))};visual.append(img)}
  else{visual.append(placeholder(i))}
  if(i.category==='village'&&i.elevation_m)visual.append(el('span','elev','▲ '+Number(i.elevation_m).toLocaleString('en-IN')+' m'));
- visual.append(el('span','corner',i.category==='stay'?'Enquiry only':i.category==='product'?'New quote required':i.category==='artist'?'Artist profile':i.category==='itinerary'?'Ready-made route':i.category==='village'?'Village guide':'Explore'));
+ visual.append(el('span','corner',i.category==='stay'?'Enquiry only':i.category==='product'?'New quote required':i.category==='artist'?'Artist profile':i.category==='itinerary'?'Ready-made route':i.category==='village'?(i.image_kind==='map'?'District map':i.image_kind==='photo'&&i.image_km>=1?'Photo '+Number(i.image_km).toLocaleString('en-IN',{maximumFractionDigits:1})+' km away':i.image_kind==='photo'?'Village photo':'Village guide'):'Explore'));
  const body=el('div','content');body.append(el('div','kind',kind(i)),el('h2','',i.title||'RoamWise listing'),el('div','location','⌖ '+(i.subtitle||i.region||'India')));
  if(i.category==='village'){
   if(i.why)body.append(el('p','desc',i.why));
