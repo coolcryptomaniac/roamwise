@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-28",
+ "checked": "2026-12-29",
  "regions": [
   {
    "id": "almora",
@@ -360,6 +360,44 @@
    "regions": []
   },
   {
+   "id": "auto-20261229-fresh-snowfall-blankets-yamunotri-and-ga",
+   "kind": "snow",
+   "official": false,
+   "auto": true,
+   "title": "Fresh snowfall blankets Yamunotri and Gangotri dhams",
+   "detail": "The News Mill reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-29",
+   "until": "2027-01-01",
+   "source": "The News Mill",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMijgFBVV95cUxQam4yWkxuQXFpaVRqWUJfdjJKS3l5YlNyUnVXbGRqRmVIeVJvNGppYnp5em5NXzk3ZUREZzEyczNvVUVwR3NOQ1pPVURzRGlpck1BZEdlZHpQWld5ck9kcGsybExsazFsN3dSQS1hcVd4LS1YSmRhLW5Yb25kTG0wT29VNXBpbWRMZlozY1N3?oc=5",
+   "match": [
+    "gangotri",
+    "yamunotri"
+   ],
+   "regions": [
+    "uttarkashi"
+   ]
+  },
+  {
+   "id": "auto-20261228-uttarakhand-mod-releases-over-rs-138-cr-",
+   "kind": "road",
+   "official": false,
+   "auto": true,
+   "title": "Uttarakhand MoD releases over Rs 138 cr to repair landslide zones on Dharchula-Gunji…",
+   "detail": "The Week reports this. Check with local police or the district administration before you travel.",
+   "from": "2026-12-28",
+   "until": "2026-12-30",
+   "source": "The Week",
+   "sourceUrl": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxOd3NoWm5Scm9vOUtSZ3ZZZk9yemk4Zk5oLThfU2djX1A5cGgxMUg4Sk1uZFFZN0lmSm5UUGhCdDVFelNYcnZPaEJ3bnNWZDNQQXM3bHJnTjhBQmdoN05aV2F2dmxuOEQwSG5TeWJfTldpdDVrLXdHMTNwMkdCU21jNU9HTFAyVDhFcjZuNmhFTzNIdlRwbDU3b0wwbDR3dzNTXzVEMEJYME5Sb3FsQTJJQ2pRWDF4Qy1pT2hoTkc3Q1FFMHpsZXdpYW9uZ2RTZ0pLc3NiRmhxSWdPQ2V1ZGY2RUdsdVhTaDdRUE5PS0pn0gHzAUFVX3lxTE1QVWoyakZKUTlHNXpXeGZMTHp5WWVWUU1GRFVQT2xCRFVUNHBqTzh6THdDazByMmZLcW1yNUN0LUpGVTY2QlZ4OV9KLVRUNEUwdFhqbGEtSUFPU0gxVXcwaHhVZllhbXYzWWV1WXFRRXE5Q0dNby1MY2FEMHhKS2Y3RVdUUmZMV3dQLVhiUl9VaWdVZWtEbnF4N0Z5ZUpfVXNRMUlzNGJxSm9hYTA5Z29KUzlCOVlQc1FWdkhLS0hqak5XZUpoRDMxS1dlbWRDbExPNThxRk5QUTlmeWJNZW8zRVcwVk5TeWxialh4aDBkTVdhUQ?oc=5",
+   "match": [
+    "dharchula",
+    "gunji"
+   ],
+   "regions": [
+    "pithoragarh"
+   ]
+  },
+  {
    "id": "auto-20261227-advisory-issued-for-chopta-tungnath-othe",
    "kind": "snow",
    "official": false,
@@ -412,24 +450,6 @@
    ],
    "regions": [
     "dehradun"
-   ]
-  },
-  {
-   "id": "auto-20261225-heavy-snowfall-shuts-mughal-road-bhaderw",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Heavy snowfall shuts Mughal Road, Bhaderwah-Pathankot and Bhaderwah-Chamba routes in J-K",
-   "detail": "ANI News reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-25",
-   "until": "2026-12-28",
-   "source": "ANI News",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOYmRSOEhpTTJ1eXNnRDhBMUlVZXhaVF95RnFHTlVFT1ZfZTM4ajMtV0hJa2VTRElGOTZaU29SNVVYU25peTJManBpb3BRNXEtWHJYaXp0ajNvUk9ZMjZJNkhjU1U0dGhxU2dZNkdybnZZNzgteXRzR0VEWkNIVkdrNDZkRXpVRHVMSFRTUzZWa1M2dUdfWDFIVW9XWGNYendlMUxXSjZGQVN4b2JwNjZvd2F6TkdKYnl3anVrbW9ZZUhweTdYcDRaOUN3OEtWV0pyWlZJa0lLZ25EdzMyN3VrT01HWk1Gc0E?oc=5",
-   "match": [
-    "chamba"
-   ],
-   "regions": [
-    "tehri"
    ]
   }
  ]
