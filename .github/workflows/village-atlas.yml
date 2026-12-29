@@ -68,8 +68,10 @@ jobs:
         if: env.CLIMATE == 'true'
         timeout-minutes: 30
         run: |
-          has=$(python3 -c "import json;print(bool(json.load(open('itinerary-library/villages/manifest.json')).get('climate')))")
-          if [ "$REBUILD" = "true" ] || [ "$has" != "True" ]; then
+          # Count villages, not the manifest note: a rebuild keeps the note even when new villages have no weather yet.
+          need=$(python3 tools/village-atlas/enrich_climate.py --missing)
+          echo "$need villages still need weather."
+          if [ "$REBUILD" = "true" ] || [ "$need" -gt 0 ]; then
             python3 tools/village-atlas/enrich_climate.py --cache /tmp/terraclimate || echo "::warning::Climate server unreachable this run; villages keep the season guide."
           fi
       - name: Find licensed Commons photos (one batch)
