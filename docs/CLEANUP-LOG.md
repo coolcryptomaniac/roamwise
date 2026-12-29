@@ -26,3 +26,28 @@ generated data; at most ~400 deleted lines per run.
   IIFE (not global).
 - Removed: 0 lines. Conflicts: none.
 - PR: log-only (this entry).
+
+## 2026-12-30 — area: js/data
+
+- Files checked: 8 (atlas-resolver, atlas-world, country-info, destinations,
+  iata, india-language-lexicon, place-overrides, regions; 1,461 lines). All 8
+  are loaded by `index.html`.
+- Unused: nothing removed. Every global is used outside its own file or by
+  tests: `DB`, `COUNTRY_INFO`, `ALL_COUNTRIES`, `RW_IATA`/`rwIata`,
+  `RW_STATES`/`RW_STATE_ALIAS`/`RW_COUNTRY_ROUTES`, `RW_PLACE_OVERRIDES`,
+  `rwPlaceCanonicalName`, `RW_ATLAS`/`rwAtlasFind`, `RW_INDIA_LANG`.
+  `RW_PLACE_ALIASES` is only used inside place-overrides.js, by
+  `rwPlaceCanonicalName`.
+- Kept, noted for a human decision (no runtime caller anywhere in the repo,
+  but marked as intentional/staged, so in doubt):
+  - `js/data/atlas-world.js` (31 lines): `rwAtlasLoad`/`rwAtlasCountry` have
+    no callers. Its header says "nothing else depends on it yet", and
+    `tests/atlas-world.test.js` uses `rwAtlasIndex`/`rwAtlasNorm`. Deleting it
+    would also mean deleting a test and a script tag.
+  - In `js/data/atlas-resolver.js`, the window aliases `rwAtlasExtract`,
+    `rwAtlasNearby`, `rwAtlasDistance` and `rwAtlasLoadAll` have no callers
+    (callers use `RW_ATLAS.*`). They sit on one export line with live
+    aliases, so removing them would be a partial-line edit.
+- Duplicate globals: none. Each name is defined in exactly one non-test file.
+- Removed: 0 lines. Conflicts: none.
+- PR: log-only (this entry).
