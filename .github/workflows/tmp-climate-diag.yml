@@ -1,0 +1,23 @@
+name: Temporary climate file check
+on:
+  push:
+    branches: [fix/weather-reader]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - run: pip install -q netCDF4==1.*
+      - run: |
+          for i in 1 2 3; do curl -f --max-time 700 -sSo t.nc http://thredds.northwestknowledge.net:8080/thredds/fileServer/TERRACLIMATE_ALL/climatology/TerraClimate_19912020_tmax.nc && break; sleep 45; done; ls -l t.nc
+          python - <<'P'
+          import netCDF4, numpy as np
+          d=netCDF4.Dataset('t.nc'); print(d.dimensions); v=d['tmax']; print(v); print(d['lat'][:3], d['lat'][-3:], d['lon'][:3], d['lon'][-3:])
+          la=np.array(d['lat'][:]); lo=np.array(d['lon'][:]); i=abs(la-29.65).argmin(); j=abs(lo-79.75).argmin(); print('cell',i,j)
+          print('auto', v[:,i,j]); v.set_auto_maskandscale(False); print('raw', v[:,i,j])
+          v.set_auto_mask(False); v.set_auto_scale(True); print('scaled, no mask', v[:,i,j])
+          P
