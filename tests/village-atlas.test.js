@@ -183,3 +183,20 @@ test('village popup shows photos with credits and distance, climate bars when no
   for (const k of ['How to reach', 'Attractions', 'Climate', 'Culture', 'Permits', 'Cost guide', 'Itineraries']) assert.ok(titles.includes(k), k + ' in ' + titles);
   w.close();
 });
+test('climate: the nightly job retries while any village lacks weather, and stops for cells with no data', () => {
+  const py = `
+import json,sys,tempfile
+from pathlib import Path
+sys.path.insert(0,'tools/village-atlas')
+import enrich_climate as e
+e.DIR=Path(tempfile.mkdtemp())
+(e.DIR/'manifest.json').write_text(json.dumps({'regions':['kumaon'],'climate':{'villages':0}}))
+(e.DIR/'kumaon.json').write_text(json.dumps({'villages':[{'la':30,'lo':80,'cl':{'tx':[1]*12}},{'la':30,'lo':80},{'la':0,'lo':0}]}))
+class G:
+    def at(self,la,lo): return [None]*12 if la==0 else [5.0]*12
+before=e.missing(); e.enrich(None,lambda v,b:G())
+print(json.dumps([before,e.missing()]),file=sys.stderr)`;
+  const r = require('node:child_process').spawnSync('python3', ['-c', py], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(r.stderr.trim()), [2, 0]);
+  assert.match(fs.readFileSync(path.join(root, '.github/workflows/village-atlas.yml'), 'utf8'), /enrich_climate\.py --missing/);
+});
