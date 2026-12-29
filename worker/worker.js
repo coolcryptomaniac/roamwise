@@ -179,6 +179,7 @@ import { handleCorporateLead, purgeOldCorporateLeads } from './handlers/corporat
 import { handlePartnerSelfList } from './handlers/partner-self-list.js';
 import { sendAdminDigest } from './handlers/bot-admin.js';
 import { handleAdvisoryAlerts, runAdvisoryAlerts } from './handlers/advisory-alerts.js';
+import { handleTripAlertEmail, runTripAlertEmails, previewTripAlertEmails } from './handlers/trip-alert-email.js';
 import { runDiscoveryDrafts } from './handlers/discovery-drafts.js';
 import { createShopHandlers } from './handlers/shop-order.js';
 import { runShopEngineCron, handleShopClick, handleShopArt, catalogueFor as shopCatalogueFor } from './lib/shop-engine.js';
@@ -419,6 +420,8 @@ export default {
     if(path === 'admin/trip-notify/run') return handleTripNotify(request, env);
 
     if(path === 'admin/advisory-alerts/run') return handleAdvisoryAlerts(request, env);
+    if(path === 'travel-alerts/settings' || path === 'travel-alerts/unsubscribe') return handleTripAlertEmail(request, env, path);
+    if(path === 'admin/travel-alerts/preview') return previewTripAlertEmails(request, env);
 
     if(path === 'partner/self-list') return handlePartnerSelfList(request, env);
     /* Stay partners: paid plan checkout, photo/video uploads, payout details (partner-plan/-media/-payout.js). */
@@ -470,6 +473,7 @@ export default {
       try{ await runI18nCron(env); }catch(e){ /* retried next hour */ }
       /* New closures / crowds / events reach guests, followers and partners within the hour. Switches default OFF. */
       try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runAdvisoryAlerts(env, {}); }catch(e){ /* best-effort */ }
+      try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await runTripAlertEmails(env, { dry: false }); }catch(e){ /* retry next hour; never bypass the consent gate */ }
       /* Only explicitly approved campaigns; no legacy drafts, no unverified offers. */
       try{ if(env.NOTIFICATIONS_AUTOSEND === 'true' && env.FIREBASE_SERVICE_ACCOUNT_JSON) await runNotificationDispatch(env, { dry:false, account:false }); }catch(e){ /* best-effort */ }
       /* Paid shop orders not yet at Qikink (it was off or briefly down). No-op unless config/shop.qikinkEnabled. */
