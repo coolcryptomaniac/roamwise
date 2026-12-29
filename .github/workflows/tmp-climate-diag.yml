@@ -13,11 +13,20 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q netCDF4==1.*
       - run: |
-          for i in 1 2 3; do curl -f --max-time 700 -sSo t.nc http://thredds.northwestknowledge.net:8080/thredds/fileServer/TERRACLIMATE_ALL/climatology/TerraClimate_19912020_tmax.nc && break; sleep 45; done; ls -l t.nc
+          B=http://thredds.northwestknowledge.net:8080/thredds
+          for v in tmax tmin ppt; do echo "== $v"; curl -sS --max-time 60 -I $B/fileServer/TERRACLIMATE_ALL/climatology/TerraClimate_19912020_$v.nc | grep -iE "HTTP|length|modified"; sleep 5; done
+          echo "== catalog"; curl -sS --max-time 90 $B/catalog/TERRACLIMATE_ALL/climatology/catalog.html | sed 's/<[^>]*>/ /g' | tr -s ' \n' | grep -iE "19912020|bytes" | head -40
+          sleep 5
+          for v in tmax tmin ppt; do
+            curl -sS --max-time 600 -o a_$v.nc -w "$v %{http_code} %{size_download}\n" "$B/ncss/grid/agg_terraclimate_${v}_1958_CurrentYear_GLOBE.nc?var=$v&north=29.8&south=29.5&west=79.5&east=79.9&time_start=1991-01-01T00:00:00Z&time_end=2020-12-31T00:00:00Z&accept=netcdf3"
+            head -c 200 a_$v.nc | strings | head -3; sleep 8
+          done
           python - <<'P'
           import netCDF4, numpy as np
-          d=netCDF4.Dataset('t.nc'); print(d.dimensions); v=d['tmax']; print(v); print(d['lat'][:3], d['lat'][-3:], d['lon'][:3], d['lon'][-3:])
-          la=np.array(d['lat'][:]); lo=np.array(d['lon'][:]); i=abs(la-29.65).argmin(); j=abs(lo-79.75).argmin(); print('cell',i,j)
-          print('auto', v[:,i,j]); v.set_auto_maskandscale(False); print('raw', v[:,i,j])
-          v.set_auto_mask(False); v.set_auto_scale(True); print('scaled, no mask', v[:,i,j])
+          for k in ('tmax','tmin','ppt'):
+            try:
+              d=netCDF4.Dataset(f'a_{k}.nc'); v=d[k]; print(k, v.shape, getattr(v,'version',None), d['time'][:2], d['time'][-2:], len(d['time']))
+              la=np.array(d['lat'][:]); lo=np.array(d['lon'][:]); i=abs(la-29.597).argmin(); j=abs(lo-79.66).argmin()
+              x=v[:,i,j].reshape(-1,12).mean(axis=0); print('  Almora normals', np.round(x,1))
+            except Exception as e: print(k,'ERR',e)
           P
