@@ -72,7 +72,7 @@ jobs:
           need=$(python3 tools/village-atlas/enrich_climate.py --missing)
           echo "$need villages still need weather."
           if [ "$REBUILD" = "true" ] || [ "$need" -gt 0 ]; then
-            python3 tools/village-atlas/enrich_climate.py --cache /tmp/terraclimate || echo "::warning::Climate server unreachable this run; villages keep the season guide."
+            python3 tools/village-atlas/enrich_climate.py --cache /tmp/terraclimate || echo "::warning::No usable climate file this run (server down or file incomplete, see above); existing weather is kept and the next nightly run tries again."
           fi
       - name: Find licensed Commons photos (one batch)
         timeout-minutes: 40

@@ -193,10 +193,17 @@ e.DIR=Path(tempfile.mkdtemp())
 (e.DIR/'manifest.json').write_text(json.dumps({'regions':['kumaon'],'climate':{'villages':0}}))
 (e.DIR/'kumaon.json').write_text(json.dumps({'villages':[{'la':30,'lo':80,'cl':{'tx':[1]*12}},{'la':30,'lo':80},{'la':0,'lo':0}]}))
 class G:
+    v=[[[5.0]]]*12
     def at(self,la,lo): return [None]*12 if la==0 else [5.0]*12
-before=e.missing(); e.enrich(None,lambda v,b:G())
-print(json.dumps([before,e.missing()]),file=sys.stderr)`;
+class JanuaryOnly(G):
+    v=[[[5.0]]]+[[[None]]]*11
+before=e.missing(); keep=(e.DIR/'kumaon.json').read_text()
+try: e.enrich(None,lambda v,b:JanuaryOnly()); stopped=False
+except RuntimeError as x: stopped='incomplete at the source' in str(x)
+safe=keep==(e.DIR/'kumaon.json').read_text() and e.missing()==before
+e.enrich(None,lambda v,b:G())
+print(json.dumps([before,stopped,safe,e.missing()]),file=sys.stderr)`;
   const r = require('node:child_process').spawnSync('python3', ['-c', py], { cwd: root, encoding: 'utf8' });
-  assert.deepEqual(JSON.parse(r.stderr.trim()), [2, 0]);
+  assert.deepEqual(JSON.parse(r.stderr.trim()), [2, true, true, 0]);
   assert.match(fs.readFileSync(path.join(root, '.github/workflows/village-atlas.yml'), 'utf8'), /enrich_climate\.py --missing/);
 });
