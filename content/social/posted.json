@@ -501,6 +501,42 @@
       "buffer_asset": "6b334f836955cd125532e516",
       "drive_backup": "1a3A2wJks3kK8HPCjHw6HjElQEeDBBKxZ",
       "notes": "Buffer already held 14 scheduled posts (limit 10); existing reminders still show 'trouble sending notifications to your mobile device'."
+    },
+    {
+      "date": "2026-12-30",
+      "theme": "STAY PARTNERS JOIN",
+      "item": "partner-join (angle: apply free in ~3 min, Nomad Match long stays 15 days-3 months, creator stays Sun-Thu nights, guest payments via RoamWise)",
+      "cta": "https://roamwise.co.in/partner/join/",
+      "music": {
+        "title": "Myar Pahad II: Ghar Aa (म्यर पहाड़: घर आ)",
+        "suno_id": "f58aed24-8c1c-4d87-88d3-1057d9b6cd0a",
+        "section": "150s-175s"
+      },
+      "images": [
+        "assets/property-photos/big-bro-sunset-lounge.webp",
+        "assets/property-photos/woodbook-cottages.webp",
+        "assets/property-photos/woodbook-room-window.webp",
+        "assets/property-photos/corbett-jungle-view-front.jpg",
+        "assets/property-photos/woodbook-snow.webp (blurred CTA bg)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b34a0eeea7c68aecbfa9193",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b34a0ef131484acae5a8f6a",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b34a0eff825697b229e767f",
+          "status": "draft awaiting approval"
+        },
+        "x": "not a Mon/Thu, no draft"
+      },
+      "buffer_asset": "6b34a0ca18d990040cb36424",
+      "drive_backup": "1xGekfomigq3jF8SxIyREd9B0YWNBZlts",
+      "notes": "Buffer already held 12 scheduled posts (limit 10), all still showing 'trouble sending notifications to your mobile device'."
     }
   ]
 }
