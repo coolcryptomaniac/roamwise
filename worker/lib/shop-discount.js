@@ -15,16 +15,25 @@ import { json } from './http.js';
 export const BANNER_CODE = 'ROAMWISE10';
 const PUBLIC = Object.freeze({ [BANNER_CODE]: { pct: 0.10, kind: 'banner' } });
 /* Campus code (founder, 31 Dec 2026: growth and revenue from Spring Fest week before profit). A public code printed on
- * posters and QR cards, live until `ends`, that sets FIXED student prices instead of a percentage:
- *   classic tee Rs 799; 5+ classic tees in one order Rs 749 each, 10+ Rs 699, 25+ Rs 649; black mug Rs 499;
- *   anything else 15% off, inside the usual profit floor.
- * The 5+ / 10+ / 25+ tee prices go UNDER the shop's 20% profit floor on purpose. They still clear print, GST,
- * payment fee, partner share and shared courier, with little left over. Never add a lower tier without redoing that sum. Best one wins as always; it never stacks.
- * `via`: orders with this code and no other sales link are tagged to this shop referrer (admin page, Referrals). */
+ * posters and QR cards, live until `ends`, that sets FIXED student prices instead of a percentage for five products. The
+ * tier counts all five together (any designs, any mix): 1, 5+, 10+ or 25+ pieces in one order. Anything else is 15% off
+ * inside the usual profit floor. Group tiers go UNDER the shop's 20% floor on purpose. They still clear Qikink's bill (back
+ * print + chest badge), GST, payment fee, partner share and courier for pieces packed together, with little left over.
+ * Never add a lower tier without redoing that sum (tests/campus-drop.test.mjs checks it). Best one wins; it never stacks.
+ * `via`: orders with this code and no other sales link are tagged to this shop referrer (admin page, Referrals).
+ * `coins`: free RoamWise Coins for the buyer, once per person ([pieces, Coins], shop-wallet.js), for a later stay. */
 export const CAMPUS = Object.freeze({
   code: 'KGP27', kind: 'campus', label: 'Campus price', starts: '2026-12-31T00:00:00+05:30', ends: '2027-01-31T23:59:59+05:30', via: 'awaaz', otherPct: 0.15,
-  fixed: Object.freeze({ 'classic-tee': Object.freeze([[25, 64900], [10, 69900], [5, 74900], [1, 79900]]), mug: Object.freeze([[1, 49900]]) }),
+  fixed: Object.freeze({
+    'classic-tee': Object.freeze([[25, 64900], [10, 69900], [5, 74900], [1, 79900]]),
+    'oversized-tee': Object.freeze([[25, 94900], [10, 99900], [5, 104900], [1, 109900]]),
+    hoodie: Object.freeze([[25, 179900], [10, 189900], [5, 199900], [1, 214900]]),
+    cap: Object.freeze([[25, 59900], [10, 64900], [5, 69900], [1, 74900]]),
+    mug: Object.freeze([[25, 42900], [10, 44900], [5, 47900], [1, 49900]]),
+  }),
+  coins: Object.freeze([[10, 1000], [1, 300]]),
 });
+export const campusCoins = (lines) => { const n = (lines || []).reduce((t, l) => t + (Number(l.qty) || 0), 0); return (CAMPUS.coins.find(([min]) => n >= min) || [0, 0])[1]; };
 export const campusVia = (code) => (code === CAMPUS.code ? CAMPUS.via : '');
 
 /* Secret code kinds, how many of each, their percent, and the most orders each code may be used for. */
@@ -75,17 +84,16 @@ export function applyDiscount(priced, cat, d) {
   return { ...priced, lines, discountPaise: off, discount: { kind: d.kind, pct: d.pct, label: d.label }, totalPaise: subtotalAfter + priced.shippingPaise };
 }
 
-/* Campus prices: a fixed unit price for ordinary shop tees and mugs (by quantity in the whole cart), otherPct for the rest.
+/* Campus prices: a fixed unit price for ordinary shop tees and mugs (by how many of them are in the whole cart), otherPct for the rest.
  * Personalised, team-only and unknown-cost items never get a fixed price. */
 export function applyCampus(priced, cat, d) {
   const typeOf = (l) => { const p = cat.products.find((x) => x.id === l.id); return p && p.auto && !p.staff ? Object.keys(CAMPUS.fixed).find((k) => PRODUCT_TYPES[k].label === p.type) : null; };
-  const count = {};
-  for (const l of priced.lines) { const t = typeOf(l); if (t) count[t] = (count[t] || 0) + (Number(l.qty) || 0); }
+  const count = priced.lines.reduce((n, l) => n + (typeOf(l) ? Number(l.qty) || 0 : 0), 0);
   const base = applyDiscount(priced, cat, { ...d, pct: CAMPUS.otherPct });
   let off = 0;
   const lines = priced.lines.map((l, i) => {
     const t = typeOf(l);
-    const tier = t && CAMPUS.fixed[t].find(([min]) => count[t] >= min);
+    const tier = t && CAMPUS.fixed[t].find(([min]) => count >= min);
     const lineOff = tier ? Math.max(0, l.linePaise - tier[1] * l.qty) : (base.lines[i].discountPaise || 0);
     off += lineOff;
     return { ...l, discountPaise: lineOff };

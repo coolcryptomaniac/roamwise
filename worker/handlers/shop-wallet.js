@@ -6,8 +6,9 @@
  * Shop orders live in Firestore shopOrders/<id>; money in the wallet is whole rupees, shop totals are paise. */
 import { inviteLineFor } from './referrals.js';
 import { sendMail } from '../lib/mailer.js';
-import { signLink, verifyLink } from '../lib/wallet-core.js';
-import { creditWallet, walletLinkFor } from './wallet.js';
+import { signLink, verifyLink, walletKey, emptyWallet, creditCoins, voidCoins, normPhone } from '../lib/wallet-core.js';
+import { campusCoins } from '../lib/shop-discount.js';
+import { creditWallet, walletLinkFor, loadWallet, saveWallet } from './wallet.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const FOUNDER = 'founder@roamwise.co.in';
@@ -15,6 +16,19 @@ const AUTO_REFUND_AFTER_MS = 24 * 3600 * 1000;
 const ORDER_RE = /^RWS-[A-HJKMNP-Z2-9]{10}$/;
 const rs = (paise) => 'Rs ' + (paise / 100).toLocaleString('en-IN');
 const itemsText = (o) => (o.lines || []).map((l) => l.qty + ' x ' + l.name + ' (' + l.variantLabel + ')').join(', ');
+
+/* Campus offer: free Coins for a later stay, once per buyer (refId is fixed, so a second order adds nothing). */
+export const CAMPUS_COINS_REF = 'campus-kgp27';
+export async function giveCampusCoins(env, id, order, nowMs) {
+  const c = (order && order.customer) || {}, coins = order && order.discount && order.discount.kind === 'campus' ? campusCoins(order.lines) : 0;
+  if (!coins || !c.email || !env.RW_KV) return null;
+  const key = await walletKey(c.email), w = (await loadWallet(env, key)) || emptyWallet(c.email);
+  const r = creditCoins(w, { refId: CAMPUS_COINS_REF, coins, note: 'Campus offer, order ' + id }, nowMs);
+  if (r.duplicate) return null;
+  const p = normPhone(c.phone);
+  await saveWallet(env, key, p && !(r.wallet.phones || []).includes(p) ? { ...r.wallet, phones: [...(r.wallet.phones || []), p] } : r.wallet);
+  return { coins, expiresAt: r.expiresAt };
+}
 
 export function createShopWallet(deps) {
   const send = (env, m) => (deps.sendMail || sendMail)(env, m);
@@ -43,10 +57,13 @@ export function createShopWallet(deps) {
       v.paidAlert = ch.length ? ch.join('+') : 'failed';
     } catch (_) { v.paidAlert = 'failed'; }
     const c = order.customer || {};
+    let gift = null;
+    try { gift = await giveCampusCoins(env, id, order, deps.now().getTime()); if (gift) v.campusCoins = gift.coins; } catch (_) { v.campusCoins = 'failed'; }
     if (c.email) {
       try {
         const inv = deps.invoiceLink ? await deps.invoiceLink(env, id).catch(() => '') : '';
         const invite = await inviteLineFor(env, c.email);
+        const wl = gift ? await walletLinkFor(env, c.email, deps.now().getTime()).catch(() => null) : null;
         const r = await send(env, { to: c.email, subject: 'Order confirmed: RoamWise ' + id, text: [
           'Namaste ' + (String(c.name || '').split(' ')[0] || 'there') + ',', '',
           'Thank you for shopping with RoamWise! We have your payment of ' + rs(order.totalPaise) + ' and your order ' + id + ' is confirmed.', '',
@@ -54,6 +71,7 @@ export function createShopWallet(deps) {
           'What happens next:', '  1. Printing: each piece is printed just for you (usually 2 to 4 working days).',
           '  2. Shipped: we email you the courier and tracking link the moment it leaves.', '  3. Delivered: usually 3 to 7 days after shipping.', '',
           'Track it any time under "My orders" at https://roamwise.co.in/shop (sign in, or use your order number and mobile).',
+          gift ? 'A gift for your next trip: ' + gift.coins + ' free RoamWise Coins are in your wallet. Each Coin takes Rs 1 off a RoamWise stay, for up to 10% of the booking, till ' + new Date(gift.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) + '.' + (wl ? ' Your wallet: ' + wl.url : '') : '',
           inv ? 'Your invoice: ' + inv : '',
           'If we cannot fulfil it, the full amount goes straight back to the way you paid. Questions? Just reply to this email.', '',
           invite, invite ? '' : null,
@@ -77,6 +95,7 @@ export function createShopWallet(deps) {
     for (const c of Array.isArray(order.coinsUsed) ? order.coinsUsed : []) if (c && c.amount > 0) origins.push({ orderId: null, amount: c.amount, method: 'bonus', source: 'bonus', expiresAt: c.expiresAt, paidLot: c.paidLot || null });
     const nowMs = deps.now().getTime();
     const r = await creditWallet(env, { email, phone: order.customer.phone, refId: id, origins, note: 'Refund: shop order ' + id }, nowMs);
+    if (Number(order.campusCoins) > 0) { try { const key = await walletKey(email), w = await loadWallet(env, key); if (w) await saveWallet(env, key, voidCoins(w, CAMPUS_COINS_REF)); } catch (_) { /* the refund stands */ } }
     const shipped = order.fulfilmentState === 'submitted';
     await patch(env, ctx, id, { status: 'refunded_to_wallet', refundReason: reason, refundedAt: new Date(nowMs).toISOString(), fulfilmentState: shipped ? 'submitted' : 'cancelled' });
     if (deps.creditNote) { try { await deps.creditNote(env, ctx, id, { ...order, orderId: id, status: 'refunded_to_wallet' }); } catch (_) { /* the refund stands; the note is retried by hand */ } }

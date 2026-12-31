@@ -10,16 +10,17 @@ import { CAMPUS, applyCampus, bestDiscount, lookupCode, campusVia } from '../wor
 const C = createRequire(import.meta.url)('../campus/pass-desk/campus-pass.js');
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const P = (id, type, rupees, extra = {}) => ({ id, type, auto: true, maxDiscount: 0.33, pricePaise: rupees * 100, ...extra });
-const cat = { products: [P('t1', 'Classic round-neck tee', 1149), P('t2', 'Classic round-neck tee', 1149), P('m', 'Black coffee mug (11 oz)', 649), P('h', 'Oversized hoodie', 2549), P('pz', 'Classic round-neck tee', 1249, { auto: undefined }), P('st', 'Classic round-neck tee', 799, { staff: true, maxDiscount: 0 })] };
+const cat = { products: [P('t1', 'Classic round-neck tee', 1149), P('t2', 'Classic round-neck tee', 1149), P('m', 'Black coffee mug (11 oz)', 649), P('h', 'Oversized hoodie', 2549), P('o', 'Oversized graphic tee', 1299), P('c', 'Black cap', 899), P('sw', 'Crewneck sweatshirt', 1699), P('pz', 'Classic round-neck tee', 1249, { auto: undefined }), P('st', 'Classic round-neck tee', 799, { staff: true, maxDiscount: 0 })] };
 const cart = (...rows) => { const lines = rows.map(([id, qty]) => { const p = cat.products.find((x) => x.id === id); return { id, qty, unitPaise: p.pricePaise, linePaise: p.pricePaise * qty }; }); const s = lines.reduce((a, l) => a + l.linePaise, 0); return { lines, subtotalPaise: s, shippingPaise: 0, totalPaise: s }; };
 const D = { kind: 'campus', pct: 0.15, label: 'Campus price', code: 'KGP27' };
 const total = (...r) => applyCampus(cart(...r), cat, D).totalPaise / 100;
 
-test('KGP27 fixed student prices and group tiers (tees count across designs)', () => {
+test('KGP27 fixed student prices and group tiers (every group item counts, across products)', () => {
   assert.equal(total(['t1', 1]), 799); assert.equal(total(['m', 1]), 499); assert.equal(total(['t1', 4]), 799 * 4);
   assert.equal(total(['t1', 3], ['t2', 2]), 749 * 5); assert.equal(total(['t1', 10]), 6990); assert.equal(total(['t1', 25]), 649 * 25);
-  assert.equal(total(['m', 5]), 499 * 5, 'mugs do not count towards tee tiers');
-  assert.equal(total(['h', 1]), 2549 - 382, 'other items: 15% off');
+  assert.equal(total(['t1', 6], ['c', 2], ['m', 2]), 699 * 6 + 649 * 2 + 449 * 2, 'ten mixed pieces: all at the 10+ price');
+  assert.equal(total(['h', 25]), 1799 * 25); assert.equal(total(['o', 1]), 1099); assert.equal(total(['t1', 4], ['sw', 1]), 799 * 4 + 1699 - 254, 'other products do not count towards the group');
+  assert.equal(total(['h', 1]), 2149);
   assert.equal(total(['pz', 1]), 1249 - 187, 'personalised tees keep their fee'); assert.equal(total(['st', 1]), 799, 'team range is never discounted');
 });
 test('the campus price is chosen over the bulk price and never stacks', () => {
@@ -55,8 +56,8 @@ const pageAt = (iso) => { const el = { hidden: false, textContent: '' }, c = { w
 test('campus page shows exactly the prices the server charges, and stops when the offer ends', () => {
   const on = pageAt('2027-01-22T10:00:00+05:30'), off = pageAt('2027-02-02T10:00:00+05:30');
   assert.equal(on.code, CAMPUS.code); assert.equal(off.code, '');
-  for (const [k, tiers] of Object.entries(CAMPUS.fixed)) for (const [min, paise] of tiers) assert.equal(on.unit({ type: PRODUCT_TYPES[k].label, auto: true, pricePaise: 114900 }, min), paise, k + ' ' + min);
-  assert.equal(on.unit({ type: 'Oversized hoodie', auto: true, pricePaise: 254900 }, 1) / 100, total(['h', 1]));
+  for (const [k, tiers] of Object.entries(CAMPUS.fixed)) for (const [min, paise] of tiers) assert.equal(on.unit({ type: PRODUCT_TYPES[k].label, auto: true, pricePaise: 299900 }, min), paise, k + ' ' + min);
+  assert.equal(on.unit({ type: 'Crewneck sweatshirt', auto: true, pricePaise: 169900 }, 1) / 100, total(['sw', 1]));
   assert.equal(on.unit({ type: 'Classic round-neck tee', auto: false, pricePaise: 124900 }, 1), 124900, 'personal prints show their full price');
   assert.equal(off.unit({ type: 'Classic round-neck tee', auto: true, pricePaise: 114900 }, 1), 114900);
 });
@@ -68,4 +69,31 @@ test('campus page carries every element the shared shop scripts use, and the mai
   const h = read('campus/index.html'), ids = new Set([...h.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
   for (const id of ['grid', 'count', 'empty', 'q', 'sort', 'cats', 'cols', 'pv', 'pv-sizes', 'buy', 'buy-form', 'buy-code', 'buy-pay', 'bag-open', 'orders-open', 'dock', 'dock-go', 'req', 'req-form']) assert.ok(ids.has(id), id);
   assert.ok(h.indexOf('campus.js') < h.indexOf('/shop/shop.js')); assert.doesNotMatch(read('shop/index.html'), /campus\.js/);
+});
+
+test('no group tier sells below the real bill: Qikink price, GST, fee, 15% partner share, shared courier', () => {
+  // Qikink bill in rupees with GST (blank + back print 126 + badge 126), and packed weight in grams
+  const bill = { 'classic-tee': [453.6, 220], 'oversized-tee': [537.6, 280], hoodie: [1041.6, 1012], cap: [323.4, 120], mug: [182.7, 420] };
+  for (const [k, tiers] of Object.entries(CAMPUS.fixed)) for (const [n, paise] of tiers) {
+    const r = paise / 100, gst = k === 'mug' ? 0.18 : 0.05, courier = Math.ceil(n * bill[k][1] / 500) * 63.72 / n;
+    const left = r / (1 + gst) - r * (0.0236 + 0.15) - bill[k][0] - courier;
+    assert.ok(left > 15, `${k} at ${n}+ (Rs ${r}) leaves Rs ${left.toFixed(0)}`);
+  }
+});
+test('campus Coins: once per buyer, 1,000 for 10+ pieces, never for other orders, taken back on refund', async () => {
+  const { giveCampusCoins, CAMPUS_COINS_REF } = await import('../worker/handlers/shop-wallet.js');
+  const { voidCoins, coinBalance, walletKey } = await import('../worker/lib/wallet-core.js');
+  const m = new Map(), env = { RW_KV: { get: async (k, t) => (m.has(k) ? (t === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); } } };
+  const now = Date.parse('2027-01-22T10:00:00+05:30'), order = (email, qty, kind = 'campus') => ({ customer: { email, phone: '9876543210' }, lines: [{ qty }], discount: { kind } });
+  assert.equal((await giveCampusCoins(env, 'RWS-1', order('a@b.in', 1), now)).coins, 300);
+  assert.equal(await giveCampusCoins(env, 'RWS-2', order('A@b.in', 30), now), null, 'one gift per person');
+  assert.equal((await giveCampusCoins(env, 'RWS-3', order('g@b.in', 10), now)).coins, 1000);
+  assert.equal(await giveCampusCoins(env, 'RWS-4', order('c@b.in', 1, 'banner'), now), null);
+  const w = JSON.parse(m.get('wallet:' + await walletKey('a@b.in')));
+  assert.equal(coinBalance(w, now), 300); assert.equal(coinBalance(w, now + 366 * 864e5), 0, 'gone after a year');
+  assert.equal(coinBalance(voidCoins(w, CAMPUS_COINS_REF), now), 0);
+});
+test('fest picks exist in the shop', () => {
+  const ids = new Set(JSON.parse(read('shop/curated-src/designs.json')).designs.filter((d) => d.status !== 'hidden').map((d) => d.id.replace(/^auto-\d{8}-/, '')));
+  const picks = read('campus/campus.js').match(/PICKS = \[([^\]]+)\]/)[1].match(/[a-z0-9-]{4,}/g); assert.equal(picks.length, 12); for (const k of picks) assert.ok(ids.has(k), k);
 });
