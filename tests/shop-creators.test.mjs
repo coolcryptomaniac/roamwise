@@ -38,7 +38,8 @@ test('apply -> approve (one ambassador per city, personal 10% code) -> monthly c
   const approve = /approve\?a=([a-z0-9]+)&t=(\S+)/.exec(alerts[0].text), id = approve[1], t = decodeURIComponent(approve[2]);
   assert.equal((await call(e, 'shop/creators/approve?a=' + id + '&t=bad', {}, d)).status, 403);
   assert.equal((await call(e, 'shop/creators/approve?a=' + id + '&t=' + encodeURIComponent(t), {}, d)).status, 200);
-  const ok = await call(e, 'shop/creators/approve', form({ a: id, t }), d);
+  assert.equal((await call(e, 'shop/creators/approve', form({ a: id, t }), d)).status, 422);
+  const ok = await call(e, 'shop/creators/approve', form({ a: id, t, ownershipReviewed: 'yes' }), d);
   assert.equal(ok.status, 200); assert.match(await ok.text(), /NATASHA10/);
   assert.deepEqual((await (await call(e, 'shop/creators/cities', {}, d)).json()).taken, ['Shimla']);
   // the code works for followers: 10%, once per person
@@ -82,9 +83,9 @@ import { triage, followersNum } from '../worker/lib/shop-creators.js';
 test('screening: reads follower figures and gives a verdict with plain reasons', () => {
   assert.deepEqual(['12k', '3,040', '1.2M', '2 L', '', 'lots'].map(followersNum), [12000, 3040, 1200000, 200000, null, null]);
   const ok = { id: 'x1', name: 'A B', email: 'a@example.com', phone: '9876543210', city: 'Shimla', handle: 'a.b', followers: '3,040', about: 'I shoot and edit slow travel reels from small hill towns every month.' };
-  assert.equal(triage(ok).verdict, 'approve');
+  assert.equal(triage(ok).verdict, 'review');
   assert.equal(triage(ok, { verified: 3100 }).reasons[0], 'Passed every check (followers confirmed on Instagram)');
-  assert.deepEqual(triage({ ...ok, followers: '400' }).reasons, ['Under 1,000 followers (400)']);
+  assert.deepEqual(triage({ ...ok, followers: '400' }).reasons, ['Under 1,000 followers (400)', 'Follower count is not independently verified']);
   assert.equal(triage({ ...ok, followers: '50k' }, { verified: 900 }).verdict, 'review', 'Instagram wins over their own figure');
   assert.equal(triage({ ...ok, about: 'hi' }).verdict, 'review');
   assert.equal(triage({ ...ok, email: 'a@mailinator.com' }).verdict, 'review');
@@ -92,25 +93,21 @@ test('screening: reads follower figures and gives a verdict with plain reasons',
   assert.equal(triage(ok, { creators: [{ id: 'c', status: 'active', cityKey: cityKey('Shimla') }] }).verdict, 'waitlist');
 });
 
-test('auto-approve is off by default; when on, only a clean application is approved and emailed', async () => {
+test('screening remains advisory even with legacy auto enabled and verified metrics', async () => {
   const good = { ...APP, about: 'I paint and film small hill towns and post two reels every week for my followers.' };
   const e = env(), alerts = [], mails = [], d = { ...deps(alerts), igFollowers: async () => null, sendMail: async (_e, m) => { mails.push(m); return { ok: true }; } };
   e.RECORDS.list = async ({ prefix }) => ({ objects: [...e.r2.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false });
   let r = await (await post(e, 'shop/creators/apply', good, d)).json();
-  assert.equal(r.approved, undefined, 'switch off: waits for the founder');
-  assert.match(alerts[0].text, /Automatic check: looks good to approve/);
-  assert.equal(Object.keys(JSON.parse(e.r2.get('shop-creators/creators.json') || '{"creators":{}}').creators).length, 0);
-
+  assert.equal(r.approved, undefined);
+  assert.match(alerts[0].text, /Follower count is not independently verified/);
   e.r2.set('shop-creators/config.json', JSON.stringify({ auto: true }));
-  r = await (await post(e, 'shop/creators/apply', { ...good, email: 'weak@example.com', phone: '90000 11111', handle: 'weak.one', city: 'Manali', followers: '120' }, d)).json();
-  assert.equal(r.approved, undefined, 'fails a check: still waits for the founder');
   r = await (await post(e, 'shop/creators/apply', { ...good, email: 'new@example.com', phone: '90000 22222', handle: 'new.one', city: 'Kasauli' }, d)).json();
-  assert.equal(r.approved, true);
-  const store = JSON.parse(e.r2.get('shop-creators/creators.json')), c = Object.values(store.creators)[0];
-  assert.equal(c.city, 'Kasauli'); assert.equal(c.approvedBy, 'auto'); assert.ok(c.code);
-  assert.equal(mails.length, 1); assert.equal(mails[0].to, 'new@example.com'); assert.match(mails[0].text, new RegExp(c.code)); assert.match(mails[0].text, /Mohit Pandey\nFounder, RoamWise$/);
-  assert.match(alerts.at(-1).subject, /approved automatically/);
-  assert.equal([...e.kvm.keys()].filter((k) => k.startsWith('wallet:')).length, 0, 'approval never credits RoamWise Cash');
+  assert.equal(r.approved, undefined);
+  r = await (await post(e, 'shop/creators/apply', { ...good, email: 'third@example.com', phone: '90000 33333', handle: 'third.one', city: 'Manali' }, { ...d, igFollowers: async () => 12000 })).json();
+  assert.equal(r.approved, undefined);
+  assert.equal(Object.keys(JSON.parse(e.r2.get('shop-creators/creators.json') || '{"creators":{}}').creators).length, 0);
+  assert.equal(mails.length, 0);
+  assert.equal([...e.kvm.keys()].filter((k) => k.startsWith('wallet:')).length, 0);
 });
 
 import { runCreatorAutoCredit, AUTO_CASH } from '../worker/lib/shop-creators.js';
