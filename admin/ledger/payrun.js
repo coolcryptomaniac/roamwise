@@ -6,7 +6,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var inr = function (n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); };
   var DEMO = new URLSearchParams(location.search).has('demo');
-  var token = '', state = null;
+  var token = '', state = null, previewing = false;
   var REASON = { below_minimum: 'Below minimum, rolls over', no_payout_details: 'No bank/UPI details yet', no_pan: 'No PAN yet', details_not_verified: 'Details not verified', details_changed: 'Details changed', transfer_failed: 'Transfer failed', above_auto_limit: 'Above the automatic limit, needs your OK', above_upi_limit: 'Above the UPI limit, needs a bank account or your OK', above_month_cap: 'Past this month\'s automatic total, needs your OK' };
   var STATUS = { ready: 'Ready', needs_approval: 'Needs your approval', manual: 'Pay by hand', sent: 'Sent, confirming', paid: 'Paid', held: 'Held', cancelled: 'Cancelled' };
   var SAMPLE = { config: { enabled: false, mode: 'auto', payDay: 5, holdDays: 15, minPayout: 500, approvalAbove: 50000, autoRunCap: 200000, tds: { creator: { rate: 0.1, threshold: 50000, section: '194J' } } }, autoReady: false, month: new Date().toISOString().slice(0, 7),
@@ -40,22 +40,23 @@
     });
     if (!list.length) { var tr = document.createElement('tr'); td(tr, 'Nobody has sent payout details yet.').colSpan = 5; rows.append(tr); }
   }
-  function renderRun(run, month) {
+  function renderRun(run, month, isPreview) {
+    previewing = !!isPreview; $('prCsv').disabled = previewing;
     $('prRunTitle').textContent = run ? 'Run for ' + run.month : 'No run yet for ' + month;
     var t = run && run.totals;
     $('prTotals').textContent = t ? 'Gross ' + inr(t.gross) + ' · TDS kept ' + inr(t.tds) + ' · Net ' + inr(t.net) + ' · Paid ' + inr(t.paid) + ' · Held over ' + inr(t.held) : '';
     var rows = $('prLines'); rows.replaceChildren();
     ((run && run.lines) || []).forEach(function (l) {
       var tr = document.createElement('tr'); td(tr, (l.name || '') + ' · ' + l.email + (l.payee ? ' · ' + l.payee : '')); td(tr, inr(l.gross)); td(tr, l.tds ? inr(l.tds) + ' (' + l.section + ')' : '—'); td(tr, inr(l.net));
-      td(tr, (STATUS[l.status] || l.status) + (l.reason ? ': ' + (REASON[l.reason] || l.reason) : '') + (l.utr ? ' · UTR ' + l.utr : ''));
+      td(tr, (previewing && l.status === 'ready' ? 'Eligible by saved rules (not approved)' : (STATUS[l.status] || l.status)) + (l.reason ? ': ' + (REASON[l.reason] || l.reason) : '') + (l.utr ? ' · UTR ' + l.utr : ''));
       var act = document.createElement('div'); act.className = 'lg-pay';
-      if (l.status === 'needs_approval') act.append(btn('Approve', function () { if (confirm('Approve ' + inr(l.net) + ' to ' + l.email + '?')) call('admin/payrun/approve', 'POST', { month: run.month, email: l.email }).then(done); }));
-      if (l.status === 'manual' || l.status === 'ready' || l.status === 'needs_approval') {
+      if (!previewing && l.status === 'needs_approval') act.append(btn('Approve', function () { if (confirm('Approve ' + inr(l.net) + ' to ' + l.email + '?')) call('admin/payrun/approve', 'POST', { month: run.month, email: l.email }).then(done); }));
+      if (!previewing && (l.status === 'manual' || l.status === 'ready' || l.status === 'needs_approval')) {
         var utr = document.createElement('input'); utr.placeholder = 'UTR'; utr.setAttribute('aria-label', 'UTR for ' + l.email);
         act.append(utr, btn('Mark paid', function () { call('admin/payrun/mark', 'POST', { month: run.month, email: l.email, utr: utr.value }).then(done); }));
       }
-      if (['ready', 'manual', 'needs_approval', 'held'].indexOf(l.status) >= 0) act.append(btn('Cancel', function () { if (confirm('Cancel this payout? Their earnings go back to waiting.')) call('admin/payrun/cancel', 'POST', { month: run.month, email: l.email }).then(done); }));
-      td(tr, act); rows.append(tr);
+      if (!previewing && ['ready', 'manual', 'needs_approval', 'held'].indexOf(l.status) >= 0) act.append(btn('Cancel', function () { if (confirm('Cancel this payout? Their earnings go back to waiting.')) call('admin/payrun/cancel', 'POST', { month: run.month, email: l.email }).then(done); }));
+      td(tr, previewing ? 'Review only' : act); rows.append(tr);
     });
     if (!run || !run.lines.length) { var tr = document.createElement('tr'); td(tr, run ? 'Nobody was due this month.' : 'The run is created on the pay day while the switch is on.').colSpan = 6; rows.append(tr); }
     var lg = $('prLog'); lg.replaceChildren();
@@ -76,11 +77,24 @@
   };
   $('prSave').onclick = function () { call('admin/payrun/config', 'POST', settings()).then(done); };
   $('prPreview').onclick = function () {
-    if (DEMO) { renderRun(SAMPLE.runs[0], SAMPLE.month); return; }
-    call('admin/payrun/preview', 'POST', {}).then(function (r) { if (!r.ok) return msg(r.d.message || 'Could not preview.'); renderRun({ month: r.d.month + ' (preview, nothing saved)', lines: r.d.lines, totals: r.d.totals, log: [] }, r.d.month); msg('Preview only. Nothing was saved or paid.'); });
+    if (DEMO) { renderRun(SAMPLE.runs[0], SAMPLE.month, true); msg('Sample review only. No money moved.'); return; }
+    call('admin/payrun/preview', 'POST', {}).then(function (r) {
+      if (!r.ok) return msg(r.d.message || 'Could not preview.');
+      renderRun({ month: r.d.month + ' (preview, nothing saved)', lines: r.d.lines, totals: r.d.totals, log: [] }, r.d.month, true);
+      var v = r.d.review;
+      var note = 'Preview only. Nothing saved or paid. Uses saved payout settings; shop-only credits are excluded. Review CA classification and KYC before any payment.';
+      if (v) {
+        note += ' Eligible by rules: ' + v.eligible.people + ' · ' + inr(v.eligible.net) + ' net. Needs approval: ' + v.approval.people + ' · ' + inr(v.approval.net) + ' net. Held: ' + v.held.people + ' · ' + inr(v.held.gross) + ' gross.';
+        note += v.switchEnabled ? ' Saved switch: ON.' : ' Saved switch: OFF.';
+        note += v.providerConfigured ? ' Provider credentials configured (not a live verification).' : ' Provider not configured.';
+        if (v.existingRun) note += ' A run already exists this month: this preview is not the existing run and does not create another.';
+      }
+      msg(note);
+    }).catch(function () { msg('Could not load the payout preview. No changes made.'); });
   };
   $('prRunNow').onclick = function () { if (confirm('Create this month\'s payout run now?')) call('admin/payrun/run', 'POST', {}).then(done); };
   $('prCsv').onclick = function () {
+    if (previewing) return msg('Review only. Reload to export a saved run.');
     if (DEMO) return msg('Sample data: no CSV.');
     var run = state && state.runs && state.runs[0]; if (!run) return msg('No run to export yet.');
     fetch(API + '/admin/payrun/export?month=' + run.month, { headers: { authorization: 'Bearer ' + token } }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
