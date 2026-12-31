@@ -141,6 +141,19 @@ export function runTotals(lines = []) {
   return t;
 }
 
+/* Review-only summary of the same payout lines; deliberately excludes shop wallet credits,
+ * which are redemption balances, not bank-payable earnings. No provider calls or approvals. */
+export function previewReadiness(lines = []) {
+  const result = { eligible: { people: 0, net: 0 }, approval: { people: 0, net: 0 }, held: { people: 0, gross: 0 }, reasons: {} };
+  for (const line of lines) {
+    if (line.status === 'ready') { result.eligible.people++; result.eligible.net += line.net; }
+    else if (line.status === 'needs_approval') { result.approval.people++; result.approval.net += line.net; }
+    else if (line.status === 'held') { result.held.people++; result.held.gross += line.gross; }
+    if (line.reason) result.reasons[line.reason] = (result.reasons[line.reason] || 0) + 1;
+  }
+  return result;
+}
+
 /* Ledger export for the CA: one row per paid or open line, PAN in full (admin only). */
 export function ledgerCsv(run, payees = {}) {
   const esc = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
