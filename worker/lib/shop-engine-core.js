@@ -192,7 +192,7 @@ export const isStaffRow = (row) => String((row && row.collection) || '') === STA
 export const isCurated = (row) => /^curated:/.test(String((row && row.source) || ''));
 
 export const LIMITS = Object.freeze({
-  maxLive: 150,           // auto designs on sale at once (founder: 100+ catalogue, 27 Nov 2026)
+  maxLive: 200,           // designs on sale at once; the oldest drop off past this (150 until 31 Dec 2026, when 171 were listed)
   maxNewPerDay: 100,      // designs the cron may promote from review to live per day (founder: 100 sellable items, 29 Nov 2026)
   retireUnsoldDays: 45,   // live this long with zero sales -> retired (kept for fulfilment of old orders)
   retireColdDays: 90,     // had sales but none in this many days -> retired
