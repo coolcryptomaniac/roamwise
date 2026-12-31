@@ -1,44 +1,44 @@
 {
  "schema": 1,
- "built": "2026-12-09",
+ "built": "2026-12-29",
  "regions": {
   "kumaon": {
    "label": "Kumaon",
    "hi": "कुमाऊँ",
-   "count": 750,
+   "count": 795,
    "file": "kumaon.json",
-   "sha": "285239288f67d973"
+   "sha": "d2cae00d0069c882"
   },
   "garhwal": {
    "label": "Garhwal",
    "hi": "गढ़वाल",
-   "count": 750,
+   "count": 813,
    "file": "garhwal.json",
-   "sha": "0cccd538285daa0b"
+   "sha": "ee4aeb7f0c9e7c0d"
   },
   "himachal": {
    "label": "Himachal Pradesh",
    "hi": "हिमाचल प्रदेश",
    "count": 600,
    "file": "himachal.json",
-   "sha": "03dc3a1cf9e2afa5"
+   "sha": "d4344c1e8a9adea1"
   },
   "northeast": {
    "label": "North East",
    "hi": "पूर्वोत्तर",
    "count": 420,
    "file": "northeast.json",
-   "sha": "07ad931513cd22e0"
+   "sha": "d52bbb3619d1118f"
   },
   "ladakh": {
    "label": "Ladakh",
    "hi": "लद्दाख",
    "count": 160,
    "file": "ladakh.json",
-   "sha": "6c461e4a4c058523"
+   "sha": "c472ca8792915dd0"
   }
  },
- "total": 2680,
+ "total": 2788,
  "sources": [
   {
    "name": "GeoNames",
@@ -55,8 +55,9 @@
  "climate": {
   "source": "TerraClimate 1991-2020 monthly normals, ~4 km grid",
   "licence": "CC0",
-  "villages": 0
+  "villages": 0,
+  "noData": 135
  },
- "photoCount": 2351,
- "photoChecked": 2702
+ "photoCount": 2439,
+ "photoChecked": 2806
 }

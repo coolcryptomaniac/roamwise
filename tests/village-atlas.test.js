@@ -26,6 +26,28 @@ test('atlas: 2000+ villages, Kumaon and Garhwal first, sane computed facts, uniq
   const ku = regions.kumaon.villages.filter(v => v.d), districts = new Set(ku.map(v => v.d));
   for (const d of ['Almora', 'Bageshwar', 'Pithoragarh', 'Nainital', 'Champawat']) assert.ok(districts.has(d), d);
 });
+test('atlas: no Uttarakhand district is squeezed out, renamed places use current names, tags have a reason', () => {
+  const count = {}; for (const v of [...regions.kumaon.villages, ...regions.garhwal.villages]) count[v.d] = (count[v.d] || 0) + 1;
+  for (const [d, n] of Object.entries(count)) assert.ok(n >= 38, d + ' ' + n);
+  const text = JSON.stringify(regions.kumaon);
+  assert.doesNotMatch(text, /"Naini Tal"|"mountain","China"|Labratory/); assert.match(text, /"Naina Peak"/);
+  for (const v of all) if (v.tags.includes('wedding')) assert.ok(v.hotels > 0 || v.town[1] <= 8 || v.known, v.n + ' has nowhere for guests');
+  for (const n of ['Munsiyari', 'Namik', 'Khati']) assert.ok(all.find(v => v.n === n).tags.includes('trek'), n);
+});
+test('photos: wildlife and food close-ups are not village photos, places are, hand picks win', () => {
+  const { execFileSync } = require('node:child_process');
+  const py = `
+import json,sys
+sys.path.insert(0,'tools/village-atlas')
+from curate_photos import ok
+bad=['Pseudergolis wedah 94350014.jpg',"Red-rumped Swallow at Camp Shiva's Den, Pangot, India 1.jpg",'Open wing of Cirrochroa aoris Doubleday, (1847) - Large Yeoman.jpg','Pinus roxburghii bark (11).jpg']
+good=['Tungnath temple (3530112713).jpg','Khurpa lake nainital.jpg','Kareri village, Kangra district, Himachal Pradesh.jpg','Katarmal Sun Temple 21.jpg','Chitkul Village.JPG']
+print(json.dumps([[f for f in bad if ok({'f':f})],[f for f in good if not ok({'f':f})]]))`;
+  assert.deepEqual(JSON.parse(execFileSync('python3', ['-c', py], { cwd: root, encoding: 'utf8' })), [[], []]);
+  assert.match(fs.readFileSync(path.join(root, 'tools/village-atlas/curate_photos.py'), 'utf8'), /'-c-' in \(old\.get\('r2'\)/, 'a pick never reuses an unverified copy');
+  const picks = JSON.parse(fs.readFileSync(path.join(dir, 'photo-picks.json'), 'utf8')).picks, images = JSON.parse(fs.readFileSync(path.join(dir, 'images.json'), 'utf8')).images;
+  for (const [id, p] of Object.entries(picks)) { assert.match(p.l, /^(CC0|Public domain|CC BY)/); assert.ok(p.a && p.p); assert.equal(images[id].f, p.f, p.village); }
+});
 test('itineraries: built only from the village facts, honest basis and verify list, Hindi works', () => {
   const v = all.find(x => x.n === 'Kausani');
   for (const purpose of P.purposes(v)) {
@@ -43,7 +65,10 @@ test('itineraries: built only from the village facts, honest basis and verify li
 });
 test('curated team edits are documented and builder merges them (homestays, fixes, hide)', () => {
   const c = JSON.parse(fs.readFileSync(path.join(dir, 'curated.json'), 'utf8'));
-  assert.match(c.about, /homestays/); assert.deepEqual(c.villages, {});
+  assert.match(c.about, /homestays/); assert.match(c.about, /nameFix/);
+  // The well-known Barechhina is in Almora district; GeoNames also has a copy misplaced beside Nainital.
+  const b = all.filter(v => v.n === 'Barechhina');
+  assert.equal(b.length, 1); assert.equal(b[0].d, 'Almora'); assert.ok(Math.abs(b[0].la - 29.643) < 0.01);
   const src = fs.readFileSync(path.join(root, 'tools/village-atlas/build_atlas.py'), 'utf8');
   assert.match(src, /'homestays', 'note', 'photo', 'verified'/); assert.match(src, /cur.get\('hidden'\)/);
   const wf = fs.readFileSync(path.join(root, '.github/workflows/village-atlas.yml'), 'utf8');
@@ -63,7 +88,7 @@ test('Village Corner: big-card rail after the destination rows, filters and sear
   await new Promise(r => setTimeout(r, 300));
   const d = w.document, sec = d.getElementById('rwVillageCorner');
   assert.ok(sec, 'mounted'); assert.equal(sec.previousElementSibling.id, 'rwDestRows');
-  assert.match(sec.querySelector('h2').textContent, /2,6\d\d Himalayan villages/);
+  assert.match(sec.querySelector('h2').textContent, /2,[67]\d\d Himalayan villages/);
   assert.ok(d.querySelectorAll('.rw-vc-card').length >= 10, 'cards'); assert.ok(sec.querySelector('.rw-vc-track').classList.contains('rw-spot'), 'spotlight like Where next');
   assert.ok(!asked.some(u => /photos\.json/.test(u)), 'no photo request before the pipeline has run');
   assert.equal(sec.querySelector('a.rw-vc-host:not(.rw-vc-all)').getAttribute('href'), '/partner/join/?source=village');
@@ -72,7 +97,7 @@ test('Village Corner: big-card rail after the destination rows, filters and sear
   const byId = new Map(all.map(v => [v.id, v]));
   assert.ok([...d.querySelectorAll('.rw-vc-card')].every(c => byId.get(c.dataset.id).tags.includes('less-visited')), 'only less-visited villages');
   const s = sec.querySelector('.rw-vc-search'); s.value = 'Munsiyari'; s.dispatchEvent(new w.Event('input')); sec.querySelector('.rw-vc-purpose button[data-v="all"]').click();
-  await new Promise(r => setTimeout(r, 50)); assert.match(sec.querySelector('.rw-vc-count').textContent, /^1 of 750/);
+  await new Promise(r => setTimeout(r, 50)); assert.ok(sec.querySelector('.rw-vc-count').textContent.startsWith('1 of ' + regions.kumaon.villages.length));
   d.querySelector('.rw-vc-card').click();
   const pop = d.getElementById('rwVcPop'); assert.ok(pop.classList.contains('open'), 'popup open');
   assert.equal(pop.querySelector('#rwVpName').textContent, 'Munsiyari'); assert.match(pop.querySelector('.rw-vp-credit').textContent, /Illustration/);
@@ -157,4 +182,28 @@ test('village popup shows photos with credits and distance, climate bars when no
   const titles = [...pop.querySelectorAll('.rw-vp-th strong')].map(x => x.textContent).join(' | ');
   for (const k of ['How to reach', 'Attractions', 'Climate', 'Culture', 'Permits', 'Cost guide', 'Itineraries']) assert.ok(titles.includes(k), k + ' in ' + titles);
   w.close();
+});
+test('climate: the nightly job retries while any village lacks weather, and stops for cells with no data', () => {
+  const py = `
+import json,sys,tempfile
+from pathlib import Path
+sys.path.insert(0,'tools/village-atlas')
+import enrich_climate as e
+e.DIR=Path(tempfile.mkdtemp())
+(e.DIR/'manifest.json').write_text(json.dumps({'regions':['kumaon'],'climate':{'villages':0}}))
+(e.DIR/'kumaon.json').write_text(json.dumps({'villages':[{'la':30,'lo':80,'cl':{'tx':[1]*12}},{'la':30,'lo':80},{'la':0,'lo':0}]}))
+class G:
+    v=[[[5.0]]]*12
+    def at(self,la,lo): return [None]*12 if la==0 else [5.0]*12
+class JanuaryOnly(G):
+    v=[[[5.0]]]+[[[None]]]*11
+before=e.missing(); keep=(e.DIR/'kumaon.json').read_text()
+try: e.enrich(None,lambda v,b:JanuaryOnly()); stopped=False
+except RuntimeError as x: stopped='incomplete at the source' in str(x)
+safe=keep==(e.DIR/'kumaon.json').read_text() and e.missing()==before
+e.enrich(None,lambda v,b:G())
+print(json.dumps([before,stopped,safe,e.missing()]),file=sys.stderr)`;
+  const r = require('node:child_process').spawnSync('python3', ['-c', py], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(r.stderr.trim()), [2, true, true, 0]);
+  assert.match(fs.readFileSync(path.join(root, '.github/workflows/village-atlas.yml'), 'utf8'), /enrich_climate\.py --missing/);
 });

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-30",
+  "updatedAt": "2026-12-28",
   "note": "Information only. Natasha decides what to apply for. Always confirm dates, fees and eligibility with the organisers.",
   "items": [
     {
@@ -18,11 +18,11 @@
       "tier": "himachal",
       "title": "Artscapes Women Artists Exhibition",
       "place": "Chandigarh, Punjab Kala Bhawan",
-      "when": "Shown in March every year",
-      "status": "2027 call opening soon",
-      "blurb": "Annual juried show for women artists, any career stage. Artscapes lists the 13th edition (2027) as \"submissions opening soon\", with no deadline published yet. The 2026 call had closed on 9 Jan with a ₹850 entry fee for professionals.",
-      "url": "https://artscapesindia.com/submission-details/",
-      "checked": "2026-11-30"
+      "when": "Exhibition in the last week of March 2027",
+      "status": "Call open, closes 9 Jan 2027",
+      "blurb": "13th annual juried show for women artists at Punjab Arts Council, Sector 16, Chandigarh. Artscapes lists the submission deadline as 9 January 2027 (11:59 PM IST online) and the preliminary selection on 18 January. Entry fee is ₹750 for professionals per category, and the first round uses photographs of the work. The page header still says submissions are \"opening soon\", so confirm with the organiser.",
+      "url": "https://artscapesindia.com/events/13th-annual-women-artists-competition-exhibition-2027/",
+      "checked": "2026-12-28"
     },
     {
       "id": "chandigarh-lka",
@@ -52,10 +52,10 @@
       "title": "Kala Ghoda Arts Festival",
       "place": "Mumbai",
       "when": "30 Jan to 7 Feb 2027",
-      "status": "Dates announced",
-      "blurb": "Nine-day arts festival in South Mumbai, theme MultipliCity, with visual art exhibitions among its strands. No visual-artist application route has been announced yet.",
+      "status": "Visual arts call closed",
+      "blurb": "Nine-day arts festival in South Mumbai, 30 Jan to 7 Feb 2027, with visual arts among its strands. The festival's visual arts call for entries closed on 10 November 2026, so this one is for visiting. Watch the organiser for the next edition's call.",
       "url": "https://kalaghodaassociation.com/",
-      "checked": "2026-11-30"
+      "checked": "2026-12-28"
     },
     {
       "id": "india-art-fair",
@@ -111,6 +111,17 @@
       "blurb": "Unrestricted grants of up to $50,000 for professional painters, sculptors and artists working on paper. Artists must be actively exhibiting in professional venues; students are not eligible. Review takes nine to twelve months.",
       "url": "https://www.pkf.org/apply/how-to-apply/",
       "checked": "2026-11-30"
+    },
+    {
+      "id": "india-conference-harvard-art",
+      "tier": "international",
+      "title": "India Conference at Harvard: open call for artists",
+      "place": "Harvard University, USA, and online archive",
+      "when": "Showcase 27 to 28 Feb 2027",
+      "status": "Rolling, closes 3 Jan 2027",
+      "blurb": "Open to artists of Indian origin, in India or abroad, at any career stage, in all mediums. Selected works are shown at the conference and/or in its digital archive. Applications are rolling and close on 3 January 2027.",
+      "url": "https://indiaconferenceharvard.com/art-call",
+      "checked": "2026-12-28"
     }
   ]
 }

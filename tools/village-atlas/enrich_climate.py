@@ -139,24 +139,46 @@ def fetch(var, box, cache, wait=60):
     raise RuntimeError('TerraClimate unavailable for ' + var)
 
 
+def check_complete(grid, label):
+    """On 29 Dec 2026 the server published new files with only January filled in. Such a file must stop the run (so the
+    nightly job tries again) instead of looking like 'no data here' for every village."""
+    blank = [m + 1 for m in range(12) if not any(x is not None for row in grid.v[m] for x in row)]
+    if blank:
+        raise RuntimeError(f'TerraClimate file for {label} is incomplete at the source: no values for months {blank}')
+    return grid
+
+
+def missing():
+    """Villages still waiting for climate normals. Those the grid has no data for (counted by the last full run) do not
+    count, so a nightly check does not keep downloading for villages that can never be filled."""
+    man = json.loads((DIR / 'manifest.json').read_text())
+    n = sum(1 for r in man['regions'] for v in json.loads((DIR / (r + '.json')).read_text())['villages'] if not v.get('cl'))
+    return max(0, n - (man.get('climate') or {}).get('noDataCells', 0))
+
+
 def enrich(cache, opener=None):
     def open_grid_default(var, box):
         path, cut = fetch(var, box, cache)
         return read_nc(path, var, cut)
     open_grid = opener or open_grid_default
-    grids = {(var, box): open_grid(var, box) for var in ('tmax', 'tmin', 'ppt') for box in BOXES}
-    man = json.loads((DIR / 'manifest.json').read_text()); n = 0
+    grids = {(var, box): check_complete(open_grid(var, box), f'{var} {box}') for var in ('tmax', 'tmin', 'ppt') for box in BOXES}
+    man = json.loads((DIR / 'manifest.json').read_text()); n = 0; bare = 0
     for region in man['regions']:
         f = DIR / (region + '.json'); d = json.loads(f.read_text()); box = 'northeast' if region == 'northeast' else 'west'
         for v in d['villages']:
             tx, tn, p = (grids[(k, box)].at(v['la'], v['lo']) for k in ('tmax', 'tmin', 'ppt'))
-            if None in tx or None in tn or None in p: continue
+            if None in tx or None in tn or None in p:
+                bare += 0 if v.get('cl') else 1
+                continue
             v['cl'] = {'tx': [round(x) for x in tx], 'tn': [round(x) for x in tn], 'p': [round(x) for x in p], 'src': 'TerraClimate 1991-2020 (CC0)'}; n += 1
         f.write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
-    man['climate'] = {'source': 'TerraClimate 1991-2020 monthly normals, ~4 km grid', 'licence': 'CC0', 'villages': n}
+    man['climate'] = {'source': 'TerraClimate 1991-2020 monthly normals, ~4 km grid', 'licence': 'CC0', 'villages': n, 'noDataCells': bare}
     (DIR / 'manifest.json').write_text(json.dumps(man, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print('climate added to', n, 'villages'); return n
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--cache', default='/tmp/terraclimate'); a = ap.parse_args(); enrich(a.cache)
+    ap = argparse.ArgumentParser(); ap.add_argument('--cache', default='/tmp/terraclimate')
+    ap.add_argument('--missing', action='store_true', help='only print how many villages still need climate normals')
+    a = ap.parse_args()
+    print(missing()) if a.missing else enrich(a.cache)

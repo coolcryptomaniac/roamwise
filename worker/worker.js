@@ -204,6 +204,7 @@ import { handleCapitalAdmin, runCapitalGuard } from './lib/capital-guard.js';
 import { handleShopPersonal } from './lib/shop-personal.js';
 import { blanksFor } from './lib/qikink-autosetup.js';
 import { SHOP_ENGINE_BLANKS } from './lib/shop-engine-blanks.js';
+import { handleRoad } from './handlers/road.js';
 const { staffFromToken, handleShopCatalogue, handleShopStaffCatalogue, handleShopQuote, handleShopOrder, handleShopStatus, handleShopWebhook, runShopFulfilmentCron, handleShopQikinkRetry, handleShopMyOrders, handleShopInvoice, handleShopPersonalDecide, handleShopReferrerReport } = createShopHandlers({
   fetchImpl: (url, options) => cashfreeTransportFetch(url, options)
 });
@@ -299,6 +300,7 @@ export default {
     if(path === 'tusk/learned/drop' && request.method === 'POST') return handleTuskLearnedDrop(request, env);
     if(path.startsWith('art/inbox/')) return handleArtDrop(request, env, path);
 
+    if(path === 'road/times' || path === 'road/featured' || path === 'creator/brief') return handleRoad(request, env, path);   // Mappls road times (© MAPPLS shown with them)
     if(path === 'geo') return handleGeo(request, env, ctx);
     if(path === 'live' || path === 'live/forecast' || path === 'live/route' || path === 'live/nearby') return handleLive(request, env, ctx);
 

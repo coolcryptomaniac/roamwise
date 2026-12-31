@@ -236,7 +236,7 @@ S = {
 PLACE_HI = {'Almora': 'अल्मोड़ा', 'Bageshwar': 'बागेश्वर', 'Champawat': 'चंपावत', 'Nainital': 'नैनीताल', 'Pithoragarh': 'पिथौरागढ़',
             'Chamoli': 'चमोली', 'Dehradun': 'देहरादून', 'Pauri Garhwal': 'पौड़ी गढ़वाल', 'Rudraprayag': 'रुद्रप्रयाग', 'Tehri Garhwal': 'टिहरी गढ़वाल',
             'Uttarkashi': 'उत्तरकाशी', 'Uttarakhand': 'उत्तराखंड', 'Bilaspur': 'बिलासपुर', 'Chamba': 'चंबा', 'Kangra': 'कांगड़ा', 'Kinnaur': 'किन्नौर',
-            'Kulu': 'कुल्लू', 'Lahul and Spiti': 'लाहौल-स्पीति', 'Mandi': 'मंडी', 'Shimla': 'शिमला', 'Sirmaur': 'सिरमौर', 'Solan': 'सोलन',
+            'Kulu': 'कुल्लू', 'Kullu': 'कुल्लू', 'Lahul and Spiti': 'लाहौल-स्पीति', 'Mandi': 'मंडी', 'Shimla': 'शिमला', 'Sirmaur': 'सिरमौर', 'Solan': 'सोलन',
             'Himachal Pradesh': 'हिमाचल प्रदेश', 'Leh': 'लेह', 'Kargil': 'कारगिल', 'Ladakh': 'लद्दाख', 'Gangtok': 'गंगटोक', 'Mangan': 'मंगन',
             'Gyalshing': 'ग्यालशिंग', 'Namchi': 'नामची', 'Sikkim': 'सिक्किम', 'Tawang': 'तवांग', 'West Kameng': 'पश्चिम कामेंग', 'Kohima': 'कोहिमा',
             'Arunachal Pradesh': 'अरुणाचल प्रदेश', 'Nagaland': 'नागालैंड', 'Meghalaya': 'मेघालय', 'Manipur': 'मणिपुर', 'Mizoram': 'मिज़ोरम',

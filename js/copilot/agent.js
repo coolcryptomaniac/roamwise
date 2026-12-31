@@ -57,8 +57,11 @@ var RW_AGENT_TOOLS = [
   { type:'function', function:{ name:'set_destination',
     description:'Set the active trip destination in the app.',
     parameters:{ type:'object', properties:{ place:{type:'string', description:'City or region, e.g. "Rishikesh"'} }, required:['place'] } } },
+  { type:'function', function:{ name:'road_time',
+    description:'Real road time and road distance by car between two places in India, from Mappls live routing. Use this first whenever both places are known, and say "(road time: © MAPPLS)" when you quote it. If it fails, use estimate_travel_time.',
+    parameters:{ type:'object', properties:{ from:{type:'string', description:'Start city or town, e.g. "Delhi"'}, to:{type:'string', description:'Destination, e.g. "Kausani"'} }, required:['from','to'] } } },
   { type:'function', function:{ name:'estimate_travel_time',
-    description:'Honest India road travel time for a distance, accounting for terrain (Himalayan roads are ~3x slower than plains). Use before claiming any journey duration.',
+    description:'Honest India road travel time for a distance, accounting for terrain (Himalayan roads are ~3x slower than plains). Use when road_time is unavailable, before claiming any journey duration.',
     parameters:{ type:'object', properties:{ km:{type:'number'}, place:{type:'string'} }, required:['km','place'] } } },
   { type:'function', function:{ name:'check_cycle_safety',
     description:'Check whether Cycle Mode is safe at a place in a given month (blocks Himalayan terrain, peak monsoon, desert summer).',
@@ -93,6 +96,14 @@ var RW_AGENT_IMPL = {
     try{ var d=el('destInput'); if(d) d.value=a.place; }catch(e){ /* best-effort, ignore */ }
     window._agentDest=a.place;
     return {ok:true, destination:a.place, terrain:rwTerrainOf(a.place), ground_truth:rwGroundTruth(a.place)||'normal roads'};
+  },
+  road_time: function(a){
+    if(!a.from || !a.to) return {ok:false, error:'from and to are required'};
+    if(typeof rwRoadTimeLive!=='function') return {ok:false, error:'road times unavailable; use estimate_travel_time'};
+    return rwRoadTimeLive(a.from, a.to).then(function(r){
+      return r.ok ? {ok:true, from:r.from, to:r.to, duration:r.text, road_km:r.km, source:'Mappls live routing', attribution:'Road time: © MAPPLS (mappls.world)', caution:'Hill roads can close for snow or landslides.'}
+                  : {ok:false, error:r.message||'road time unavailable; use estimate_travel_time'};
+    });
   },
   estimate_travel_time: function(a){
     if(typeof a.km!=='number' || a.km<=0) return {ok:false, error:'km must be a positive number'};
@@ -220,19 +231,25 @@ function rwAgentRun(objective, onTrace, onDone){
       }
       msgs.push({role:'assistant', content:reply.content||null, tool_calls:calls});
       var finished=null;
-      calls.forEach(function(c){
+      // A tool may answer at once or with a Promise (road_time asks the Worker); results keep the call order.
+      var outs=calls.map(function(c){
         var name=(c.function&&c.function.name)||'', args={};
         try{ args=JSON.parse((c.function&&c.function.arguments)||'{}'); }catch(e){ /* parse best-effort, ignore malformed/missing data */ }
         record('action', {tool:name, args:args});
         var impl=RW_AGENT_IMPL[name];
         var out = impl ? (function(){ try{ return impl(args); }catch(e){ return {ok:false, error:String(e&&e.message||e)}; } })()
                        : {ok:false, error:'unknown tool "'+name+'"'};
-        record('observation', out);
-        if(name==='finish' && out.ok) finished=out.answer;
-        msgs.push({role:'tool', tool_call_id:c.id, name:name, content:JSON.stringify(out)});
+        return Promise.resolve(out).catch(function(e){ return {ok:false, error:String(e&&e.message||e)}; }).then(function(o){ return {c:c, name:name, out:o}; });
       });
-      if(finished!=null){ if(onDone) onDone({ok:true, answer:finished, trace:trace}); return; }
-      tick();
+      Promise.all(outs).then(function(done){
+        done.forEach(function(d){
+          record('observation', d.out);
+          if(d.name==='finish' && d.out.ok) finished=d.out.answer;
+          msgs.push({role:'tool', tool_call_id:d.c.id, name:d.name, content:JSON.stringify(d.out)});
+        });
+        if(finished!=null){ if(onDone) onDone({ok:true, answer:finished, trace:trace}); return; }
+        tick();
+      });
     });
   }
   tick();

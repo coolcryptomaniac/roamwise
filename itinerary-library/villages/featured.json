@@ -1,0 +1,1572 @@
+{
+"schema": 1,
+"themes": {
+"trek": "Treks",
+"temple": "Temples and pilgrimage",
+"monastery": "Monasteries",
+"wildlife": "Wildlife and birds",
+"culture": "Living culture",
+"peak": "Mountain views",
+"food": "Orchards and food",
+"lake": "Lakes",
+"river": "Rivers and valleys",
+"heritage": "History and heritage",
+"border": "Last villages",
+"snow": "Snow",
+"stars": "Dark skies",
+"springs": "Hot springs",
+"adventure": "Adventure"
+},
+"count": 107,
+"villages": [
+{
+"id": "gn1264150",
+"n": "Malari",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"culture",
+"border"
+],
+"why": "Bhotia village of the Niti valley known for its carved stone-and-wood houses.",
+"source": "editorial",
+"la": 30.6861,
+"lo": 79.8902
+},
+{
+"id": "gn8740100",
+"n": "Ghangaria",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek",
+"temple"
+],
+"why": "Base for the Valley of Flowers and Hemkund Sahib.",
+"source": "editorial",
+"treks": [
+"Hemkund Sahib"
+],
+"la": 30.7007,
+"lo": 79.593
+},
+{
+"id": "gn8739993",
+"n": "Khirsu",
+"r": "garhwal",
+"d": "Pauri Garhwal",
+"themes": [
+"peak"
+],
+"why": "Oak-forested ridge with a long view of the Garhwal peaks.",
+"source": "editorial",
+"la": 30.172,
+"lo": 78.8696
+},
+{
+"id": "gn1265783",
+"n": "Kugti",
+"r": "himachal",
+"d": "Chamba",
+"themes": [
+"wildlife",
+"trek"
+],
+"why": "Last village of the Budhil valley, by the Kugti wildlife sanctuary and pass.",
+"source": "editorial",
+"la": 32.4721,
+"lo": 76.7077
+},
+{
+"id": "gn7870656",
+"n": "Pangot",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"wildlife"
+],
+"why": "One of Uttarakhand's best-known birdwatching spots, in oak forest above Nainital.",
+"source": "editorial",
+"la": 29.4256,
+"lo": 79.4247
+},
+{
+"id": "gn1274063",
+"n": "Chitkal",
+"r": "himachal",
+"d": "Kinnaur",
+"themes": [
+"border",
+"river"
+],
+"why": "Chitkul: the last inhabited village on the old Hindustan-Tibet road, in the Baspa valley.",
+"source": "editorial",
+"la": 31.3531,
+"lo": 78.4355
+},
+{
+"id": "gn1275196",
+"n": "Brahmaur",
+"r": "himachal",
+"d": "Chamba",
+"themes": [
+"temple",
+"heritage"
+],
+"why": "Bharmour: ancient capital of Chamba with the Chaurasi temples, and the base for the Manimahesh yatra.",
+"source": "editorial",
+"la": 32.4438,
+"lo": 76.5387
+},
+{
+"id": "gn10813117",
+"n": "Sat Tal",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake",
+"wildlife"
+],
+"why": "A cluster of freshwater lakes in oak forest, a favourite with birdwatchers.",
+"source": "editorial",
+"la": 29.3615,
+"lo": 79.5316
+},
+{
+"id": "gn10328277",
+"n": "Govindghat",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek",
+"temple"
+],
+"why": "Road head for the Valley of Flowers and Hemkund Sahib.",
+"source": "editorial",
+"treks": [
+"Valley of Flowers",
+"Kagbhusandi Tal"
+],
+"la": 30.6256,
+"lo": 79.5584
+},
+{
+"id": "gn10756574",
+"n": "Sari",
+"r": "garhwal",
+"d": "Rudraprayag",
+"themes": [
+"lake",
+"trek"
+],
+"why": "Base for the Deoriatal walk, a lake that reflects the Chaukhamba peaks.",
+"source": "editorial",
+"la": 30.5152,
+"lo": 79.2159
+},
+{
+"id": "gn10803701",
+"n": "Wan",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek"
+],
+"why": "Base for the Ali and Bedni Bugyal meadows on the way to Roopkund.",
+"source": "editorial",
+"la": 30.2034,
+"lo": 79.6662
+},
+{
+"id": "gn1257418",
+"n": "Sangla",
+"r": "himachal",
+"d": "Kinnaur",
+"themes": [
+"river",
+"food",
+"heritage"
+],
+"why": "Baspa valley village known for apples and the Kamru fort.",
+"source": "editorial",
+"la": 31.4295,
+"lo": 78.2657
+},
+{
+"id": "gn10630692",
+"n": "Zeluk",
+"r": "northeast",
+"d": "Pakyong",
+"themes": [
+"heritage",
+"peak"
+],
+"why": "Zuluk: on the Old Silk Route to Tibet, famous for its looping zig-zag road.",
+"source": "editorial",
+"la": 27.2514,
+"lo": 88.7826
+},
+{
+"id": "gn10745069",
+"n": "Hanol",
+"r": "garhwal",
+"d": "Dehradun",
+"themes": [
+"temple",
+"culture"
+],
+"why": "Home of the Mahasu Devta temple, the centre of Jaunsar-Bawar faith.",
+"source": "editorial",
+"la": 30.9706,
+"lo": 77.9294
+},
+{
+"id": "gn1278010",
+"n": "Badarinath",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"temple",
+"river"
+],
+"why": "Badrinath: the Badrinath temple on the Alaknanda, one of the Char Dham shrines.",
+"source": "editorial",
+"la": 30.7394,
+"lo": 79.4941
+},
+{
+"id": "gn13427347",
+"n": "Auli",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"snow",
+"peak",
+"adventure",
+"trek"
+],
+"why": "India's best-known ski slopes, facing Nanda Devi; start of the Gorson Bugyal walk.",
+"source": "editorial",
+"treks": [
+"Gorson Bugyal"
+],
+"la": 30.536,
+"lo": 79.5724
+},
+{
+"id": "gn1258673",
+"n": "Ramgarh",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"food",
+"heritage"
+],
+"why": "Called the fruit bowl of Kumaon; Rabindranath Tagore stayed and wrote here.",
+"source": "editorial",
+"la": 29.4369,
+"lo": 79.5531
+},
+{
+"id": "gn1263977",
+"n": "Mana",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"border",
+"heritage",
+"trek"
+],
+"why": "Last Indian village before Tibet, beyond Badrinath: Vyas Gufa, Bhim Pul and the start of the Satopanth Tal trek.",
+"source": "editorial",
+"treks": [
+"Satopanth Tal"
+],
+"la": 30.7683,
+"lo": 79.4951
+},
+{
+"id": "gn10715982",
+"n": "Khajiar",
+"r": "himachal",
+"d": "Chamba",
+"themes": [
+"lake",
+"peak"
+],
+"why": "Khajjiar: a meadow and small lake ringed by deodars, often called India's mini Switzerland.",
+"source": "editorial",
+"la": 32.6422,
+"lo": 76.1309
+},
+{
+"id": "gn1258421",
+"n": "Ransi",
+"r": "garhwal",
+"d": "Rudraprayag",
+"themes": [
+"temple",
+"trek"
+],
+"why": "Last road village before the Madmaheshwar trek, one of the Panch Kedar.",
+"source": "editorial",
+"treks": [
+"Madmaheshwar"
+],
+"la": 30.5834,
+"lo": 79.1454
+},
+{
+"id": "gn1268330",
+"n": "Kalpa",
+"r": "himachal",
+"d": "Kinnaur",
+"themes": [
+"peak",
+"food"
+],
+"why": "Faces the Kinnaur Kailash range; apple orchards and old wooden temples.",
+"source": "editorial",
+"la": 31.5331,
+"lo": 78.2688
+},
+{
+"id": "gn9983909",
+"n": "Shoja",
+"r": "himachal",
+"d": "Mandi",
+"themes": [
+"trek",
+"lake"
+],
+"why": "Near Jalori Pass and the start of the Serolsar Lake walk.",
+"source": "editorial",
+"la": 31.2981,
+"lo": 77.0355
+},
+{
+"id": "gn6954178",
+"n": "Mukteshwar",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"temple",
+"food",
+"peak"
+],
+"why": "Old Mukteshwar Mahadev temple on the ridge, Chauli ki Jali cliffs and orchard country around.",
+"source": "editorial",
+"la": 29.4722,
+"lo": 79.6479
+},
+{
+"id": "gn1270586",
+"n": "Gwaldam",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"peak"
+],
+"why": "Orchard ridge facing Trishul and Nanda Ghunti.",
+"source": "editorial",
+"la": 30.0061,
+"lo": 79.5688
+},
+{
+"id": "gn1266578",
+"n": "Kibar",
+"r": "himachal",
+"d": "Lahul and Spiti",
+"themes": [
+"wildlife",
+"snow"
+],
+"why": "Kibber: one of the highest villages with a road, and the base for winter snow leopard treks.",
+"source": "editorial",
+"la": 32.3333,
+"lo": 78.0167
+},
+{
+"id": "gn1271456",
+"n": "Gaurikund",
+"r": "garhwal",
+"d": "Rudraprayag",
+"themes": [
+"temple",
+"trek",
+"springs"
+],
+"why": "Trailhead of the Kedarnath trek, with hot springs.",
+"source": "editorial",
+"treks": [
+"Kedarnath"
+],
+"la": 30.6603,
+"lo": 79.0327
+},
+{
+"id": "gn1265346",
+"n": "Lachung",
+"r": "northeast",
+"d": "Mangan",
+"themes": [
+"river",
+"springs"
+],
+"why": "Gateway to the Yumthang valley of rhododendrons and hot springs.",
+"source": "editorial",
+"la": 27.6934,
+"lo": 88.7443
+},
+{
+"id": "gn10329130",
+"n": "Lata",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek",
+"heritage"
+],
+"why": "Gateway to the Nanda Devi Sanctuary, close to Raini, where the Chipko movement began.",
+"source": "editorial",
+"treks": [
+"Nanda Devi Sanctuary"
+],
+"la": 30.4962,
+"lo": 79.7135
+},
+{
+"id": "gn1272984",
+"n": "Dhanaulti",
+"r": "garhwal",
+"d": "Tehri Garhwal",
+"themes": [
+"peak",
+"temple"
+],
+"why": "Deodar forests, with the Surkanda Devi temple nearby.",
+"source": "editorial",
+"la": 30.4251,
+"lo": 78.2477
+},
+{
+"id": "gn10727233",
+"n": "Barot",
+"r": "himachal",
+"d": "Kangra",
+"themes": [
+"river"
+],
+"why": "Uhl river valley known for trout and an old hydel haulage trolley.",
+"source": "editorial",
+"la": 32.042,
+"lo": 76.842
+},
+{
+"id": "gn1265074",
+"n": "Lansdowne",
+"r": "garhwal",
+"d": "Pauri Garhwal",
+"themes": [
+"heritage"
+],
+"why": "Quiet cantonment town and home of the Garhwal Rifles.",
+"source": "editorial",
+"la": 29.8418,
+"lo": 78.6801
+},
+{
+"id": "gn1266845",
+"n": "Khati",
+"r": "kumaon",
+"d": "Bageshwar",
+"themes": [
+"trek"
+],
+"why": "The last village on the Pindari glacier trail.",
+"source": "editorial",
+"la": 30.1132,
+"lo": 79.9845
+},
+{
+"id": "gn1253905",
+"n": "Ukhimath",
+"r": "garhwal",
+"d": "Rudraprayag",
+"themes": [
+"temple"
+],
+"why": "Winter seat of Kedarnath and Madmaheshwar at the Omkareshwar temple.",
+"source": "editorial",
+"la": 30.5157,
+"lo": 79.0918
+},
+{
+"id": "gn10747201",
+"n": "Thangi",
+"r": "himachal",
+"d": "Kinnaur",
+"themes": [
+"trek",
+"temple"
+],
+"why": "Remote Kinnaur village on the Kinnaur Kailash parikrama.",
+"source": "editorial",
+"treks": [
+"Kinnaur Kailash parikrama"
+],
+"la": 31.5552,
+"lo": 78.4832
+},
+{
+"id": "gn1265135",
+"n": "Lamayuru",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"monastery",
+"trek"
+],
+"why": "One of Ladakh's oldest monasteries above 'moonland' rock; start of the trek to Alchi.",
+"source": "editorial",
+"treks": [
+"Lamayuru to Alchi"
+],
+"la": 34.2884,
+"lo": 76.7733
+},
+{
+"id": "gn1270426",
+"n": "Hanle",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"stars",
+"monastery"
+],
+"why": "Indian Astronomical Observatory and India's first dark-sky reserve.",
+"source": "editorial",
+"la": 32.7894,
+"lo": 78.9962
+},
+{
+"id": "gn1275536",
+"n": "Bir Khas",
+"r": "himachal",
+"d": "Kangra",
+"themes": [
+"adventure",
+"monastery"
+],
+"why": "Bir: India's paragliding centre, landing site for Billing, with Tibetan monasteries.",
+"source": "editorial",
+"la": 32.0478,
+"lo": 76.7256
+},
+{
+"id": "gn1255664",
+"n": "Spangmik",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"lake"
+],
+"why": "Lakeside village on Pangong Tso.",
+"source": "editorial",
+"la": 33.9171,
+"lo": 78.4542
+},
+{
+"id": "gn1263049",
+"n": "Milam",
+"r": "kumaon",
+"d": "Pithoragarh",
+"themes": [
+"trek",
+"culture",
+"border"
+],
+"why": "Once the great Bhotia trading village of the Johar valley on the old route to Tibet, below the Milam glacier.",
+"source": "editorial",
+"la": 30.4355,
+"lo": 80.1504
+},
+{
+"id": "gn1264831",
+"n": "Lohakhet",
+"r": "kumaon",
+"d": "Bageshwar",
+"themes": [
+"trek"
+],
+"why": "Trailhead area for the Pindari, Kafni and Sunderdhunga treks.",
+"source": "editorial",
+"treks": [
+"Pindari Glacier",
+"Kafni Glacier",
+"Sunderdhunga valley"
+],
+"la": 30.0385,
+"lo": 79.9911
+},
+{
+"id": "gn7289197",
+"n": "Kausani",
+"r": "kumaon",
+"d": "Almora",
+"themes": [
+"peak",
+"heritage"
+],
+"why": "Known for its sweeping view of Trishul and Nanda Devi; Gandhi stayed here in 1929 (Anasakti Ashram).",
+"source": "editorial",
+"la": 29.84,
+"lo": 79.6
+},
+{
+"id": "gn1265361",
+"n": "Lachen",
+"r": "northeast",
+"d": "Mangan",
+"themes": [
+"lake",
+"trek"
+],
+"why": "Base for Gurudongmar Lake and the Green Lake trek.",
+"source": "editorial",
+"treks": [
+"Green Lake"
+],
+"la": 27.7304,
+"lo": 88.55
+},
+{
+"id": "gn1272518",
+"n": "Dirang",
+"r": "northeast",
+"d": "West Kameng",
+"themes": [
+"culture",
+"springs"
+],
+"why": "Monpa valley with hot springs and India's national yak research centre.",
+"source": "editorial",
+"la": 27.3333,
+"lo": 92.2667
+},
+{
+"id": "gn1273890",
+"n": "Chushul",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"heritage",
+"border"
+],
+"why": "Border village near Pangong with the Rezang La war memorial (1962).",
+"source": "editorial",
+"la": 33.5994,
+"lo": 78.6463
+},
+{
+"id": "gn1264162",
+"n": "Malana",
+"r": "himachal",
+"d": "Kullu",
+"themes": [
+"culture"
+],
+"why": "Ancient village with its own council and language (Kanashi); visitors must not touch houses, temples or people.",
+"source": "editorial",
+"la": 32.0666,
+"lo": 77.2611
+},
+{
+"id": "gn1262098",
+"n": "Nako",
+"r": "himachal",
+"d": "Kinnaur",
+"themes": [
+"lake",
+"monastery"
+],
+"why": "Lake village on the Kinnaur-Spiti road with an old monastery.",
+"source": "editorial",
+"la": 31.8888,
+"lo": 78.6183
+},
+{
+"id": "gn1265421",
+"n": "Kuti",
+"r": "kumaon",
+"d": "Pithoragarh",
+"themes": [
+"temple",
+"border"
+],
+"why": "Highest village of the Kuti valley, on the way to Adi Kailash.",
+"source": "editorial",
+"la": 30.2957,
+"lo": 80.7621
+},
+{
+"id": "gn1276771",
+"n": "Bashist",
+"r": "himachal",
+"d": "Kullu",
+"themes": [
+"springs",
+"temple",
+"trek"
+],
+"why": "Vashisht: hot springs and the Vashisht temple above Manali; start of the Bhrigu Lake trek.",
+"source": "editorial",
+"treks": [
+"Bhrigu Lake"
+],
+"la": 32.2668,
+"lo": 77.1881
+},
+{
+"id": "gn1263468",
+"n": "Martoli",
+"r": "kumaon",
+"d": "Pithoragarh",
+"themes": [
+"trek",
+"peak"
+],
+"why": "Johar valley village on the Milam trail with a close view of Nanda Devi East.",
+"source": "editorial",
+"la": 30.3497,
+"lo": 80.1941
+},
+{
+"id": "gn1255274",
+"n": "Tabo",
+"r": "himachal",
+"d": "Lahul and Spiti",
+"themes": [
+"monastery",
+"heritage"
+],
+"why": "Tabo Monastery, founded in 996 CE, with some of the oldest murals in the Himalaya.",
+"source": "editorial",
+"la": 32.0899,
+"lo": 78.3721
+},
+{
+"id": "gn8740336",
+"n": "Gunji",
+"r": "kumaon",
+"d": "Pithoragarh",
+"themes": [
+"temple",
+"border",
+"trek"
+],
+"why": "Main village of the Vyans valley on the Adi Kailash and Om Parvat route.",
+"source": "editorial",
+"treks": [
+"Adi Kailash and Om Parvat",
+"Om Parvat summit"
+],
+"la": 30.1795,
+"lo": 80.8575
+},
+{
+"id": "gn1260605",
+"n": "Panamik",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"springs"
+],
+"why": "Nubra village known for its hot springs.",
+"source": "editorial",
+"la": 34.7796,
+"lo": 77.5395
+},
+{
+"id": "gn1271641",
+"n": "Gangotri",
+"r": "garhwal",
+"d": "Uttarkashi",
+"themes": [
+"temple",
+"river",
+"trek"
+],
+"why": "Temple of the Ganga's source and the start of the Gaumukh and Tapovan trek.",
+"source": "editorial",
+"treks": [
+"Gaumukh and Tapovan",
+"Kalindi Khal"
+],
+"la": 30.9959,
+"lo": 78.9432
+},
+{
+"id": "gn11184844",
+"n": "Diskit",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"monastery"
+],
+"why": "Nubra valley's main monastery, with a giant Maitreya Buddha.",
+"source": "editorial",
+"la": 34.5469,
+"lo": 77.5563
+},
+{
+"id": "gn1270097",
+"n": "Hemis",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"monastery",
+"wildlife"
+],
+"why": "Hemis Monastery and its summer festival; Hemis National Park is snow leopard country.",
+"source": "editorial",
+"la": 33.9129,
+"lo": 77.7093
+},
+{
+"id": "gn1254028",
+"n": "Turtok",
+"r": "ladakh",
+"d": "Leh",
+"themes": [
+"culture",
+"food",
+"border"
+],
+"why": "Turtuk: a Balti village that became part of India in 1971, known for its apricot orchards.",
+"source": "editorial",
+"la": 34.846,
+"lo": 76.8293
+},
+{
+"id": "gn1264850",
+"n": "Lohaghat",
+"r": "kumaon",
+"d": "Champawat",
+"themes": [
+"heritage"
+],
+"why": "Near Abbott Mount and the Advaita Ashram at Mayavati, linked to Swami Vivekananda.",
+"source": "editorial",
+"la": 29.4036,
+"lo": 80.0897
+},
+{
+"id": "gn1261014",
+"n": "Osla",
+"r": "garhwal",
+"d": "Uttarkashi",
+"themes": [
+"trek",
+"culture"
+],
+"why": "On the Har Ki Dun trail, with the Someshwar temple and old wooden houses.",
+"source": "editorial",
+"la": 31.1167,
+"lo": 78.3333
+},
+{
+"id": "gn8740477",
+"n": "Barshaini",
+"r": "himachal",
+"d": "Kullu",
+"themes": [
+"trek"
+],
+"why": "Road head for Kheerganga and the Pin Parvati Pass.",
+"source": "editorial",
+"treks": [
+"Kheerganga",
+"Pin Parvati Pass"
+],
+"la": 32.0008,
+"lo": 77.4383
+},
+{
+"id": "gn1266874",
+"n": "Kharsali",
+"r": "garhwal",
+"d": "Uttarkashi",
+"themes": [
+"temple"
+],
+"why": "Near Yamunotri: the winter home of goddess Yamuna and an old Shani temple.",
+"source": "editorial",
+"la": 30.9701,
+"lo": 78.4377
+},
+{
+"id": "gn1270277",
+"n": "Harsil",
+"r": "garhwal",
+"d": "Uttarkashi",
+"themes": [
+"food",
+"river",
+"trek"
+],
+"why": "Bhagirathi valley village famous for apple orchards started by Frederick 'Raja' Wilson in the 1800s.",
+"source": "editorial",
+"treks": [
+"Lamkhaga Pass"
+],
+"la": 31.0333,
+"lo": 78.7333
+},
+{
+"id": "gn1262252",
+"n": "Nagar",
+"r": "himachal",
+"d": "Kullu",
+"themes": [
+"heritage"
+],
+"why": "Naggar: old capital of Kullu with Naggar Castle and the Roerich art gallery.",
+"source": "editorial",
+"la": 32.1381,
+"lo": 77.1739
+},
+{
+"id": "gn1271656",
+"n": "Gangi",
+"r": "garhwal",
+"d": "Tehri Garhwal",
+"themes": [
+"trek"
+],
+"why": "Last village on the Khatling glacier trek.",
+"source": "editorial",
+"la": 30.6357,
+"lo": 78.8521
+},
+{
+"id": "gn7733195",
+"n": "Munsiyari",
+"r": "kumaon",
+"d": "Pithoragarh",
+"themes": [
+"peak",
+"trek"
+],
+"why": "Faces the Panchachuli peaks; the gateway to the Milam glacier, Ralam and Nanda Devi East treks.",
+"source": "editorial",
+"la": 30.094,
+"lo": 80.24
+},
+{
+"id": "gn1262024",
+"n": "Namik",
+"r": "kumaon",
+"d": "Pithoragarh",
+"themes": [
+"trek"
+],
+"why": "Remote village at the start of the Namik glacier trek.",
+"source": "editorial",
+"treks": [
+"Namik Glacier"
+],
+"la": 30.0957,
+"lo": 80.0879
+},
+{
+"id": "gn1275544",
+"n": "Binsar",
+"r": "kumaon",
+"d": "Almora",
+"themes": [
+"wildlife",
+"peak",
+"trek"
+],
+"why": "Binsar Wildlife Sanctuary: oak and rhododendron forest, birds, and a wide Himalayan panorama from Zero Point.",
+"source": "editorial",
+"treks": [
+"Binsar Zero Point walk"
+],
+"la": 29.7003,
+"lo": 79.7493
+},
+{
+"id": "gn1267561",
+"n": "Kasol",
+"r": "himachal",
+"d": "Kullu",
+"themes": [
+"river",
+"trek"
+],
+"why": "Parvati valley village on the river and the start of the Sar Pass trek.",
+"source": "editorial",
+"treks": [
+"Sar Pass"
+],
+"la": 32.0099,
+"lo": 77.3142
+},
+{
+"id": "gn9922105",
+"n": "Jaon",
+"r": "himachal",
+"d": "Mandi",
+"themes": [
+"temple",
+"trek"
+],
+"why": "Base for the Shrikhand Mahadev yatra.",
+"source": "editorial",
+"treks": [
+"Shrikhand Mahadev"
+],
+"la": 31.6464,
+"lo": 77.169
+},
+{
+"id": "gn12519374",
+"n": "Mechuka",
+"r": "northeast",
+"d": "Shi Yomi",
+"themes": [
+"river",
+"monastery"
+],
+"why": "Remote valley near the China border with the old Samten Yongcha monastery.",
+"source": "editorial",
+"la": 28.5975,
+"lo": 94.1318
+},
+{
+"id": "gn6941845",
+"n": "Yuksom",
+"r": "northeast",
+"d": "Gyalshing",
+"themes": [
+"heritage",
+"trek"
+],
+"why": "First capital of Sikkim (1642) and the start of the Dzongri and Goechala treks.",
+"source": "editorial",
+"treks": [
+"Dzongri",
+"Goechala",
+"Kangchenjunga summit from Sikkim"
+],
+"la": 27.3692,
+"lo": 88.2222
+},
+{
+"id": "gn1266669",
+"n": "Khonoma",
+"r": "northeast",
+"d": "Kohima",
+"themes": [
+"culture",
+"wildlife"
+],
+"why": "Called India's first green village: an Angami community that banned hunting to protect its forests.",
+"source": "editorial",
+"la": 25.6542,
+"lo": 94.0218
+},
+{
+"id": "gn10820351",
+"n": "Barechhina",
+"r": "kumaon",
+"d": "Almora",
+"themes": [
+"heritage",
+"culture"
+],
+"why": "Prehistoric rock paintings at the Lakhudiyar shelter on the Suyal river, on the road from Almora to Munsiyari.",
+"source": "editorial",
+"la": 29.6434,
+"lo": 79.753
+},
+{
+"id": "gn1254832",
+"n": "Tawang Town",
+"r": "northeast",
+"d": "Tawang",
+"themes": [
+"monastery"
+],
+"why": "Tawang Monastery, the largest Buddhist monastery in India.",
+"source": "editorial",
+"la": 27.5742,
+"lo": 91.795
+},
+{
+"id": "gn7114402",
+"n": "Pelling",
+"r": "northeast",
+"d": "Gyalshing",
+"themes": [
+"peak",
+"monastery"
+],
+"why": "Kangchenjunga views, near Pemayangtse monastery and the Rabdentse ruins.",
+"source": "editorial",
+"la": 27.3016,
+"lo": 88.2327
+},
+{
+"id": "gn1269975",
+"n": "Hong",
+"r": "northeast",
+"d": "Lower Subansiri",
+"themes": [
+"culture"
+],
+"why": "One of the largest Apatani villages of the Ziro valley.",
+"source": "editorial",
+"la": 27.5592,
+"lo": 93.8495
+},
+{
+"id": "gn1252668",
+"n": "Ziro",
+"r": "northeast",
+"d": "Lower Subansiri",
+"themes": [
+"culture",
+"food"
+],
+"why": "Home of the Apatani people, their paddy-cum-fish fields and the Ziro music festival.",
+"source": "editorial",
+"la": 27.595,
+"lo": 93.8385
+},
+{
+"id": "gn12523358",
+"n": "Reiek",
+"r": "northeast",
+"d": "Mamit",
+"themes": [
+"culture",
+"peak"
+],
+"why": "Mizoram hill with a heritage village of traditional Mizo houses.",
+"source": "editorial",
+"la": 23.6986,
+"lo": 92.6054
+},
+{
+"id": "gn10630681",
+"n": "Sherathang",
+"r": "northeast",
+"d": "Gangtok",
+"themes": [
+"lake"
+],
+"why": "Sherathang Chho 0.8 km away.",
+"source": "data",
+"la": 27.3801,
+"lo": 88.8199
+},
+{
+"id": "gn10630703",
+"n": "Kupup",
+"r": "northeast",
+"d": "Gangtok",
+"themes": [
+"lake"
+],
+"why": "Bitang Chho 1.4 km away; Menmoi Chho 1.9 km away.",
+"source": "data",
+"la": 27.3424,
+"lo": 88.8438
+},
+{
+"id": "gn1254796",
+"n": "Tekhug",
+"r": "northeast",
+"d": "Gangtok",
+"themes": [
+"lake"
+],
+"why": "Syebiruka Chho 1.4 km away.",
+"source": "data",
+"la": 27.3744,
+"lo": 88.8037
+},
+{
+"id": "gn10630673",
+"n": "Nakchok",
+"r": "northeast",
+"d": "Gangtok",
+"themes": [
+"lake"
+],
+"why": "Chho Pinsum lake 0.7 km away.",
+"source": "data",
+"la": 27.4022,
+"lo": 88.7764
+},
+{
+"id": "gn1254145",
+"n": "Chhanggu",
+"r": "northeast",
+"d": "Gangtok",
+"themes": [
+"lake"
+],
+"why": "Tsomgo Chho 0.6 km away.",
+"source": "data",
+"la": 27.3768,
+"lo": 88.7725
+},
+{
+"id": "gn10630668",
+"n": "Chomnagu",
+"r": "northeast",
+"d": "Mangan",
+"themes": [
+"lake"
+],
+"why": "Tamze Chho 1.3 km away; Chhu Lu lake 1.5 km away.",
+"source": "data",
+"la": 27.4247,
+"lo": 88.7823
+},
+{
+"id": "gn10329300",
+"n": "Dunagiri",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek"
+],
+"why": "Nearest village to the Dunagiri Bank glacier (4.3 km).",
+"source": "data",
+"la": 30.5998,
+"lo": 79.87
+},
+{
+"id": "gn10329264",
+"n": "Rajbank",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek"
+],
+"why": "Nearest village to the Raj Bank glacier (3.9 km).",
+"source": "data",
+"la": 30.7112,
+"lo": 79.7878
+},
+{
+"id": "gn1264804",
+"n": "Lokpal",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"lake"
+],
+"why": "Hem Kund 0.7 km away.",
+"source": "data",
+"la": 30.6938,
+"lo": 79.6164
+},
+{
+"id": "gn1261717",
+"n": "Nathang",
+"r": "northeast",
+"d": "Gangtok",
+"themes": [
+"lake"
+],
+"why": "Chumpo Chho 1.5 km away.",
+"source": "data",
+"la": 27.2977,
+"lo": 88.8194
+},
+{
+"id": "gn10630670",
+"n": "Pithanghen",
+"r": "northeast",
+"d": "Mangan",
+"themes": [
+"lake"
+],
+"why": "Pemthang Chho 1.3 km away.",
+"source": "data",
+"la": 27.4182,
+"lo": 88.7508
+},
+{
+"id": "gn10714079",
+"n": "Mandhotu Adwar",
+"r": "himachal",
+"d": "Chamba",
+"themes": [
+"river"
+],
+"why": "Buzan Pan waterfall 1.5 km away.",
+"source": "data",
+"la": 33.1459,
+"lo": 76.3595
+},
+{
+"id": "gn10809157",
+"n": "Pataria",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake"
+],
+"why": "Sukha Tal 0.4 km away.",
+"source": "data",
+"la": 29.3922,
+"lo": 79.4393
+},
+{
+"id": "gn10329345",
+"n": "Chilkwanch",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek"
+],
+"why": "Nearest village to the Ghalon Gaul glacier (3.2 km); Nearest village to the Lampak Gaul glacier (4.6 km).",
+"source": "data",
+"la": 30.6797,
+"lo": 79.9593
+},
+{
+"id": "gn10809160",
+"n": "Gaihar Khet",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake"
+],
+"why": "Sarin Tal 1.4 km away.",
+"source": "data",
+"la": 29.3857,
+"lo": 79.4194
+},
+{
+"id": "gn10809179",
+"n": "Bajiyun Malla",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake"
+],
+"why": "Khurpa Tal 0.7 km away.",
+"source": "data",
+"la": 29.3683,
+"lo": 79.4243
+},
+{
+"id": "gn10725555",
+"n": "Dunera Got",
+"r": "himachal",
+"d": "Chamba",
+"themes": [
+"trek"
+],
+"why": "Nearest village to the Kuja Jaranth glacier (5.8 km).",
+"source": "data",
+"la": 32.3555,
+"lo": 76.5781
+},
+{
+"id": "gn10722184",
+"n": "Supainu",
+"r": "himachal",
+"d": "Kangra",
+"themes": [
+"trek"
+],
+"why": "Start of the Triund trek (1-2 days, up to 2,850 m).",
+"source": "data",
+"treks": [
+"Triund",
+"Indrahar Pass"
+],
+"la": 32.2576,
+"lo": 76.3225
+},
+{
+"id": "gn10725422",
+"n": "Mahun",
+"r": "himachal",
+"d": "Chamba",
+"themes": [
+"trek"
+],
+"why": "Start of the Manimahesh Kailash yatra (2-3 days, up to 4,080 m).",
+"source": "data",
+"treks": [
+"Manimahesh Kailash yatra",
+"Manimahesh Kailash summit"
+],
+"la": 32.4487,
+"lo": 76.5967
+},
+{
+"id": "gn10329111",
+"n": "Hom Kundi",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek"
+],
+"why": "Nearest village to the Sili Samudra Glacier (3.3 km).",
+"source": "data",
+"la": 30.3137,
+"lo": 79.7397
+},
+{
+"id": "gn10813547",
+"n": "Tusyari",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake"
+],
+"why": "Malwa Tal 1.1 km away.",
+"source": "data",
+"la": 29.3346,
+"lo": 79.6518
+},
+{
+"id": "gn10813654",
+"n": "Dau",
+"r": "kumaon",
+"d": "Almora",
+"themes": [
+"river"
+],
+"why": "Derau Falls 0.8 km away.",
+"source": "data",
+"la": 29.4335,
+"lo": 79.7472
+},
+{
+"id": "gn10823249",
+"n": "Khanori",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake"
+],
+"why": "Halyari Tal 1 km away.",
+"source": "data",
+"la": 29.2106,
+"lo": 79.7676
+},
+{
+"id": "gn10823250",
+"n": "Shyuntar",
+"r": "kumaon",
+"d": "Nainital",
+"themes": [
+"lake"
+],
+"why": "Loha Khani Tal 0.4 km away.",
+"source": "data",
+"la": 29.2039,
+"lo": 79.7727
+},
+{
+"id": "gn1270408",
+"n": "Hanuman Chatti",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek"
+],
+"why": "Nearest village to the Khular Bank glacier (5.8 km).",
+"source": "data",
+"la": 30.696,
+"lo": 79.5158
+},
+{
+"id": "gn10756580",
+"n": "Gwalabagar",
+"r": "garhwal",
+"d": "Rudraprayag",
+"themes": [
+"lake"
+],
+"why": "Diur Tal 2 km away.",
+"source": "data",
+"la": 30.5106,
+"lo": 79.2255
+},
+{
+"id": "gn10803692",
+"n": "Rainkot",
+"r": "garhwal",
+"d": "Chamoli",
+"themes": [
+"trek"
+],
+"why": "Start of the Brahmatal trek (6 days, up to 3,734 m).",
+"source": "data",
+"treks": [
+"Brahmatal",
+"Roopkund"
+],
+"la": 30.1298,
+"lo": 79.5763
+},
+{
+"id": "gn10741879",
+"n": "Saras",
+"r": "garhwal",
+"d": "Uttarkashi",
+"themes": [
+"trek"
+],
+"why": "Start of the Rupin Pass trek (8 days, up to 4,650 m).",
+"source": "data",
+"treks": [
+"Rupin Pass"
+],
+"la": 31.0312,
+"lo": 77.9711
+},
+{
+"id": "gn10806878",
+"n": "Ringonia",
+"r": "kumaon",
+"d": "Almora",
+"themes": [
+"lake"
+],
+"why": "Tarag Tal 0.8 km away.",
+"source": "data",
+"la": 29.8806,
+"lo": 79.4317
+},
+{
+"id": "gn1253092",
+"n": "Viswema",
+"r": "northeast",
+"d": "",
+"themes": [
+"trek"
+],
+"why": "Start of the Dzukou Valley trek (2 days, up to 2,450 m).",
+"source": "data",
+"treks": [
+"Dzukou Valley"
+],
+"la": 25.5607,
+"lo": 94.1463
+}
+]
+}

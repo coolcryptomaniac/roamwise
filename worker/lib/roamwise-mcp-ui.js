@@ -57,6 +57,14 @@ h2{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.02em}
 .desc{margin:0;font-size:12px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .pills{display:flex;gap:5px;flex-wrap:wrap}
 .pill{font-size:10px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.pill.feat{background:var(--gold);border-color:var(--gold);color:var(--navy);font-weight:700}
+.elev{position:absolute;z-index:1;right:10px;bottom:10px;color:#fff;font-size:12px;font-weight:700;padding:5px 9px;border-radius:99px;background:#10162ab3;backdrop-filter:blur(6px)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0}
+.fact{background:var(--soft);border-radius:10px;padding:7px 8px;min-width:0}
+.fact b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fact small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.credit{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{font-size:11px;color:var(--muted);margin-top:1px}
 .actions{display:flex;gap:7px;margin-top:auto;padding-top:4px}
 .actions button{flex:1;font-size:12px;font-weight:700;padding:8px 6px}
 .primary{background:var(--crimson);border-color:var(--crimson);color:#fff}
@@ -100,11 +108,12 @@ h2{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.02em}
 </style></head>
 <body><main class="shell" id="shell" aria-label="RoamWise interactive cards">
 <header class="top"><div class="brand"><div class="mark"><img src="https://www.roamwise.co.in/assets/img/roamwise-logo-176.webp" width="38" height="38" alt="RoamWise"></div>
-<div style="min-width:0"><div class="eyebrow">RoamWise · Himalayan travel</div><h1 id="headline">Discover the extraordinary.</h1></div></div>
+<div style="min-width:0"><div class="eyebrow">RoamWise · Himalayan travel</div><h1 id="headline">Discover the extraordinary.</h1><div class="count" id="count"></div></div></div>
 <div class="tools"><button class="icon" id="prev" type="button" aria-label="Previous cards">‹</button><button class="icon" id="next" type="button" aria-label="Next cards">›</button><button class="icon" id="expand" type="button" aria-label="Open full view">⤢</button></div></header>
 <div class="bar"><form class="search" id="searchForm" role="search"><label class="sr" for="q" id="qlabel">Search RoamWise</label><input id="q" type="search" maxlength="120" placeholder="Search stays, villages, merch, routes…" autocomplete="off"><button type="submit" class="primary" id="go">Search</button></form></div>
 <nav class="chips" id="chips" aria-label="Filter by type"></nav>
 <p class="net" id="net" role="status" hidden></p>
+<p class="net" id="banner" hidden></p>
 <p class="sr" id="status" role="status" aria-live="polite"></p>
 <section class="rail" id="rail" aria-label="RoamWise results" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div></section>
 <button type="button" class="more" id="more" hidden>Show more</button>
@@ -138,7 +147,8 @@ const HI={'Discover the extraordinary.':'असाधारण को खोज�
  'Searching RoamWise…':'RoamWise में खोज रहे हैं…','Loading RoamWise…':'RoamWise लोड हो रहा है…','Previous cards':'पिछले कार्ड','Next cards':'अगले कार्ड','Open full view':'पूरा व्यू खोलें',
  'Nothing matched. Try a town (Almora, Munsyari), a style (quiet, treehouse) or a product (hoodie, mug).':'कुछ नहीं मिला। कोई शहर (अल्मोड़ा, मुनस्यारी), अंदाज़ (शांत, ट्रीहाउस) या सामान (हुडी, मग) आज़माएँ।',
  'You are offline. Cards already shown still work; search, Show more and quotes need a connection.':'आप ऑफ़लाइन हैं। दिखाए गए कार्ड चलते रहेंगे; खोज, और दिखाएँ और कोटेशन के लिए इंटरनेट चाहिए।',
- 'Prices are previews until RoamWise confirms them. No room is held and nothing is paid here — bookings and purchases happen on roamwise.co.in only after you choose to go there.':'कीमतें तब तक अनुमान हैं जब तक RoamWise पुष्टि न करे। यहाँ न कोई कमरा रोका जाता है, न कोई भुगतान होता है — बुकिंग और ख़रीद roamwise.co.in पर ही होती है, जब आप वहाँ जाना चुनें।'};
+ 'Prices are previews until RoamWise confirms them. No room is held and nothing is paid here — bookings and purchases happen on roamwise.co.in only after you choose to go there.':'कीमतें तब तक अनुमान हैं जब तक RoamWise पुष्टि न करे। यहाँ न कोई कमरा रोका जाता है, न कोई भुगतान होता है — बुकिंग और ख़रीद roamwise.co.in पर ही होती है, जब आप वहाँ जाना चुनें।',
+ 'Featured':'ख़ास','Remote work':'रिमोट वर्क','Weddings':'शादी के लिए','Trek base':'ट्रेक बेस','Less visited':'कम भीड़','Temple nearby':'पास में मंदिर','Snow':'बर्फ़','District map':'ज़िले का नक्शा','Photo':'फ़ोटो','km away':'किमी दूर','Village photo':'गाँव की फ़ोटो','by road from':'सड़क से, यहाँ से:','road distance':'सड़क दूरी','to':'तक:','rail':'रेलवे','temp':'तापमान','Rain':'बारिश','Airport':'हवाई अड्डा'};
 let lang='en';
 function t(en){return lang==='hi'&&HI[en]||en}
 const DEVANAGARI=/[\u0900-\u097F]/;
@@ -213,23 +223,38 @@ function askChips(c){
 }
 
 /* ---------- cards ---------- */
+const TAGS={'remote-work':'Remote work','wedding':'Weddings','trek':'Trek base','less-visited':'Less visited','temple':'Temple nearby','snow':'Snow'};
+function villageBadge(c){return c.image_kind==='map'?t('District map'):c.image_kind==='photo'&&c.image_km>=1?t('Photo')+' '+Number(c.image_km).toLocaleString('en-IN',{maximumFractionDigits:1})+' '+t('km away'):c.image_kind==='photo'?t('Village photo'):t('Village guide')}
+function fact(label,value){const f=el('div','fact');f.append(el('b','',value),el('small','',label));return f}
+function villageFacts(c){
+ const g=el('div','facts');
+ if(c.road&&c.road.text)g.append(fact(t('by road from')+' '+(c.road.from||''),c.road.text));
+ if(c.road&&c.road.km)g.append(fact(t('road distance'),c.road.km+' km'));else if(Array.isArray(c.town))g.append(fact(t('to')+' '+c.town[0],c.town[1]+' km'));
+ if(Array.isArray(c.railhead))g.append(fact(c.railhead[0]+' '+t('rail'),c.railhead[1]+' km'));
+ if(c.weather){g.append(fact(String(c.weather.month).toUpperCase()+' '+t('temp'),c.weather.low_c+'–'+c.weather.high_c+'°C'),fact(t('Rain'),c.weather.rain_mm+' mm'))}
+ else if(Array.isArray(c.airport))g.append(fact(t('Airport'),c.airport[1]+' km'));
+ return g.childNodes.length?g:null;
+}
 function card(c,idx){
  const a=el('article','card'),v=el('div','visual');a.setAttribute('aria-label',(c.title||'RoamWise listing')+', '+(KIND[c.category]||'RoamWise'));
  const img=safeImg(c.image_url);
  if(img){const i=el('img');i.width=290;i.height=168;i.decoding='async';i.loading=idx<2?'eager':'lazy';if(idx===0)i.setAttribute('fetchpriority','high');i.src=img;i.alt=c.title||'RoamWise';i.onerror=()=>{i.remove();v.prepend(ph(c.category))};v.append(i)}else v.append(ph(c.category));
- v.append(el('span','badge',c.category==='stay'?t(QUOTE_STAYS.has(c.id)?'Instant quote':'Enquiry'):c.category==='product'?t('Ships across India'):c.category==='itinerary'?(c.days?c.days+t('-day route'):t('Route')):t(c.category==='village'?'Village guide':KIND[c.category]||'RoamWise')));
+ v.append(el('span','badge',c.category==='stay'?t(QUOTE_STAYS.has(c.id)?'Instant quote':'Enquiry'):c.category==='product'?t('Ships across India'):c.category==='itinerary'?(c.days?c.days+t('-day route'):t('Route')):c.category==='village'?villageBadge(c):t(KIND[c.category]||'RoamWise')));
+ if(c.category==='village'&&c.elevation_m)v.append(el('span','elev','▲ '+Number(c.elevation_m).toLocaleString('en-IN')+' m'));
  const heart=btn(isSaved(c.id)?'♥':'♡','heart',()=>toggleSave(c,heart),'Save '+(c.title||'this pick'));heart.setAttribute('aria-pressed',String(isSaved(c.id)));v.append(heart);
  if(c.price_text)v.append(el('span','price-tag',c.price_text));
  const b=el('div','body');
  b.append(el('div','kind',t(KIND[c.category]||'RoamWise')),el('h2','',c.title||'RoamWise listing'),(()=>{const l=el('div','loc'),g=el('span','','⌖ ');g.setAttribute('aria-hidden','true');l.append(g,document.createTextNode(c.subtitle||c.region||'India'));return l})());
- if(c.description)b.append(el('p','desc',c.description));
+ if(c.category==='village'){const d=c.known_for||c.why||c.description;if(d)b.append(el('p','desc',d));const g=villageFacts(c);if(g)b.append(g)}
+ else if(c.description)b.append(el('p','desc',c.description));
  const p=el('div','pills');
  if(c.category==='stay')p.append(el('span','pill',t('Partner-listed')),el('span','pill',t('Availability confirmed by host')));
  if(c.category==='product')p.append(el('span','pill',t('Delivery quote by PIN')));
  if(c.category==='itinerary')p.append(el('span','pill',t('Recheck roads & weather')));
- if(c.category==='village')p.append(el('span','pill',t('Open-data facts')));
- if(c.credit)p.append(el('span','pill',c.credit));
+ if(c.category==='village'){if(c.featured)p.append(el('span','pill feat','★ '+t('Featured')));for(const g of (c.tags||[]).slice(0,c.featured?2:3))p.append(el('span','pill',t(TAGS[g]||g)));if(!p.childNodes.length)p.append(el('span','pill',t('Open-data facts')))}
+ if(c.credit&&c.category!=='village')p.append(el('span','pill',c.credit));
  if(p.childNodes.length)b.append(p);
+ if(c.credit&&c.category==='village')b.append(el('div','credit',c.credit));
  const act=el('div','actions');
  if(c.category==='stay'&&QUOTE_STAYS.has(c.id))act.append(btn(t('Details'),'',()=>bridge.open(c.url)),btn(t('Check dates'),'primary',()=>stayQuote(c)));
  else if(c.category==='product')act.append(btn(t('View'),'',()=>bridge.open(c.url)),btn(t('Check total'),'primary',()=>shopQuote(c)));
@@ -264,11 +289,19 @@ function render(data,append){
  if(data.quote&&!data.cards){openSheet('RoamWise price preview','Server-calculated; nothing is booked or paid.');drawQuote(data,data.pageUrl);return}
  const list=Array.isArray(data.cards)?data.cards:data.card?[data.card]:[];
  nextOffset=data.nextOffset===undefined?null:data.nextOffset;
+ if(!append)resultMeta(data,list.length);
  if(!list.length&&!append){cards=[];drawChips();errorState(data.found===false?'That listing is not public on RoamWise.':data.note||'No published RoamWise listing matched.');return}
  cards=append?cards.concat(list):list.slice(0,24);
  if(!append){filter='all';headline(cards)}
  drawChips();drawRail();
 }
+let footText=null;
+function resultMeta(d,n){
+ const bn=$('banner');if(d.fallback&&d.note){bn.textContent=d.note;bn.hidden=false}else{bn.hidden=true;bn.textContent=''}
+ const tot=Number(d.count).toLocaleString('en-IN');$('count').textContent=Number(d.count)>n?(lang==='hi'?tot+' में से '+n+' दिखाए गए':'Showing '+n+' of '+tot):'';
+ footText=typeof d.disclaimer==='string'&&d.disclaimer?d.disclaimer.slice(0,600):null;drawFoot();
+}
+function drawFoot(){$('foot').textContent=footText||t('Prices are previews until RoamWise confirms them. No room is held and nothing is paid here — bookings and purchases happen on roamwise.co.in only after you choose to go there.')}
 async function runSearch(_ui,name,args){
  last={name,args};loading(t('Searching RoamWise…'));
  try{const r=await bridge.call(name,args);render(parseResult(r))}catch(e){errorState(failText(e),()=>runSearch(null,name,args))}
@@ -355,13 +388,15 @@ function toolInput(args,name){if(name)last={name,args:args||{}};const q=args&&(a
 window.addEventListener('message',e=>{
  if(e.source!==parent||!e.data||e.data.jsonrpc!=='2.0')return;const m=e.data;
  if(m.id!==undefined&&pending.has(m.id)&&!m.method){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(new Error(m.error.message||'Request failed')):p.resolve(m.result);return}
+ if(m.id===1&&m.error&&!m.result){notify('ui/notifications/initialized',{});return}
  if(m.id===1&&m.result){const h=m.result.hostContext||{};pickLang(h.locale);setTheme(h.theme);setMode(h.displayMode);setInsets(h.safeAreaInsets);notify('ui/notifications/initialized',{});return}
  if(m.method==='ui/notifications/tool-input'){toolInput(m.params&&m.params.arguments,m.params&&m.params.name);return}
  if(m.method==='ui/notifications/tool-result'){render(parseResult(m.params));return}
  if(m.method==='ui/notifications/tool-cancelled'){errorState('Cancelled.');return}
  if(m.method==='ui/notifications/host-context-changed'){const h=m.params||{};pickLang(h.locale);if(h.theme)setTheme(h.theme);if(h.displayMode)setMode(h.displayMode);if(h.safeAreaInsets)setInsets(h.safeAreaInsets);return}
  if(m.method==='ui/resource-teardown'&&m.id!==undefined){post({jsonrpc:'2.0',id:m.id,result:{}});return}
- if(m.method==='ping'&&m.id!==undefined)post({jsonrpc:'2.0',id:m.id,result:{}});
+ if(m.method==='ping'&&m.id!==undefined){post({jsonrpc:'2.0',id:m.id,result:{}});return}
+ if(m.method&&m.id!==undefined)post({jsonrpc:'2.0',id:m.id,error:{code:-32601,message:'Method not found'}});
 });
 if(OA){
  pickLang(OA.locale);setTheme(OA.theme);setMode(OA.displayMode);setInsets(OA.safeArea&&OA.safeArea.insets);
@@ -378,7 +413,7 @@ function applyLang(){
  document.documentElement.lang=lang;
  $('q').placeholder=t('Search stays, villages, merch, routes…');$('qlabel').textContent=t('Search RoamWise');$('go').textContent=t('Search');
  $('prev').setAttribute('aria-label',t('Previous cards'));$('next').setAttribute('aria-label',t('Next cards'));$('expand').setAttribute('aria-label',t('Open full view'));
- $('foot').textContent=t('Prices are previews until RoamWise confirms them. No room is held and nothing is paid here — bookings and purchases happen on roamwise.co.in only after you choose to go there.');
+ drawFoot();
  more.textContent=t('Show more');
  if(cards.length){headline(cards);drawChips();drawRail()}else if(!rail.querySelector('.skeleton'))$('headline').textContent=t('Discover the extraordinary.');
  if(!$('net').hidden)netBanner();drawTray();

@@ -430,6 +430,113 @@
       },
       "buffer_asset": "6b30ac508612112007fe4033",
       "drive_backup": "1I6D3T79aQz97C3ctXP5qctUzky-935wJ"
+    },
+    {
+      "date": "2026-12-28",
+      "theme": "STAY",
+      "item": "milan-heights (Milan Heights, Milan Chowk, Almora; signed partner; restaurant + gaming zone; last featured 11 Dec in a trio)",
+      "cta": "https://roamwise.co.in/stays/almora/ (/stays/ still 404)",
+      "music": {
+        "title": "Lauh-Mukut Score: Crown of Fire",
+        "suno_id": "256905e7-455b-4dea-9fae-9523361a359c",
+        "section": "150s-175s"
+      },
+      "images": [
+        "media/destinations/almora.webp (Travelling Slacker, CC BY 2.0)",
+        "assets/property-photos/milan-heights-front.jpg",
+        "assets/property-photos/milan-heights-gaming.jpg",
+        "media/destinations/binsar.webp (solarshakti, CC BY 2.0)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b31fdc1cd21efd262ec2abf",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b31fdc2da623337d27ae17f",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b31fdc265381f754b8e9401",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "typefully_id": 13038779,
+          "status": "draft awaiting approval"
+        }
+      },
+      "buffer_asset": "6b31fdad3f34ab122830c91c",
+      "drive_backup": "1mcbVQMkl4p9FXWhAFHjbDPOvPjYgjgYg",
+      "notes": "Buffer already held 16 scheduled posts (limit 10), and every existing reminder shows 'trouble sending notifications to your mobile device'."
+    },
+    {
+      "date": "2026-12-29",
+      "theme": "SHOP",
+      "item": "2027 Packing List: Pahadi Edition range (auto-20261228-slogan-packing-list-2027: oversized tee ₹1,299, --hd hoodie ₹2,549, --kt kids' tee ₹749, --mg mug ₹649)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "MIDNIGHT OVERDRIVE (2027)",
+        "suno_id": "b8935882-ee97-4cfa-b88c-2ca54de51483",
+        "section": "155s-180s"
+      },
+      "images": [
+        "media/destinations/almora.webp (Travelling Slacker, CC BY 2.0)",
+        "shop mockups: mockup.jpg, mockup-hd.jpg, mockup-kt.jpg, mockup-mg.jpg"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b334f995a6ad1030a27440a",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b334f997cf40506c87d90ed",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b334f997ea0379e221df919",
+          "status": "draft awaiting approval"
+        },
+        "x": "not a Mon/Thu, no draft"
+      },
+      "buffer_asset": "6b334f836955cd125532e516",
+      "drive_backup": "1a3A2wJks3kK8HPCjHw6HjElQEeDBBKxZ",
+      "notes": "Buffer already held 14 scheduled posts (limit 10); existing reminders still show 'trouble sending notifications to your mobile device'."
+    },
+    {
+      "date": "2026-12-30",
+      "theme": "STAY PARTNERS JOIN",
+      "item": "partner-join (angle: apply free in ~3 min, Nomad Match long stays 15 days-3 months, creator stays Sun-Thu nights, guest payments via RoamWise)",
+      "cta": "https://roamwise.co.in/partner/join/",
+      "music": {
+        "title": "Myar Pahad II: Ghar Aa (म्यर पहाड़: घर आ)",
+        "suno_id": "f58aed24-8c1c-4d87-88d3-1057d9b6cd0a",
+        "section": "150s-175s"
+      },
+      "images": [
+        "assets/property-photos/big-bro-sunset-lounge.webp",
+        "assets/property-photos/woodbook-cottages.webp",
+        "assets/property-photos/woodbook-room-window.webp",
+        "assets/property-photos/corbett-jungle-view-front.jpg",
+        "assets/property-photos/woodbook-snow.webp (blurred CTA bg)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b34a0eeea7c68aecbfa9193",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b34a0ef131484acae5a8f6a",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b34a0eff825697b229e767f",
+          "status": "draft awaiting approval"
+        },
+        "x": "not a Mon/Thu, no draft"
+      },
+      "buffer_asset": "6b34a0ca18d990040cb36424",
+      "drive_backup": "1xGekfomigq3jF8SxIyREd9B0YWNBZlts",
+      "notes": "Buffer already held 12 scheduled posts (limit 10), all still showing 'trouble sending notifications to your mobile device'."
     }
   ]
 }

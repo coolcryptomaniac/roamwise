@@ -390,6 +390,13 @@ function genPdf(sample){
           pdf.textWithLink('MapmyIndia  ->  tap to open',44,ly,{url:mmU}); ly+=15;
           pdf.textWithLink('OpenStreetMap  ->  tap to open',44,ly,{url:osU}); ly+=15;
         }catch(e){ /* best-effort, ignore */ }
+        // Live road time from the traveller's city, if the itinerary screen fetched one (Mappls; attribution required).
+        var rd=window._lastItin&&window._lastItin.road;
+        if(rd&&rd.ok){ ly+=6; pdf.setTextColor(INK); pdf.setFont('helvetica','bold'); pdf.setFontSize(10.5);
+          pdf.text(String('Road time: '+rd.from+' to '+rd.to+', '+rd.text+' by road ('+rd.km+' km)').replace(/[^\x20-\x7E]/g,''),44,ly); ly+=14;
+          pdf.setFont('helvetica','normal');
+          try{ pdf.setTextColor(30,90,200); pdf.textWithLink('\u00a9 MAPPLS  ->  mappls.world',44,ly,{url:'https://mappls.world'}); }catch(e){ /* best-effort */ }
+          ly+=15; }
         if(evHit.length){ ly+=6; pdf.setTextColor(TH.acc[0],TH.acc[1],TH.acc[2]);
           pdf.text('Event nearby during your dates: '+evHit[0].n,44,ly); }
         foot(pn);
