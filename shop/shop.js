@@ -183,12 +183,28 @@
     const out = SP.correct(ws, vocab, has);
     return out ? out.join(' ') : null;
   }
+  function scopeName() {
+    const cat = CATS.find(([k]) => k === state.cat), pr = PRICES.find(([k]) => k === state.price);
+    if (state.cat !== 'all' && cat) return cat[2];
+    if (state.col !== 'all' && COLS[state.col]) return COLS[state.col].replace(/^[^\p{L}\p{N}]+\s/u, '');
+    return pr ? pr[1] : 'this filter';
+  }
   function visible() {
     let q = state.q.toLowerCase().trim();
     const keep = (p, qq) => (state.cat === 'all' || p.cat === state.cat) && (state.col === 'all' || p.collection === state.col) && inBand(p, state.price) && (!qq || matches(p, qq));
     let list = state.products.filter((p) => keep(p, q));
     state.fixed = null;
     if (q && !list.length) { const fx = correct(q); if (fx) { const alt = state.products.filter((p) => keep(p, fx)); if (alt.length) { list = alt; state.fixed = fx; q = fx; } } }
+    /* Search the whole shop (31 Dec 2026): a search typed while a chip is on (e.g. "hoodie" inside Joggers & shorts)
+       used to show "Nothing matches" even though hundreds of items match. Like Amazon/Flipkart, fall back to every
+       category and say so in the heading; the chip is kept, so clearing the search returns to it. */
+    state.widened = null;
+    if (q && !list.length && (state.cat !== 'all' || state.col !== 'all' || state.price !== 'all')) {
+      const wide = (qq) => state.products.filter((p) => matches(p, qq));
+      let alt = wide(q), fx = null;
+      if (!alt.length) { fx = correct(q); if (fx) alt = wide(fx); }
+      if (alt.length) { list = alt; state.widened = scopeName(); if (fx) { state.fixed = fx; q = fx; } }
+    }
     const pop = (p) => (p.pop < 0 ? 999 : p.pop);
     if (state.sort === 'low') list = list.sort((a, b) => a.pricePaise - b.pricePaise);
     else if (state.sort === 'high') list = list.sort((a, b) => b.pricePaise - a.pricePaise);
@@ -220,6 +236,7 @@
       if (state.cat !== 'all' && cat) bits.push(cat[1] + ' ' + cat[2]);
       if (state.col !== 'all' && COLS[state.col]) bits.push(COLS[state.col]);
       if (state.q.trim()) bits.push(state.fixed ? 'Showing results for “' + state.fixed + '” (no match for “' + state.q.trim() + '”)' : '“' + state.q.trim() + '”');
+      if (state.widened) { bits.length = 0; bits.push((state.fixed ? 'Showing results for “' + state.fixed + '”' : '“' + state.q.trim() + '”') + ' in the whole shop (none in ' + state.widened + ')'); }
       if (!bits.length && filtered) { const pr = PRICES.find(([k]) => k === state.price); if (pr) bits.push(pr[1]); }
       h.textContent = bits.length ? bits.join(' · ') : (ONLY ? 'Shop the range' : 'Shop the drop');
     }
@@ -407,7 +424,15 @@
     const inBag = ONLY ? groupIn(bag.get().filter((l) => !(l.id === cur.id && l.variant === size))) : 0;
     const total = money(unit(cur, qty + inBag) * qty);
     $('pv-buy').textContent = size ? 'Buy now · ' + total : 'Choose a size';
-    $('pv-buy').disabled = !size; $('pv-add').disabled = !size;
+    /* 31 Dec 2026: "Choose a size" stays tappable (it is pinned to the bottom of the sheet on phones) and points the
+       shopper at the sizes, Myntra/Flipkart-style, instead of being a dead grey button. */
+    $('pv-buy').classList.toggle('needs-size', !size); $('pv-add').disabled = !size;
+    $('pv-sizes').classList.remove('nudge');
+  }
+  function nudgeSize() {
+    const box = $('pv-sizes'); box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
+    try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* old browsers */ }
+    const first = box.querySelector('button:not([disabled])'); if (first) first.focus({ preventScroll: true });
   }
   $('pv-minus').addEventListener('click', () => { qty = Math.max(1, qty - 1); sync(); });
   $('pv-plus').addEventListener('click', () => { qty = Math.min(cur.maxQty, qty + 1); sync(); });
@@ -416,7 +441,7 @@
     $('pv-add').textContent = '✓ Added'; setTimeout(() => { $('pv-add').textContent = 'Add to bag'; }, 1400);
     $('bag-open').classList.remove('bump'); void $('bag-open').offsetWidth; $('bag-open').classList.add('bump');
   });
-  $('pv-buy').addEventListener('click', () => buyNow(cur.id, size, qty));
+  $('pv-buy').addEventListener('click', () => { if (!size) { nudgeSize(); return; } buyNow(cur.id, size, qty); });
   function buyNow(id, variant, n) {
     const p = find(id); if (!p || !variant) return;
     count(id);
