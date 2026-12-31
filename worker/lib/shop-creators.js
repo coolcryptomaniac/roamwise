@@ -47,8 +47,7 @@ export const deskLink = async (env, nowMs) => API + '/shop/creators/desk?t=' + e
  *   approve   every check passed
  *   waitlist  the city already has its ambassador
  *   review    something a person should look at (small or unknown following, repeat application, odd details)
- * With the auto-approve switch on (shop-creators/config.json, default OFF) an "approve" verdict is approved at once
- * and the creator is emailed their code; everything else waits for the founder as before. Approval only ever gives
+ * Screening is advisory only: follower counts do not prove account control; all applications require the founder\'s evidence review even when the legacy auto switch is enabled. Approval only ever gives
  * the city seat and the follower code. RoamWise Cash is still credited from the desk after the posts are counted. */
 const CONFIG = 'shop-creators/config.json';
 export const SCREEN = Object.freeze({ minFollowers: 1000, minAbout: 40 });
@@ -81,6 +80,7 @@ export function triage(a, { creators = [], earlier = [], verified = null, minFol
   if (followers == null) reasons.push('Follower count not given');
   else if (followers < minFollowers) reasons.push('Under ' + minFollowers.toLocaleString('en-IN') + ' followers (' + followers.toLocaleString('en-IN') + ')');
   if (verified != null && said != null && said > verified * 1.5 && said - verified > 500) reasons.push('Said ' + said.toLocaleString('en-IN') + ' followers, Instagram shows ' + verified.toLocaleString('en-IN'));
+  if (verified == null) reasons.push('Follower count is not independently verified');
   if (String(a.about || '').length < SCREEN.minAbout) reasons.push('Wrote very little about themselves');
   return { verdict: reasons.length ? 'review' : 'approve', followers, verified: verified != null, reasons: reasons.length ? reasons : ['Passed every check' + (verified != null ? ' (followers confirmed on Instagram)' : ' (follower count is their own figure)')] };
 }
@@ -98,7 +98,7 @@ const welcomeText = (a, code, space) => 'Hi ' + a.name.split(' ')[0] + '! 馃彅锔
 /* The one place an application becomes a creator: seat + personal code. Returns the code. */
 async function approveApplication(env, d, a, now, how) {
   const code = await addCreatorCode(env, { name: a.name, creatorId: a.id, pct: TERMS.followerPct });
-  d.creators[a.id] = { id: a.id, name: a.name, email: a.email, phone: a.phone, city: a.city, cityKey: cityKey(a.city), handle: a.handle, code, status: 'active', since: now.toISOString(), approvedBy: how, sales: [], months: {} };
+  d.creators[a.id] = { id: a.id, name: a.name, email: a.email, phone: a.phone, city: a.city, cityKey: cityKey(a.city), handle: a.handle, code, status: 'active', since: now.toISOString(), approvedBy: how, ownershipReview: { method: 'founder-attested', at: now.toISOString() }, sales: [], months: {} };
   await writeStore(env, d);
   return code;
 }
@@ -223,23 +223,12 @@ export async function handleCreators(request, env, path, deps = {}) {
     const app = { id, ...a, at: now.toISOString(), waitlist: !!taken };
     app.triage = triage(app, { creators: Object.values(d.creators), earlier: await listApplications(env), verified: await (deps.igFollowers || igFollowers)(env, a.handle), minFollowers: cfg.minFollowers });
     await env.RECORDS.put('shop-creators/applications/' + id + '.json', JSON.stringify(app), { httpMetadata: { contentType: 'application/json' } });
-    if (cfg.auto && app.triage.verdict === 'approve') {
-      try {
-        const code = await approveApplication(env, d, app, now, 'auto');
-        const text = welcomeText(app, code, await spaceLink(env, app.id, nowMs)).replace(/\*/g, '') + '\n\nMohit Pandey\nFounder, RoamWise';
-        const mail = await (deps.sendMail || sendMail)(env, { to: a.email, subject: 'Welcome to the RoamWise Creator Circle, ' + a.name.split(' ')[0], text,
-          html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' }).catch(() => ({ ok: false }));
-        await (deps.alertFounder || alertFounder)(env, { subject: 'Creator approved automatically: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' is now the ambassador for ' + a.city + '. Code ' + code + '.',
-          text: ['Approved automatically because every check passed.', 'Name: ' + a.name, 'City: ' + a.city, 'Instagram: @' + a.handle + ' 路 followers: ' + (app.triage.followers == null ? 'not given' : app.triage.followers) + (app.triage.verified ? ' (confirmed on Instagram)' : ' (their own figure)'), 'Email: ' + a.email, 'Mobile: ' + a.phone, 'Code: ' + code,
-            mail && mail.ok ? 'Welcome email sent.' : 'The welcome email could NOT be sent: please message them yourself.', '', 'To end this partnership, open the creator desk:', await deskLink(env, nowMs), '', 'One thing to do by hand: switch Pro on for ' + a.email + ' in RW Admin once they have registered.'].join('\n'), link: await deskLink(env, nowMs) });
-        return json({ ok: true, waitlist: false, approved: true, message: 'Welcome to the Creator Circle! You are our ambassador for ' + a.city + '. Your code and next steps are on their way to ' + a.email + '.' });
-      } catch (_) { /* fall through: the founder approves by hand */ }
-    }
+    // Never grant a seat from a metric check: account control is a separate founder decision.
     try {
       const approve = API + '/shop/creators/approve?a=' + id + '&t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-approve', id, nowMs + 60 * 86400000));
       await (deps.alertFounder || alertFounder)(env, { subject: 'Creator application: ' + a.name + ' (' + a.city + ')', short: '@' + a.handle + ' applied for ' + a.city + (taken ? ' (seat taken: waitlist)' : '') + '.',
         text: ['Automatic check: ' + ({ approve: 'looks good to approve', review: 'please look before approving', waitlist: 'waiting list' }[app.triage.verdict]) + ' 路 ' + app.triage.reasons.join('; '), '', 'Name: ' + a.name, 'City: ' + a.city + (taken ? ' (seat already held by ' + taken.name + ': waitlist)' : ' (seat free)'), 'Instagram: @' + a.handle + ' 路 followers: ' + (a.followers || 'not given'), 'Email: ' + a.email, 'Mobile: ' + a.phone, 'About: ' + (a.about || 'none'), '',
-          'Look at their profile, then approve:', approve, '', 'Creator desk (monthly credits):', await deskLink(env, nowMs), '', 'Every application stays in Admin > People Hub > Circle & money: ' + SITE + '/admin/people/#money'].join('\n'), link: approve });
+          'Confirm control of the declared profile via voluntary proof, then approve:', approve, '', 'Creator desk (monthly credits):', await deskLink(env, nowMs), '', 'Every application stays in Admin > People Hub > Circle & money: ' + SITE + '/admin/people/#money'].join('\n'), link: approve });
     } catch (_) { /* stored; the desk still works */ }
     return json({ ok: true, waitlist: !!taken, message: taken ? 'Thank you! ' + a.city + ' already has its ambassador, so you are first on the waiting list.' : 'Thank you! Mohit will look at your profile and write to you within two days.' });
   }
@@ -255,7 +244,8 @@ export async function handleCreators(request, env, path, deps = {}) {
     if (d.creators[id]) return page('Already approved', '<p>' + esc(d.creators[id].name) + ' is the ambassador for ' + esc(d.creators[id].city) + '. Code: <b>' + esc(d.creators[id].code) + '</b></p><p><a class="btn" href="' + esc(await deskLink(env, nowMs)) + '">Open the creator desk</a></p>');
     const taken = active(d).find((c) => c.cityKey === cityKey(a.city));
     if (taken) return page('City taken', '<p>' + esc(a.city) + ' already has ' + esc(taken.name) + '. End that partnership on the desk first, or ask ' + esc(a.name) + ' to take another city.</p>', 409);
-    if (!f) return page('Approve ' + a.name + '?', '<p>@' + esc(a.handle) + ' 路 ' + esc(a.city) + ' 路 ' + esc(a.email) + '</p><p>Approving gives them the ' + esc(a.city) + ' seat and a personal ' + Math.round(TERMS.followerPct * 100) + '% code. Nothing is credited yet.</p><form method="post" action="/shop/creators/approve"><input type="hidden" name="a" value="' + esc(id) + '"><input type="hidden" name="t" value="' + esc(t) + '"><button type="submit">Approve</button></form>');
+    if (!f) return page('Approve ' + a.name + '?', '<p>@' + esc(a.handle) + ' 路 ' + esc(a.city) + ' 路 ' + esc(a.email) + '</p><p>Approving gives them the ' + esc(a.city) + ' seat and a personal ' + Math.round(TERMS.followerPct * 100) + '% code. Nothing is credited yet.</p><form method="post" action="/shop/creators/approve"><input type="hidden" name="a" value="' + esc(id) + '"><input type="hidden" name="t" value="' + esc(t) + '"><p>Confirm the applicant controls this exact public account, not just its follower count. Use their private Creator Studio profile-control review or other consented proof; if unavailable, leave pending. No identity or payout approval is implied.</p><label><input type="checkbox" name="ownershipReviewed" value="yes" required> I personally reviewed evidence of account control and matching application details.</label><button type="submit">Approve</button></form>');
+    if (f.get('ownershipReviewed') !== 'yes') return page('Review required', '<p>Confirm the applicant controls the declared account before granting a seat. Return to the signed approval link.</p>', 422);
     const code = await approveApplication(env, d, { ...a, id }, now, 'founder');
     const msg = welcomeText(a, code, await spaceLink(env, id, nowMs));
     const digits = a.phone.replace(/\D/g, ''), wa = 'https://wa.me/' + (digits.length === 10 ? '91' + digits : digits) + '?text=' + encodeURIComponent(msg);
