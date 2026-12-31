@@ -43,7 +43,7 @@ export async function handleScreening(request, env, path, nowMs = Date.now(), de
   if (path === 'screen/catalogue' && request.method === 'GET') {
     const films = await Promise.all(SCREENINGS.map(async (s) => ({ id: s.id, title: s.title, tagline: s.tagline, poster: s.poster, language: s.language,
       rentPaise: s.rentPaise, rentHours: RENT_HOURS, ready: await ready(env, 'film', s.id) })));
-    return new Response(JSON.stringify({ films, subscriberPerk: 'Every film and every song in full quality, included with any RoamWise plan.' }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=120', ...CORS } });
+    return new Response(JSON.stringify({ films, subscriberPerk: 'Every film in the screening room and every song in full quality, included with any RoamWise plan. Lauh-Mukut is sold separately.' }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=120', ...CORS } });
   }
   if (path === 'screen/pass' && request.method === 'POST') {
     let b = {}; try { b = JSON.parse((await request.text()).slice(0, 500) || '{}'); } catch (_) { return json({ error: 'bad_request' }, 400); }

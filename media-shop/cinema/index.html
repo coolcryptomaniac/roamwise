@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0908">
+<meta name="robots" content="noindex">
+<title>Lauh-Mukut: The Iron Crown of Kumaon · RoamWise Cinema</title>
+<meta name="description" content="Watch Lauh-Mukut, a Kumaoni fantasy film by Mohit Pandey, and learn how it was made with AI tools in Almora.">
+<link rel="icon" href="/assets/img/roamwise-logo-176.webp">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
+<link rel="stylesheet" href="cinema.css">
+</head>
+<body>
+<header class="bar"><a href="/media-shop/">← Media shop</a><span id="who" translate="no"></span><button id="signout" class="link" type="button" hidden>Sign out</button></header>
+<main>
+  <section class="hero">
+    <p class="native" lang="kfy" translate="no">लौह-मुकुट</p>
+    <h1 translate="no">Lauh-Mukut</h1>
+    <p class="strap">The Iron Crown of Kumaon</p>
+    <p class="logline" id="logline"></p>
+    <p class="meta" id="meta"></p>
+  </section>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section id="stage" hidden aria-label="Player">
+    <div class="screen" id="screen">
+      <video id="video" playsinline disablepictureinpicture disableremoteplayback></video>
+      <span class="stamp" id="stamp" translate="no" aria-hidden="true"></span>
+      <p class="veil" id="veil" role="status" hidden></p>
+      <div class="controls" id="controls">
+        <button id="play" type="button" aria-label="Play">▶</button>
+        <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the film">
+        <span id="time">0:00</span>
+        <button id="mute" type="button" aria-label="Mute">🔊</button>
+        <select id="quality" aria-label="Picture quality"><option value="-1">Auto</option></select>
+        <button id="full" type="button" aria-label="Full screen">⛶</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="mine" hidden aria-labelledby="mineT"><h2 id="mineT">Yours to watch</h2><div id="mineList" class="list"></div></section>
+  <section id="notesBox" hidden aria-labelledby="notesT"><h2 id="notesT">Prompts and workflow notes</h2><button id="notesSave" class="btn ghost" type="button">Save my copy</button><pre id="notes" translate="no"></pre></section>
+
+  <section id="buy" aria-labelledby="buyT">
+    <h2 id="buyT">Choose what you want</h2>
+    <p class="muted" id="fest" hidden></p>
+    <div id="packs" class="packs" aria-live="polite"><p class="muted">Loading…</p></div>
+    <div id="checkout" class="card" hidden>
+      <h3 id="coTitle"></h3>
+      <div id="signin">
+        <p>Sign in first. What you buy stays on this account.</p>
+        <button class="btn" id="google" type="button">Continue with Google</button>
+        <details><summary>Use email and password</summary><form id="pwForm"><label>Email<input id="pwEmail" type="email" autocomplete="email" required></label><label>Password<input id="pwPass" type="password" autocomplete="current-password" required></label><button class="btn ghost" type="submit">Sign in</button></form></details>
+      </div>
+      <form id="payForm" hidden novalidate>
+        <label>Full name<input id="name" autocomplete="name" maxlength="80" required></label>
+        <label>Mobile number<input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="10-digit mobile" required></label>
+        <p class="muted">Your email appears faintly over the picture while you watch. One screen at a time.</p>
+        <button class="btn" id="pay" type="submit">Pay</button>
+      </form>
+      <p class="bad" id="err" role="alert"></p>
+    </div>
+  </section>
+
+  <section class="small"><h2>Good to know</h2>
+    <ul>
+      <li>The film plays for 48 hours from payment. The tutorial and notes stay open for one year.</li>
+      <li>Watch in Chrome, Edge, Firefox or Safari. An iPhone needs iOS 17.1 or later.</li>
+      <li>Your purchase is for you alone. Please don't copy, record or share it.</li>
+      <li>Trouble playing it? Write to <a href="mailto:founder@roamwise.co.in">founder@roamwise.co.in</a> with your order number.</li>
+    </ul>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/partner/config.js"></script>
+<script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
+<script src="player.js?v=20270101"></script>
+<script src="cinema.js?v=20270101"></script>
+</body>
+</html>
