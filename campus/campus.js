@@ -27,6 +27,7 @@
   /* Order: the campus tees, then the picks as tees, then mugs, hoodies, caps and the rest. */
   const rank = (p) => { const i = TYPES.indexOf(p.type), k = shelf(p) === 'picks' ? 1 : 0; return (i < 0 ? 9 : [0, 4, 3, 5, 2, 1, 6, 7][i]) * 100 + k * 50 + (k ? PICKS.indexOf(design(p)) : FEST.includes(design(p)) ? FEST.indexOf(design(p)) : 10); };
   const bands = [['u500', 'Under ₹500', 0, 499], ['500', '₹500–999', 500, 999], ['1000', '₹1,000+', 1000, 1e9]];
+  window.RW_FEST = { live, designs: FEST };
   window.RW_SHOP_ONLY = { bands, page: 'campus', first: 16, code: live ? 'KGP27' : '', unit, group, shelf, rank };
   /* "Under ₹500" buttons outside the product list press the same filter inside it. */
   /* A card shows only once its product is really on sale. */
@@ -42,6 +43,6 @@
   if (pre && Date.now() > CUT) pre.textContent = 'Orders placed now may reach you after 21 January. You can have them sent to your home address instead.';
   if (!live) {
     const o = document.getElementById('c-offer'); if (o) o.textContent = 'The student offer ended on 31 January 2027. The range is still on sale at the usual price.';
-    ['group', 'pass', 'coins', 'under500', 'fest'].forEach((id) => { const s = document.getElementById(id); if (s) s.hidden = true; });
+    ['group', 'pass', 'coins', 'under500', 'fest', 'share'].forEach((id) => { const s = document.getElementById(id); if (s) s.hidden = true; });
   }
 })();

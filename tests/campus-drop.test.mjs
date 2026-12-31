@@ -23,6 +23,15 @@ test('KGP27 fixed student prices and group tiers (every group item counts, acros
   assert.equal(total(['h', 1]), 2149);
   assert.equal(total(['pz', 1]), 1249 - 187, 'personalised tees keep their fee'); assert.equal(total(['st', 1]), 799, 'team range is never discounted');
 });
+test('kits: extra saving off the merch only, never below cost, and never on top of a group tier', () => {
+  const Y = 'book-yuga-the-silicon-age-compact', saved = cat.products.length; cat.products.push({ id: Y, type: 'Book', pricePaise: 34900 });
+  assert.equal(total(['t1', 1], ['m', 1], [Y, 1]), 1599); assert.equal(total(['m', 2], [Y, 1]), 1299); assert.equal(total(['t1', 1], ['c', 1]), 1449); assert.equal(total(['h', 1], ['m', 1]), 2499);
+  assert.equal(total(['t1', 1], ['m', 1]), 1298, 'no book, no kit'); assert.equal(total(['t1', 2], ['c', 2]), 2898, 'two kits');
+  assert.equal(total(['t1', 1], ['c', 1], ['m', 1], [Y, 1]), 799 + 749 + 499 + 349 - 99, 'one tee is used in one kit only');
+  assert.equal(total(['t1', 3], ['c', 2]), 749 * 3 + 699 * 2, 'five pieces: the group price instead');
+  const p = applyCampus(cart(['t1', 1], ['m', 1], [Y, 1]), cat, D); assert.equal(p.lines[2].discountPaise, 0, 'the book keeps its price'); assert.equal(p.lines.reduce((s, l) => s + l.discountPaise, 0), p.discountPaise);
+  cat.products.length = saved;
+});
 test('the campus price is chosen over the bulk price and never stacks', () => {
   const r = bestDiscount(cart(['t1', 50]), cat, [{ qty: 50 }], [D]);
   assert.equal(r.code, 'KGP27'); assert.equal(r.totalPaise, 64900 * 50);
