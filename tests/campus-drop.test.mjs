@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { webcrypto } from 'node:crypto';
+import vm from 'node:vm';
+import { returnBase } from '../worker/handlers/shop-order.js';
+import { PRODUCT_TYPES } from '../worker/lib/shop-engine-core.js';
 import { CAMPUS, applyCampus, bestDiscount, lookupCode, campusVia } from '../worker/lib/shop-discount.js';
 const C = createRequire(import.meta.url)('../campus/pass-desk/campus-pass.js');
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -46,4 +49,23 @@ test('passes: 100 unique one-use codes that fit the redeem box, CSV round trip, 
 test('the NMIMS desk counts only its own coupons now that a second campaign exists', () => {
   const h = read('nmims/pass-issuer/index.html');
   assert.match(h, /where\('partnership','==',U\.CAMPAIGN\)\.limit\(1\)/); assert.match(h, /if\(x\.partnership!==U\.CAMPAIGN\)return;total\+\+/);
+});
+
+const pageAt = (iso) => { const el = { hidden: false, textContent: '' }, c = { window: {}, document: { getElementById: () => el }, Date: class extends Date { static now() { return new Date(iso).getTime(); } } }; vm.createContext(c); vm.runInContext(read('campus/campus.js'), c); return c.window.RW_SHOP_ONLY; };
+test('campus page shows exactly the prices the server charges, and stops when the offer ends', () => {
+  const on = pageAt('2027-01-22T10:00:00+05:30'), off = pageAt('2027-02-02T10:00:00+05:30');
+  assert.equal(on.code, CAMPUS.code); assert.equal(off.code, '');
+  for (const [k, tiers] of Object.entries(CAMPUS.fixed)) for (const [min, paise] of tiers) assert.equal(on.unit({ type: PRODUCT_TYPES[k].label, auto: true, pricePaise: 114900 }, min), paise, k + ' ' + min);
+  assert.equal(on.unit({ type: 'Oversized hoodie', auto: true, pricePaise: 254900 }, 1) / 100, total(['h', 1]));
+  assert.equal(on.unit({ type: 'Classic round-neck tee', auto: false, pricePaise: 124900 }, 1), 124900, 'personal prints show their full price');
+  assert.equal(off.unit({ type: 'Classic round-neck tee', auto: true, pricePaise: 114900 }, 1), 114900);
+});
+test('after payment only campus orders return to the campus page', () => {
+  assert.equal(returnBase({ page: 'campus' }), 'https://roamwise.co.in/campus/');
+  for (const b of [{}, null, { page: 'https://evil.example/' }]) assert.equal(returnBase(b), 'https://www.roamwise.co.in/shop/');
+});
+test('campus page carries every element the shared shop scripts use, and the main shop does not switch to campus mode', () => {
+  const h = read('campus/index.html'), ids = new Set([...h.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+  for (const id of ['grid', 'count', 'empty', 'q', 'sort', 'cats', 'cols', 'pv', 'pv-sizes', 'buy', 'buy-form', 'buy-code', 'buy-pay', 'bag-open', 'orders-open', 'dock', 'dock-go', 'req', 'req-form']) assert.ok(ids.has(id), id);
+  assert.ok(h.indexOf('campus.js') < h.indexOf('/shop/shop.js')); assert.doesNotMatch(read('shop/index.html'), /campus\.js/);
 });

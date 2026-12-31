@@ -1,0 +1,26 @@
+/* Campus shop page (31 Dec 2026). Product cards, sheets and checkout keep the main shop's styles (/shop/shop.css). */
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+.campus .top{flex-wrap:nowrap}.campus .top .logo{margin-right:auto}
+.campus main>section{padding:clamp(28px,5vw,52px) 0;border-top:1px solid var(--line)}
+.campus h2{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+.campus main p{max-width:62ch;line-height:1.6}
+.campus .c-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(20px,4vw,52px);align-items:center;border-top:0;padding-top:20px}
+.c-hero h1{font-size:clamp(42px,7vw,84px);line-height:1;letter-spacing:-.02em;margin:0 0 18px}
+.c-hero h1 em{font-style:normal;color:var(--gold)}
+.c-hero img{width:100%;height:auto;border-radius:22px;display:block}
+.c-price{font-size:22px}.c-price b{color:var(--gold)}.c-price small{font-size:15px;color:var(--t2)}
+.campus .btn{display:inline-block;text-decoration:none}
+.c-btns{display:flex;flex-wrap:wrap;gap:10px}
+.c-jump{display:flex;flex-wrap:wrap;gap:4px 20px;padding:0 0 20px}.c-jump a{color:var(--gold);padding:8px 0;text-underline-offset:4px}
+.campus .catbar{margin-top:0;position:static}
+.c-tools{margin:8px 0 14px}
+.c-two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,60px);align-items:start}
+.campus table{width:100%;border-collapse:collapse;font-size:17px}
+.campus main td,.campus main th{text-align:left;padding:12px 4px;border-bottom:1px solid var(--line)}
+.campus main th{color:var(--t2);font-size:15px;font-weight:600}.campus main td:last-child{font-weight:800;font-variant-numeric:tabular-nums}
+.campus del{color:var(--t2);font-weight:500;font-size:.78em}
+.campus details{border-bottom:1px solid var(--line);padding:14px 0;max-width:72ch}.campus summary{cursor:pointer;font-weight:700;font-size:17px}
+.campus .foot p{max-width:70ch}
+.campus :is(a,button,summary):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:720px){.campus .c-hero,.c-two{grid-template-columns:1fr}.campus .grid{grid-template-columns:1fr 1fr;gap:10px}.campus .card .info{padding:10px}.campus .card .row{flex-wrap:wrap}.c-hero img{aspect-ratio:5/4;object-fit:cover}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
