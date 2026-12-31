@@ -55,7 +55,7 @@
   async function qr(text, px) {
     if (!window.QRCode) await script('/vendor/qrcodejs/1.0.0/qrcode.min.js');
     const box = el('div'); new window.QRCode(box, { text, width: px, height: px, correctLevel: window.QRCode.CorrectLevel.M });
-    return box.querySelector('canvas');
+    const c = el('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(box.querySelector('canvas'), 0, 0); return c; // a copy: the library hides its own canvas later
   }
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   async function story(to) {
@@ -82,7 +82,7 @@
     } catch (_) { say('Could not make the picture. Please copy the link instead.'); }
   }
   async function showQr() {
-    try { const c = await qr(link(''), 480), box = $('share-qr'); c.style.display = 'block'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR code for ' + link('')); box.replaceChildren(c); box.hidden = false; say('Let a friend scan this from your screen.'); } catch (_) { say('The QR could not load. Please copy the link instead.'); }
+    try { const c = await qr(link(''), 480), box = $('share-qr'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR code for ' + link('')); box.replaceChildren(c); box.hidden = false; say('Let a friend scan this from your screen.'); } catch (_) { say('The QR could not load. Please copy the link instead.'); }
   }
   async function copy() { try { await navigator.clipboard.writeText(link('')); say('Link copied.'); } catch (_) { say(link('')); } }
 
