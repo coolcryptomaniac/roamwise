@@ -23,7 +23,7 @@ import { identify } from './referrals.js';
 import { requireAdmin } from './company-ledger.js';
 import { payoutsReady, pBase, pHeaders } from './stay-finance.js';
 import { reserveForRun, releaseRun, settleRun } from '../lib/earnings-core.js';
-import { DEFAULT_CONFIG, cleanConfig, cleanPayee, maskPan, payeeHint, buildLines, runTotals, ledgerCsv, istMonthOf, istDayOf, transferIdFor, railFor } from '../lib/payrun-core.js';
+import { DEFAULT_CONFIG, cleanConfig, cleanPayee, maskPan, payeeHint, buildLines, runTotals, previewReadiness, ledgerCsv, istMonthOf, istDayOf, transferIdFor, railFor } from '../lib/payrun-core.js';
 
 const FOUNDER = 'founder@roamwise.co.in';
 const rs = (n) => 'Rs ' + Number(n || 0).toLocaleString('en-IN');
@@ -195,7 +195,11 @@ export async function handlePayrun(request, env, path, nowMs = Date.now(), deps 
   }
   if (path === 'admin/payrun/preview') {
     const { accts, payees } = await snapshot(env), lines = buildLines({ accounts: accts, payees, config: cfg, nowMs });
-    return json({ ok: true, month: istMonthOf(nowMs), lines, totals: runTotals(lines) });
+    const month = istMonthOf(nowMs);
+    return json({ ok: true, month, lines, totals: runTotals(lines), review: {
+      ...previewReadiness(lines), switchEnabled: cfg.enabled, mode: cfg.mode, providerConfigured: payoutsReady(env),
+      existingRun: !!(await getJ(env, 'payrun:' + month)), readOnly: true
+    } });
   }
   if (path === 'admin/payrun/run') {
     if (!cfg.enabled) return json({ error: 'switched_off', message: 'Turn monthly payouts on first.' }, 409);
