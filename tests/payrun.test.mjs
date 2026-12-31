@@ -116,3 +116,36 @@ test('automatic limit: up to Rs 50,000 per person goes by itself, more waits; th
   assert.equal(railFor({ account: '1', ifsc: 'X' }, RAIL_MAX.imps), 'imps'); assert.equal(railFor({ account: '1', ifsc: 'X' }, RAIL_MAX.imps + 1), 'neft');
   assert.equal(cleanConfig({ autoRunCap: 75000.4 }).autoRunCap, 75000); assert.equal(cleanConfig({ autoRunCap: -5 }).autoRunCap, 200000);
 });
+
+test('payout preflight is read-only, separates held gross and approval net, and excludes shop wallet credit', async () => {
+  const env = { RW_KV: kv() };
+  for (const [hash, amount, payee] of [
+    ['ha', 6000, { pan: 'ABCDE1234F', upi: 'aa@okaxis', verified: true }],
+    ['hb', 60000, { pan: 'ABCDE1234F', upi: 'bb@okaxis', verified: true }],
+    ['hc', 200, null],
+  ]) {
+    let a = emptyAccount(hash + '@x.com', 'creator', hash);
+    for (let i = 0, remaining = amount; remaining > 0; i++) {
+      const value = Math.min(10000, remaining);
+      a = addEarning(a, { id: 'test-' + hash + '-' + i, amount: value }, Date.UTC(2026, 9 - i, 10)).account;
+      remaining -= value;
+    }
+    await env.RW_KV.put('earn:' + hash, JSON.stringify(a));
+    if (payee) await env.RW_KV.put('earnpayee:' + hash, JSON.stringify(payee));
+  }
+  await env.RW_KV.put('wallet:unused', JSON.stringify({ cash: 2000 }));
+  const before = [...env.RW_KV.m];
+  let sent = 0;
+  const req = new Request('https://api/admin/payrun/preview', { method: 'POST', body: '{}' });
+  const deps = { requireAdmin: async () => ({ uid: 'root' }), fetch: async () => { sent++; throw Error('must not call provider'); }, sendMail: async () => { sent++; } };
+  const result = await (await handlePayrun(req, env, 'admin/payrun/preview', DEC5, deps)).json();
+  assert.deepEqual(result.review, {
+    eligible: { people: 1, net: 6000 }, approval: { people: 1, net: 54000 }, held: { people: 1, gross: 200 },
+    reasons: { above_auto_limit: 1, below_minimum: 1 }, switchEnabled: false, mode: 'auto', providerConfigured: false, existingRun: false, readOnly: true
+  });
+  assert.deepEqual([...env.RW_KV.m], before);
+  assert.equal(sent, 0);
+  await env.RW_KV.put('payrun:2026-12', JSON.stringify({ month: '2026-12', lines: [] }));
+  const again = await (await handlePayrun(new Request('https://api/admin/payrun/preview', { method: 'POST', body: '{}' }), env, 'admin/payrun/preview', DEC5, deps)).json();
+  assert.equal(again.review.existingRun, true);
+});
