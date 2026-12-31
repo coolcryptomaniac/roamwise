@@ -35,6 +35,7 @@
     ['squad', '👯', 'Squad', 'SQUAD GOALS', 'One trip. Many memories.', ['CAPTAIN', 'CREW', 'CREW', 'CREW']],
     ['friendship', '🤝', 'Friends', 'BEST FRIENDS', 'Since school', ['BEST', 'FRIENDS']],
     ['trip', '🏔', 'Trip', 'KUMAON TRIP 2026', 'Altitude: high. Mood: higher.', ['TRIP LEAD', 'NAVIGATOR', 'SNACK MANAGER', 'PHOTOGRAPHER']],
+    ['fest', '🎸', 'College fest', 'FEST SQUAD 2027', 'Four nights. Zero sleep.', ['FRONT ROW HEAD', 'FOOD STALL MINISTER', 'DJ REQUESTS DEPT', 'LOST AGAIN']],
     ['baby', '👶', 'New baby', 'HELLO WORLD', 'Arrived with love', ['NEW DAD', 'NEW MOM', 'BIG SIS', 'BIG BRO']],
     ['diwali', '🪔', 'Diwali', 'HAPPY DIWALI', 'Light, love and laddoos', ['PAPA', 'MUMMY', 'MINI ME', 'LITTLE ONE']],
     ['holi', '🎨', 'Holi', 'HOLI HAI!', 'Bura na mano', null],
@@ -53,7 +54,7 @@
   const GARMENTS = [['Black', '#141414', 0], ['Navy Blue', '#1f2a4d', 0], ['Maroon', '#6b1a2a', 0], ['Bottle Green', '#1e4d36', 0], ['White', '#f7f7f5', 1], ['Off White', '#efe9dc', 1],
     ['Lavender', '#c9b8e8', 1], ['Baby Pink', '#f6c8d4', 1], ['Grey Melange', '#b9b9bd', 1], ['Baby Blue', '#b9d8f2', 1]];
   const DARK_INK = new Set(['#151515', '#1f2a4d', '#7a1f2e']);
-  const STYLES = [['photo', 'Photo'], ['bold', 'Bold type'], ['retro', 'Retro']];
+  const STYLES = [['photo', 'Photo'], ['poster', 'Film poster'], ['bold', 'Bold type'], ['retro', 'Retro']];
   const $ = (id) => document.getElementById(id);
   const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
   const FONT = 'Outfit, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
@@ -105,6 +106,23 @@
       return;
     }
     const cx = W / 2, maxW = W * 0.9;
+    if (d.style === 'poster' && d.photo) { // the photo melts into the cloth, then title, names and a credit line, like a film poster
+      const ph = H * 0.68, off = document.createElement('canvas'); off.width = W; off.height = ph;
+      const o = off.getContext('2d'), k = Math.max(W / d.photo.width, ph / d.photo.height), iw = d.photo.width * k, ih = d.photo.height * k;
+      o.drawImage(d.photo, (W - iw) / 2, (ph - ih) / 2.6, iw, ih);
+      o.globalCompositeOperation = 'destination-in';
+      for (const [x0, y0, x1, y1, a, b] of [[0, 0, W, 0, 0.12, 0.88], [0, 0, 0, ph, 0.07, 0.66]]) {
+        const g = o.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(a, '#000'); g.addColorStop(b, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = g; o.fillRect(0, 0, W, ph);
+      }
+      ctx.drawImage(off, 0, 0);
+      let y = H * 0.57;
+      if (d.name) y = line(ctx, 'STARRING ' + d.name.toUpperCase(), cx, y, maxW * 0.86, W * 0.05, 700, FONT, cream, { shadow: true, gap: 1.3 });
+      y = line(ctx, d.head, cx, y, maxW, W * 0.2, 900, FONT, c, { shadow: true, gap: 1.06 });
+      if (d.small) y = line(ctx, d.small, cx, y + H * 0.005, maxW, W * 0.06, 500, FONT, cream, { gap: 1.35 });
+      line(ctx, (d.date ? d.date + ' · ' : '') + 'NO SLEEP · NO REGRETS · NOW SHOWING EVERYWHERE', cx, y + H * 0.004, maxW * 0.9, W * 0.032, 600, FONT, c);
+      return;
+    }
+    if (d.style === 'poster') d = { ...d, style: 'bold' };
     if (d.style === 'photo' && !d.photo) d = { ...d, style: 'bold' }; // no photo yet: big type reads better
     if (d.style === 'photo') {
       let y = H * 0.03;
@@ -174,7 +192,9 @@
     const h = el('h2', '', 'Make it personal ✨'); h.id = 'pz-title';
     card.append(x, h, el('p', 'muted small', 'Your photo, names and wishes on a tee, hoodie or mug. Printed just for you, delivered in about a week.'));
     const occ = el('div', 'pz-occ'); occ.setAttribute('role', 'radiogroup'); occ.setAttribute('aria-label', 'Occasion');
-    OCC.forEach((o) => { const b = el('button', 'pz-chip', o[1] + ' ' + o[2]); b.type = 'button'; b.dataset.k = o[0]; b.setAttribute('aria-pressed', String(o === st.occ)); b.addEventListener('click', () => pickOcc(o)); occ.append(b); });
+    /* the campus page shows student occasions first */
+    const FIRST = ['fest', 'squad', 'friendship', 'farewell', 'trip', 'birthday', 'couple', 'custom'];
+    (window.RW_SHOP_ONLY ? [...FIRST.map((k) => OCC.find((o) => o[0] === k)), ...OCC.filter((o) => !FIRST.includes(o[0]))] : OCC).forEach((o) => { const b = el('button', 'pz-chip', o[1] + ' ' + o[2]); b.type = 'button'; b.dataset.k = o[0]; b.setAttribute('aria-pressed', String(o === st.occ)); b.addEventListener('click', () => pickOcc(o)); occ.append(b); });
     cv = el('canvas', 'pz-cv'); cv.setAttribute('aria-label', 'Preview of your design');
     const prev = el('div', 'pz-prev'); prev.append(cv);
     const form = el('div', 'pz-form');
@@ -205,6 +225,7 @@
   }
   function pickOcc(o) {
     st.occ = o; st.head = o[3]; st.small = o[4];
+    if (o[0] === 'fest') { st.style = 'poster'; sheet.querySelectorAll('.pz-chip[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === 'poster'))); }
     sheet.querySelectorAll('.pz-chip[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === o[0])));
     ['head', 'small'].forEach((k) => { $('pz-' + k).value = st[k]; });
     st.members = o[5] ? o[5].map((role, i) => ({ role, name: '', type: /MINI|LITTLE|BIG|BABY|KID|ELF$/.test(role) && i > 1 ? 'kids-tee' : st.type, on: i < 2 || o[0] === 'family' })) : [];
