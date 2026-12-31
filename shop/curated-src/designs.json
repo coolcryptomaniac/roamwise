@@ -7660,6 +7660,122 @@
     "tote-bag",
     "cap"
    ]
+  },
+  {
+   "id": "auto-20261231-campus-proxy-laga-dena",
+   "src": "slogans/auto-20261231-campus-proxy-laga-dena.png",
+   "title": "Proxy Laga Dena",
+   "tagline": "Pahad bula rahe hain. For everyone whose attendance is being handled by a friend.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20261231-campus-attendance-low",
+   "src": "slogans/auto-20261231-campus-attendance-low.png",
+   "title": "Attendance Low. Altitude High.",
+   "tagline": "75 percent is a number. 3,000 metres is a feeling. For students who pick the ridge over the first bench.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20261231-campus-kharagpur-platform",
+   "src": "slogans/auto-20261231-campus-kharagpur-platform.png",
+   "title": "Kharagpur: 1,072 m of Platform",
+   "tagline": "One of the longest railway platforms in the world, and you still missed the train.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20261231-campus-my-cgpa",
+   "src": "slogans/auto-20261231-campus-my-cgpa.png",
+   "title": "My CGPA",
+   "tagline": "Chai, Ghoomna, Pahad, Aaram. The only CGPA worth discussing at home.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
   }
  ]
 }

@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { webcrypto } from 'node:crypto';
+import { CAMPUS, applyCampus, bestDiscount, lookupCode, campusVia } from '../worker/lib/shop-discount.js';
+const C = createRequire(import.meta.url)('../campus/pass-desk/campus-pass.js');
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const P = (id, type, rupees, extra = {}) => ({ id, type, auto: true, maxDiscount: 0.33, pricePaise: rupees * 100, ...extra });
+const cat = { products: [P('t1', 'Classic round-neck tee', 1149), P('t2', 'Classic round-neck tee', 1149), P('m', 'Black coffee mug (11 oz)', 649), P('h', 'Oversized hoodie', 2549), P('pz', 'Classic round-neck tee', 1249, { auto: undefined }), P('st', 'Classic round-neck tee', 799, { staff: true, maxDiscount: 0 })] };
+const cart = (...rows) => { const lines = rows.map(([id, qty]) => { const p = cat.products.find((x) => x.id === id); return { id, qty, unitPaise: p.pricePaise, linePaise: p.pricePaise * qty }; }); const s = lines.reduce((a, l) => a + l.linePaise, 0); return { lines, subtotalPaise: s, shippingPaise: 0, totalPaise: s }; };
+const D = { kind: 'campus', pct: 0.15, label: 'Campus price', code: 'KGP27' };
+const total = (...r) => applyCampus(cart(...r), cat, D).totalPaise / 100;
+
+test('KGP27 fixed student prices and group tiers (tees count across designs)', () => {
+  assert.equal(total(['t1', 1]), 799); assert.equal(total(['m', 1]), 499); assert.equal(total(['t1', 4]), 799 * 4);
+  assert.equal(total(['t1', 3], ['t2', 2]), 749 * 5); assert.equal(total(['t1', 10]), 6990); assert.equal(total(['t1', 25]), 649 * 25);
+  assert.equal(total(['m', 5]), 499 * 5, 'mugs do not count towards tee tiers');
+  assert.equal(total(['h', 1]), 2549 - 382, 'other items: 15% off');
+  assert.equal(total(['pz', 1]), 1249 - 187, 'personalised tees keep their fee'); assert.equal(total(['st', 1]), 799, 'team range is never discounted');
+});
+test('the campus price is chosen over the bulk price and never stacks', () => {
+  const r = bestDiscount(cart(['t1', 50]), cat, [{ qty: 50 }], [D]);
+  assert.equal(r.code, 'KGP27'); assert.equal(r.totalPaise, 64900 * 50);
+});
+test('KGP27 ends on 31 Jan 2027 and tags the partner', async () => {
+  const at = (s) => ({ now: () => new Date(s) });
+  assert.equal((await lookupCode({}, 'kgp27', at('2027-01-22T10:00:00+05:30'))).kind, 'campus');
+  assert.equal((await lookupCode({}, 'KGP27', at('2027-02-01T00:00:01+05:30'))).error, 'code_expired');
+  assert.equal(campusVia('KGP27'), 'awaaz'); assert.equal(campusVia('ROAMWISE10'), '');
+  assert.ok(CAMPUS.fixed['classic-tee'].every(([, p]) => p >= 64900), 'no tier under Rs 649');
+});
+test('campus designs: art on disk, on the campus shelf, no institution names', () => {
+  const ds = JSON.parse(read('shop/curated-src/designs.json')).designs.filter((d) => d.collection === 'campus');
+  assert.equal(ds.length, 4); assert.match(read('shop/shop.js'), /campus: '/);
+  for (const d of ds) { assert.ok(existsSync(new URL('../shop/curated-src/' + d.src, import.meta.url))); assert.doesNotMatch(d.title + d.tagline, /\bIIT\b|spring ?fest|awaaz/i); }
+  assert.doesNotMatch(read('campus/index.html').replace(/via=awaaz/g, ''), /\bIIT\b|spring ?fest|awaaz/i);
+});
+test('passes: 100 unique one-use codes that fit the redeem box, CSV round trip, cards', () => {
+  const b = C.batch((n) => webcrypto.getRandomValues(new Uint8Array(n)));
+  assert.equal(b.length, 100); assert.equal(new Set(b.map((c) => c.code)).size, 100);
+  for (const c of b) { assert.match(c.code, C.CODE_RE); assert.ok(c.code.length <= 32); }
+  assert.deepEqual(C.fromCsv(C.toCsv(b)), b); assert.throws(() => C.coupon('student', 91, new Uint8Array(8)), /range/);
+  const h = C.cardsHtml(b.slice(0, 2), () => '<svg></svg>'); assert.equal(h.split('class="card"').length, 3); assert.doesNotMatch(h, /SAMPLE\./);
+});
+test('the NMIMS desk counts only its own coupons now that a second campaign exists', () => {
+  const h = read('nmims/pass-issuer/index.html');
+  assert.match(h, /where\('partnership','==',U\.CAMPAIGN\)\.limit\(1\)/); assert.match(h, /if\(x\.partnership!==U\.CAMPAIGN\)return;total\+\+/);
+});
