@@ -31,3 +31,9 @@ The defaults treat creators and artists as professional fees and deduct nothing 
 6. Turn the switch on in Admin > Ledger > Monthly payouts.
 
 Until steps 1 to 4 are done, automatic mode simply emails the founder the list to pay by hand and asks for each bank reference.
+
+## Review-first reconciliation
+
+In Admin > Ledger > Monthly payouts, use **Preview** with the switch off. The review separates rule-eligible net, net needing approval and held gross. The provider-configured flag only checks presence of connection settings; it does not verify the provider, funds, KYC or CA classification. Preview uses the saved rules, not unsaved form edits. A preview is never a payout, approval, CSV export or new run; a flag warns if this month's run already exists.
+
+RoamWise Cash/shop credits are separate from bank-payable earnings. Do not convert promotional or Creator Circle shop credit into cash payouts, and do not enter a manual payment reference unless an actual transfer has been independently confirmed. Before activating transfers: reconcile paid orders, refunds and attribution; obtain CA review for tax classification, verify changed beneficiary details and bank/UPI; confirm KYC and provider setup, review maker-checker safeguards, and perform an authorized sandbox test. No incentive, subscription or featured placement promises are implied by a payout preview.
