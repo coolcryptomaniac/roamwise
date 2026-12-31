@@ -145,6 +145,22 @@ export const TUSK_FACTS = {
       validUntil: '2027-12-14'
     },
     {
+      id: 'spring-fest-2027',
+      title: 'Spring Fest 2027, IIT Kharagpur',
+      keys: ['spring fest', 'springfest', 'iit kharagpur', 'kgp fest', 'pronite', 'star nite'],
+      facts: [
+        'Dates: 21 to 24 January 2027 on the IIT Kharagpur campus. RoamWise is an independent guide, not the organiser.',
+        'Registration is ₹2,449 per person: 3 star night passes, shared hostel stay and the SF Kit, 21 to 25 January. Meals are extra. Cancel by 15 January 2027 for a 75% refund.',
+        'Star nights start at 7 pm at the Pronites Ground: Anubhav Night on 22 January, EDM Night on 23 January, Pal Night on 24 January. As of 1 January 2027 no artist was announced; never guess one.',
+        'Reach before 6 pm: the registration and stay desk is shut from 6 pm to 11 pm on fest nights. Carry a college ID.',
+        'Howrah to Kharagpur is about 2 hours by train. The fest runs free buses from Kharagpur station to campus, about 5 km.',
+        'The timetable is tentative. Official site: springfest.in. For a plan by taste, ask the RoamWise home page to plan my Spring Fest.'
+      ],
+      sources: ['https://springfest.in/accommodation', 'https://springfest.in/schedule', 'https://springfest.in/faq'],
+      checkedAt: '2027-01-01',
+      validUntil: '2027-01-25'
+    },
+    {
       id: 'booking-safety',
       title: 'Booking scams and safe payments',
       keys: ['scam', 'fraud', 'fake', 'is this legit', 'genuine', 'cheated', 'advance payment'],
