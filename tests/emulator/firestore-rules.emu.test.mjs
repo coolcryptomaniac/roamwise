@@ -1,7 +1,7 @@
 /* Real Firestore rules tests (emulator). Run: npm run rules:test
    Needs Java + firebase-tools; not part of `npm test` so the default suite stays offline. */
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, deleteField, serverTimestamp, increment, Timestamp, collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, deleteField, deleteDoc, serverTimestamp, increment, Timestamp, collection, query, where, limit, getDocs } from 'firebase/firestore';
 import fs from 'node:fs';
 import test from 'node:test';
 
@@ -192,4 +192,21 @@ test('number exchange: a linked listing can query its own requests, not others',
   await assertSucceeds(getDocs(query(collection(cr(), 'matchInterest'), where('to', '==', 'creator-c1'), limit(50))));
   await assertSucceeds(getDocs(query(collection(cr(), 'matchInterest'), where('from', '==', 'creator-c1'), limit(50))));
   await assertFails(getDocs(query(collection(cr(), 'matchInterest'), where('to', '==', 'property-p2'), limit(50))));
+});
+
+test('creator ownership challenge: private, consented, expiring and admin reviewed only',async()=>{
+ const uid='creatorProof01',email='creator@example.test',owner=env.authenticatedContext(uid,{email,email_verified:true}).firestore(),unverified=env.authenticatedContext(uid,{email,email_verified:false}).firestore(),path='creatorVerification/'+uid;
+ await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'creatorAccounts/'+uid),{uid,email,emailVerified:true,status:'claimed',registered:false}));
+ const data={platform:'instagram',profile:'https://www.instagram.com/example/',code:'RW-'+'AB'.repeat(12),consent:true,status:'pending',createdAt:serverTimestamp()};
+ await assertFails(setDoc(doc(unverified,path),data));await assertFails(setDoc(doc(owner,path),{...data,consent:false}));
+ await assertFails(setDoc(doc(owner,path),{...data,status:'ownership-confirmed'}));await assertFails(setDoc(doc(owner,path),{...data,selfie:'forbidden'}));
+ await assertSucceeds(setDoc(doc(owner,path),data));await assertSucceeds(getDoc(doc(owner,path)));
+ await assertFails(getDoc(doc(u1(),path)));await assertFails(getDoc(doc(anon(),path)));await assertFails(getDocs(collection(owner,'creatorVerification')));
+ await assertFails(updateDoc(doc(owner,path),{status:'ownership-confirmed'}));
+ await assertSucceeds(updateDoc(doc(admin(),path),{status:'ownership-confirmed',reviewedAt:serverTimestamp(),reviewedBy:'adminUid'}));
+ await assertFails(updateDoc(doc(admin(),path),{status:'pending'}));await assertSucceeds(deleteDoc(doc(owner,path)));
+ await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),path),{...data,createdAt:Timestamp.fromMillis(Date.now()-25*3600000)}));
+ await assertFails(updateDoc(doc(admin(),path),{status:'ownership-confirmed',reviewedAt:serverTimestamp(),reviewedBy:'adminUid'}));
+ await assertSucceeds(updateDoc(doc(admin(),path),{status:'not-confirmed',reviewedAt:serverTimestamp(),reviewedBy:'adminUid'}));
+ await assertSucceeds(deleteDoc(doc(owner,path)));
 });
