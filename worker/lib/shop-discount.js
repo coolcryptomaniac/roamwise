@@ -15,21 +15,24 @@ import { json } from './http.js';
 export const BANNER_CODE = 'ROAMWISE10';
 const PUBLIC = Object.freeze({ [BANNER_CODE]: { pct: 0.10, kind: 'banner' } });
 /* Campus code (founder, 31 Dec 2026: growth and revenue from Spring Fest week before profit). A public code printed on
- * posters and QR cards, live until `ends`, that sets FIXED student prices instead of a percentage for five products. The
- * tier counts all five together (any designs, any mix): 1, 5+, 10+ or 25+ pieces in one order. Anything else is 15% off
+ * posters and QR cards, live until `ends`, that sets FIXED student prices instead of a percentage for the products in `fixed`.
+ * The tier counts all of them together (any designs, any mix): 1, 5+, 10+ or 25+ pieces in one order. Anything else is 15% off
  * inside the usual profit floor. Group tiers go UNDER the shop's 20% floor on purpose. They still clear Qikink's bill (back
  * print + chest badge), GST, payment fee, partner share and courier for pieces packed together, with little left over.
  * Never add a lower tier without redoing that sum (tests/campus-drop.test.mjs checks it). Best one wins; it never stacks.
  * `via`: orders with this code and no other sales link are tagged to this shop referrer (admin page, Referrals).
  * `coins`: free RoamWise Coins for the buyer, once per person ([pieces, Coins], shop-wallet.js), for a later stay. */
 export const CAMPUS = Object.freeze({
-  code: 'KGP27', kind: 'campus', label: 'Campus price', starts: '2026-12-31T00:00:00+05:30', ends: '2027-01-31T23:59:59+05:30', via: 'awaaz', otherPct: 0.15,
+  code: 'KGP27', kind: 'campus', label: 'Fest discount', starts: '2026-12-31T00:00:00+05:30', ends: '2027-01-31T23:59:59+05:30', via: 'awaaz', otherPct: 0.15,
   fixed: Object.freeze({
     'classic-tee': Object.freeze([[25, 64900], [10, 69900], [5, 74900], [1, 79900]]),
     'oversized-tee': Object.freeze([[25, 94900], [10, 99900], [5, 104900], [1, 109900]]),
     hoodie: Object.freeze([[25, 179900], [10, 189900], [5, 199900], [1, 214900]]),
     cap: Object.freeze([[25, 59900], [10, 64900], [5, 69900], [1, 74900]]),
     mug: Object.freeze([[25, 42900], [10, 44900], [5, 47900], [1, 49900]]),
+    'white-mug': Object.freeze([[25, 34900], [10, 35900], [5, 37900], [1, 39900]]),
+    'womens-tee': Object.freeze([[25, 47900], [10, 49900], [5, 54900], [1, 59900]]),
+    'crop-top': Object.freeze([[25, 47900], [10, 49900], [5, 54900], [1, 59900]]),
   }),
   coins: Object.freeze([[10, 1000], [1, 300]]),
 });

@@ -52,7 +52,7 @@ test('the NMIMS desk counts only its own coupons now that a second campaign exis
   assert.match(h, /where\('partnership','==',U\.CAMPAIGN\)\.limit\(1\)/); assert.match(h, /if\(x\.partnership!==U\.CAMPAIGN\)return;total\+\+/);
 });
 
-const pageAt = (iso) => { const el = { hidden: false, textContent: '' }, c = { window: {}, document: { getElementById: () => el }, Date: class extends Date { static now() { return new Date(iso).getTime(); } } }; vm.createContext(c); vm.runInContext(read('campus/campus.js'), c); return c.window.RW_SHOP_ONLY; };
+const pageAt = (iso) => { const el = { hidden: false, textContent: '' }, c = { window: {}, document: { getElementById: () => el, addEventListener() {} }, Date: class extends Date { static now() { return new Date(iso).getTime(); } } }; vm.createContext(c); vm.runInContext(read('campus/campus.js'), c); return c.window.RW_SHOP_ONLY; };
 test('campus page shows exactly the prices the server charges, and stops when the offer ends', () => {
   const on = pageAt('2027-01-22T10:00:00+05:30'), off = pageAt('2027-02-02T10:00:00+05:30');
   assert.equal(on.code, CAMPUS.code); assert.equal(off.code, '');
@@ -73,9 +73,9 @@ test('campus page carries every element the shared shop scripts use, and the mai
 
 test('no group tier sells below the real bill: Qikink price, GST, fee, 15% partner share, shared courier', () => {
   // Qikink bill in rupees with GST (blank + back print 126 + badge 126), and packed weight in grams
-  const bill = { 'classic-tee': [453.6, 220], 'oversized-tee': [537.6, 280], hoodie: [1041.6, 1012], cap: [323.4, 120], mug: [182.7, 420] };
+  const bill = { 'classic-tee': [453.6, 220], 'oversized-tee': [537.6, 280], hoodie: [1041.6, 1012], cap: [323.4, 120], mug: [182.7, 420], 'white-mug': [120.8, 420], 'womens-tee': [273, 180], 'crop-top': [262.5, 160] };
   for (const [k, tiers] of Object.entries(CAMPUS.fixed)) for (const [n, paise] of tiers) {
-    const r = paise / 100, gst = k === 'mug' ? 0.18 : 0.05, courier = Math.ceil(n * bill[k][1] / 500) * 63.72 / n;
+    const r = paise / 100, gst = /mug/.test(k) ? 0.18 : 0.05, courier = Math.ceil(n * bill[k][1] / 500) * 63.72 / n;
     const left = r / (1 + gst) - r * (0.0236 + 0.15) - bill[k][0] - courier;
     assert.ok(left > 15, `${k} at ${n}+ (Rs ${r}) leaves Rs ${left.toFixed(0)}`);
   }
