@@ -25,6 +25,9 @@ import { handleSpace, spaceLink, monthCounts } from './creator-space.js';
 const API = 'https://roamwise-api.founder-f53.workers.dev';
 const SITE = 'https://roamwise.co.in';
 const STORE = 'shop-creators/creators.json';
+const PILOT = 'shop-creators/pilot-reservations.json';
+const APPROVAL_LOCK = 'shop-creators/pilot-approval.lock';
+export const PILOT_CAP = 100;
 export const TERMS = Object.freeze({ base: 2000, minReels: 2, minStories: 4, commission: 0.10, followerPct: 0.10, creditDays: CREATOR_CREDIT_DAYS });
 
 export const clean = (v, n) => String(v == null ? '' : v).replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -36,10 +39,43 @@ const rnd = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.t
 export const page = (title, body, status = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' + esc(title) + '</title><style>body{font:16px system-ui;background:#100c1c;color:#fff0dc;padding:22px;max-width:620px;margin:auto}input{width:90px;margin:4px 10px 10px 0;padding:10px;border-radius:10px;border:1px solid #444;background:#1b1630;color:#fff;font:inherit}button,.btn{display:inline-block;background:#E8BA6C;color:#140f05;border:0;border-radius:999px;padding:12px 18px;font:800 15px system-ui;text-decoration:none;margin:6px 6px 6px 0;cursor:pointer}.wa{background:#25D366;color:#fff}.quiet{background:#2a2440;color:#fff0dc}section{border:1px solid #3a3358;border-radius:14px;padding:14px 16px;margin:14px 0}small{opacity:.75}pre{white-space:pre-wrap;background:#1b1630;padding:12px;border-radius:12px}</style><h1>' + esc(title) + '</h1>' + body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
 export async function readStore(env) {
-  try { const o = await env.RECORDS.get(STORE); const d = o ? JSON.parse(await o.text()) : null; return d && d.creators ? d : { creators: {} }; } catch (_) { return null; }
+  try { const o = await env.RECORDS.get(STORE); const d = o ? JSON.parse(await o.text()) : null; return !o ? { creators: {} } : d && d.creators && typeof d.creators === 'object' && !Array.isArray(d.creators) ? d : null; } catch (_) { return null; }
 }
 export const writeStore = (env, d) => env.RECORDS.put(STORE, JSON.stringify(d), { httpMetadata: { contentType: 'application/json' } });
 const active = (d) => Object.values(d.creators).filter((c) => c.status === 'active');
+// Conservative pilot admission ledger: existing active seats plus every new reservation.
+// Ended or failed reservations are not automatically recycled during this pilot.
+async function pilotReservations(env, d) {
+  if (!d || !d.creators) throw Error('creator store unavailable');
+  const o = await env.RECORDS.get(PILOT);
+  const ledger = o ? JSON.parse(await o.text()) : { version: 1, reservedIds: [] };
+  if (ledger.version !== 1 || !Array.isArray(ledger.reservedIds) || ledger.reservedIds.some(id => typeof id !== 'string' || !id)) throw Error('pilot ledger unavailable');
+  return [...new Set([...ledger.reservedIds, ...Object.keys(d.creators).filter(id => d.creators[id].status === 'active')])];
+}
+async function reservePilotSeat(env, id, application, now) {
+  // R2 conditional create (If-None-Match: *) serializes simultaneous admissions.
+  // A stale lock is deliberately NOT auto-deleted: reconcile a partial approval first.
+  let lock;
+  try { lock = await env.RECORDS.put(APPROVAL_LOCK, JSON.stringify({ id, at: now.toISOString() }), { onlyIf: new Headers({ 'If-None-Match': '*' }) }); }
+  catch (_) { return { error: 'unavailable' }; }
+  if (!lock) return { error: 'busy' };
+  try {
+    const d = await readStore(env);
+    if (!d) return { error: 'unavailable' };
+    if (d.creators[id]) return { error: 'already' };
+    const reservedIds = await pilotReservations(env, d);
+    if (reservedIds.includes(id)) return { error: 'reserved' };
+    if (reservedIds.length >= PILOT_CAP) return { error: 'pilot-full' };
+    if (active(d).some(c => c.cityKey === cityKey(application.city))) return { error: 'city-taken' };
+    // Reserve before any code issuance; a partial write consumes a slot rather than admitting another creator.
+    await env.RECORDS.put(PILOT, JSON.stringify({ version: 1, reservedIds: [...reservedIds, id] }), { httpMetadata: { contentType: 'application/json' } });
+    const checked = await pilotReservations(env, d);
+    if (!checked.includes(id) || checked.length > PILOT_CAP) return { error: 'unavailable' };
+    const code = await approveApplication(env, d, { ...application, id }, now, 'founder');
+    return { code };
+  } catch (_) { return { error: 'unavailable' }; }
+  finally { try { await env.RECORDS.delete(APPROVAL_LOCK); } catch (_) { /* fail closed on subsequent admissions */ } }
+}
 export const deskLink = async (env, nowMs) => API + '/shop/creators/desk?t=' + encodeURIComponent(await signLink(env.WALLET_LINK_SECRET, 'creator-desk', 'desk', nowMs + 90 * 86400000));
 
 /* ---------- Automatic screening (27 Dec 2026): the founder cannot read every application once there are thousands ----------
@@ -71,6 +107,7 @@ export const writeConfig = (env, c) => env.RECORDS.put(CONFIG, JSON.stringify(cl
 export function triage(a, { creators = [], earlier = [], verified = null, minFollowers = SCREEN.minFollowers } = {}) {
   const reasons = [], digits = (p) => String(p || '').replace(/\D/g, '').slice(-10), handle = String(a.handle || '').toLowerCase();
   const said = followersNum(a.followers), followers = verified != null ? verified : said;
+  if (creators.filter(c => c.status === 'active').length >= PILOT_CAP) return { verdict: 'waitlist', followers, verified: verified != null, reasons: ['100-creator pilot is full'] };
   if (creators.some((c) => c.status === 'active' && c.cityKey === cityKey(a.city))) return { verdict: 'waitlist', followers, verified: verified != null, reasons: ['This city already has its ambassador'] };
   const same = (o) => o.id !== a.id && (normEmail(o.email) === a.email || (digits(o.phone) && digits(o.phone) === digits(a.phone)) || String(o.handle || '').toLowerCase() === handle);
   if (creators.some(same)) reasons.push('Same email, mobile or Instagram as an existing creator');
@@ -203,7 +240,8 @@ export async function handleCreators(request, env, path, deps = {}) {
   if (path === 'shop/creators/cities' && request.method === 'GET') {
     const d = await readStore(env);
     if (!d) return json({ error: 'unavailable' }, 503);
-    const r = json({ taken: active(d).map((c) => c.city), terms: TERMS });
+    let remaining; try { remaining = Math.max(0, PILOT_CAP - (await pilotReservations(env, d)).length); } catch (_) { remaining = 0; }
+    const r = json({ taken: active(d).map((c) => c.city), terms: TERMS, pilot: { cap: PILOT_CAP, remaining } });
     r.headers.set('cache-control', 'public, max-age=300');
     return r;
   }
@@ -220,8 +258,10 @@ export async function handleCreators(request, env, path, deps = {}) {
     const taken = active(d).find((c) => c.cityKey === cityKey(a.city));
     const id = now.toISOString().replace(/[-:.TZ]/g, '').slice(0, 14) + rnd(3);
     const cfg = await readConfig(env);
-    const app = { id, ...a, at: now.toISOString(), waitlist: !!taken };
+    let pilotFull; try { pilotFull = (await pilotReservations(env, d)).length >= PILOT_CAP; } catch (_) { pilotFull = true; }
+    const app = { id, ...a, at: now.toISOString(), waitlist: !!taken || pilotFull };
     app.triage = triage(app, { creators: Object.values(d.creators), earlier: await listApplications(env), verified: await (deps.igFollowers || igFollowers)(env, a.handle), minFollowers: cfg.minFollowers });
+    if (pilotFull) app.triage = { ...app.triage, verdict: 'waitlist', reasons: ['100-creator pilot full or temporarily unavailable; founder review required'] };
     await env.RECORDS.put('shop-creators/applications/' + id + '.json', JSON.stringify(app), { httpMetadata: { contentType: 'application/json' } });
     // Never grant a seat from a metric check: account control is a separate founder decision.
     try {
@@ -230,7 +270,7 @@ export async function handleCreators(request, env, path, deps = {}) {
         text: ['Automatic check: ' + ({ approve: 'looks good to approve', review: 'please look before approving', waitlist: 'waiting list' }[app.triage.verdict]) + ' · ' + app.triage.reasons.join('; '), '', 'Name: ' + a.name, 'City: ' + a.city + (taken ? ' (seat already held by ' + taken.name + ': waitlist)' : ' (seat free)'), 'Instagram: @' + a.handle + ' · followers: ' + (a.followers || 'not given'), 'Email: ' + a.email, 'Mobile: ' + a.phone, 'About: ' + (a.about || 'none'), '',
           'Confirm control of the declared profile via voluntary proof, then approve:', approve, '', 'Creator desk (monthly credits):', await deskLink(env, nowMs), '', 'Every application stays in Admin > People Hub > Circle & money: ' + SITE + '/admin/people/#money'].join('\n'), link: approve });
     } catch (_) { /* stored; the desk still works */ }
-    return json({ ok: true, waitlist: !!taken, message: taken ? 'Thank you! ' + a.city + ' already has its ambassador, so you are first on the waiting list.' : 'Thank you! Mohit will look at your profile and write to you within two days.' });
+    return json({ ok: true, waitlist: !!taken || pilotFull, message: pilotFull ? 'Thank you! Our first 100-creator pilot is full or temporarily unavailable. Your application is on the waiting list.' : taken ? 'Thank you! ' + a.city + ' already has its ambassador, so you are first on the waiting list.' : 'Thank you! Mohit will look at your profile and write to you within two days.' });
   }
 
   if (path === 'shop/creators/approve' && (request.method === 'GET' || request.method === 'POST')) {
@@ -244,9 +284,14 @@ export async function handleCreators(request, env, path, deps = {}) {
     if (d.creators[id]) return page('Already approved', '<p>' + esc(d.creators[id].name) + ' is the ambassador for ' + esc(d.creators[id].city) + '. Code: <b>' + esc(d.creators[id].code) + '</b></p><p><a class="btn" href="' + esc(await deskLink(env, nowMs)) + '">Open the creator desk</a></p>');
     const taken = active(d).find((c) => c.cityKey === cityKey(a.city));
     if (taken) return page('City taken', '<p>' + esc(a.city) + ' already has ' + esc(taken.name) + '. End that partnership on the desk first, or ask ' + esc(a.name) + ' to take another city.</p>', 409);
+    let reservedIds; try { reservedIds = await pilotReservations(env, d); } catch (_) { return page('Review temporarily paused', '<p>Cannot verify pilot capacity. Try again after founder review.</p>', 503); }
+    if (reservedIds.includes(id)) return page('Review required', '<p>A prior approval attempt reserved this seat. Reconcile it before retrying.</p>', 409);
+    if (reservedIds.length >= PILOT_CAP) return page('Pilot full', '<p>The 100-creator pilot is full. Keep this application on the waiting list.</p>', 409);
     if (!f) return page('Approve ' + a.name + '?', '<p>@' + esc(a.handle) + ' · ' + esc(a.city) + ' · ' + esc(a.email) + '</p><p>Approving gives them the ' + esc(a.city) + ' seat and a personal ' + Math.round(TERMS.followerPct * 100) + '% code. Nothing is credited yet.</p><form method="post" action="/shop/creators/approve"><input type="hidden" name="a" value="' + esc(id) + '"><input type="hidden" name="t" value="' + esc(t) + '"><p>Confirm the applicant controls this exact public account, not just its follower count. Use their private Creator Studio profile-control review or other consented proof; if unavailable, leave pending. No identity or payout approval is implied.</p><label><input type="checkbox" name="ownershipReviewed" value="yes" required> I personally reviewed evidence of account control and matching application details.</label><button type="submit">Approve</button></form>');
     if (f.get('ownershipReviewed') !== 'yes') return page('Review required', '<p>Confirm the applicant controls the declared account before granting a seat. Return to the signed approval link.</p>', 422);
-    const code = await approveApplication(env, d, { ...a, id }, now, 'founder');
+    const result = await reservePilotSeat(env, id, a, now);
+    if (!result.code) return page('Admission paused', '<p>The pilot is full, a seat is already reserved, or capacity could not be verified. Keep the application pending and review before retrying.</p>', ['pilot-full','city-taken','reserved','already'].includes(result.error) ? 409 : 503);
+    const code = result.code;
     const msg = welcomeText(a, code, await spaceLink(env, id, nowMs));
     const digits = a.phone.replace(/\D/g, ''), wa = 'https://wa.me/' + (digits.length === 10 ? '91' + digits : digits) + '?text=' + encodeURIComponent(msg);
     return page('Approved 🎉', '<p><b>' + esc(a.name) + '</b> is the RoamWise ambassador for <b>' + esc(a.city) + '</b>.<br>Code: <b style="font-size:24px;letter-spacing:.06em">' + esc(code) + '</b></p><a class="btn wa" href="' + esc(wa) + '">Send welcome on WhatsApp</a><pre>' + esc(msg) + '</pre><p><b>One thing to do by hand:</b> switch Pro on for ' + esc(a.email) + ' in RW Admin once they have registered.</p><p><a class="btn quiet" href="' + esc(await deskLink(env, nowMs)) + '">Open the creator desk</a></p>');
