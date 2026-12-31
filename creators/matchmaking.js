@@ -113,7 +113,7 @@ async function saveVerifiedProfile(data){
 }
 
 function propertyDraft(data){
-  sessionStorage.setItem('rwMatchDraft',JSON.stringify({ownerName:$('#mmName').value.trim(),propertyName:$('#mmPropertyName').value.trim(),email:$('#mmEmail').value.trim(),phone:$('#mmPhone').value.trim(),website:data.profileUrl,city:data.destinations[0]||'',destinations:data.destinations,niches:data.niches,matchProfile:data,barter:barterExtras()}));
+  sessionStorage.setItem('rwMatchDraft',JSON.stringify({ownerName:$('#mmName').value.trim(),propertyName:$('#mmPropertyName').value.trim(),email:$('#mmEmail').value.trim(),phone:$('#mmPhone').value.trim(),website:data.profileUrl,city:where().town||data.destinations[0]||'',destinations:data.destinations,niches:data.niches,matchProfile:data,barter:barterExtras()}));
 }
 
 $('#matchForm').addEventListener('submit',async event=>{
