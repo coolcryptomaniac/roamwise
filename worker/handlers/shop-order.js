@@ -30,7 +30,7 @@ import { SHOP_ENGINE_BLANKS } from '../lib/shop-engine-blanks.js';
 import { archive } from '../lib/records.js';
 import { uploadToVault } from '../lib/drive-vault.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
-import { lookupCode, memberDiscount, bestDiscount, countCodeUse, secretCodes } from '../lib/shop-discount.js';
+import { lookupCode, memberDiscount, bestDiscount, countCodeUse, secretCodes, campusVia } from '../lib/shop-discount.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { ROLE_IDS } from '../../onboard/roles.mjs';
 import { walletKeyFromRequest, spendWallet, loadWallet, saveWallet } from './wallet.js';
@@ -127,7 +127,7 @@ export function createShopHandlers(overrides) {
   /* Code / member / bulk price, best one wins, capped per product (lib/shop-discount.js). */
   async function discounted(env, ctx, body, priced, cat) {
     const who = body.customer && typeof body.customer === 'object' ? { phone: body.customer.phone, email: body.customer.email } : { phone: body.phone, email: body.email };
-    const code = body.code ? await lookupCode(env, body.code, { randomBytes: deps.randomBytes, sendMail: deps.sendMail }, who) : null;
+    const code = body.code ? await lookupCode(env, body.code, { randomBytes: deps.randomBytes, sendMail: deps.sendMail, now: deps.now }, who) : null;
     if (code && code.error) return { error: code.error, message: code.message };
     const member = body.idToken ? await memberDiscount(body.idToken, {
       verifyIdToken: (t) => deps.verifyIdToken(t, env),
@@ -376,7 +376,7 @@ export function createShopHandlers(overrides) {
     const id = newOrderId(deps.randomBytes(10));
     const token = hex(deps.randomBytes(24));
     const at = deps.now().toISOString();
-    const via = staff ? '' : await viaFor(env, body.via);
+    const via = staff ? '' : (await viaFor(env, body.via)) || (await viaFor(env, campusVia(priced.code))); // a campus-code order with no sales link counts for the campus partner
     const order = {
       orderId: id, status: method === 'upi' ? 'awaiting_upi_payment' : 'awaiting_payment', method, currency: 'INR',
       lines: priced.lines.map((l) => { const p = cat.products.find((x) => x.id === l.id) || {}; return { ...l, ...(typeof p.gstRate === 'number' ? { gstRate: p.gstRate } : {}), ...(/^https:\/\/\S+$/.test(p.image || '') ? { image: p.image } : {}), ...(p.pzFlag ? { pzFlag: p.pzFlag } : {}) }; }),

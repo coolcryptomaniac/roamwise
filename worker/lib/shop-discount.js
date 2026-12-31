@@ -14,6 +14,19 @@ import { json } from './http.js';
 
 export const BANNER_CODE = 'ROAMWISE10';
 const PUBLIC = Object.freeze({ [BANNER_CODE]: { pct: 0.10, kind: 'banner' } });
+/* Campus code (founder, 31 Dec 2026: growth and revenue from Spring Fest week before profit). A public code printed on
+ * posters and QR cards, live until `ends`, that sets FIXED student prices instead of a percentage:
+ *   classic tee Rs 799; 5+ classic tees in one order Rs 749 each, 10+ Rs 699, 25+ Rs 649; black mug Rs 499;
+ *   anything else 15% off, inside the usual profit floor.
+ * The 5+ / 10+ / 25+ tee prices go UNDER the shop's 20% profit floor on purpose. They still clear print, GST,
+ * payment fee, partner share and shared courier, with little left over. Never add a lower tier without redoing that sum. Best one wins as always; it never stacks.
+ * `via`: orders with this code and no other sales link are tagged to this shop referrer (admin page, Referrals). */
+export const CAMPUS = Object.freeze({
+  code: 'KGP27', kind: 'campus', label: 'Campus price', starts: '2026-12-31T00:00:00+05:30', ends: '2027-01-31T23:59:59+05:30', via: 'awaaz', otherPct: 0.15,
+  fixed: Object.freeze({ 'classic-tee': Object.freeze([[25, 64900], [10, 69900], [5, 74900], [1, 79900]]), mug: Object.freeze([[1, 49900]]) }),
+});
+export const campusVia = (code) => (code === CAMPUS.code ? CAMPUS.via : '');
+
 /* Secret code kinds, how many of each, their percent, and the most orders each code may be used for. */
 export const SECRET_KINDS = Object.freeze({
   bestfriend: { pct: 0.50, count: 2, maxUses: 10, perPerson: 1, when: 'Your closest people only. Never post it anywhere.' },
@@ -60,6 +73,25 @@ export function applyDiscount(priced, cat, d) {
   if (!off) return { ...priced, discountPaise: 0 };
   const subtotalAfter = priced.subtotalPaise - off;
   return { ...priced, lines, discountPaise: off, discount: { kind: d.kind, pct: d.pct, label: d.label }, totalPaise: subtotalAfter + priced.shippingPaise };
+}
+
+/* Campus prices: a fixed unit price for ordinary shop tees and mugs (by quantity in the whole cart), otherPct for the rest.
+ * Personalised, team-only and unknown-cost items never get a fixed price. */
+export function applyCampus(priced, cat, d) {
+  const typeOf = (l) => { const p = cat.products.find((x) => x.id === l.id); return p && p.auto && !p.staff ? Object.keys(CAMPUS.fixed).find((k) => PRODUCT_TYPES[k].label === p.type) : null; };
+  const count = {};
+  for (const l of priced.lines) { const t = typeOf(l); if (t) count[t] = (count[t] || 0) + (Number(l.qty) || 0); }
+  const base = applyDiscount(priced, cat, { ...d, pct: CAMPUS.otherPct });
+  let off = 0;
+  const lines = priced.lines.map((l, i) => {
+    const t = typeOf(l);
+    const tier = t && CAMPUS.fixed[t].find(([min]) => count[t] >= min);
+    const lineOff = tier ? Math.max(0, l.linePaise - tier[1] * l.qty) : (base.lines[i].discountPaise || 0);
+    off += lineOff;
+    return { ...l, discountPaise: lineOff };
+  });
+  if (!off) return { ...priced, discountPaise: 0 };
+  return { ...priced, lines, discountPaise: off, discount: { kind: d.kind, label: d.label }, totalPaise: priced.subtotalPaise - off + priced.shippingPaise };
 }
 
 function randomCode(bytes) {
@@ -148,6 +180,12 @@ export async function lookupCode(env, raw, deps = {}, who = null) {
   const code = normCode(raw);
   if (!code) return null;
   if (PUBLIC[code]) return { ...PUBLIC[code], code, label: code };
+  if (code === CAMPUS.code) {
+    const now = (deps.now ? deps.now() : new Date()).getTime();
+    if (now < Date.parse(CAMPUS.starts)) return { error: 'code_early', message: 'That code is not active yet.' };
+    if (now > Date.parse(CAMPUS.ends)) return { error: 'code_expired', message: 'That code has expired.' };
+    return { pct: CAMPUS.otherPct, kind: CAMPUS.kind, code, label: CAMPUS.label };
+  }
   const all = await secretData(env, deps), s = (all.codes || {})[code];
   if (!s) return { error: 'code_invalid', message: 'That code is not valid.' };
   if (s.off || (s.kind === 'gift' && all.giftsOff)) return { error: 'code_off', message: 'That code is not active right now.' };
@@ -165,7 +203,7 @@ export async function addCreatorCode(env, { name, creatorId, pct = 0.10 }) {
   if (d.error) throw new Error('codes unavailable');
   const base = (String(name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10) || 'CREATOR') + Math.round(pct * 100);
   let code = base;
-  for (let i = 2; d.codes[code] || PUBLIC[code]; i++) code = base + i;
+  for (let i = 2; d.codes[code] || PUBLIC[code] || code === CAMPUS.code; i++) code = base + i;
   d.codes[code] = { pct, kind: 'creator', creator: creatorId, perPerson: 1, createdAt: new Date().toISOString() };
   await writeCodes(env, d);
   return code;
@@ -177,7 +215,7 @@ export async function addTrailCode(env, { name, walker, pct = 0.05 }) {
   if (Object.values(d.codes).filter((c) => c.kind === 'trail').length >= 3000) throw new Error('trail codes full');
   const base = (String(name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10) || 'FRIEND') + 'TRAIL';
   let code = base;
-  for (let i = 2; d.codes[code] || PUBLIC[code]; i++) code = base + i;
+  for (let i = 2; d.codes[code] || PUBLIC[code] || code === CAMPUS.code; i++) code = base + i;
   d.codes[code] = { pct, kind: 'trail', walker, perPerson: 1, createdAt: new Date().toISOString() };
   await writeCodes(env, d);
   return code;
@@ -194,7 +232,7 @@ export async function creatorOfCode(env, code) {
 
 /* Counted when the order is PAID (not when it is created), against the code and against the person. */
 export async function countCodeUse(env, code, who = null) {
-  if (!env.RW_KV || !code || PUBLIC[code]) return;
+  if (!env.RW_KV || !code || PUBLIC[code] || code === CAMPUS.code) return;
   try {
     for (const k of [USES(code), ...(await whoKeys(code, who))]) await env.RW_KV.put(k, String((Number(await env.RW_KV.get(k)) || 0) + 1));
   } catch (_) { /* best effort */ }
@@ -313,6 +351,6 @@ export function bestDiscount(priced, cat, items, offers) {
   const bulk = bulkPct(items);
   const cands = [...offers.filter((o) => o && o.pct > 0), ...(bulk ? [{ pct: bulk, kind: 'bulk', label: 'Bulk price' }] : [])];
   let best = { ...priced, discountPaise: 0 };
-  for (const c of cands) { const r = applyDiscount(priced, cat, c); if (r.discountPaise > best.discountPaise) best = { ...r, code: c.code }; }
+  for (const c of cands) { const r = c.kind === CAMPUS.kind ? applyCampus(priced, cat, c) : applyDiscount(priced, cat, c); if (r.discountPaise > best.discountPaise) best = { ...r, code: c.code }; }
   return best;
 }

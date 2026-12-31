@@ -96,7 +96,7 @@ async function renderCoupons(){
   try{
     const q=await db.collection('partnerClaims').where('bearer','==',true).get();
     let total=0,redeemed=0,expired=0;const now=Date.now();
-    q.forEach(d=>{const x=d.data();total++;if(x.proRedeemed===true)redeemed++;else if(x.expiresAt&&x.expiresAt.toMillis&&x.expiresAt.toMillis()<now)expired++;});
+    q.forEach(d=>{const x=d.data();if(x.partnership!==U.CAMPAIGN)return;total++;if(x.proRedeemed===true)redeemed++;else if(x.expiresAt&&x.expiresAt.toMillis&&x.expiresAt.toMillis()<now)expired++;});
     $('couponStatus').textContent=total?('Coupons in database: '+total+' · redeemed '+redeemed+' · unredeemed '+(total-redeemed-expired)+' · expired/revoked '+expired):'No coupons generated yet.';
     $('genCouponsBtn').disabled=busy||total>0;
   }catch(e){$('couponStatus').textContent='Could not read coupons: '+(e.message||e);}
@@ -111,7 +111,7 @@ async function generateCoupons(){
     const pool=await poolRef().get();const d=pool.exists?pool.data():null;
     if(!d||d.issuanceEnabled!==true)throw new Error('Enable approved issuance first (Campaign control).');
     if(d.claimed!==0||d.studentClaimed!==0||d.organiserClaimed!==0)throw new Error('Passes were already issued from this pool. Nothing was created.');
-    const existing=await db.collection('partnerClaims').where('bearer','==',true).limit(1).get();
+    const existing=await db.collection('partnerClaims').where('partnership','==',U.CAMPAIGN).limit(1).get();
     if(!existing.empty)throw new Error('Coupons already exist. Nothing was created.');
     const list=U.couponBatch(n=>crypto.getRandomValues(new Uint8Array(n)));
     const hash=await U.commitment(list.map(c=>c.code),crypto.subtle);
@@ -157,7 +157,7 @@ async function redemptions(){
   if(busy||!adminUid)return;
   try{
     const q=await db.collection('partnerClaims').where('bearer','==',true).get();
-    redRows=[];q.forEach(d=>{const x=d.data();if(x.proRedeemed===true)redRows.push({code:x.code||d.id,role:x.role,serial:x.serial,redeemedAt:x.redeemedAt||'',redeemedUid:x.redeemedUid||''});});
+    redRows=[];q.forEach(d=>{const x=d.data();if(x.partnership===U.CAMPAIGN&&x.proRedeemed===true)redRows.push({code:x.code||d.id,role:x.role,serial:x.serial,redeemedAt:x.redeemedAt||'',redeemedUid:x.redeemedUid||''});});
     redRows.sort((a,b)=>String(a.redeemedAt).localeCompare(String(b.redeemedAt)));
     const out=$('redOut');out.hidden=false;
     out.textContent=redRows.length?redRows.map(r=>(r.role==='organiser'?'ORG':'STU')+' #'+r.serial+' · '+(r.redeemedAt?new Date(r.redeemedAt).toLocaleString('en-IN'):'time n/a')+' · uid '+String(r.redeemedUid).slice(0,8)+'…').join('\n'):'No coupon redeemed yet.';
