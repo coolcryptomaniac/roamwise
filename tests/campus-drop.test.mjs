@@ -36,7 +36,9 @@ test('KGP27 ends on 31 Jan 2027 and tags the partner', async () => {
 });
 test('campus designs: art on disk, on the campus shelf, no institution names', () => {
   const ds = JSON.parse(read('shop/curated-src/designs.json')).designs.filter((d) => d.collection === 'campus');
-  assert.equal(ds.length, 4); assert.match(read('shop/shop.js'), /campus: '/);
+  assert.equal(ds.length, 14); // 4 campus lines + 10 fest designs (1 Jan 2027)
+  const h = read('campus/index.html'); for (const [, id] of h.matchAll(/data-fest="([^"]+)--ct"/g)) { const d = ds.find((x) => x.id === id); assert.ok(d && d.products.includes('classic-tee'), id); assert.ok(h.includes('<b>' + d.title + '</b>'), d.title); }
+   assert.match(read('shop/shop.js'), /campus: '/);
   for (const d of ds) { assert.ok(existsSync(new URL('../shop/curated-src/' + d.src, import.meta.url))); assert.doesNotMatch(d.title + d.tagline, /\bIIT\b|spring ?fest|awaaz/i); }
   assert.doesNotMatch(read('campus/index.html').replace(/via=awaaz/g, ''), /\bIIT\b|spring ?fest|awaaz/i);
 });

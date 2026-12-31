@@ -7776,6 +7776,296 @@
     1000,
     1000
    ]
+  },
+  {
+   "id": "auto-20270101-campus-sleep-cancelled",
+   "src": "slogans/auto-20270101-campus-sleep-cancelled.png",
+   "title": "Sleep Is Cancelled",
+   "tagline": "Four nights, one line-up: front row, bass drop, lost voice, one last chai. The tour tee for people who will rest in February.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-front-row",
+   "src": "slogans/auto-20270101-campus-front-row.png",
+   "title": "Front Row Or Nothing",
+   "tagline": "Hands up, lights on, mountains behind the stage. For the ones who queue three hours early.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-bass-ridge",
+   "src": "slogans/auto-20270101-campus-bass-ridge.png",
+   "title": "Feel The Bass",
+   "tagline": "An equaliser that peaks like the Himalaya. For everyone who never left the dance floor.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-came-for-music",
+   "src": "slogans/auto-20270101-campus-came-for-music.png",
+   "title": "Came For The Music",
+   "tagline": "Stayed for the momos. For the friend you always find at the food stalls.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-squad-pass",
+   "src": "slogans/auto-20270101-campus-squad-pass.png",
+   "title": "Squad Pass: Admit All",
+   "tagline": "Row: front. Seat: standing. Exit: 4 AM. Made for the whole group; split the bill later.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-post-fest-status",
+   "src": "slogans/auto-20270101-campus-post-fest-status.png",
+   "title": "Status: Post-Fest",
+   "tagline": "Voice gone, sleep low, money lol, memories full. For the morning after.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-last-train",
+   "src": "slogans/auto-20270101-campus-last-train.png",
+   "title": "Last Train To Kharagpur",
+   "tagline": "Status: WL 47. Hope: confirmed. Four friends, two seats, one charger.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-nobody-slept",
+   "src": "slogans/auto-20270101-campus-nobody-slept.png",
+   "title": "Nobody Slept",
+   "tagline": "The alarm rang. Nobody was in the room. Runtime: four nights.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-late-again",
+   "src": "slogans/auto-20270101-campus-late-again.png",
+   "title": "Late Again",
+   "tagline": "Two minutes away since 7:15. For the friend who always makes an entrance.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "auto-20270101-campus-never-ends",
+   "src": "slogans/auto-20270101-campus-never-ends.png",
+   "title": "Some Nights Never End",
+   "tagline": "The fest did. The group chat didn't. One to wear again at the reunion.",
+   "collection": "campus",
+   "keep": "all",
+   "products": [
+    "hoodie",
+    "sweatshirt",
+    "classic-tee",
+    "mug",
+    "phone-case",
+    "cap",
+    "tote-bag",
+    "womens-tee",
+    "crop-top",
+    "full-sleeve-tee",
+    "framed-poster",
+    "notebook"
+   ],
+   "pocketFrom": "staff-badge.png",
+   "pocket": [
+    0,
+    0,
+    1000,
+    1000
+   ]
   }
  ]
 }
