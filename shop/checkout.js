@@ -228,7 +228,7 @@
       say('buy-eta', eta ? '🚚 Arrives ' + eta.label + (eta.festival ? ' · ' + eta.festival : '') : '');
     }
     if ($('buy-coins-bal')) say('buy-coins-bal', quote.coinsPaise ? '(−' + money(quote.coinsPaise) + ' on this card / UPI order)' : (quote.coinsNote || ''));
-    say('buy-offer-note', quote.codeError ? quote.codeError : quote.discountPaise ? '✓ You save ' + money(quote.discountPaise) + '. Some items have a smaller discount so we can keep making them.' : idToken ? 'No member price on this account yet. Codes and bulk price (10+ items) still apply.' : 'Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.');
+    say('buy-offer-note', quote.codeError ? quote.codeError : quote.discountPaise && (quote.discount || {}).kind === 'campus' ? '✓ Fest discount applied: you save ' + money(quote.discountPaise) + ' (' + Math.floor(quote.discountPaise / quote.subtotalPaise * 100) + '% off).' : quote.discountPaise ? '✓ You save ' + money(quote.discountPaise) + '. Some items have a smaller discount so we can keep making them.' : idToken ? 'No member price on this account yet. Codes and bulk price (10+ items) still apply.' : 'Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.');
     let first = true;
     form.querySelectorAll('input[name="payMethod"]').forEach((radio) => {
       const open = radio.value === 'wallet' ? walletPaise >= quote.totalPaise && quote.totalPaise % 100 === 0 : !!(quote.methods || {})[radio.value];

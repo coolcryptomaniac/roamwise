@@ -19,6 +19,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .campus main td,.campus main th{text-align:left;padding:12px 4px;border-bottom:1px solid var(--line)}
 .campus main th{color:var(--t2);font-size:15px;font-weight:600}.campus main td:last-child{font-weight:800;font-variant-numeric:tabular-nums}
 .campus main tbody th{color:var(--t1);font-size:17px}.campus main td{font-variant-numeric:tabular-nums}
+.campus .c-final td:nth-child(2){color:var(--t2);text-decoration:line-through;font-weight:400}
 .campus del{color:var(--t2);font-weight:500;font-size:.78em}
 .campus details{border-bottom:1px solid var(--line);padding:14px 0;max-width:72ch}.campus summary{cursor:pointer;font-weight:700;font-size:17px}
 .campus .foot p{max-width:70ch}

@@ -25,8 +25,8 @@
   const catOf = (t) => (/^book/i.test(t) ? 'books' : /kids|girls'|romper/i.test(t) ? 'kids' : /joggers|sweatpants|shorts/i.test(t) ? 'bottoms' : /dog|pet /i.test(t) ? 'pets' : /cushion|canvas|notebook/i.test(t) ? 'home' : /bottle|tumbler/i.test(t) ? 'mugs' : /women|crop top|crop tank|baby tee/i.test(t) ? 'women' : /scarf|stole|bandana/i.test(t) ? 'scarves' : /bucket hat|beanie/i.test(t) ? 'caps' : /tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt|jacket/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
   const state = { products: [], open: false, cat: 'all', col: 'all', price: 'all', q: '', sort: 'pop', popular: [], heroOrders: [], shown: 0 };
   /* Price bands in rupees [key, label, min, max]; a band only shows when something in the current view falls in it. */
-  const PRICES = [['u600', 'Under ₹600', 0, 599], ['600', '₹600–999', 600, 999], ['1000', '₹1,000–1,499', 1000, 1499], ['1500', '₹1,500+', 1500, 1e9]];
-  const inBand = (p, k) => { if (k === 'all') return true; const b = PRICES.find(([x]) => x === k); const r = p.pricePaise / 100; return !!b && r >= b[2] && r <= b[3]; };
+  const PRICES = (ONLY && ONLY.bands) || [['u600', 'Under ₹600', 0, 599], ['600', '₹600–999', 600, 999], ['1000', '₹1,000–1,499', 1000, 1499], ['1500', '₹1,500+', 1500, 1e9]];
+  const inBand = (p, k) => { if (k === 'all') return true; const b = PRICES.find(([x]) => x === k); const r = unit(p) / 100; return !!b && r >= b[2] && r <= b[3]; };
   const PAGE = (ONLY && ONLY.first) || 48; // cards drawn at a time; "Show more" adds the next page (1,000+ items stay fast on phones)
   /* Filters live in the address bar (?cat=&col=&q=&sort=), so a filtered view can be shared and Back works. */
   function syncUrl() {
@@ -142,7 +142,8 @@
     if (p.gallery[0]) { // worn photo on hover (desktop)
       ph.addEventListener('mouseenter', () => { img.src = p.gallery[0]; }); ph.addEventListener('mouseleave', () => { img.src = p.image; });
     }
-    if (p.pop >= 0 && p.pop < 4) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = p.pop === 0 ? 'Most loved' : 'Trending'; ph.append(b); }
+    if (ONLY && unit(p) < p.pricePaise) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = Math.floor((1 - unit(p) / p.pricePaise) * 100) + '% off'; ph.append(b); }
+    else if (p.pop >= 0 && p.pop < 4) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = p.pop === 0 ? 'Most loved' : 'Trending'; ph.append(b); }
     else if (p.tier === 'hot') { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Bestseller'; ph.append(b); }
     else if (p.tier === 'premium') { const b = document.createElement('span'); b.className = 'badge premium'; b.textContent = '✦ Premium'; ph.append(b); }
     else if (!ONLY && p.auto && p.order < 12) { const b = document.createElement('span'); b.className = 'badge new'; b.textContent = 'New'; ph.append(b); }
