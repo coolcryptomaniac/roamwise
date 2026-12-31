@@ -11,17 +11,17 @@
   if (/[?&](cat|col|q|price)=[^&]/.test(location.search) && document.body) document.body.classList.add('rw-focus'); // shared filter link: no banner flash while the catalogue loads
   const IMG = /^(https:\/\/(roamwise\.co\.in|www\.roamwise\.co\.in)\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp)|https:\/\/[a-z0-9.-]+\/media\/r2\/shop\/designs\/[a-z0-9-]{2,80}\/[a-z0-9-]+\.(jpg|png)(\?v=[a-z0-9]{1,20})?|\/shop\/img\/[a-z0-9-]+\.(jpg|jpeg|png|webp))$/;
   const MAX_LINES = 20; // bulk orders (server allows 20 lines)
-  /* A one-range page (campus/campus.js, 31 Dec 2026) sets RW_SHOP_ONLY = { col, unit(product, count) }: the grid, search and
-   * chips show that collection only and prices are SHOWN at its code price. find() still knows the whole catalogue, so a bag
+  /* A one-range page (campus/campus.js, 31 Dec 2026) sets RW_SHOP_ONLY = { shelf(product), unit(product, count), group(product) }: the grid, search and
+   * chips show only products with a shelf and prices are SHOWN at its code price. find() still knows the whole catalogue, so a bag
    * filled in the main shop is never emptied. Prices charged always come from the Worker. */
   const ONLY = window.RW_SHOP_ONLY || null;
   let every = [];
-  const teesIn = (lines) => lines.reduce((n, l) => { const p = find(l.id); return n + (p && p.type === 'Classic round-neck tee' ? l.qty : 0); }, 0);
+  const groupIn = (lines) => lines.reduce((n, l) => { const p = find(l.id); return n + (p && ONLY && ONLY.group && ONLY.group(p) ? l.qty : 0); }, 0);
   const unit = (p, n) => (ONLY && ONLY.unit && !/^personal$/.test(p.collection) ? ONLY.unit(p, n || 1) : p.pricePaise);
   const priceInto = (el, p) => { el.textContent = money(unit(p)); if (unit(p) < p.pricePaise) { const d = document.createElement('del'); d.textContent = money(p.pricePaise); el.append(' ', d); } };
   const money = (p) => '₹' + Math.round(p / 100).toLocaleString('en-IN');
   const CATS = [['all', '✦', 'All'], ['tees', '👕', 'T-shirts'], ['hoodies', '🧥', 'Hoodies & jackets'], ['bottoms', '👖', 'Joggers & shorts'], ['women', '👗', 'Women'], ['kids', '🧒', 'Kids'], ['scarves', '🧣', 'Scarves & bandanas'], ['caps', '🧢', 'Caps & beanies'], ['mugs', '☕', 'Mugs & bottles'], ['cases', '📱', 'Phone cases'], ['posters', '🖼', 'Posters'], ['bags', '👜', 'Bags'], ['home', '🏠', 'Home & stationery'], ['pets', '🐾', 'Pets'], ['books', '📚', 'Books'], ['more', '🎁', 'Accessories']];
-  const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: '🧭 Travel India', trend: 'Trending', drops: 'New drops', film: '🎬 Film', slogans: '😂 Pahadi slogans', wedding: '💍 Wedding & honeymoon', campus: '🎓 Campus drop' };
+  const COLS = { rave: '⚡ Rave Series', songs: '🎧 KumAIonyX songs', kumaon: '🏔 Kumaon', modern: 'Modern', travel: '🧭 Travel India', trend: 'Trending', drops: 'New drops', film: '🎬 Film', slogans: '😂 Pahadi slogans', wedding: '💍 Wedding & honeymoon', campus: '🎓 Campus drop', picks: '🔥 Fest picks' };
   const catOf = (t) => (/^book/i.test(t) ? 'books' : /kids|girls'|romper/i.test(t) ? 'kids' : /joggers|sweatpants|shorts/i.test(t) ? 'bottoms' : /dog|pet /i.test(t) ? 'pets' : /cushion|canvas|notebook/i.test(t) ? 'home' : /bottle|tumbler/i.test(t) ? 'mugs' : /women|crop top|crop tank|baby tee/i.test(t) ? 'women' : /scarf|stole|bandana/i.test(t) ? 'scarves' : /bucket hat|beanie/i.test(t) ? 'caps' : /tee|t-shirt/i.test(t) ? 'tees' : /hoodie|sweatshirt|jacket/i.test(t) ? 'hoodies' : /mug/i.test(t) ? 'mugs' : /phone/i.test(t) ? 'cases' : /\bcap\b/i.test(t) ? 'caps' : /poster/i.test(t) ? 'posters' : /tote|bag/i.test(t) ? 'bags' : 'more');
   const state = { products: [], open: false, cat: 'all', col: 'all', price: 'all', q: '', sort: 'pop', popular: [], heroOrders: [], shown: 0 };
   /* Price bands in rupees [key, label, min, max]; a band only shows when something in the current view falls in it. */
@@ -61,7 +61,7 @@
     state.popular = (Array.isArray(d.popular) ? d.popular : []).filter((x) => ID.test(x));
     state.heroOrders = (Array.isArray(d.heroOrders) ? d.heroOrders : []).filter((x) => typeof x === 'string' && ID.test(x)).slice(0, 300);
     state.products = (d.products || []).filter((p) => p && ID.test(p.id || '') && IMG.test(p.image || '') && Number(p.pricePaise) > 0).map((p, i) => norm(p, i, state.popular));
-    every = state.products; if (ONLY && ONLY.col) state.products = every.filter((p) => p.collection === ONLY.col).sort((a, b) => (ONLY.rank ? ONLY.rank(a) - ONLY.rank(b) : 0) || a.order - b.order);
+    every = state.products; if (ONLY) state.products = every.map((p) => { const k = ONLY.shelf(p); return k ? { ...p, collection: k } : null; }).filter(Boolean).sort((a, b) => (ONLY.rank ? ONLY.rank(a) - ONLY.rank(b) : 0) || a.order - b.order);
     state.open = !!d.checkoutOpen && state.products.length > 0;
     if (!state.products.length) throw new Error('empty catalogue');
   }).catch(() => { every = fromStatic(); state.products = ONLY ? [] : every; state.open = false; }).finally(() => clearTimeout(catalogueTimer));
@@ -391,7 +391,7 @@
   function sameDesign(p) {
     const box = $('pv-also'); if (!box) return;
     box.replaceChildren();
-    const others = state.products.filter((x) => x.id !== p.id && x.title === p.title && x.collection === p.collection).slice(0, 10);
+    const others = state.products.filter((x) => x.id !== p.id && x.title === p.title && (ONLY || x.collection === p.collection)).slice(0, 10);
     box.hidden = !others.length;
     if (!others.length) return;
     const h = document.createElement('p'); h.className = 'eyebrow'; h.textContent = 'This design also on'; box.append(h);
@@ -404,7 +404,8 @@
   }
   function sync() {
     $('pv-qty').textContent = String(qty);
-    const total = money(unit(cur, qty) * qty);
+    const inBag = ONLY ? groupIn(bag.get().filter((l) => !(l.id === cur.id && l.variant === size))) : 0;
+    const total = money(unit(cur, qty + inBag) * qty);
     $('pv-buy').textContent = size ? 'Buy now · ' + total : 'Choose a size';
     $('pv-buy').disabled = !size; $('pv-add').disabled = !size;
   }
@@ -433,7 +434,7 @@
     $('bag-count').hidden = !n; $('bag-count').textContent = String(n);
     const sub = lines.reduce((s, l) => { const p = find(l.id); return s + (p ? p.pricePaise * l.qty : 0); }, 0);
     $('dock').hidden = !n || !$('buy').hidden;
-    $('dock-text').textContent = n + ' item' + (n > 1 ? 's' : '') + ' · ' + money(ONLY ? lines.reduce((s, l) => { const p = find(l.id); return s + (p ? unit(p, teesIn(lines)) * l.qty : 0); }, 0) : sub) + (sub >= 100000 ? ' · free delivery' : '');
+    $('dock-text').textContent = n + ' item' + (n > 1 ? 's' : '') + ' · ' + money(ONLY ? lines.reduce((s, l) => { const p = find(l.id); return s + (p ? unit(p, groupIn(lines)) * l.qty : 0); }, 0) : sub) + (sub >= 100000 ? ' · free delivery' : '');
   }
   window.addEventListener('rw-bag', badge);
   new MutationObserver(badge).observe($('buy'), { attributes: true, attributeFilter: ['hidden'] });
@@ -446,7 +447,7 @@
   if ($('clear')) $('clear').addEventListener('click', clearFilters);
   if ($('clear2')) $('clear2').addEventListener('click', clearFilters);
 
-  window.RWShop = { ready, matches, correct, search: (q) => { state.q = String(q || '').slice(0, 60); $('q').value = state.q; render(); }, setCat: (k) => { state.cat = k; chips(); render(); }, find, addPersonal, tint, bag, money, unit: (p) => unit(p, teesIn(bag.get())), isOpen: () => state.open, products: () => state.products.slice(), heroOrders: () => state.heroOrders.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
+  window.RWShop = { ready, matches, correct, search: (q) => { state.q = String(q || '').slice(0, 60); $('q').value = state.q; render(); }, setCat: (k) => { state.cat = k; chips(); render(); }, find, addPersonal, tint, bag, money, unit: (p) => unit(p, groupIn(bag.get())), isOpen: () => state.open, products: () => state.products.slice(), heroOrders: () => state.heroOrders.slice(), openProduct, openBag, openSheet, current: () => (cur ? cur.id : null) };
   ready.then(() => {
     const lines = bag.get().filter((l) => { const p = find(l.id); return p && p.variants.some((v) => v.id === l.variant); });
     bag.set(lines);

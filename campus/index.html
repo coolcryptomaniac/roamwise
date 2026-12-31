@@ -42,21 +42,32 @@
     <img src="img/hero.webp" width="1000" height="1000" alt="Black tee with a climber on a snowy ridge: Attendance low, altitude high" fetchpriority="high">
   </section>
 
-  <nav class="c-jump" aria-label="On this page"><a href="#all-h">Shop</a><a href="#group">Group prices</a><a href="#print">Print your own</a><a href="#budget">Under ₹350</a><a href="#pass">Redeem a pass</a><a href="#join">Creators</a><a href="#help">Delivery and help</a></nav>
+  <nav class="c-jump" aria-label="On this page"><a href="#all-h">Shop</a><a href="#group">Group prices</a><a href="#coins">Travel credit</a><a href="#print">Print your own</a><a href="#budget">Under ₹350</a><a href="#pass">Redeem a pass</a><a href="#join">Creators</a><a href="#help">Delivery and help</a></nav>
 
   <section aria-labelledby="all-h">
     <h2 id="all-h">Shop the range</h2>
     <nav class="chips catbar" id="cats" aria-label="Shop by product"></nav>
+    <nav class="chips small" id="cols" aria-label="Shop by shelf"></nav>
     <p class="c-tools"><span class="muted" id="count" role="status">Loading the range…</span></p>
-    <div hidden><label for="q">Search</label><input id="q" type="search"><label for="sort">Sort</label><select id="sort"><option value="new">Newest</option></select><nav id="cols"></nav></div>
+    <div hidden><label for="q">Search</label><input id="q" type="search"><label for="sort">Sort</label><select id="sort"><option value="new">Newest</option></select></div>
     <div class="grid" id="grid" aria-live="polite"></div>
     <p class="more-wrap"><button type="button" class="more" id="more" hidden>Show more</button></p>
     <p class="empty" id="empty" hidden>The range could not load just now. Refresh the page, or <a href="https://wa.me/919987379730">order on WhatsApp</a>.</p>
   </section>
 
-  <section class="c-two" id="group" aria-labelledby="h-group">
-    <div><h2 id="h-group">Order with your wing</h2><p>Mix any classic tee designs and sizes. One payment, one address, and the price drops by itself.</p><button type="button" class="btn ghost" data-req="bulk">Ask for a group quote</button></div>
-    <table><thead><tr><th scope="col">Classic tees</th><th scope="col">Price each</th></tr></thead><tbody><tr><td>1 to 4</td><td>₹799</td></tr><tr><td>5 to 9</td><td>₹749</td></tr><tr><td>10 to 24</td><td>₹699</td></tr><tr><td>25 or more</td><td>₹649</td></tr></tbody></table>
+  <section id="group" aria-labelledby="h-group">
+    <h2 id="h-group">Order with your wing</h2>
+    <p>Mix any designs, sizes and products below. The more pieces in one order, the lower every price. It applies by itself in your bag.</p>
+    <div class="c-scroll"><table><thead><tr><th scope="col">Pieces</th><th scope="col">1–4</th><th scope="col">5–9</th><th scope="col">10–24</th><th scope="col">25+</th></tr></thead>
+    <tbody><tr><th scope="row">Classic tee</th><td>₹799</td><td>₹749</td><td>₹699</td><td>₹649</td></tr><tr><th scope="row">Oversized tee</th><td>₹1,099</td><td>₹1,049</td><td>₹999</td><td>₹949</td></tr><tr><th scope="row">Hoodie</th><td>₹2,149</td><td>₹1,999</td><td>₹1,899</td><td>₹1,799</td></tr><tr><th scope="row">Cap</th><td>₹749</td><td>₹699</td><td>₹649</td><td>₹599</td></tr><tr><th scope="row">Mug</th><td>₹499</td><td>₹479</td><td>₹449</td><td>₹429</td></tr></tbody></table></div>
+    <p class="muted small">One payment, one address.</p>
+    <p class="c-btns"><button type="button" class="btn ghost" data-req="bulk">Your wing or club design on 10+ pieces</button><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/919987379730?text=Namaste%20RoamWise!%20I%20want%20a%20group%20price%20for%20books.%20Title%3A%20%20Copies%3A%20%20Delivery%20PIN%3A%20">Group price for books (10+ copies)</a></p>
+  </section>
+
+  <section id="coins" aria-labelledby="h-coins">
+    <h2 id="h-coins">Buy now, save on your next trip</h2>
+    <p>Your first campus order adds <b>300 free RoamWise Coins</b> to your wallet. Order 10 or more pieces and it is <b>1,000 Coins</b>.</p>
+    <p class="muted small">1 Coin takes ₹1 off a RoamWise stay, for up to 10% of the booking, within one year. So 300 Coins need a booking of ₹3,000 or more. Coins go to the email used for the order, once per person. They have no cash value and are taken back if the order is refunded. <a href="/terms.html#credits">Coins terms</a></p>
   </section>
 
   <section id="print" aria-labelledby="h-print">
@@ -80,7 +91,7 @@
   <section id="help" aria-labelledby="h-help">
     <h2 id="h-help">Before you order</h2>
     <details><summary>When will it arrive?</summary><p>Each piece is made after you pay. It usually ships in 3 to 5 working days, then travels by courier. You get tracking by email.</p></details>
-    <details><summary>What does delivery cost?</summary><p>Free when the items add up to ₹1,000 or more at the usual shop price, so every classic tee ships free. A single mug adds ₹99.</p></details>
+    <details><summary>What does delivery cost?</summary><p>Free when the items add up to ₹1,000 or more at the usual shop price, so every classic tee ships free. A single mug or cap adds ₹99.</p></details>
     <details><summary>Where is my order?</summary><p>Tap 📦 at the top, or find it with your order number and mobile.</p></details>
     <details><summary>Can I return it?</summary><p>See our <a href="/refund-policy.html">returns and refunds policy</a>. For help, <a href="https://wa.me/919987379730">message us on WhatsApp</a>.</p></details>
   </section>

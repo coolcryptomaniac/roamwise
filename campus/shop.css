@@ -18,9 +18,10 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .campus table{width:100%;border-collapse:collapse;font-size:17px}
 .campus main td,.campus main th{text-align:left;padding:12px 4px;border-bottom:1px solid var(--line)}
 .campus main th{color:var(--t2);font-size:15px;font-weight:600}.campus main td:last-child{font-weight:800;font-variant-numeric:tabular-nums}
+.campus main tbody th{color:var(--t1);font-size:17px}.campus main td{font-variant-numeric:tabular-nums}
 .campus del{color:var(--t2);font-weight:500;font-size:.78em}
 .campus details{border-bottom:1px solid var(--line);padding:14px 0;max-width:72ch}.campus summary{cursor:pointer;font-weight:700;font-size:17px}
 .campus .foot p{max-width:70ch}
 .campus :is(a,button,summary):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-@media(max-width:720px){.campus .c-hero,.c-two{grid-template-columns:1fr}.campus .grid{grid-template-columns:1fr 1fr;gap:10px}.campus .card .info{padding:10px}.campus .card .row{flex-wrap:wrap}.c-hero img{aspect-ratio:5/4;object-fit:cover}}
+@media(max-width:720px){.c-scroll table{font-size:15px}.campus .c-scroll :is(td,th){padding:12px 2px}.campus .c-scroll tbody th{font-size:15px}.campus .c-scroll thead th{font-size:13px;white-space:nowrap}.campus .c-hero,.c-two{grid-template-columns:1fr}.campus .grid{grid-template-columns:1fr 1fr;gap:10px}.campus .card .info{padding:10px}.campus .card .row{flex-wrap:wrap}.c-hero img{aspect-ratio:5/4;object-fit:cover}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
