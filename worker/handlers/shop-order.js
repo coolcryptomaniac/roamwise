@@ -60,6 +60,8 @@ const cfHeaders = (env, extra) => Object.assign({
 const DEFAULT_WEBHOOK_URL = 'https://roamwise-api.founder-f53.workers.dev/shop/cashfree/webhook';
 const API_BASE = 'https://roamwise-api.founder-f53.workers.dev';
 const RETURN_BASE = 'https://www.roamwise.co.in/shop/';
+/* An order placed on the campus page comes back to it after payment. Two fixed addresses: nothing from the request is copied in. */
+export const returnBase = (body) => (body && body.page === 'campus' ? 'https://roamwise.co.in/campus/' : RETURN_BASE);
 
 async function serviceContext(env) {
   if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) return { error: json({ error: 'not_configured', message: 'Shop checkout is not configured yet.' }, 501) };
@@ -422,7 +424,7 @@ export function createShopHandlers(overrides) {
       order_id: id, order_amount: priced.totalPaise / 100, order_currency: 'INR',
       customer_details: { /* one stable id per mobile (5 Dec 2026): lets Cashfree offer the buyer's saved cards / UPI on repeat orders; we never see or store them */
         customer_id: 'rw_' + (await sha256Hex(String(customer.value.phone).replace(/\D/g, '').slice(-10))).slice(0, 24), customer_name: customer.value.name.slice(0, 100), customer_phone: customer.value.phone, ...(customer.value.email ? { customer_email: customer.value.email } : {}) },
-      order_meta: { return_url: `${RETURN_BASE}?order_id=${encodeURIComponent(id)}`, ...(/^https:\/\//.test(notifyUrl) ? { notify_url: notifyUrl } : {}) },
+      order_meta: { return_url: `${returnBase(body)}?order_id=${encodeURIComponent(id)}`, ...(/^https:\/\//.test(notifyUrl) ? { notify_url: notifyUrl } : {}) },
       order_note: `RoamWise shop ${id}`,
     };
     let res; let data;
