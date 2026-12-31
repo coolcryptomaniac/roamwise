@@ -16,7 +16,7 @@
       seg: 'creator', name: name.slice(0, 120), email: email.slice(0, 160), handle: byId('cHandle').value.trim().slice(0, 200),
       reach: byId('cReach').value, niche: byId('cNiche').value.trim().slice(0, 160), note: byId('cNote').value.trim().slice(0, 1200),
       creatorMinimum: number('cMinimum'), reelRate: number('cReel'), storyPackageRate: number('cStories'), creatorServices: selected('cServices'),
-      acceptsBarter: byId('cBarter').checked, consent: true, source: 'creators page (inbound)', stage: 'new', tier: 'applied', refSales: 0, refRevenue: 0, code: '', createdAt: new Date().toISOString()
+      acceptsBarter: byId('cBarter').checked, consent: true, source: 'creators page (inbound)', inviteChannel: window.RWCreatorGrowth ? window.RWCreatorGrowth.fromSearch(location.search) : 'direct', stage: 'new', tier: 'applied', refSales: 0, refRevenue: 0, code: '', createdAt: new Date().toISOString()
     };
     var button = byId('applyBtn'); button.disabled = true; button.textContent = 'Sending…';
     try {
