@@ -23,6 +23,7 @@
 <script src="/shop/checkout.js" defer></script>
 <script src="/shop/requests.js" defer></script>
 <script src="/shop/personal.js" defer></script>
+<script src="kits.js" defer></script>
 </head>
 <body class="campus">
 <a class="skip" href="#grid">Skip to products</a>
@@ -42,7 +43,7 @@
     <img src="img/hero.webp" width="1000" height="1000" alt="Black tee with a neon line-up on the back: Sleep is cancelled, four nights only" fetchpriority="high">
   </section>
 
-  <nav class="c-jump" aria-label="On this page"><a href="#fest">Fest drop</a><a href="#all-h">Shop</a><a href="#group">Group prices</a><a href="#coins">Travel credit</a><a href="#print">Print your own</a><a href="#under500">Under ₹500</a><a href="#budget">Books</a><a href="#pass">Redeem a pass</a><a href="#join">Creators</a><a href="#help">Delivery and help</a></nav>
+  <nav class="c-jump" aria-label="On this page"><a href="#fest">Fest drop</a><a href="#kits">Kits</a><a href="#share">Share</a><a href="#all-h">Shop</a><a href="#group">Group prices</a><a href="#coins">Travel credit</a><a href="#print">Print your own</a><a href="#under500">Under ₹500</a><a href="#budget">Books</a><a href="#pass">Redeem a pass</a><a href="#join">Creators</a><a href="#help">Delivery and help</a></nav>
 
   <section id="fest" aria-labelledby="h-fest">
     <h2 id="h-fest">The fest drop: pre-order now</h2>
@@ -60,6 +61,27 @@
       <button type="button" data-fest="auto-20270101-campus-post-fest-status--ct"><img src="img/fest-post-fest-status.webp" width="600" height="600" alt="Black tee, back print: Status: Post-Fest" loading="lazy"><b>Status: Post-Fest</b><span>Tee ₹799</span></button>
     </div>
     <p class="muted small">Going as a group? Mix designs and sizes: tees are ₹749 each for 5 or more, ₹699 for 10 or more. The lower price applies by itself.</p>
+  </section>
+
+  <section id="kits" aria-labelledby="h-kits" hidden>
+    <h2 id="h-kits">Kits: one design, everything matching</h2>
+    <p>Pick a design and your size. The rest goes in your bag by itself, at the kit price.</p>
+    <div class="c-fest c-kits">
+      <button type="button" data-kit="full-story"><img src="img/fest-last-train.webp" width="600" height="600" alt="" loading="lazy"><b>The Full Story Kit</b><span class="c-what">Tee, matching black mug and the novel Yuga: The Silicon Age</span><span>₹1,599 <s>₹2,147</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="front-row"><img src="img/fest-front-row.webp" width="600" height="600" alt="" loading="lazy"><b>The Front Row Kit</b><span class="c-what">Tee and matching cap</span><span>₹1,449 <s>₹2,048</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="chai-chapters"><img src="img/fest-nobody-slept.webp" width="600" height="600" alt="" loading="lazy"><b>Chai and Chapters</b><span class="c-what">Two black mugs and the novel Yuga</span><span>₹1,299 <s>₹1,647</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="winter-night"><img src="img/fest-never-ends.webp" width="600" height="600" alt="" loading="lazy"><b>The Winter Night Kit</b><span class="c-what">Hoodie and matching black mug</span><span>₹2,499 <s>₹3,198</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="wing"><img src="img/fest-squad-pass.webp" width="600" height="600" alt="" loading="lazy"><b>The Wing Kit</b><span class="c-what">Five tees and five black mugs for five people</span><span>₹5,740</span><small>₹1,148 each · free delivery</small></button>
+    </div>
+    <p class="muted small">Crossed-out prices are the usual shop prices added up. Books are printed by the publisher and arrive separately, usually in 7 to 10 days.</p>
+  </section>
+
+  <section id="share" aria-labelledby="h-share">
+    <h2 id="h-share">Get your wing in</h2>
+    <p>At 10 pieces in one order, every tee drops to ₹699. Ask the group for designs and sizes, then place one order.</p>
+    <p class="c-btns"><a class="btn gold" data-wa="wing" href="https://wa.me/" target="_blank" rel="noopener">Ask your wing on WhatsApp</a><a class="btn ghost" data-wa="" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp</a><button type="button" class="btn ghost" data-share="insta">Instagram story</button><button type="button" class="btn ghost" data-share="qr">Show QR</button><button type="button" class="btn ghost" data-share="copy">Copy link</button></p>
+    <p class="muted small" id="share-msg" role="status"></p>
+    <div id="share-qr" class="c-qr" hidden></div>
   </section>
 
   <section aria-labelledby="all-h">
@@ -123,6 +145,21 @@
     <details><summary>Can I return it?</summary><p>See our <a href="/refund-policy.html">returns and refunds policy</a>. For help, <a href="https://wa.me/919987379730">message us on WhatsApp</a>.</p></details>
   </section>
 </main>
+<div class="sheet" id="kit" hidden role="dialog" aria-modal="true" aria-labelledby="kit-name">
+  <div class="sheet-card c-kit">
+    <button class="x" type="button" data-close aria-label="Close">✕</button>
+    <img id="kit-img" alt="" width="600" height="750">
+    <div>
+      <h2 id="kit-name"></h2>
+      <p class="price" id="kit-price"></p>
+      <label>Design<select id="kit-design"></select></label>
+      <div id="kit-sizes" class="c-sizes"></div>
+      <p class="muted small" id="kit-book" hidden>The book arrives separately from the publisher, usually in 7 to 10 days.</p>
+      <button type="button" class="btn gold big" id="kit-add">Add the kit to my bag</button>
+      <p class="muted small" id="kit-msg" role="alert"></p>
+    </div>
+  </div>
+</div>
 <footer class="foot">
   <p>RoamWise is an independent travel brand from Almora. This range is not an official product of any college, fest or student society.</p>
   <p><a href="mailto:support@roamwise.co.in">support@roamwise.co.in</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
