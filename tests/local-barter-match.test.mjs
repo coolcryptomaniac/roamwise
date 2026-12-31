@@ -170,7 +170,9 @@ test('match page collects location, the stay ask and real numbers, and loads the
   const [page, client, admin] = await Promise.all(['../creators/match.html', '../creators/matchmaking.js', '../creators/admin.html'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
   for (const id of ['mmTown', 'mmLocate', 'mmGuests', 'mmFood', 'mmTravelNeed', 'mmNegotiable', 'mmViews', 'mmEngagement', 'mmPosts', 'mmOfferFood', 'mmOfferTravel', 'nearYouList']) assert.match(page, new RegExp(`id="${id}"`), id);
   assert.match(client, /local-barter-core\.mjs/);
-  assert.match(client, /Lock this on WhatsApp/);
+  assert.match(client, /Ask RoamWise about dates and terms/);
+  assert.match(client, /propertyRecommendation/);
+  assert.doesNotMatch(client, /Lock this on WhatsApp|say yes with dates and it is confirmed/);
   assert.match(client, /Route on Google Maps/);
   assert.match(admin, /<script type="module" src="barter-desk\.js"><\/script>/);
 });
