@@ -19,6 +19,8 @@
 - **Light on the host:** size updates are sent at most once per frame and only when the height changes; images reserve their space, decode asynchronously and load lazily after the first two.
 - **Ask chips (works with other apps):** each card hands a ready question back to the assistant — plan a trip here, how to get there, add the route to my calendar, workation check, gift advice — so maps, trains, calendar or other connected apps can take over. Every hand-off starts from a user tap.
 - **Quotes:** stay and shop quotes as before, plus "Discuss in chat" and the quote summary shared into model context.
+- **Village cards (merged from main):** elevation badge, a fact grid (road time from the traveller's city, road or town distance, railhead, month temperature and rain), photo/map labels, featured and purpose tags, the data disclaimer, "Showing X of N" and the fallback note. The facts are a labelled list for screen readers.
+- **Getting there:** village cards have a "How do I get there?" ask chip that hands the railhead, airport and town distances to the assistant, so a maps, train or flight app can take over.
 - **Day-by-day routes** in a readable timeline; public share link.
 - Tool status text (`openai/toolInvocation/invoking|invoked`), widget description, CSP mirrored as `openai/widgetCSP`.
 
@@ -75,3 +77,18 @@ No tool, input or `_meta` changed; the frozen v2 widget is untouched.
 **For Mohit to decide (not done):** Claude's guidelines suggest that when a tool is called several times in one chat, older cards should grey themselves out ("supersession") so only the newest one updates the assistant. Doing that needs a small server change (an order key in each tool result). It is optional, not a review rule.
 
 Verified: MCP tests 59/59 pass (1 new). Full suite: 2605 pass, 0 fail on both this branch and main. The esbuild bundle builds. Playwright renders checked on a 390px touch viewport in a fake MCP Apps host (with safe-area insets) and a fake ChatGPT host (late `openai:set_globals` with `safeArea`), light and dark, with no page errors.
+
+### 2026-12-31 (scheduled research run)
+**Synced with main.** main had its own v3 card work (#1164 host handshake and village redesign, #1165 ChatGPT compatibility, #1166 village images, #1169 Mappls road times, #1176 v2 kept for the published ChatGPT plugin). The merge keeps this branch's v3 card and adds main's village details to it (elevation badge, fact grid, photo/map labels, featured and purpose tags, fallback note, "Showing X of N", disclaimer), answers unknown host requests with "Method not found", and passes the Mappls env to the explore tools. `roamwise-mcp-ui-v2.js` now matches main exactly, the copy the published plugin (v1.1.1) uses, so this branch no longer changes v2. The Mappls credit is shown as text, not a link, because card links stay on RoamWise hosts.
+
+**Research: nothing new that RoamWise must change.** The OpenAI [plugin/Apps SDK changelog](https://developers.openai.com/plugins/changelog) has no entry after 2026-11-30. [ext-apps](https://github.com/modelcontextprotocol/ext-apps) still marks spec 2026-01-26 as stable, with no deprecations. Anthropic's [pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria) is unchanged.
+
+**Changed**
+- **Screen readers on village cards.** The fact grid is a labelled list, and each item is read label first ("by road from Delhi: 11h 40m"). The elevation badge is read as "Elevation 2,298 m", and the ▲ and ★ glyphs are hidden.
+- **"How do I get there?" on village cards.** The tap sends one question that includes the card's railhead, airport and town distances, so the assistant or a connected maps, train or flight app can plan the route. Like every other hand-off, it starts only from a tap.
+- **Filter taps tell the model what is shown.** Tapping a filter chip (Villages, Stays…) updates the model context with the visible titles (up to 8, no personal data). This uses `ui/update-model-context`, or `setWidgetState` in ChatGPT. It never sends a message or calls a tool.
+- Hindi labels added for all of the above.
+
+No tool, input or `_meta` changed.
+
+Verified: MCP tests 64/64 pass (2 new). Full suite: the same 39 failures exist on main, so this branch adds none. The esbuild bundle builds. Playwright renders were checked in a fake MCP Apps host (handshake, unknown-request reply, filter, then chip) and a fake ChatGPT host (late `openai:set_globals`), light and dark, with no page errors.

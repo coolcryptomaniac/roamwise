@@ -148,7 +148,7 @@ const HI={'Discover the extraordinary.':'असाधारण को खोज�
  'Nothing matched. Try a town (Almora, Munsyari), a style (quiet, treehouse) or a product (hoodie, mug).':'कुछ नहीं मिला। कोई शहर (अल्मोड़ा, मुनस्यारी), अंदाज़ (शांत, ट्रीहाउस) या सामान (हुडी, मग) आज़माएँ।',
  'You are offline. Cards already shown still work; search, Show more and quotes need a connection.':'आप ऑफ़लाइन हैं। दिखाए गए कार्ड चलते रहेंगे; खोज, और दिखाएँ और कोटेशन के लिए इंटरनेट चाहिए।',
  'Prices are previews until RoamWise confirms them. No room is held and nothing is paid here — bookings and purchases happen on roamwise.co.in only after you choose to go there.':'कीमतें तब तक अनुमान हैं जब तक RoamWise पुष्टि न करे। यहाँ न कोई कमरा रोका जाता है, न कोई भुगतान होता है — बुकिंग और ख़रीद roamwise.co.in पर ही होती है, जब आप वहाँ जाना चुनें।',
- 'Featured':'ख़ास','Remote work':'रिमोट वर्क','Weddings':'शादी के लिए','Trek base':'ट्रेक बेस','Less visited':'कम भीड़','Temple nearby':'पास में मंदिर','Snow':'बर्फ़','District map':'ज़िले का नक्शा','Photo':'फ़ोटो','km away':'किमी दूर','Village photo':'गाँव की फ़ोटो','by road from':'सड़क से, यहाँ से:','road distance':'सड़क दूरी','to':'तक:','rail':'रेलवे','temp':'तापमान','Rain':'बारिश','Airport':'हवाई अड्डा'};
+ 'Featured':'ख़ास','Remote work':'रिमोट वर्क','Weddings':'शादी के लिए','Trek base':'ट्रेक बेस','Less visited':'कम भीड़','Temple nearby':'पास में मंदिर','Snow':'बर्फ़','District map':'ज़िले का नक्शा','Photo':'फ़ोटो','km away':'किमी दूर','Village photo':'गाँव की फ़ोटो','by road from':'सड़क से, यहाँ से:','road distance':'सड़क दूरी','to':'तक:','rail':'रेलवे','temp':'तापमान','Rain':'बारिश','Airport':'हवाई अड्डा','Village facts':'गाँव की जानकारी','Elevation':'ऊँचाई','How do I get there?':'वहाँ कैसे पहुँचें?'};
 let lang='en';
 function t(en){return lang==='hi'&&HI[en]||en}
 const DEVANAGARI=/[\u0900-\u097F]/;
@@ -203,11 +203,16 @@ $('compare').onclick=()=>{const s=state.saved;if(!s.length)return;
 $('clear').onclick=()=>{state.saved=[];saveState();rail.querySelectorAll('.heart').forEach(h=>{h.setAttribute('aria-pressed','false');h.textContent='♡'})};
 
 /* ---------- "Ask" chips: hand the conversation back to the assistant (other apps can take over) ---------- */
+function gettingThere(c){
+ const nm=c.title||'this village',where=[c.subtitle,c.region].filter(Boolean)[0]||'the Himalaya';
+ const hints=[Array.isArray(c.railhead)?'nearest railhead '+c.railhead[0]+' ('+c.railhead[1]+' km)':'',Array.isArray(c.airport)?'nearest airport '+c.airport[0]+' ('+c.airport[1]+' km)':'',Array.isArray(c.town)?'nearest town '+c.town[0]+' ('+c.town[1]+' km)':''].filter(Boolean).join(', ');
+ return 'How do I reach '+nm+' ('+where+') from my city by train, flight, bus or taxi? '+(hints?'RoamWise lists the '+hints+'. ':'')+'Give the last road stretch, travel time and rough cost, and whether the road is open in the month I travel.';
+}
 function askChips(c){
  const where=c.region||c.subtitle||'India',nm=c.title||'this';
  const list={
   stay:[['Plan a trip here','Plan a 3-day trip around '+nm+' in '+where+' with RoamWise: what to do nearby, food, and the best season.'],['How do I get there?','What is the best way to reach '+where+' from my city by train, bus, flight or taxi? Include travel time and rough cost.']],
-  village:[['Stays nearby',null],['Workation here?','Is '+nm+' ('+where+') good for a remote-work stay? Check internet, weather, road access and what a week would cost.']],
+  village:[['Stays nearby',null],['How do I get there?',gettingThere(c)],['Workation here?','Is '+nm+' ('+where+') good for a remote-work stay? Check internet, weather, road access and what a week would cost.']],
   itinerary:[['Customise it','Customise the RoamWise route "'+nm+'" for my dates, budget and travel pace.'],['Add to my calendar','Add the RoamWise route "'+nm+'" to my calendar, one event per day.']],
   product:[['Is it a good gift?','Is "'+nm+'" from the RoamWise shop a good gift? Who would it suit and what pairs well with it?']],
   artist:[['About the artist','Tell me about '+nm+' and what kind of artwork or commission I can ask for through RoamWise.']],
@@ -225,9 +230,9 @@ function askChips(c){
 /* ---------- cards ---------- */
 const TAGS={'remote-work':'Remote work','wedding':'Weddings','trek':'Trek base','less-visited':'Less visited','temple':'Temple nearby','snow':'Snow'};
 function villageBadge(c){return c.image_kind==='map'?t('District map'):c.image_kind==='photo'&&c.image_km>=1?t('Photo')+' '+Number(c.image_km).toLocaleString('en-IN',{maximumFractionDigits:1})+' '+t('km away'):c.image_kind==='photo'?t('Village photo'):t('Village guide')}
-function fact(label,value){const f=el('div','fact');f.append(el('b','',value),el('small','',label));return f}
+function fact(label,value){const f=el('div','fact');f.setAttribute('role','listitem');f.setAttribute('aria-label',label+': '+value);const b=el('b','',value),s=el('small','',label);b.setAttribute('aria-hidden','true');s.setAttribute('aria-hidden','true');f.append(b,s);return f}
 function villageFacts(c){
- const g=el('div','facts');
+ const g=el('div','facts');g.setAttribute('role','list');g.setAttribute('aria-label',t('Village facts'));
  if(c.road&&c.road.text)g.append(fact(t('by road from')+' '+(c.road.from||''),c.road.text));
  if(c.road&&c.road.km)g.append(fact(t('road distance'),c.road.km+' km'));else if(Array.isArray(c.town))g.append(fact(t('to')+' '+c.town[0],c.town[1]+' km'));
  if(Array.isArray(c.railhead))g.append(fact(c.railhead[0]+' '+t('rail'),c.railhead[1]+' km'));
@@ -240,7 +245,7 @@ function card(c,idx){
  const img=safeImg(c.image_url);
  if(img){const i=el('img');i.width=290;i.height=168;i.decoding='async';i.loading=idx<2?'eager':'lazy';if(idx===0)i.setAttribute('fetchpriority','high');i.src=img;i.alt=c.title||'RoamWise';i.onerror=()=>{i.remove();v.prepend(ph(c.category))};v.append(i)}else v.append(ph(c.category));
  v.append(el('span','badge',c.category==='stay'?t(QUOTE_STAYS.has(c.id)?'Instant quote':'Enquiry'):c.category==='product'?t('Ships across India'):c.category==='itinerary'?(c.days?c.days+t('-day route'):t('Route')):c.category==='village'?villageBadge(c):t(KIND[c.category]||'RoamWise')));
- if(c.category==='village'&&c.elevation_m)v.append(el('span','elev','▲ '+Number(c.elevation_m).toLocaleString('en-IN')+' m'));
+ if(c.category==='village'&&c.elevation_m){const m=Number(c.elevation_m).toLocaleString('en-IN')+' m',e=el('span','elev'),g=el('span','','▲ ');g.setAttribute('aria-hidden','true');e.append(g,document.createTextNode(m));e.setAttribute('aria-label',t('Elevation')+' '+m);e.setAttribute('role','img');v.append(e)}
  const heart=btn(isSaved(c.id)?'♥':'♡','heart',()=>toggleSave(c,heart),'Save '+(c.title||'this pick'));heart.setAttribute('aria-pressed',String(isSaved(c.id)));v.append(heart);
  if(c.price_text)v.append(el('span','price-tag',c.price_text));
  const b=el('div','body');
@@ -251,7 +256,7 @@ function card(c,idx){
  if(c.category==='stay')p.append(el('span','pill',t('Partner-listed')),el('span','pill',t('Availability confirmed by host')));
  if(c.category==='product')p.append(el('span','pill',t('Delivery quote by PIN')));
  if(c.category==='itinerary')p.append(el('span','pill',t('Recheck roads & weather')));
- if(c.category==='village'){if(c.featured)p.append(el('span','pill feat','★ '+t('Featured')));for(const g of (c.tags||[]).slice(0,c.featured?2:3))p.append(el('span','pill',t(TAGS[g]||g)));if(!p.childNodes.length)p.append(el('span','pill',t('Open-data facts')))}
+ if(c.category==='village'){if(c.featured){const f=el('span','pill feat'),st=el('span','','★ ');st.setAttribute('aria-hidden','true');f.append(st,document.createTextNode(t('Featured')));p.append(f)};for(const g of (c.tags||[]).slice(0,c.featured?2:3))p.append(el('span','pill',t(TAGS[g]||g)));if(!p.childNodes.length)p.append(el('span','pill',t('Open-data facts')))}
  if(c.credit&&c.category!=='village')p.append(el('span','pill',c.credit));
  if(p.childNodes.length)b.append(p);
  if(c.credit&&c.category==='village')b.append(el('div','credit',c.credit));
@@ -268,8 +273,12 @@ function headline(list){const k=list[0]&&list[0].category;$('headline').textCont
 function drawChips(){
  const kinds=[...new Set(cards.map(c=>c.category).filter(Boolean))];
  chips.replaceChildren();chips.hidden=kinds.length<2;if(kinds.length<2){filter='all';return}
- const mk=(k,label)=>{const b=btn(label,'chip',()=>{filter=k;drawChips();drawRail()});b.setAttribute('aria-pressed',String(filter===k));return b};
+ const mk=(k,label)=>{const b=btn(label,'chip',()=>{filter=k;drawChips();drawRail();filterContext()});b.setAttribute('aria-pressed',String(filter===k));return b};
  chips.append(mk('all',t('All')+' '+cards.length));for(const k of kinds)chips.append(mk(k,t(LABEL[k]||k)+' '+cards.filter(c=>c.category===k).length));
+}
+function filterContext(){
+ const show=filter==='all'?cards:cards.filter(c=>c.category===filter),names=show.slice(0,8).map(c=>c.title).filter(Boolean);
+ bridge.context('In the RoamWise card view the user is looking at '+(filter==='all'?'all results':(LABEL[filter]||filter).toLowerCase())+(names.length?': '+names.join(', '):'')+'.',{filter,shown:show.slice(0,8).map(c=>({id:c.id,title:c.title,category:c.category}))});
 }
 function drawRail(){
  rail.setAttribute('aria-busy','false');

@@ -114,3 +114,19 @@ test('v3 mobile fit: safe-area insets from both hosts, 44px touch targets, color
  assert.ok(/@media\(pointer:coarse\)\{[^\n]*min-height:44px/.test(h)&&h.includes('.heart{min-height:44px;min-width:44px}'),'touch targets are at least 44px on touch screens');
  assert.ok(h.includes('Math.max(0,Math.min(n,200))'),'insets are clamped to sane numbers');
 });
+test('v3 keeps main\'s village card details: elevation, fact grid, image kind, featured tags, fallback note, count, disclaimer',()=>{
+ const h=ROAMWISE_CARDS_HTML;
+ for(const s of ["'elev'","villageFacts(c)","'District map'","'Village photo'","pill feat","d.fallback&&d.note","'Showing '","d.disclaimer"])assert.ok(h.includes(s),s);
+ assert.ok(h.includes("code:-32601"),'unknown host requests get Method not found');
+ assert.ok(!/mappls\.world'\)|open\([^)]*mappls/i.test(h),'road credit is text only; links stay on RoamWise hosts');
+});
+test('v3 village details are readable by screen readers, and village cards hand off "getting there" from a tap',()=>{
+ const h=ROAMWISE_CARDS_HTML;
+ assert.ok(h.includes("g.setAttribute('role','list')")&&h.includes("f.setAttribute('role','listitem')")&&h.includes("f.setAttribute('aria-label',label+': '+value)"),'facts are a labelled list, label read before value');
+ assert.ok(h.includes("e.setAttribute('aria-label',t('Elevation')+' '+m)"),'elevation badge is named');
+ assert.ok(/st\.setAttribute\('aria-hidden','true'\)/.test(h),'featured star glyph is hidden');
+ assert.ok(/\['How do I get there\?',gettingThere\(c\)\]/.test(h)&&h.includes('nearest railhead'),'getting-there chip uses the card facts');
+ const chip=h.slice(h.indexOf('function filterContext'),h.indexOf('function drawRail'));
+ assert.ok(chip.includes('bridge.context(')&&!/bridge\.(say|call)/.test(chip),'filter tap only updates model context, never sends a message or calls a tool');
+ assert.ok(h.includes("drawRail();filterContext()})"),'context update runs only from the chip tap');
+});
