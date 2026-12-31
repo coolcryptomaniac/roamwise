@@ -1,4 +1,4 @@
-/* roamwise.co.in/shop/invoice.html?o=&k=&t= : shows the buyer's GST invoice / credit note on our own domain (the signed
+/* roamwise.co.in/shop/invoice.html?o=&k=&t= : shows the buyer's invoice / credit note on our own domain (the signed
  * link from the order email and My orders), with Download and Print / Save as PDF. Fetched from the shop API. */
 (function () {
   'use strict';

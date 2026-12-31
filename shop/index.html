@@ -58,7 +58,7 @@
   </section>
 
   <ul class="perks" aria-label="Why shop here">
-    <li>🖨 Printed for you</li><li>🚚 Free delivery ₹1,000+</li><li>🔒 UPI · cards · GST invoice</li><li>🏔 Made in Almora</li>
+    <li>🖨 Printed for you</li><li>🚚 Free delivery ₹1,000+</li><li>🔒 UPI · cards · invoice by email</li><li>🏔 Made in Almora</li>
   </ul>
 
   <section class="pz-shelf" aria-labelledby="pz-shelf-h">
@@ -205,7 +205,7 @@
         <legend>Delivery details</legend>
         <label>Full name<input id="buy-name" name="buyName" autocomplete="name" maxlength="80" required></label>
         <label>Mobile (WhatsApp)<input id="buy-phone" name="buyPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required></label>
-        <label class="wide">Email (for receipt and GST invoice)<input id="buy-email" name="buyEmail" type="email" autocomplete="email" maxlength="120" required></label>
+        <label class="wide">Email (for receipt and invoice)<input id="buy-email" name="buyEmail" type="email" autocomplete="email" maxlength="120" required></label>
         <label class="wide">House, street, area<input id="buy-line1" name="line1" autocomplete="address-line1" maxlength="120" required></label>
         <label class="wide">Landmark (optional)<input id="buy-line2" name="line2" autocomplete="address-line2" maxlength="120"></label>
         <label>PIN code<input id="buy-pin" name="pin" inputmode="numeric" autocomplete="postal-code" maxlength="6" required></label>
@@ -227,7 +227,7 @@
         <label><input type="radio" name="payMethod" value="wallet"> <span id="buy-wallet-label">RoamWise wallet credit</span></label>
       </div>
       <button class="btn gold big" id="buy-pay" type="submit" disabled>Enter delivery details</button>
-      <p class="tiny">By paying you agree to our <a href="/terms.html">terms</a> and <a href="/refund-policy.html">return policy</a>. Prices include GST.</p>
+      <p class="tiny">By paying you agree to our <a href="/terms.html">terms</a> and <a href="/refund-policy.html">return policy</a>. No extra charges at checkout except delivery.</p>
     </form>
     <div id="buy-upi" class="upi" hidden>
       <p>Pay <b id="buy-upi-amount"></b> to <b id="buy-upi-id"></b></p><p class="muted">Note: <span id="buy-upi-ref"></span></p>
