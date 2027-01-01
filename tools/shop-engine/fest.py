@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fest drop (1 Jan 2027): what college-fest nights are really about (star nights, the DJ floor, food stalls, no sleep, friends), drawn in
-code with our own type and motifs, plus the ROAMWISE wordmark. No college, fest, society, artist or brand name (written permission first).
+code with our own type and motifs, plus the RoamWise logo, name and site address. No college, fest, society, artist or brand name (written permission first).
 Usage: python tools/shop-engine/fest.py"""
 import math, random
 from PIL import Image, ImageDraw, ImageFilter
@@ -158,4 +158,4 @@ DESIGNS = {'nobody-slept': nobody_slept, 'late-again': late_again, 'last-train':
 
 if __name__ == '__main__':
     for k, fn in DESIGNS.items():
-        im = S.signature(fn()); im = im.crop(im.getbbox()); im.save(S.OUT / f'auto-20270101-campus-{k}.png', optimize=True); print(k, im.size)
+        im = S.brand_lockup(fn()); im = im.crop(im.getbbox()); im.save(S.OUT / f'auto-20270101-campus-{k}.png', optimize=True); print(k, im.size)

@@ -1403,6 +1403,22 @@ def signature(img, colour=CREAM):
     return out
 
 
+def brand_lockup(img, colour=CREAM):
+    """Campus and fest merch (founder, 1 Jan 2027): the RoamWise logo with ROAMWISE and roamwise.co.in, big enough to read on a mug."""
+    img = img.crop(img.getbbox()); size, gap = 430, 70
+    brand, url = F('bebas', 330), F('mukta', 176)
+    tw = int(max(brand.getlength('ROAMWISE'), url.getlength('roamwise.co.in'))); w = size + gap + tw
+    out = Image.new('RGBA', (max(img.width, w), img.height + 150 + size), (0, 0, 0, 0))
+    out.alpha_composite(img, ((out.width - img.width) // 2, 0))
+    logo = Image.open(ROOT / 'icons/icon-1024.png').convert('RGBA').resize((size, size), Image.LANCZOS)
+    x, y = (out.width - w) // 2, img.height + 150
+    out.alpha_composite(logo, (x, y))
+    d = ImageDraw.Draw(out); tx = x + size + gap
+    d.text((tx, y + 215), 'ROAMWISE', font=brand, fill=colour + (255,), anchor='ls')
+    d.text((tx, y + 385), 'roamwise.co.in', font=url, fill=colour + (255,), anchor='ls')
+    return out
+
+
 def render(i):
     short = i.split('slogan-', 1)[1]
     img, _ = ai_hero(short, AI_LINES[short]) if (AI / f'{short}.jpg').exists() and short in AI_LINES else DESIGNS[i][0]()

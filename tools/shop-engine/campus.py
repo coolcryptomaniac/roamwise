@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Campus drop (31 Dec 2026): student designs drawn from RoamWise's own curated art with our own type, the RoamWise logo
-wordmark and roamwise.co.in in every print. Place names and student humour only: no college, fest or society name or logo
+"""Campus drop (31 Dec 2026): student designs drawn from RoamWise's own curated art with our own type, the RoamWise logo,
+name and roamwise.co.in in every print. Place names and student humour only: no college, fest or society name or logo
 (those need written permission first). Usage: python tools/shop-engine/campus.py"""
 from PIL import Image, ImageDraw, ImageFilter
 import slogans as S
@@ -40,7 +40,7 @@ def draw(key):
     for t, f, size, col in lines:
         font = S.fit_font(f, t, 2800, size)
         y = S.text(img, t, font, y, col, shadow=(0, 14, SHADE)) + 45
-    img = S.signature(img)
+    img = S.brand_lockup(img)
     return img.crop(img.getbbox())
 
 
