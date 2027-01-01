@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/assets/brand/rw-brand.css">
 <link rel="stylesheet" href="/shop/shop.css">
 <link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="fx.css?v=20270101">
 <script src="campus.js" defer></script>
 <script src="/shop/spell.js" defer></script>
 <script src="/shop/shop.js" defer></script>
@@ -24,6 +25,7 @@
 <script src="/shop/requests.js" defer></script>
 <script src="/shop/personal.js" defer></script>
 <script src="kits.js" defer></script>
+<script src="fx.js?v=20270101" defer></script>
 </head>
 <body class="campus">
 <a class="skip" href="#grid">Skip to products</a>
@@ -38,12 +40,21 @@
       <h1>Sleep is<br><em>cancelled.</em></h1>
       <p>Fest-week tees, hoodies and mugs for front-row people, dance-floor people and momo people. Printed when you order and sent to your hostel or home.</p>
       <p class="c-price" id="c-offer">Classic tees <b>₹799</b> · Mugs from <b>₹399</b><br><small>Fest discount already applied, till 31 January 2027.</small></p>
+      <div class="c-clock" id="c-clock" hidden><p class="c-clock-t" id="c-clock-t"></p><div role="timer" aria-label="Time left"><span><b id="c-d">0</b>days</span><span><b id="c-h">0</b>hours</span><span><b id="c-m">0</b>min</span><span><b id="c-s">0</b>sec</span></div></div>
       <span class="c-btns"><a class="btn gold" href="#fest">Pre-order for the fest</a><a class="btn ghost" href="#all-h" data-band="u500">Under ₹500</a></span>
     </div>
     <img src="img/hero.webp" width="1000" height="1000" alt="Black tee with a neon line-up on the back: Sleep is cancelled, four nights only" fetchpriority="high">
   </section>
 
-  <nav class="c-jump" aria-label="On this page"><a href="#plan">Plan my fest</a><a href="#fest">Fest drop</a><a href="#kits">Kits</a><a href="#share">Share</a><a href="#all-h">Shop</a><a href="#group">Group prices</a><a href="#coins">Travel credit</a><a href="#print">Print your own</a><a href="#under500">Under ₹500</a><a href="#budget">Books</a><a href="#pass">Redeem a pass</a><a href="#join">Creators</a><a href="#help">Delivery and help</a></nav>
+  <div class="c-tick"><p><span>Sleep is cancelled</span><span aria-hidden="true">✦</span><span>Front row or nothing</span><span aria-hidden="true">✦</span><span>Nobody slept</span><span aria-hidden="true">✦</span><span>Feel the bass</span><span aria-hidden="true">✦</span><span>Late again</span><span aria-hidden="true">✦</span><span>Some nights never end</span><span aria-hidden="true">✦</span><span>Came for the music</span><span aria-hidden="true">✦</span><span>Squad pass: admit all</span><span aria-hidden="true">✦</span><span aria-hidden="true">Sleep is cancelled</span><span aria-hidden="true">✦</span><span aria-hidden="true">Front row or nothing</span><span aria-hidden="true">✦</span><span aria-hidden="true">Nobody slept</span><span aria-hidden="true">✦</span><span aria-hidden="true">Feel the bass</span><span aria-hidden="true">✦</span><span aria-hidden="true">Late again</span><span aria-hidden="true">✦</span><span aria-hidden="true">Some nights never end</span><span aria-hidden="true">✦</span><span aria-hidden="true">Came for the music</span><span aria-hidden="true">✦</span><span aria-hidden="true">Squad pass: admit all</span><span aria-hidden="true">✦</span></p></div>
+
+  <nav class="c-jump" aria-label="On this page"><a href="#vibe">Fest quiz</a><a href="#plan">Plan my fest</a><a href="#fest">Fest drop</a><a href="#kits">Kits</a><a href="#share">Share</a><a href="#all-h">Shop</a><a href="#group">Group prices</a><a href="#coins">Travel credit</a><a href="#print">Print your own</a><a href="#under500">Under ₹500</a><a href="#budget">Books</a><a href="#pass">Redeem a pass</a><a href="#join">Creators</a><a href="#help">Delivery and help</a></nav>
+
+  <section id="vibe" aria-labelledby="h-vibe">
+    <h2 id="h-vibe">Which fest person are you?</h2>
+    <p>Three taps. We pick your tee.</p>
+    <div class="v-box" id="vibe-stage" aria-live="polite"></div>
+  </section>
 
   <section id="fest" aria-labelledby="h-fest">
     <h2 id="h-fest">The fest drop: pre-order now</h2>
@@ -113,6 +124,12 @@
   <section id="group" aria-labelledby="h-group">
     <h2 id="h-group">Order with your wing</h2>
     <p>Mix any designs, sizes and products below. The more pieces in one order, the lower every price. It applies by itself in your bag.</p>
+    <div class="c-calc" id="calc" hidden>
+      <label>What are you ordering?<select id="calc-what"></select></label>
+      <label>How many in your group? <output id="calc-q" for="calc-n"></output><input id="calc-n" type="range" min="1" max="30" value="6" step="1"></label>
+      <p class="c-sum" aria-live="polite"><b id="calc-each"></b><span id="calc-total"></span></p>
+      <p id="calc-save"></p><p class="hot" id="calc-next"></p><p class="muted small" id="calc-coins"></p>
+    </div>
     <div class="c-scroll"><table><thead><tr><th scope="col">Pieces</th><th scope="col">1–4</th><th scope="col">5–9</th><th scope="col">10–24</th><th scope="col">25+</th></tr></thead>
     <tbody><tr><th scope="row">Classic tee</th><td>₹799</td><td>₹749</td><td>₹699</td><td>₹649</td></tr><tr><th scope="row">Oversized tee</th><td>₹1,099</td><td>₹1,049</td><td>₹999</td><td>₹949</td></tr><tr><th scope="row">Hoodie</th><td>₹2,149</td><td>₹1,999</td><td>₹1,899</td><td>₹1,799</td></tr><tr><th scope="row">Cap</th><td>₹749</td><td>₹699</td><td>₹649</td><td>₹599</td></tr><tr><th scope="row">Women’s tee or crop top</th><td>₹599</td><td>₹549</td><td>₹499</td><td>₹479</td></tr><tr><th scope="row">Black mug</th><td>₹499</td><td>₹479</td><td>₹449</td><td>₹429</td></tr><tr><th scope="row">White mug</th><td>₹399</td><td>₹379</td><td>₹359</td><td>₹349</td></tr></tbody></table></div>
     <p class="muted small">One payment, one address.</p>
