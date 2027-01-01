@@ -456,3 +456,6 @@ body.rw-focus .spot,body.rw-focus .cine-rail{display:none!important}
 .gift-deadline{margin:8px 16px 0;padding:8px 12px;border-radius:12px;background:rgba(232,186,108,.12);border:1px solid rgba(232,186,108,.35);color:var(--ink,#f3efe6);font-size:.92rem;line-height:1.35}
 .gift-deadline b{color:var(--gold,#e8ba6c)}
 #buy-eta:empty{display:none}
+
+/* 1 Jan 2027: the product photo keeps its own shape (its height="700" attribute stretched every photo) */
+#pv-img{height:auto}

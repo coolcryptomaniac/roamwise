@@ -577,6 +577,40 @@
    "buffer_asset": "6b35f24935c3e8495656027c",
    "drive_backup": "1ZIzXX_zIiKnE0qNAui6z50nLzoss5vXB",
    "notes": "Buffer already held 10 scheduled posts (limit 10); queue still shows 'trouble sending notifications to your mobile device'."
+  },
+  {
+   "date": "2027-01-01",
+   "theme": "SHOP (Friday; New Year's Day: new-year range, winter wear in season)",
+   "item": "Saal Naya, Pahad Wahi range (auto-20261207-slogan-saal-naya-pahad-wahi: --hd oversized hoodie ₹2,549, --sw crewneck sweatshirt ₹1,699, --kh kids' hoodie ₹1,199, --mg mug ₹649, --cp cap ₹899)",
+   "cta": "https://roamwise.co.in/shop/ (ROAMWISE10; free delivery ₹1,000+ per shop page)",
+   "music": {
+    "title": "Lauh Mukut - Kumaon Today (score)",
+    "suno_id": "f257e98e-0841-4cac-b7b2-89af76082c91",
+    "section": "108s-132s"
+   },
+   "images": [
+    "assets/property-photos/woodbook-snow.webp (hook bg; blurred end card)",
+    "shop mockups mockup-hd/-sw/-kh/-mg/-cp.jpg",
+    "assets/property-photos/woodbook-balcony-view.webp (blurred CTA bg)"
+   ],
+   "posts": {
+    "instagram": {
+     "buffer_id": "6b3743fc57624d7ef796400a",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "youtube": {
+     "buffer_id": "6b3743fc5871fb99d542f339",
+     "status": "awaiting Mohit (reminder 19:30)"
+    },
+    "linkedin": {
+     "buffer_id": "6b3743fd1ce30ac4b7ded891",
+     "status": "draft awaiting approval"
+    },
+    "x": "not a Mon/Thu, no draft"
+   },
+   "buffer_asset": "6b3743e800d17fdba37e5a41",
+   "drive_backup": "1Zq6oaibSl_9E1oyASsR1jCvwpOSI_yd8",
+   "notes": "Buffer held 7 scheduled posts, so today's 2 reminders fit (now 9/10). Existing reminders still show 'trouble sending notifications to your mobile device' (no phone linked in Buffer)."
   }
  ]
 }

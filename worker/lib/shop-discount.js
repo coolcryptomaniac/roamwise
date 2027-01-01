@@ -35,7 +35,24 @@ export const CAMPUS = Object.freeze({
     'crop-top': Object.freeze([[25, 47900], [10, 49900], [5, 54900], [1, 59900]]),
   }),
   coins: Object.freeze([[10, 1000], [1, 300]]),
+  /* Kits (1 Jan 2027): any design counts. `off` comes off the merch, never off a book (its print cost is not on file), and only
+   * while the order is under 5 group pieces: from 5 up the group tiers are already the lower price. */
+  kits: Object.freeze([
+    Object.freeze({ id: 'winter-night', needs: Object.freeze({ hoodie: 1, mug: 1 }), off: 14900 }),
+    Object.freeze({ id: 'front-row', needs: Object.freeze({ 'classic-tee': 1, cap: 1 }), off: 9900 }),
+    Object.freeze({ id: 'full-story', needs: Object.freeze({ 'classic-tee': 1, mug: 1, 'book-yuga-the-silicon-age-compact': 1 }), off: 4800 }),
+    Object.freeze({ id: 'chai-chapters', needs: Object.freeze({ mug: 2, 'book-yuga-the-silicon-age-compact': 1 }), off: 4800 }),
+  ]),
 });
+/* Kits found in an order, biggest saving first; every piece is used once. have = { type or book id: pieces } → [[kit, times]]. */
+export function kitsIn(have) {
+  const left = { ...have };
+  return CAMPUS.kits.map((k) => {
+    const n = Math.min(...Object.entries(k.needs).map(([t, q]) => Math.floor((left[t] || 0) / q)));
+    for (const [t, q] of Object.entries(k.needs)) left[t] = (left[t] || 0) - q * n;
+    return [k, n];
+  }).filter(([, n]) => n > 0);
+}
 export const campusCoins = (lines) => { const n = (lines || []).reduce((t, l) => t + (Number(l.qty) || 0), 0); return (CAMPUS.coins.find(([min]) => n >= min) || [0, 0])[1]; };
 export const campusVia = (code) => (code === CAMPUS.code ? CAMPUS.via : '');
 
@@ -101,8 +118,17 @@ export function applyCampus(priced, cat, d) {
     off += lineOff;
     return { ...l, discountPaise: lineOff };
   });
+  let kits = [];
+  if (count > 0 && count < 5) {
+    const have = {}; priced.lines.forEach((l) => { const k = typeOf(l) || l.id; have[k] = (have[k] || 0) + (Number(l.qty) || 0); });
+    kits = kitsIn(have);
+    for (const [k, n] of kits) { // booked on the kit's first merch line, so the invoice adds up
+      const l = lines.find((x) => typeOf(x) === Object.keys(k.needs)[0]);
+      l.discountPaise += k.off * n; off += k.off * n;
+    }
+  }
   if (!off) return { ...priced, discountPaise: 0 };
-  return { ...priced, lines, discountPaise: off, discount: { kind: d.kind, label: d.label }, totalPaise: priced.subtotalPaise - off + priced.shippingPaise };
+  return { ...priced, lines, discountPaise: off, discount: { kind: d.kind, label: d.label, ...(kits.length ? { kits: kits.map(([k]) => k.id) } : {}) }, totalPaise: priced.subtotalPaise - off + priced.shippingPaise };
 }
 
 function randomCode(bytes) {

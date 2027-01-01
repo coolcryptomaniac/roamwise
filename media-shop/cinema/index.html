@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0908">
+<meta name="robots" content="noindex">
+<title>Lauh-Mukut: The Iron Crown of Kumaon · Premiere · RoamWise Cinema</title>
+<meta name="description" content="Watch Lauh-Mukut, a Kumaoni fantasy film by Mohit Pandey, and learn how it was made with AI tools in Almora.">
+<meta property="og:title" content="Lauh-Mukut: The Iron Crown of Kumaon">
+<meta property="og:description" content="A Kumaoni fantasy film by Mohit Pandey. Two hours, twelve songs, made with AI tools in Almora.">
+<meta property="og:image" content="https://roamwise.co.in/media-shop/cinema/img/share.jpg">
+<meta property="og:type" content="video.movie">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/img/roamwise-logo-176.webp">
+<link rel="preload" as="image" href="img/hero.webp" fetchpriority="high">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
+<link rel="stylesheet" href="cinema.css?v=20270101d">
+</head>
+<body>
+<header class="bar"><a href="/media-shop/">← Media shop</a><span id="who" translate="no"></span><button id="signout" class="link" type="button" hidden>Sign out</button></header>
+
+<section class="hero" aria-labelledby="filmT">
+  <img class="hero-art" src="img/hero.webp" alt="" width="1920" height="804" fetchpriority="high">
+  <span class="ember e1" aria-hidden="true"></span><span class="ember e2" aria-hidden="true"></span><span class="ember e3" aria-hidden="true"></span><span class="ember e4" aria-hidden="true"></span><span class="ember e5" aria-hidden="true"></span>
+  <div class="hero-in">
+    <p class="presents">Mohit Pandey presents</p>
+    <p class="native" lang="kfy" translate="no">लौह-मुकुट</p>
+    <h1 id="filmT" translate="no">Lauh-Mukut</h1>
+    <p class="strap">The Iron Crown of Kumaon</p>
+    <p class="logline" id="logline"></p>
+    <ul class="facts" aria-label="About the film">
+      <li>2 hours</li><li>12 original songs</li><li>Kumaoni</li><li>English + Hindi subtitles</li>
+    </ul>
+    <div class="premiere" id="premiere" hidden aria-live="off">
+      <p class="premiere-t" id="premiereNote">Premiere in</p>
+      <div class="clock" role="timer" aria-label="Time until the premiere">
+        <span><b id="pDays">0</b>days</span><span><b id="pHrs">0</b>hours</span><span><b id="pMin">0</b>min</span><span><b id="pSec">0</b>sec</span>
+      </div>
+    </div>
+    <div class="cta">
+      <a class="btn big" href="#buy">Get your ticket</a>
+      <button class="btn ghost big" id="share" type="button">Share with family</button>
+    </div>
+    <p class="meta" id="meta"></p>
+  </div>
+</section>
+<div class="aipan" aria-hidden="true"></div>
+
+<main>
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section id="stage" hidden aria-label="Player">
+    <div class="screen" id="screen">
+      <video id="video" playsinline disablepictureinpicture disableremoteplayback></video>
+      <span class="stamp" id="stamp" translate="no" aria-hidden="true"></span>
+      <p class="veil" id="veil" role="status" hidden></p>
+      <div class="controls" id="controls">
+        <button id="play" type="button" aria-label="Play">▶</button>
+        <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the film">
+        <span id="time">0:00</span>
+        <button id="mute" type="button" aria-label="Mute">🔊</button>
+        <select id="quality" aria-label="Picture quality"><option value="-1">Auto</option></select>
+        <button id="full" type="button" aria-label="Full screen">⛶</button>
+      </div>
+    </div>
+  </section>
+  <details id="chapters" class="card" hidden><summary>Jump to a song or chapter</summary><div id="chapterList" class="chips"></div></details>
+
+  <section id="mine" hidden aria-labelledby="mineT"><h2 id="mineT">Yours to watch</h2><div id="mineList" class="list"></div></section>
+  <section id="notesBox" hidden aria-labelledby="notesT"><h2 id="notesT">Prompts and workflow notes</h2><button id="notesSave" class="btn ghost" type="button">Save my copy</button><pre id="notes" translate="no"></pre></section>
+
+  <section id="callBox" class="card" hidden aria-labelledby="callT">
+    <h2 id="callT">Book your private video Q&amp;A</h2>
+    <p class="muted">One 20-minute video call with Mohit Pandey. Tell us when you are free and what you want to ask; we write back within 3 working days to fix the time.</p>
+    <form id="callForm" novalidate>
+      <label>Days and times that suit you (with your time zone)<input id="callTimes" maxlength="300" required></label>
+      <label>What would you like to ask?<textarea id="callTopic" rows="4" maxlength="600" required></textarea></label>
+      <button class="btn" id="callSend" type="submit">Send request</button>
+    </form>
+    <p id="callMsg" role="status"></p>
+  </section>
+
+  <section class="story rv" aria-labelledby="storyT">
+    <p class="eyebrow" lang="kfy" translate="no">कुमाऊँ कि पैलि एआई फिलम</p>
+    <h2 id="storyT">Uttarakhand's first AI Kumaoni feature film</h2>
+    <div class="story-grid">
+      <div class="beats">
+        <p><b>Almora, long ago.</b> Tara steals people's dreams and sells them back for three coins. Khim keeps the hudka beat; if it stops, she is trapped inside. Every theft costs her a memory.</p>
+        <p><b>Then the Regent puts on the Iron Crown,</b> unworn for fifty years. That night, nobody in the kingdom dreams.</p>
+        <p><b>What iron forged, only its first fire can unmake:</b> a cave under Panchachuli, three days north. Something is following them.</p>
+      </div>
+      <figure class="crown"><img src="img/crown.webp" alt="A black, rust-pitted iron crown with one amber stone, resting on rock" loading="lazy" width="1200" height="503"><figcaption>The Iron Crown</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="rv" aria-labelledby="castT">
+    <h2 id="castT">The people of the story</h2>
+    <div class="rail cast" tabindex="0" role="list" aria-label="Characters, scroll sideways">
+      <figure role="listitem"><img src="img/c-tara.webp" alt="Tara, a young woman with a long braid" loading="lazy" width="480" height="640"><figcaption><b>Tara</b>The dream thief. Each theft costs her a memory.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-khim.webp" alt="Khim, a smiling boy in a knitted cap" loading="lazy" width="480" height="640"><figcaption><b>Khim</b>Keeper of the hudka beat. It must not break.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-aama.webp" alt="An old woman's hand guiding a child's hand to draw aipan on red earth" loading="lazy" width="480" height="640"><figcaption><b>Gomti Aama</b>She raised Tara, and sings a lullaby she cannot remember learning.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-ghughu.webp" alt="A close view of an amber owl eye" loading="lazy" width="480" height="640"><figcaption><b>Ghughu</b>The owl-masked stranger of the rooftops.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-vikramdev.webp" alt="Vikramdev seen from behind, looking over a snow-covered town" loading="lazy" width="480" height="640"><figcaption><b>Vikramdev</b>The Regent who wears the crown.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-udayan.webp" alt="Prince Udayan, a bearded young man with curly hair" loading="lazy" width="480" height="640"><figcaption><b>Prince Udayan</b>The court laughs at him. He lets it.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-chhaya.webp" alt="A lone cloaked figure on a ridge at sunset" loading="lazy" width="480" height="640"><figcaption><b>Chhaya</b>The shadow that hunts the rooftops.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-maker.webp" alt="The Maker, a man in a smith's apron in a snowy village" loading="lazy" width="480" height="640"><figcaption><b>The Maker</b>Played by Mohit Pandey. The hand behind the iron.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="rv" aria-labelledby="worldT">
+    <h2 id="worldT">From the film</h2>
+    <div class="rail shots" tabindex="0" role="list" aria-label="Scenes from the film, scroll sideways">
+      <img role="listitem" src="img/s1.webp" alt="Three travellers on a cliff below snow peaks" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s4.webp" alt="Dancers in a circle around a fire, seen from above" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s5.webp" alt="An owl-cloaked figure leaping across slate roofs in the rain" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s6.webp" alt="Two hands lifting the iron crown from red cloth" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s2.webp" alt="Travellers crossing a high meadow full of flowers" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s7.webp" alt="A figure walking through a blue ice tunnel" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s3.webp" alt="Women and men dancing the jhora arm in arm" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s9.webp" alt="A torch-lit palace courtyard" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s8.webp" alt="A tiger walking through tall grass" loading="lazy" width="960" height="402">
+      <img role="listitem" src="img/s10.webp" alt="A lone figure on a ridge at sunset" loading="lazy" width="960" height="402">
+    </div>
+    <h3 class="sub">Twelve songs in Kumaoni</h3>
+    <ul class="songs" translate="no">
+      <li>Lauh Jaagar</li><li>Ghughuti Basuti</li><li>Hit Dagadi</li><li>Myar Pahad</li><li>Bisri Jaala</li><li>Nyoli</li><li>Kale Kauwa</li><li>Phooli Ja Buransh</li><li>Taal Ni Tutan</li><li>Baryat Ai Ge</li><li>Aangan Ma Ghaam</li><li>Myar Pahad 2</li>
+    </ul>
+  </section>
+
+  <section id="buy" class="rv" aria-labelledby="buyT">
+    <h2 id="buyT">Choose your ticket</h2>
+    <p class="muted" id="fest" hidden></p>
+    <div id="packs" class="packs" aria-live="polite"><p class="muted">Loading…</p></div>
+    <ol class="steps">
+      <li><b>Sign in</b> with Google or email.</li>
+      <li><b>Pay</b> by UPI, card or netbanking through Cashfree.</li>
+      <li><b>Press play.</b> The film is yours for 48 hours.</li>
+    </ol>
+    <form id="passForm" class="pass" novalidate>
+      <label for="passCode">Have a pass code from your college or fest?</label>
+      <span><input id="passCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="PASS CODE"><button class="btn ghost" id="passSend" type="submit">Use pass</button></span>
+      <p id="passMsg" role="status"></p>
+    </form>
+    <div id="checkout" class="card" hidden>
+      <h3 id="coTitle"></h3>
+      <div id="signin">
+        <p>Sign in first. What you buy stays on this account.</p>
+        <button class="btn" id="google" type="button">Continue with Google</button>
+        <details><summary>Use email and password</summary><form id="pwForm"><label>Email<input id="pwEmail" type="email" autocomplete="email" required></label><label>Password<input id="pwPass" type="password" autocomplete="current-password" required></label><button class="btn ghost" type="submit">Sign in</button></form></details>
+      </div>
+      <form id="payForm" hidden novalidate>
+        <label>Full name<input id="name" autocomplete="name" maxlength="80" required></label>
+        <label>Mobile number<input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="10-digit mobile" required></label>
+        <p class="muted">Your email appears faintly over the picture while you watch. One screen at a time.</p>
+        <button class="btn" id="pay" type="submit">Pay</button>
+      </form>
+      <p class="bad" id="err" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="reviews" class="rv" aria-labelledby="revT">
+    <h2 id="revT">What viewers say</h2>
+    <p id="revSum" class="muted">Loading…</p>
+    <div id="revList" class="list"></div>
+    <form id="revForm" class="card" hidden novalidate>
+      <fieldset class="stars"><legend>Your rating</legend>
+        <label><input type="radio" name="stars" value="1"> 1</label><label><input type="radio" name="stars" value="2"> 2</label><label><input type="radio" name="stars" value="3"> 3</label><label><input type="radio" name="stars" value="4"> 4</label><label><input type="radio" name="stars" value="5" checked> 5</label>
+      </fieldset>
+      <label>Your review (optional)<textarea id="revText" rows="3" maxlength="600" placeholder="What stayed with you?"></textarea></label>
+      <p class="muted">Shown with your first name and last initial. Only people who bought the film can review it.</p>
+      <button class="btn" id="revSend" type="submit">Post review</button>
+      <p id="revMsg" role="status"></p>
+    </form>
+  </section>
+
+  <section class="small rv"><h2>Good to know</h2>
+    <ul>
+      <li>The film plays for 48 hours from payment. The tutorial and notes stay open for one year.</li>
+      <li>Watch in Chrome, Edge, Firefox or Safari. An iPhone needs iOS 17.1 or later.</li>
+      <li>Your purchase is for you alone. Please don't copy, record or share it.</li>
+      <li>Lauh-Mukut is an original fantasy story set in Kumaon. All characters are fictitious, and every scene was generated with AI tools.</li>
+      <li>Trouble playing it, or a screening, press or distribution enquiry? Write to <a id="enq" href="mailto:films@roamwise.co.in">films@roamwise.co.in</a> with your order number if you have one.</li>
+    </ul>
+  </section>
+</main>
+<div class="aipan" aria-hidden="true"></div>
+<footer class="foot"><p translate="no">LAUH-MUKUT · लौह-मुकुट</p><p>Written, directed and composed by Mohit Pandey. Made in Almora.</p></footer>
+
+<div class="buybar" id="buybar" hidden><span id="buybarPrice">Lauh-Mukut</span><a class="btn" id="buybarBtn" href="#buy">Get ticket</a></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/partner/config.js"></script>
+<script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
+<script src="player.js?v=20270101b"></script>
+<script src="cinema.js?v=20270101d"></script>
+</body>
+</html>

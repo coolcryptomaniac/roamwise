@@ -19,3 +19,6 @@ __pycache__/
 
 # Built by tools/shop-engine/curated.py in shop-curated.yml (uploaded to R2, not committed)
 shop/curated/
+
+# Packaged films and their secret keys (tools/cinema)
+cinema-out/

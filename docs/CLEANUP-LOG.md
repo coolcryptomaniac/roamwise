@@ -52,6 +52,29 @@ generated data; at most ~400 deleted lines per run.
 - Removed: 0 lines. Conflicts: none.
 - PR: log-only (this entry).
 
+## 2026-12-31 — area: js/pricing
+
+- Files checked: 5 (founder-seats, one-off-plans, referral, subscription-plans,
+  usage-policy; 862 lines). All 5 are loaded by `index.html`.
+- Whole area is money/entitlement code (tier lookup and `hasFeature` gating,
+  founder-seat counter tied to firestore.rules, referral stamping on payment
+  claims; ARCHITECTURE.md also lists `js/pricing/` among the money/identity
+  files published byte-for-byte). Under this task's never-touch rule it was
+  scanned and reported only; nothing was deleted.
+- Unused: every global and `RWPricing.*` member has a caller outside its own
+  file (or in tests), except one, kept for a human decision:
+  - `RWPricing.estimateMonthlyVariableCost` (`estimateMonthlyCost` in
+    `js/pricing/usage-policy.js`, ~8 lines): no caller anywhere in the repo,
+    no string-built or `window[...]` reference. It is part of the
+    managed-compute pricing contract and sits in the never-touch zone.
+- Duplicate globals: none dead. `RW_REFERRERS` / `RW_REFERRAL_TERMS` are
+  defined statically in `referral-data.js` and then deliberately refreshed by
+  `referral.js` from live data and the local cache (runtime override, not a
+  copy). `RWFounderSeats` names in `tests/founder-seats.test.js` are local
+  test variables.
+- Removed: 0 lines. Conflicts: none.
+- PR: log-only (this entry).
+
 ## 2027-01-01 — area: js/pricing
 
 - Files checked: 5 (founder-seats, one-off-plans, referral,
@@ -71,5 +94,31 @@ generated data; at most ~400 deleted lines per run.
 - Duplicate globals: none. `policyFor` also exists in
   `worker/lib/match-swipe-core.js`, but the browser copy is private to the
   usage-policy IIFE and the worker one is server-side, so they never meet.
+- Removed: 0 lines. Conflicts: none.
+- PR: log-only (this entry).
+
+## 2027-01-02 — area: js/pricing
+
+- Files checked: 5 (founder-seats, one-off-plans, referral,
+  subscription-plans, usage-policy; 862 lines). All 5 are loaded by
+  `index.html`.
+- Whole area is protected: tier config, `hasFeature` Pro gating,
+  Founder-seat counting, usage limits and referral stamping onto payment
+  claims are entitlement/payment code, so this run only audits it. No
+  deletions, whatever the findings.
+- Used: every global has live callers outside its file (`RWPricing`,
+  `fmtMoney`, `proPriceLabel`, `RWFounderSeats`, all 18 `rwRef*`/referral
+  globals, and the `tierById`/`currentTier`/`hasFeature`/`yearlySavingsPct`/
+  `FEATURE_LABELS`/`founderOfferOpen`/`founderGate*` members).
+- No external caller (kept, protected, noted for a human):
+  - `RWPricing.daysSinceLaunch` export alias in one-off-plans.js: the
+    function is used inside the file, but nothing reads the exported alias.
+  - `RWPricing.estimateMonthlyVariableCost` in usage-policy.js: nothing in
+    the repo calls it, tests included. (`USAGE_POLICIES`/`usagePolicyFor`
+    are used by tests.)
+- Duplicate globals: none dead. `RW_REFERRERS`/`RW_REFERRAL_TERMS` are
+  seeded in `referral-data.js` and overwritten on purpose at runtime by
+  `referral.js` (Firestore and localStorage refresh). That's a refresh, not
+  two competing definitions.
 - Removed: 0 lines. Conflicts: none.
 - PR: log-only (this entry).
