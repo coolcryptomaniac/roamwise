@@ -158,7 +158,7 @@
       const li = document.createElement('li');
       const img = document.createElement('img'); img.src = p.image; img.alt = ''; img.width = 64; img.height = 76;
       const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = p.title;
-      const sm = document.createElement('small'); sm.textContent = p.type + (v.label && v.label !== 'Standard' ? ' · ' + v.label : '') + ' · ' + l.qty + ' × ' + S.money(p.pricePaise);
+      const sm = document.createElement('small'); sm.textContent = p.type + (v.label && v.label !== 'Standard' ? ' · ' + v.label : '') + ' · ' + l.qty + ' × ' + S.money(S.unit ? S.unit(p) : p.pricePaise);
       t.append(b, sm);
       const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.textContent = 'Remove'; rm.setAttribute('aria-label', 'Remove ' + p.title);
       rm.addEventListener('click', () => { S.bag.remove(i); });
@@ -201,7 +201,7 @@
   if ($('buy-coins')) { $('buy-coins').addEventListener('change', () => schedule(0)); if (walletT) $('buy-coins-l').hidden = false; }
   form.addEventListener('change', (e) => { if (e.target && e.target.name === 'payMethod' && coinsOn()) schedule(0); });
   if ($('buy-member')) $('buy-member').addEventListener('click', memberSignIn);
-  { const c = new URLSearchParams(location.search).get('code'); if (c && $('buy-code')) $('buy-code').value = c.slice(0, 24).toUpperCase(); } // ?code= from the banner
+  { const c = new URLSearchParams(location.search).get('code') || (window.RW_SHOP_ONLY || {}).code; if (c && $('buy-code')) $('buy-code').value = c.slice(0, 24).toUpperCase(); } // ?code= from the banner
 
   /* ---------- live quote ---------- */
   const cart = () => S.bag.get().map((l) => ({ id: l.id, variant: l.variant, qty: l.qty }));
@@ -228,7 +228,7 @@
       say('buy-eta', eta ? '🚚 Arrives ' + eta.label + (eta.festival ? ' · ' + eta.festival : '') : '');
     }
     if ($('buy-coins-bal')) say('buy-coins-bal', quote.coinsPaise ? '(−' + money(quote.coinsPaise) + ' on this card / UPI order)' : (quote.coinsNote || ''));
-    say('buy-offer-note', quote.codeError ? quote.codeError : quote.discountPaise ? '✓ You save ' + money(quote.discountPaise) + '. Some items have a smaller discount so we can keep making them.' : idToken ? 'No member price on this account yet. Codes and bulk price (10+ items) still apply.' : 'Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.');
+    say('buy-offer-note', quote.codeError ? quote.codeError : quote.discountPaise && (quote.discount || {}).kind === 'campus' ? '✓ Fest discount applied: you save ' + money(quote.discountPaise) + ' (' + Math.floor(quote.discountPaise / quote.subtotalPaise * 100) + '% off).' : quote.discountPaise ? '✓ You save ' + money(quote.discountPaise) + '. Some items have a smaller discount so we can keep making them.' : idToken ? 'No member price on this account yet. Codes and bulk price (10+ items) still apply.' : 'Ordering 10+ items? Bulk price is automatic: 10+ items 10% off, 25+ 15%, 50+ 20%.');
     let first = true;
     form.querySelectorAll('input[name="payMethod"]').forEach((radio) => {
       const open = radio.value === 'wallet' ? walletPaise >= quote.totalPaise && quote.totalPaise % 100 === 0 : !!(quote.methods || {})[radio.value];
@@ -270,7 +270,7 @@
       items: cart(),
       customer: { name: val('buy-name'), phone: val('buy-phone'), email: val('buy-email') },
       ship: { line1: val('buy-line1'), line2: val('buy-line2'), city: val('buy-city'), state: val('buy-state'), pin: val('buy-pin') },
-      method, ...(method === 'wallet' ? { wallet: walletT } : {}), ...offer(), ...(viaNow() ? { via: viaNow() } : {}), expectedAmountPaise: quote.totalPaise,
+      method, ...(method === 'wallet' ? { wallet: walletT } : {}), ...offer(), ...(viaNow() ? { via: viaNow() } : {}), ...((window.RW_SHOP_ONLY || {}).page ? { page: window.RW_SHOP_ONLY.page } : {}), expectedAmountPaise: quote.totalPaise,
     }).catch(() => null);
     $('buy-pay').disabled = false;
     if (!r || !r.ok) { say('buy-status', (r && r.data.message) || 'Could not create the order. No payment was taken.'); return; }

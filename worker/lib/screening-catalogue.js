@@ -2,6 +2,7 @@
  *   - Rent: a 48-hour pass bought through the music store checkout (music-order.js, kind 'watch').
  *   - Subscribers: any paid RoamWise plan (plan-of.js tier other than free) watches every film and streams every song
  *     in full quality at no extra cost.
+ * Lauh-Mukut is NOT here: it is sold on its own in /media-shop/cinema/ (lib/cinema-core.js) and is not part of any plan.
  * Video lives in private R2 (binding MEDIA): films/<id>.mp4. Songs for subscribers: stream/tracks/<music id>.mp3.
  * A film shows as "coming soon" until its file is uploaded; nothing else needs changing to open it. */
 export const RENT_HOURS = 48;

@@ -156,6 +156,10 @@ export function creditCoins(w, { refId, coins, note, days }, nowMs) {
     state: 'kept', createdAt: at, expiresAt, note: String(note || 'RoamWise Coins').slice(0, 120) };
   return { wallet: { ...w, lots: [...(w.lots || []), lot], log: [...(w.log || []), { at, kind: 'coins', amount: coins, refId }].slice(-100) }, lots: [lot], expiresAt, duplicate: false };
 }
+/* Take back promotion coins that are still unspent (the order that earned them was refunded). Spent coins stay spent. */
+export function voidCoins(w, refId) {
+  return { ...w, lots: (w.lots || []).map((l) => (l.refId === refId && l.source === 'bonus' && l.remaining > 0 ? { ...l, state: 'lapsed', lapsedAmount: l.remaining, remaining: 0 } : l)) };
+}
 /* Spend up to `amount` coins (bonus lots only, soonest expiry first). Best effort: returns what was actually used. */
 export function spendCoins(w, amount, refId, nowMs) {
   let left = Math.max(0, Math.floor(amount)); const used = [];

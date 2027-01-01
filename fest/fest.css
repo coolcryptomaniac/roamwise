@@ -1,0 +1,8 @@
+/* Fest planner page. Base colours and type come from /campus/campus.css. */
+:root{--bg3:#18213B}
+.festpage main{max-width:640px;padding-bottom:70px}
+.f-top{max-width:640px;margin:0 auto;padding:16px clamp(18px,5vw,40px) 0}
+.f-top a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--t1);font-weight:700;text-decoration:none}
+.f-top img{border-radius:10px}
+.festpage h1{font-size:clamp(36px,8vw,56px);margin:26px 0 14px;text-wrap:balance}
+.festpage .btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:0 20px;background:var(--gold);color:#0B1020;cursor:pointer}

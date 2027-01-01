@@ -23,7 +23,7 @@ function rwFirstVisitCoverOff(){ try{ document.documentElement.classList.remove(
 function rwCinematicOwnsFirstLaunch(){
   try{ var f=(window.RW_CONFIG&&window.RW_CONFIG.features)||{}; return window.__RW_INTRO_SHOULD_SHOW===true && f.atlasIntroV5===true; }catch(e){ return false; }
 }
-function rwOpeningSeen(){ try{ return lsGet('rw_opening')==='1' || rwCinematicOwnsFirstLaunch(); }catch(e){ return true; } }
+function rwOpeningSeen(){ try{ return window.__rwAskLink===true || lsGet('rw_opening')==='1' || rwCinematicOwnsFirstLaunch(); }catch(e){ return true; } }
 function rwOpeningShow(force){
   if(!force && rwOpeningSeen()){ rwFirstVisitCoverOff(); return; }
   var ov=el('rwOpening');

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>RoamWise Campus Shop · Kharagpur 2027</title>
+<meta name="description" content="Student tees at ₹799 and mugs from ₹399, till 31 January 2027. Printed when you order and sent to your hostel or home.">
+<link rel="canonical" href="https://roamwise.co.in/campus/">
+<link rel="icon" href="/assets/img/roamwise-logo-176.webp">
+<meta property="og:title" content="RoamWise Campus Shop · Kharagpur 2027">
+<meta property="og:description" content="Attendance low. Altitude high. Student tees ₹799, mugs from ₹399, till 31 January.">
+<meta property="og:image" content="https://roamwise.co.in/campus/img/share.jpg">
+<meta property="og:url" content="https://roamwise.co.in/campus/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080B18">
+<link rel="stylesheet" href="/assets/brand/rw-brand.css">
+<link rel="stylesheet" href="/shop/shop.css">
+<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="fx.css?v=20270101">
+<script src="campus.js" defer></script>
+<script src="/shop/spell.js" defer></script>
+<script src="/shop/shop.js" defer></script>
+<script src="/shop/checkout.js" defer></script>
+<script src="/shop/requests.js" defer></script>
+<script src="/shop/personal.js" defer></script>
+<script src="kits.js" defer></script>
+<script src="fx.js?v=20270101" defer></script>
+</head>
+<body class="campus">
+<a class="skip" href="#grid">Skip to products</a>
+<header class="top" data-rw-brand>
+  <a class="logo" href="#top"><img src="/assets/img/roamwise-logo-176.webp" alt="" width="34" height="34"><span>ROAMWISE <em>CAMPUS</em></span></a>
+  <button class="bag-btn orders-btn" id="orders-open" type="button" aria-label="My orders" title="My orders">📦</button>
+  <button class="bag-btn" id="bag-open" type="button" aria-label="Open your bag">🛍<b id="bag-count" hidden>0</b></button>
+</header>
+<main id="top">
+  <section class="c-hero">
+    <div>
+      <h1>Sleep is<br><em>cancelled.</em></h1>
+      <p>Fest-week tees, hoodies and mugs for front-row people, dance-floor people and momo people. Printed when you order and sent to your hostel or home.</p>
+      <p class="c-price" id="c-offer">Classic tees <b>₹799</b> · Mugs from <b>₹399</b><br><small>Fest discount already applied, till 31 January 2027.</small></p>
+      <div class="c-clock" id="c-clock" hidden><p class="c-clock-t" id="c-clock-t"></p><div role="timer" aria-label="Time left"><span><b id="c-d">0</b>days</span><span><b id="c-h">0</b>hours</span><span><b id="c-m">0</b>min</span><span><b id="c-s">0</b>sec</span></div></div>
+      <span class="c-btns"><a class="btn gold" href="#fest">Pre-order for the fest</a><a class="btn ghost" href="#all-h" data-band="u500">Under ₹500</a></span>
+    </div>
+    <img src="img/hero.webp" width="1000" height="1000" alt="Black tee with a neon line-up on the back: Sleep is cancelled, four nights only" fetchpriority="high">
+  </section>
+
+  <div class="c-tick"><p><span>Sleep is cancelled</span><span aria-hidden="true">✦</span><span>Front row or nothing</span><span aria-hidden="true">✦</span><span>Nobody slept</span><span aria-hidden="true">✦</span><span>Feel the bass</span><span aria-hidden="true">✦</span><span>Late again</span><span aria-hidden="true">✦</span><span>Some nights never end</span><span aria-hidden="true">✦</span><span>Came for the music</span><span aria-hidden="true">✦</span><span>Squad pass: admit all</span><span aria-hidden="true">✦</span><span aria-hidden="true">Sleep is cancelled</span><span aria-hidden="true">✦</span><span aria-hidden="true">Front row or nothing</span><span aria-hidden="true">✦</span><span aria-hidden="true">Nobody slept</span><span aria-hidden="true">✦</span><span aria-hidden="true">Feel the bass</span><span aria-hidden="true">✦</span><span aria-hidden="true">Late again</span><span aria-hidden="true">✦</span><span aria-hidden="true">Some nights never end</span><span aria-hidden="true">✦</span><span aria-hidden="true">Came for the music</span><span aria-hidden="true">✦</span><span aria-hidden="true">Squad pass: admit all</span><span aria-hidden="true">✦</span></p></div>
+
+  <nav class="c-jump" aria-label="On this page"><a href="#vibe">Fest quiz</a><a href="#plan">Plan my fest</a><a href="#fest">Fest drop</a><a href="#kits">Kits</a><a href="#share">Share</a><a href="#all-h">Shop</a><a href="#group">Group prices</a><a href="#coins">Travel credit</a><a href="#print">Print your own</a><a href="#under500">Under ₹500</a><a href="#budget">Books</a><a href="#pass">Redeem a pass</a><a href="#join">Creators</a><a href="#help">Delivery and help</a></nav>
+
+  <section id="vibe" aria-labelledby="h-vibe">
+    <h2 id="h-vibe">Which fest person are you?</h2>
+    <p>Three taps. We pick your tee.</p>
+    <div class="v-box" id="vibe-stage" aria-live="polite"></div>
+  </section>
+
+  <section id="fest" aria-labelledby="h-fest">
+    <h2 id="h-fest">The fest drop: pre-order now</h2>
+    <p id="c-pre"><b>Order by Friday 8 January</b> for the best chance of wearing it on 21 January. Each piece is printed after you pay, and we can't promise courier dates.</p>
+    <div class="c-fest">
+      <button type="button" data-fest="auto-20270101-campus-last-train--ct"><img src="img/fest-last-train.webp" width="600" height="600" alt="Black tee, back print: Last Train To Kharagpur" loading="lazy"><b>Last Train To Kharagpur</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-nobody-slept--ct"><img src="img/fest-nobody-slept.webp" width="600" height="600" alt="Black tee, back print: Nobody Slept" loading="lazy"><b>Nobody Slept</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-late-again--ct"><img src="img/fest-late-again.webp" width="600" height="600" alt="Black tee, back print: Late Again" loading="lazy"><b>Late Again</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-never-ends--ct"><img src="img/fest-never-ends.webp" width="600" height="600" alt="Black tee, back print: Some Nights Never End" loading="lazy"><b>Some Nights Never End</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-sleep-cancelled--ct"><img src="img/fest-sleep-cancelled.webp" width="600" height="600" alt="Black tee, back print: Sleep Is Cancelled" loading="lazy"><b>Sleep Is Cancelled</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-front-row--ct"><img src="img/fest-front-row.webp" width="600" height="600" alt="Black tee, back print: Front Row Or Nothing" loading="lazy"><b>Front Row Or Nothing</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-bass-ridge--ct"><img src="img/fest-bass-ridge.webp" width="600" height="600" alt="Black tee, back print: Feel The Bass" loading="lazy"><b>Feel The Bass</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-came-for-music--ct"><img src="img/fest-came-for-music.webp" width="600" height="600" alt="Black tee, back print: Came For The Music" loading="lazy"><b>Came For The Music</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-squad-pass--ct"><img src="img/fest-squad-pass.webp" width="600" height="600" alt="Black tee, back print: Squad Pass: Admit All" loading="lazy"><b>Squad Pass: Admit All</b><span>Tee ₹799</span></button>
+      <button type="button" data-fest="auto-20270101-campus-post-fest-status--ct"><img src="img/fest-post-fest-status.webp" width="600" height="600" alt="Black tee, back print: Status: Post-Fest" loading="lazy"><b>Status: Post-Fest</b><span>Tee ₹799</span></button>
+    </div>
+    <p class="muted small">Going as a group? Mix designs and sizes: tees are ₹749 each for 5 or more, ₹699 for 10 or more. The lower price applies by itself.</p>
+  </section>
+
+  <section id="plan" aria-labelledby="h-plan">
+    <h2 id="h-plan">Plan your fest days</h2>
+    <p>Tap what you like and get a day-by-day plan, plus a short trip for the holiday after. Free, no sign-in.</p>
+    <p class="c-btns"><a class="btn ghost" href="/fest/">Open the fest planner</a></p>
+  </section>
+
+  <section id="kits" aria-labelledby="h-kits" hidden>
+    <h2 id="h-kits">Kits: one design, everything matching</h2>
+    <p>Pick a design and your size. The rest goes in your bag by itself, at the kit price.</p>
+    <div class="c-fest c-kits">
+      <button type="button" data-kit="full-story"><img src="img/fest-last-train.webp" width="600" height="600" alt="" loading="lazy"><b>The Full Story Kit</b><span class="c-what">Tee, matching black mug and the novel Yuga: The Silicon Age</span><span>₹1,599 <s>₹2,147</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="front-row"><img src="img/fest-front-row.webp" width="600" height="600" alt="" loading="lazy"><b>The Front Row Kit</b><span class="c-what">Tee and matching cap</span><span>₹1,449 <s>₹2,048</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="chai-chapters"><img src="img/fest-nobody-slept.webp" width="600" height="600" alt="" loading="lazy"><b>Chai and Chapters</b><span class="c-what">Two black mugs and the novel Yuga</span><span>₹1,299 <s>₹1,647</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="winter-night"><img src="img/fest-never-ends.webp" width="600" height="600" alt="" loading="lazy"><b>The Winter Night Kit</b><span class="c-what">Hoodie and matching black mug</span><span>₹2,499 <s>₹3,198</s></span><small>Free delivery</small></button>
+      <button type="button" data-kit="wing"><img src="img/fest-squad-pass.webp" width="600" height="600" alt="" loading="lazy"><b>The Wing Kit</b><span class="c-what">Five tees and five black mugs for five people</span><span>₹5,740</span><small>₹1,148 each · free delivery</small></button>
+    </div>
+    <p class="muted small">Crossed-out prices are the usual shop prices added up. Books are printed by the publisher and arrive separately, usually in 7 to 10 days.</p>
+  </section>
+
+  <section id="share" aria-labelledby="h-share">
+    <h2 id="h-share">Get your wing in</h2>
+    <p>At 10 pieces in one order, every tee drops to ₹699. Ask the group for designs and sizes, then place one order.</p>
+    <p class="c-btns"><a class="btn gold" data-wa="wing" href="https://wa.me/" target="_blank" rel="noopener">Ask your wing on WhatsApp</a><a class="btn ghost" data-wa="" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp</a><button type="button" class="btn ghost" data-share="insta">Instagram story</button><button type="button" class="btn ghost" data-share="qr">Show QR</button><button type="button" class="btn ghost" data-share="copy">Copy link</button></p>
+    <p class="muted small" id="share-msg" role="status"></p>
+    <div id="share-qr" class="c-qr" hidden></div>
+  </section>
+
+  <section aria-labelledby="all-h">
+    <h2 id="all-h">Shop the range</h2>
+    <nav class="chips catbar" id="cats" aria-label="Shop by product"></nav>
+    <nav class="chips small" id="cols" aria-label="Shop by shelf"></nav>
+    <nav class="chips small" id="prices" aria-label="Shop by price" hidden></nav>
+    <p class="c-tools"><span class="muted" id="count" role="status">Loading the range…</span></p>
+    <div hidden><label for="q">Search</label><input id="q" type="search"><label for="sort">Sort</label><select id="sort"><option value="new">Newest</option></select></div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <p class="more-wrap"><button type="button" class="more" id="more" hidden>Show more</button></p>
+    <p class="empty" id="empty" hidden>The range could not load just now. Refresh the page, or <a href="https://wa.me/919987379730">order on WhatsApp</a>.</p>
+  </section>
+
+  <section id="under500" aria-labelledby="h-under">
+    <h2 id="h-under">Under ₹500 with the fest discount</h2>
+    <div class="c-scroll"><table class="c-final"><thead><tr><th scope="col">What you buy</th><th scope="col">Usual</th><th scope="col">Fest price</th><th scope="col">You pay</th></tr></thead>
+    <tbody><tr><th scope="row">1 white mug</th><td>₹549</td><td>₹399</td><td>₹498 with delivery</td></tr><tr><th scope="row">2 white mugs</th><td>₹1,098</td><td>₹399 each</td><td>₹798, free delivery</td></tr><tr><th scope="row">2 black mugs</th><td>₹1,298</td><td>₹499 each</td><td>₹998, free delivery</td></tr></tbody></table></div>
+    <p>In a group of 10 or more pieces, women’s tees and crop tops are <b>₹499 each</b> (usually ₹749), black mugs ₹449 and white mugs ₹359, with free delivery.</p>
+    <p class="c-btns"><a class="btn gold" href="#all-h" data-band="u500">See everything under ₹500</a></p>
+  </section>
+
+  <section id="group" aria-labelledby="h-group">
+    <h2 id="h-group">Order with your wing</h2>
+    <p>Mix any designs, sizes and products below. The more pieces in one order, the lower every price. It applies by itself in your bag.</p>
+    <div class="c-calc" id="calc" hidden>
+      <label>What are you ordering?<select id="calc-what"></select></label>
+      <label>How many in your group? <output id="calc-q" for="calc-n"></output><input id="calc-n" type="range" min="1" max="30" value="6" step="1"></label>
+      <p class="c-sum" aria-live="polite"><b id="calc-each"></b><span id="calc-total"></span></p>
+      <p id="calc-save"></p><p class="hot" id="calc-next"></p><p class="muted small" id="calc-coins"></p>
+    </div>
+    <div class="c-scroll"><table><thead><tr><th scope="col">Pieces</th><th scope="col">1–4</th><th scope="col">5–9</th><th scope="col">10–24</th><th scope="col">25+</th></tr></thead>
+    <tbody><tr><th scope="row">Classic tee</th><td>₹799</td><td>₹749</td><td>₹699</td><td>₹649</td></tr><tr><th scope="row">Oversized tee</th><td>₹1,099</td><td>₹1,049</td><td>₹999</td><td>₹949</td></tr><tr><th scope="row">Hoodie</th><td>₹2,149</td><td>₹1,999</td><td>₹1,899</td><td>₹1,799</td></tr><tr><th scope="row">Cap</th><td>₹749</td><td>₹699</td><td>₹649</td><td>₹599</td></tr><tr><th scope="row">Women’s tee or crop top</th><td>₹599</td><td>₹549</td><td>₹499</td><td>₹479</td></tr><tr><th scope="row">Black mug</th><td>₹499</td><td>₹479</td><td>₹449</td><td>₹429</td></tr><tr><th scope="row">White mug</th><td>₹399</td><td>₹379</td><td>₹359</td><td>₹349</td></tr></tbody></table></div>
+    <p class="muted small">One payment, one address.</p>
+    <p class="c-btns"><button type="button" class="btn ghost" data-req="bulk">Your wing or club design on 10+ pieces</button><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/919987379730?text=Namaste%20RoamWise!%20I%20want%20a%20group%20price%20for%20books.%20Title%3A%20%20Copies%3A%20%20Delivery%20PIN%3A%20">Group price for books (10+ copies)</a></p>
+  </section>
+
+  <section id="coins" aria-labelledby="h-coins">
+    <h2 id="h-coins">Buy now, save on your next trip</h2>
+    <p>Your first campus order adds <b>300 free RoamWise Coins</b> to your wallet. Order 10 or more pieces and it is <b>1,000 Coins</b>.</p>
+    <p class="muted small">1 Coin takes ₹1 off a RoamWise stay, for up to 10% of the booking, within one year. So 300 Coins need a booking of ₹3,000 or more. Coins go to the email used for the order, once per person. They have no cash value and are taken back if the order is refunded. <a href="/terms.html#credits">Coins terms</a></p>
+  </section>
+
+  <section id="print" aria-labelledby="h-print">
+    <h2 id="h-print">Put yourselves in the film</h2>
+    <p>Add your group photo and names, and we turn it into a film poster for your tee, hoodie or mug. Matching sets can give each friend a role: Front Row Head, Food Stall Minister, Lost Again. Even one piece is fine. Personal designs cost ₹100 extra per piece; the exact price shows in your bag before you pay.</p>
+    <p class="c-btns"><button type="button" class="btn gold" data-pz="fest">Make our poster</button><button type="button" class="btn ghost" data-pz="custom">Use my own words</button><button type="button" class="btn ghost" data-req="custom">Send finished artwork</button></p>
+  </section>
+
+  <section id="budget" aria-labelledby="h-budget">
+    <h2 id="h-budget">A book from the hills</h2>
+    <p><b>Yuga: The Silicon Age</b>, a sci-fi novel about a lost AI beneath Kasar Devi, Almora. By Mohit Pandey, co-written with Claude.</p>
+    <p class="c-btns"><a class="btn ghost" href="https://www.amazon.in/Yuga-Silicon-novel-code-memory-ebook/dp/B0GX32LF8R" target="_blank" rel="noopener">Kindle, about ₹99</a><a class="btn ghost" href="https://store.pothi.com/book/mohit-pandey-yuga-silicon-age-0/" target="_blank" rel="noopener">Paperback, ₹349 with free shipping</a></p>
+    <p class="muted small">These open Amazon and Pothi. Student codes do not apply there.</p>
+  </section>
+
+  <section class="c-two" aria-label="Passes and creators">
+    <div id="pass"><h2>Got a pass card?</h2><p>Redeem it for RoamWise Founder Pro, our travel planner, free for life. One card, one person, till 31 January 2027.</p><a class="btn ghost" href="/?redeem=open">Redeem a pass</a></div>
+    <div id="join"><h2>Make reels or art?</h2><p>Creators get their own code and earn 10% of its orders as RoamWise Cash. Artists can list designs, and we print and deliver.</p><p class="c-btns"><a class="btn ghost" href="/circle/#apply">Join as a creator</a><a class="btn ghost" href="/creators/join-artist.html">Join as an artist</a></p></div>
+  </section>
+
+  <section id="help" aria-labelledby="h-help">
+    <h2 id="h-help">Before you order</h2>
+    <details><summary>When will it arrive?</summary><p>Each piece is made after you pay. It usually ships in 3 to 5 working days, then travels by courier. You get tracking by email.</p></details>
+    <details><summary>What does delivery cost?</summary><p>Free when the items add up to ₹1,000 or more at the usual shop price, so every classic tee ships free. A single mug or cap adds ₹99.</p></details>
+    <details><summary>Where is my order?</summary><p>Tap 📦 at the top, or find it with your order number and mobile.</p></details>
+    <details><summary>Can I return it?</summary><p>See our <a href="/refund-policy.html">returns and refunds policy</a>. For help, <a href="https://wa.me/919987379730">message us on WhatsApp</a>.</p></details>
+  </section>
+</main>
+<div class="sheet" id="kit" hidden role="dialog" aria-modal="true" aria-labelledby="kit-name">
+  <div class="sheet-card c-kit">
+    <button class="x" type="button" data-close aria-label="Close">✕</button>
+    <img id="kit-img" alt="" width="600" height="750">
+    <div>
+      <h2 id="kit-name"></h2>
+      <p class="price" id="kit-price"></p>
+      <label>Design<select id="kit-design"></select></label>
+      <div id="kit-sizes" class="c-sizes"></div>
+      <p class="muted small" id="kit-book" hidden>The book arrives separately from the publisher, usually in 7 to 10 days.</p>
+      <button type="button" class="btn gold big" id="kit-add">Add the kit to my bag</button>
+      <p class="muted small" id="kit-msg" role="alert"></p>
+    </div>
+  </div>
+</div>
+<footer class="foot">
+  <p>RoamWise is an independent travel brand from Almora. This range is not an official product of any college, fest or student society.</p>
+  <p><a href="mailto:support@roamwise.co.in">support@roamwise.co.in</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
+</footer>
+<!-- product sheet -->
+<div class="sheet" id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pv-name">
+  <div class="sheet-card">
+    <button class="x" type="button" data-close aria-label="Close">✕</button>
+    <div class="pv-media"><img id="pv-img" alt="" width="600" height="700"><div class="thumbs" id="pv-thumbs" hidden></div></div>
+    <div class="pv-body">
+      <p class="eyebrow" id="pv-type"></p>
+      <h2 id="pv-name"></h2>
+      <p class="price" id="pv-price"></p>
+      <p id="pv-desc" class="muted"></p>
+      <div id="pv-also" class="also chips small" hidden></div>
+      <div id="pv-sizes" class="sizes" role="radiogroup" aria-label="Choose a size"></div>
+      <div class="qty"><button type="button" id="pv-minus" aria-label="One less">−</button><output id="pv-qty">1</output><button type="button" id="pv-plus" aria-label="One more">+</button></div>
+      <div class="pv-actions"><button class="btn gold" id="pv-buy" type="button">Buy now</button><button class="btn ghost" id="pv-add" type="button">Add to bag</button></div>
+      <p class="tiny">Printed for you after payment · Free delivery from ₹1,000 · Pay by UPI, card or net banking</p>
+      <div class="pv-plus" id="pv-extras"></div>
+    </div>
+  </div>
+</div>
+
+<!-- bag + checkout -->
+<div class="sheet right" id="req" hidden role="dialog" aria-modal="true" aria-labelledby="req-title">
+  <div class="sheet-card">
+    <button type="button" class="x" data-close aria-label="Close">✕</button>
+    <h2 id="req-title">Your design, our print</h2>
+    <p class="muted" id="req-intro">Send your art and what you need. We reply with a price and a mockup, usually within a day. Nothing is charged until you approve.</p>
+    <form id="req-form" novalidate>
+      <input type="hidden" name="kind" id="req-kind" value="custom">
+      <div class="req-art" id="req-art-box">
+        <div class="req-preview"><img src="/shop/img/blank-tee.webp" alt="" width="508" height="680"><img id="req-prev" alt="Your design on a tee" hidden></div>
+        <label class="wide">Your design (PNG, JPG or WEBP, up to 15 MB; transparent PNG prints best)<input type="file" id="req-file" name="art" accept="image/png,image/jpeg,image/webp"></label>
+      </div>
+      <fieldset>
+        <label>Product<select name="product" id="req-product">
+          <option value="oversized-tee">Oversized tee</option><option value="classic-tee">Classic tee</option><option value="hoodie">Hoodie</option><option value="sweatshirt">Sweatshirt</option>
+          <option value="womens-tee">Women's tee</option><option value="crop-top">Crop top</option><option value="cropped-hoodie">Cropped hoodie</option>
+          <option value="mug">Mug</option><option value="cap">Cap</option><option value="bucket-hat">Bucket hat</option><option value="tote-bag">Tote bag</option>
+          <option value="phone-case">Phone case</option><option value="framed-poster">Framed poster</option><option value="scarf">Scarf</option><option value="bandana">Bandana</option><option value="mixed">A mix of items</option>
+        </select></label>
+        <label>Quantity<input name="qty" id="req-qty" type="number" inputmode="numeric" min="1" max="5000" value="1" required></label>
+        <label class="wide">Sizes (e.g. 10 M, 15 L, 5 XL)<input name="sizes" maxlength="200"></label>
+        <label class="wide" id="req-org-l" hidden>Team / college / company (optional)<input name="org" maxlength="120"></label>
+        <label>Needed by (optional)<input name="deadline" type="date"></label>
+        <label class="wide">Anything else? (placement, colours, text)<textarea name="notes" maxlength="1500" rows="3"></textarea></label>
+        <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
+        <label>Mobile (WhatsApp)<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required></label>
+        <label class="wide">Email<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+        <label class="tick wide" id="req-rights-l"><input type="checkbox" name="rights" value="yes"> I own this artwork or have permission to print it (no brand logos, film characters or other people's art).</label>
+      </fieldset>
+      <button class="btn gold big" id="req-send" type="submit">Send request</button>
+      <p class="status" id="req-status" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<div class="sheet right" id="buy" hidden role="dialog" aria-modal="true" aria-labelledby="buy-title">
+  <div class="sheet-card">
+    <button class="x" type="button" data-close aria-label="Close">✕</button>
+    <h2 id="buy-title">Your bag</h2>
+    <ul class="lines" id="buy-lines"></ul>
+    <p class="muted" id="buy-empty" hidden>Your bag is empty. Pick something you love.</p>
+    <form id="buy-form" novalidate autocomplete="on">
+      <div id="buy-saved" class="saved" hidden><span id="buy-saved-text"></span> <button type="button" class="link" id="buy-change">Change</button></div>
+      <fieldset id="buy-fields">
+        <legend>Delivery details</legend>
+        <label>Full name<input id="buy-name" name="buyName" autocomplete="name" maxlength="80" required></label>
+        <label>Mobile (WhatsApp)<input id="buy-phone" name="buyPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required></label>
+        <label class="wide">Email (for receipt and invoice)<input id="buy-email" name="buyEmail" type="email" autocomplete="email" maxlength="120" required></label>
+        <label class="wide">House, street, area<input id="buy-line1" name="line1" autocomplete="address-line1" maxlength="120" required></label>
+        <label class="wide">Landmark (optional)<input id="buy-line2" name="line2" autocomplete="address-line2" maxlength="120"></label>
+        <label>PIN code<input id="buy-pin" name="pin" inputmode="numeric" autocomplete="postal-code" maxlength="6" required></label>
+        <label>Town / city<input id="buy-city" name="city" autocomplete="address-level2" maxlength="60" required></label>
+        <label class="wide">State<select id="buy-state" name="state" required></select></label>
+        <label class="tick wide"><input type="checkbox" id="buy-remember" checked> Remember these details on this device for one-tap checkout next time</label>
+      </fieldset>
+      <div class="offer">
+        <label class="code">Discount code<input id="buy-code" name="code" autocomplete="off" autocapitalize="characters" maxlength="24" placeholder="KGP27"></label>
+        <label class="tick" id="buy-coins-l" hidden><input type="checkbox" id="buy-coins" checked> Use my RoamWise Coins <span class="muted small" id="buy-coins-bal"></span></label>
+        <button type="button" class="link" id="buy-member">RoamWise Pro member, artist or creator? Sign in for 10% off</button>
+        <p class="muted small" id="buy-offer-note">Student price with code KGP27.</p>
+      </div>
+      <p class="summary" id="buy-summary" role="status"></p>
+      <p class="muted small" id="buy-eta"></p>
+      <div id="buy-methods" class="methods" hidden>
+        <label><input type="radio" name="payMethod" value="cashfree" checked> Card / UPI / net banking (Cashfree)</label>
+        <label><input type="radio" name="payMethod" value="upi"> Pay to our UPI ID</label>
+        <label><input type="radio" name="payMethod" value="wallet"> <span id="buy-wallet-label">RoamWise wallet credit</span></label>
+      </div>
+      <button class="btn gold big" id="buy-pay" type="submit" disabled>Enter delivery details</button>
+      <p class="tiny">By paying you agree to our <a href="/terms.html">terms</a> and <a href="/refund-policy.html">return policy</a>. No extra charges at checkout except delivery.</p>
+    </form>
+    <div id="buy-upi" class="upi" hidden>
+      <p>Pay <b id="buy-upi-amount"></b> to <b id="buy-upi-id"></b></p><p class="muted">Note: <span id="buy-upi-ref"></span></p>
+      <div id="buy-upi-qr" class="qr"></div>
+      <a class="btn gold" id="buy-upi-open">Open UPI app</a> <a class="btn ghost" id="buy-upi-wa" target="_blank" rel="noopener">Send UTR on WhatsApp</a>
+    </div>
+    <div id="buy-closed" class="closed" hidden></div>
+    <p class="status" id="buy-status" role="status"></p>
+  </div>
+</div>
+
+<div class="dock" id="dock" hidden><span id="dock-text"></span><button class="btn gold" type="button" id="dock-go">Checkout</button></div>
+<noscript><p class="nojs">This shop needs JavaScript. Order on WhatsApp: <a href="https://wa.me/919987379730">+91 99873 79730</a>.</p></noscript>
+</body>
+</html>

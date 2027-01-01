@@ -30,7 +30,7 @@ import { SHOP_ENGINE_BLANKS } from '../lib/shop-engine-blanks.js';
 import { archive } from '../lib/records.js';
 import { uploadToVault } from '../lib/drive-vault.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
-import { lookupCode, memberDiscount, bestDiscount, countCodeUse, secretCodes } from '../lib/shop-discount.js';
+import { lookupCode, memberDiscount, bestDiscount, countCodeUse, secretCodes, campusVia } from '../lib/shop-discount.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
 import { ROLE_IDS } from '../../onboard/roles.mjs';
 import { walletKeyFromRequest, spendWallet, loadWallet, saveWallet } from './wallet.js';
@@ -60,6 +60,8 @@ const cfHeaders = (env, extra) => Object.assign({
 const DEFAULT_WEBHOOK_URL = 'https://roamwise-api.founder-f53.workers.dev/shop/cashfree/webhook';
 const API_BASE = 'https://roamwise-api.founder-f53.workers.dev';
 const RETURN_BASE = 'https://www.roamwise.co.in/shop/';
+/* An order placed on the campus page comes back to it after payment. Two fixed addresses: nothing from the request is copied in. */
+export const returnBase = (body) => (body && body.page === 'campus' ? 'https://roamwise.co.in/campus/' : RETURN_BASE);
 
 async function serviceContext(env) {
   if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) return { error: json({ error: 'not_configured', message: 'Shop checkout is not configured yet.' }, 501) };
@@ -127,7 +129,7 @@ export function createShopHandlers(overrides) {
   /* Code / member / bulk price, best one wins, capped per product (lib/shop-discount.js). */
   async function discounted(env, ctx, body, priced, cat) {
     const who = body.customer && typeof body.customer === 'object' ? { phone: body.customer.phone, email: body.customer.email } : { phone: body.phone, email: body.email };
-    const code = body.code ? await lookupCode(env, body.code, { randomBytes: deps.randomBytes, sendMail: deps.sendMail }, who) : null;
+    const code = body.code ? await lookupCode(env, body.code, { randomBytes: deps.randomBytes, sendMail: deps.sendMail, now: deps.now }, who) : null;
     if (code && code.error) return { error: code.error, message: code.message };
     const member = body.idToken ? await memberDiscount(body.idToken, {
       verifyIdToken: (t) => deps.verifyIdToken(t, env),
@@ -376,7 +378,7 @@ export function createShopHandlers(overrides) {
     const id = newOrderId(deps.randomBytes(10));
     const token = hex(deps.randomBytes(24));
     const at = deps.now().toISOString();
-    const via = staff ? '' : await viaFor(env, body.via);
+    const via = staff ? '' : (await viaFor(env, body.via)) || (await viaFor(env, campusVia(priced.code))); // a campus-code order with no sales link counts for the campus partner
     const order = {
       orderId: id, status: method === 'upi' ? 'awaiting_upi_payment' : 'awaiting_payment', method, currency: 'INR',
       lines: priced.lines.map((l) => { const p = cat.products.find((x) => x.id === l.id) || {}; return { ...l, ...(typeof p.gstRate === 'number' ? { gstRate: p.gstRate } : {}), ...(/^https:\/\/\S+$/.test(p.image || '') ? { image: p.image } : {}), ...(p.pzFlag ? { pzFlag: p.pzFlag } : {}) }; }),
@@ -422,7 +424,7 @@ export function createShopHandlers(overrides) {
       order_id: id, order_amount: priced.totalPaise / 100, order_currency: 'INR',
       customer_details: { /* one stable id per mobile (5 Dec 2026): lets Cashfree offer the buyer's saved cards / UPI on repeat orders; we never see or store them */
         customer_id: 'rw_' + (await sha256Hex(String(customer.value.phone).replace(/\D/g, '').slice(-10))).slice(0, 24), customer_name: customer.value.name.slice(0, 100), customer_phone: customer.value.phone, ...(customer.value.email ? { customer_email: customer.value.email } : {}) },
-      order_meta: { return_url: `${RETURN_BASE}?order_id=${encodeURIComponent(id)}`, ...(/^https:\/\//.test(notifyUrl) ? { notify_url: notifyUrl } : {}) },
+      order_meta: { return_url: `${returnBase(body)}?order_id=${encodeURIComponent(id)}`, ...(/^https:\/\//.test(notifyUrl) ? { notify_url: notifyUrl } : {}) },
       order_note: `RoamWise shop ${id}`,
     };
     let res; let data;

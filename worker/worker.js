@@ -167,6 +167,7 @@ import { handlePaymentEvent } from './handlers/payment-events.js';
 import { handleBookingCashfreeWebhook } from './handlers/booking-cashfree-webhook.js';
 import { createMusicHandlers } from './handlers/music-order.js';
 import { handleScreening } from './handlers/screening.js';
+import { handleCinema } from './handlers/cinema.js';
 import { handleStay } from './handlers/stay-ledger.js';
 import { handleInvoiceSweep, runInvoiceSweepCron } from './handlers/invoices.js';
 import { handleBot, botDeps } from './handlers/bot.js';
@@ -243,6 +244,8 @@ export default {
     if(path === 'music/cashfree/webhook') return handleMusicWebhook(request, env);
     // Film and song streams: every request carries a 3-hour signed link, and players fetch many byte ranges, so it sits before the flood guard.
     if(path.startsWith('screen/stream/')) return handleScreening(request, env, path);
+    // Paid cinema: Cashfree callback (signature-checked) and encrypted video pieces with a signed link; both sit before the flood guard.
+    if(path === 'cinema/cashfree/webhook' || path.startsWith('cinema/hls/')) return handleCinema(request, env, path);
     // Signed server-to-server Cashfree callback for shop orders; never IP-throttled so a real payment is not dropped.
     if(path === 'shop/cashfree/webhook') return handleShopWebhook(request, env);
     if(path === 'stays/cashfree/webhook') return handleStayCashfreeWebhook(request, env);
@@ -266,6 +269,7 @@ export default {
     if(path.startsWith('treks/')) return handleTrekMarketplace(request, env, path);
 
     if(path === 'screen/catalogue' || path === 'screen/pass') return handleScreening(request, env, path);
+    if(path.startsWith('cinema/')) return handleCinema(request, env, path);
     if(path === 'music/catalogue' && request.method === 'GET') return handleMusicCatalogue(request, env);
     if(path === 'music/order' && request.method === 'POST') return handleMusicOrder(request, env);
     { const m = /^music\/(order|download|licence)\/([^/]+)(?:\/status)?$/.exec(path);

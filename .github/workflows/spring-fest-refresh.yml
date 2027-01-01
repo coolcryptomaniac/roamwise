@@ -1,0 +1,50 @@
+name: Spring Fest timetable refresh
+
+# Every morning until the fest ends, reads the public pages of springfest.in.
+# If the timetable or a star-night artist changed, it puts the new file on a
+# branch and opens (or updates) one GitHub issue with a link to review it.
+# Nothing here merges or publishes: Ailon Tusk changes only after a person merges.
+on:
+  schedule:
+    - cron: '40 1 * 1 *'   # 07:10 IST, January only; GitHub schedules are best-effort
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: spring-fest-refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Read the public site
+        id: read
+        run: |
+          if [ "$(TZ=Asia/Kolkata date +%Y%m%d)" -gt 20270124 ]; then echo "changed=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          node tools/fest/refresh-spring-fest.mjs | tee -a "$GITHUB_OUTPUT"
+          cat fest-refresh.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Offer the change for review
+        if: steps.read.outputs.changed != 'no'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.read.outputs.changed }}
+        run: |
+          if [ "$CHANGED" = "schedule" ]; then
+            node --test tests/fest-guide.test.mjs
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -C bot/spring-fest-timetable
+            git add js/data/spring-fest-schedule.js
+            git commit -m "Spring Fest timetable update from springfest.in"
+            git push -f origin bot/spring-fest-timetable
+            printf '\nReview and merge: %s/%s/compare/main...bot/spring-fest-timetable?expand=1\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" >> fest-refresh.md
+          fi
+          title="Spring Fest timetable changed"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title==\"$title\") | .number" | head -1)
+          if [ -z "$num" ]; then gh issue create --title "$title" --body-file fest-refresh.md
+          elif [ "$(gh issue view "$num" --json body --jq .body | tr -d '\r')" != "$(cat fest-refresh.md)" ]; then gh issue edit "$num" --body-file fest-refresh.md; fi

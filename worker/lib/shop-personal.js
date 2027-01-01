@@ -29,7 +29,7 @@ export const isPersonal = (id) => PERSONAL_RE.test(String(id || ''));
 /* front-printed garments and mugs (each needs proven Qikink blanks to be sellable) */
 export const PERSONAL_TYPES = Object.freeze(['oversized-tee', 'classic-tee', 'hoodie', 'sweatshirt', 'womens-tee', 'crop-top', 'kids-tee', 'kids-hoodie', 'baby-tee', 'mug', 'white-mug']);
 export const OCCASIONS = Object.freeze(['birthday', 'anniversary', 'wedding', 'squad', 'couple', 'family', 'baby', 'diwali', 'holi', 'rakhi', 'ghughutiya', 'christmas', 'newyear', 'eid',
-  'friendship', 'promotion', 'farewell', 'graduation', 'pet', 'trip', 'custom', 'team']);
+  'friendship', 'promotion', 'farewell', 'graduation', 'pet', 'trip', 'fest', 'custom', 'team']);
 /* 'team': a RoamWise team member's own team tee (shop/STAFF-MERCH.md): team design + their name, role line and photo.
  * Only an active team member can make one (idToken), it is sold only to the team, at the staff price + the fee. */
 export const STAFF_PERSONAL_TYPES = Object.freeze(['oversized-tee', 'classic-tee', 'hoodie', 'sweatshirt']);

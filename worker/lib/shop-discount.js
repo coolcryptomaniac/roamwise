@@ -14,6 +14,48 @@ import { json } from './http.js';
 
 export const BANNER_CODE = 'ROAMWISE10';
 const PUBLIC = Object.freeze({ [BANNER_CODE]: { pct: 0.10, kind: 'banner' } });
+/* Campus code (founder, 31 Dec 2026: growth and revenue from Spring Fest week before profit). A public code printed on
+ * posters and QR cards, live until `ends`, that sets FIXED student prices instead of a percentage for the products in `fixed`.
+ * The tier counts all of them together (any designs, any mix): 1, 5+, 10+ or 25+ pieces in one order. Anything else is 15% off
+ * inside the usual profit floor. Group tiers go UNDER the shop's 20% floor on purpose. They still clear Qikink's bill (back
+ * print + chest badge), GST, payment fee, partner share and courier for pieces packed together, with little left over.
+ * Never add a lower tier without redoing that sum (tests/campus-drop.test.mjs checks it). Best one wins; it never stacks.
+ * `via`: orders with this code and no other sales link are tagged to this shop referrer (admin page, Referrals).
+ * `coins`: free RoamWise Coins for the buyer, once per person ([pieces, Coins], shop-wallet.js), for a later stay. */
+export const CAMPUS = Object.freeze({
+  code: 'KGP27', kind: 'campus', label: 'Fest discount', starts: '2026-12-31T00:00:00+05:30', ends: '2027-01-31T23:59:59+05:30', via: 'awaaz', otherPct: 0.15,
+  fixed: Object.freeze({
+    'classic-tee': Object.freeze([[25, 64900], [10, 69900], [5, 74900], [1, 79900]]),
+    'oversized-tee': Object.freeze([[25, 94900], [10, 99900], [5, 104900], [1, 109900]]),
+    hoodie: Object.freeze([[25, 179900], [10, 189900], [5, 199900], [1, 214900]]),
+    cap: Object.freeze([[25, 59900], [10, 64900], [5, 69900], [1, 74900]]),
+    mug: Object.freeze([[25, 42900], [10, 44900], [5, 47900], [1, 49900]]),
+    'white-mug': Object.freeze([[25, 34900], [10, 35900], [5, 37900], [1, 39900]]),
+    'womens-tee': Object.freeze([[25, 47900], [10, 49900], [5, 54900], [1, 59900]]),
+    'crop-top': Object.freeze([[25, 47900], [10, 49900], [5, 54900], [1, 59900]]),
+  }),
+  coins: Object.freeze([[10, 1000], [1, 300]]),
+  /* Kits (1 Jan 2027): any design counts. `off` comes off the merch, never off a book (its print cost is not on file), and only
+   * while the order is under 5 group pieces: from 5 up the group tiers are already the lower price. */
+  kits: Object.freeze([
+    Object.freeze({ id: 'winter-night', needs: Object.freeze({ hoodie: 1, mug: 1 }), off: 14900 }),
+    Object.freeze({ id: 'front-row', needs: Object.freeze({ 'classic-tee': 1, cap: 1 }), off: 9900 }),
+    Object.freeze({ id: 'full-story', needs: Object.freeze({ 'classic-tee': 1, mug: 1, 'book-yuga-the-silicon-age-compact': 1 }), off: 4800 }),
+    Object.freeze({ id: 'chai-chapters', needs: Object.freeze({ mug: 2, 'book-yuga-the-silicon-age-compact': 1 }), off: 4800 }),
+  ]),
+});
+/* Kits found in an order, biggest saving first; every piece is used once. have = { type or book id: pieces } → [[kit, times]]. */
+export function kitsIn(have) {
+  const left = { ...have };
+  return CAMPUS.kits.map((k) => {
+    const n = Math.min(...Object.entries(k.needs).map(([t, q]) => Math.floor((left[t] || 0) / q)));
+    for (const [t, q] of Object.entries(k.needs)) left[t] = (left[t] || 0) - q * n;
+    return [k, n];
+  }).filter(([, n]) => n > 0);
+}
+export const campusCoins = (lines) => { const n = (lines || []).reduce((t, l) => t + (Number(l.qty) || 0), 0); return (CAMPUS.coins.find(([min]) => n >= min) || [0, 0])[1]; };
+export const campusVia = (code) => (code === CAMPUS.code ? CAMPUS.via : '');
+
 /* Secret code kinds, how many of each, their percent, and the most orders each code may be used for. */
 export const SECRET_KINDS = Object.freeze({
   bestfriend: { pct: 0.50, count: 2, maxUses: 10, perPerson: 1, when: 'Your closest people only. Never post it anywhere.' },
@@ -60,6 +102,33 @@ export function applyDiscount(priced, cat, d) {
   if (!off) return { ...priced, discountPaise: 0 };
   const subtotalAfter = priced.subtotalPaise - off;
   return { ...priced, lines, discountPaise: off, discount: { kind: d.kind, pct: d.pct, label: d.label }, totalPaise: subtotalAfter + priced.shippingPaise };
+}
+
+/* Campus prices: a fixed unit price for ordinary shop tees and mugs (by how many of them are in the whole cart), otherPct for the rest.
+ * Personalised, team-only and unknown-cost items never get a fixed price. */
+export function applyCampus(priced, cat, d) {
+  const typeOf = (l) => { const p = cat.products.find((x) => x.id === l.id); return p && p.auto && !p.staff ? Object.keys(CAMPUS.fixed).find((k) => PRODUCT_TYPES[k].label === p.type) : null; };
+  const count = priced.lines.reduce((n, l) => n + (typeOf(l) ? Number(l.qty) || 0 : 0), 0);
+  const base = applyDiscount(priced, cat, { ...d, pct: CAMPUS.otherPct });
+  let off = 0;
+  const lines = priced.lines.map((l, i) => {
+    const t = typeOf(l);
+    const tier = t && CAMPUS.fixed[t].find(([min]) => count >= min);
+    const lineOff = tier ? Math.max(0, l.linePaise - tier[1] * l.qty) : (base.lines[i].discountPaise || 0);
+    off += lineOff;
+    return { ...l, discountPaise: lineOff };
+  });
+  let kits = [];
+  if (count > 0 && count < 5) {
+    const have = {}; priced.lines.forEach((l) => { const k = typeOf(l) || l.id; have[k] = (have[k] || 0) + (Number(l.qty) || 0); });
+    kits = kitsIn(have);
+    for (const [k, n] of kits) { // booked on the kit's first merch line, so the invoice adds up
+      const l = lines.find((x) => typeOf(x) === Object.keys(k.needs)[0]);
+      l.discountPaise += k.off * n; off += k.off * n;
+    }
+  }
+  if (!off) return { ...priced, discountPaise: 0 };
+  return { ...priced, lines, discountPaise: off, discount: { kind: d.kind, label: d.label, ...(kits.length ? { kits: kits.map(([k]) => k.id) } : {}) }, totalPaise: priced.subtotalPaise - off + priced.shippingPaise };
 }
 
 function randomCode(bytes) {
@@ -148,6 +217,12 @@ export async function lookupCode(env, raw, deps = {}, who = null) {
   const code = normCode(raw);
   if (!code) return null;
   if (PUBLIC[code]) return { ...PUBLIC[code], code, label: code };
+  if (code === CAMPUS.code) {
+    const now = (deps.now ? deps.now() : new Date()).getTime();
+    if (now < Date.parse(CAMPUS.starts)) return { error: 'code_early', message: 'That code is not active yet.' };
+    if (now > Date.parse(CAMPUS.ends)) return { error: 'code_expired', message: 'That code has expired.' };
+    return { pct: CAMPUS.otherPct, kind: CAMPUS.kind, code, label: CAMPUS.label };
+  }
   const all = await secretData(env, deps), s = (all.codes || {})[code];
   if (!s) return { error: 'code_invalid', message: 'That code is not valid.' };
   if (s.off || (s.kind === 'gift' && all.giftsOff)) return { error: 'code_off', message: 'That code is not active right now.' };
@@ -165,7 +240,7 @@ export async function addCreatorCode(env, { name, creatorId, pct = 0.10 }) {
   if (d.error) throw new Error('codes unavailable');
   const base = (String(name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10) || 'CREATOR') + Math.round(pct * 100);
   let code = base;
-  for (let i = 2; d.codes[code] || PUBLIC[code]; i++) code = base + i;
+  for (let i = 2; d.codes[code] || PUBLIC[code] || code === CAMPUS.code; i++) code = base + i;
   d.codes[code] = { pct, kind: 'creator', creator: creatorId, perPerson: 1, createdAt: new Date().toISOString() };
   await writeCodes(env, d);
   return code;
@@ -177,7 +252,7 @@ export async function addTrailCode(env, { name, walker, pct = 0.05 }) {
   if (Object.values(d.codes).filter((c) => c.kind === 'trail').length >= 3000) throw new Error('trail codes full');
   const base = (String(name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10) || 'FRIEND') + 'TRAIL';
   let code = base;
-  for (let i = 2; d.codes[code] || PUBLIC[code]; i++) code = base + i;
+  for (let i = 2; d.codes[code] || PUBLIC[code] || code === CAMPUS.code; i++) code = base + i;
   d.codes[code] = { pct, kind: 'trail', walker, perPerson: 1, createdAt: new Date().toISOString() };
   await writeCodes(env, d);
   return code;
@@ -194,7 +269,7 @@ export async function creatorOfCode(env, code) {
 
 /* Counted when the order is PAID (not when it is created), against the code and against the person. */
 export async function countCodeUse(env, code, who = null) {
-  if (!env.RW_KV || !code || PUBLIC[code]) return;
+  if (!env.RW_KV || !code || PUBLIC[code] || code === CAMPUS.code) return;
   try {
     for (const k of [USES(code), ...(await whoKeys(code, who))]) await env.RW_KV.put(k, String((Number(await env.RW_KV.get(k)) || 0) + 1));
   } catch (_) { /* best effort */ }
@@ -313,6 +388,6 @@ export function bestDiscount(priced, cat, items, offers) {
   const bulk = bulkPct(items);
   const cands = [...offers.filter((o) => o && o.pct > 0), ...(bulk ? [{ pct: bulk, kind: 'bulk', label: 'Bulk price' }] : [])];
   let best = { ...priced, discountPaise: 0 };
-  for (const c of cands) { const r = applyDiscount(priced, cat, c); if (r.discountPaise > best.discountPaise) best = { ...r, code: c.code }; }
+  for (const c of cands) { const r = c.kind === CAMPUS.kind ? applyCampus(priced, cat, c) : applyDiscount(priced, cat, c); if (r.discountPaise > best.discountPaise) best = { ...r, code: c.code }; }
   return best;
 }

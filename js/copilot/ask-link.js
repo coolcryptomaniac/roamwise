@@ -19,6 +19,7 @@ function rwApplyAskLink(){
 }
 if(typeof window!=='undefined'){
   window.rwAskFromSearch = rwAskFromSearch;
+  if(rwAskFromSearch(location.search)) window.__rwAskLink = true; /* js/ui/opening.js stays out of the way */
   if(document.readyState==='complete') setTimeout(rwApplyAskLink,300);
   else window.addEventListener('load', function(){ setTimeout(rwApplyAskLink,300); });
 }
