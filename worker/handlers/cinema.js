@@ -96,12 +96,17 @@ export function createCinemaHandler(overrides) {
   }
 
   async function catalogue(env) {
-    let open = false;
-    try { open = await isOpen(env, await deps.context(env)); } catch (_) { /* closed */ }
+    let open = false, premiereAt = null;
+    try {
+      const ctx = await deps.context(env); open = await isOpen(env, ctx);
+      /* Optional config/cinema.premiereAt (ISO time): the page counts down to it. It opens nothing by itself. */
+      const c = await deps.getDoc(env, ctx.t, ctx.p, 'config/cinema'), t = Date.parse((c && c.premiereAt) || '');
+      if (Number.isFinite(t)) premiereAt = new Date(t).toISOString();
+    } catch (_) { /* closed */ }
     const now = deps.now(), have = await readiness(env);
     const packs = Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, pricePaise: pricePaise(p, now), laterPaise: p.laterPaise, limited: !!p.limited, ready: p.assets.every((a) => have[a]),
       items: p.assets.map((a) => ({ id: a, kind: ASSETS[a].kind, label: ASSETS[a].label, hours: ASSETS[a].hours })) }));
-    return new Response(JSON.stringify({ title: TITLE, open, enquiries: ENQUIRY_EMAIL, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', ...CORS } });
+    return new Response(JSON.stringify({ title: TITLE, open, premiereAt, enquiries: ENQUIRY_EMAIL, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', ...CORS } });
   }
 
   async function order(request, env, ctx, who) {

@@ -25,6 +25,35 @@
     list.forEach(function (c) { var b = el('button', 'chip', player.clock(c[0]) + ' · ' + c[1]); b.type = 'button'; b.onclick = function () { player.seek(Number(c[0])); $('stage').scrollIntoView({ behavior: 'smooth' }); }; box.append(b); });
     $('chapters').hidden = !list.length;
   }
+  /* ---- Premiere page extras: countdown, share, sticky ticket bar, sections that fade in ---- */
+  document.documentElement.classList.add('js');
+  var owned = false, tick = 0;
+  function countdown(iso) {
+    var at = Date.parse(iso || ''); if (!isFinite(at)) return;
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    function draw() {
+      var left = Math.floor((at - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(tick); $('premiereNote').textContent = 'Now showing'; document.querySelector('.clock').hidden = true; return; }
+      $('pDays').textContent = Math.floor(left / 86400); $('pHrs').textContent = two(Math.floor(left / 3600) % 24); $('pMin').textContent = two(Math.floor(left / 60) % 60); $('pSec').textContent = two(left % 60);
+    }
+    $('premiereNote').textContent = 'Premiere ' + new Date(at).toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+    $('premiere').hidden = false; draw(); tick = setInterval(draw, 1000);
+  }
+  $('share').onclick = function () {
+    var d = { title: 'Lauh-Mukut: The Iron Crown of Kumaon', text: 'A Kumaoni fantasy film made in Almora. Watch it with me:', url: location.origin + location.pathname }, b = this;
+    if (navigator.share) return navigator.share(d).catch(function () {});
+    (navigator.clipboard ? navigator.clipboard.writeText(d.url) : Promise.reject()).then(function () { b.textContent = 'Link copied'; }, function () { b.textContent = d.url; });
+  };
+  function buybar() {
+    var hero = document.querySelector('.hero'), buy = $('buy'), r = buy.getBoundingClientRect();
+    var show = !owned && $('stage').hidden && hero.getBoundingClientRect().bottom < 0 && (r.top > innerHeight || r.bottom < 0);
+    if ($('buybar').hidden === show) $('buybar').hidden = !show;
+  }
+  addEventListener('scroll', buybar, { passive: true });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.rv').forEach(function (n) { io.observe(n); });
+  } else document.querySelectorAll('.rv').forEach(function (n) { n.classList.add('in'); });
   function stars(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
   function drawReviews() {
     return fetch(API + '/cinema/reviews').then(function (r) { return r.json(); }).then(function (d) {
@@ -67,7 +96,7 @@
   }
   function mine() {
     $('revForm').hidden = !user;
-    if (!user) { $('mine').hidden = true; $('notesBox').hidden = true; $('callBox').hidden = true; $('chapters').hidden = true; return Promise.resolve([]); }
+    if (!user) { owned = false; $('mine').hidden = true; $('notesBox').hidden = true; $('callBox').hidden = true; $('chapters').hidden = true; return Promise.resolve([]); }
     return api('/cinema/me').then(function (r) {
       var list = (r.ok && r.body.access) || [], box = $('mineList'); box.replaceChildren();
       list.forEach(function (a) {
@@ -77,7 +106,7 @@
           : function () { $('stage').hidden = false; $('stage').scrollIntoView({ behavior: 'smooth' }); drawChapters(a.id); player.open(a.id); };
         it.append(t, b); box.append(it);
       });
-      $('mine').hidden = !list.length; return list;
+      $('mine').hidden = !list.length; owned = list.some(function (x) { return x.kind === 'video'; }); buybar(); return list;
     });
   }
   function notes() {
@@ -123,7 +152,9 @@
       .catch(function () { $('callMsg').textContent = 'Could not send the request. Please try again.'; }).then(function () { $('callSend').disabled = false; });
   };
   drawReviews();
-  api('/cinema/catalogue').then(function (r) { if (!r.ok) throw new Error('x'); cat = r.body; drawPacks(); if (/^[a-z0-9.]+@roamwise\.co\.in$/.test(cat.enquiries || '')) { $('enq').textContent = cat.enquiries; $('enq').href = 'mailto:' + cat.enquiries; } }).catch(function () { $('packs').replaceChildren(el('p', 'muted', 'The cinema could not load. Please try again shortly.')); });
+  api('/cinema/catalogue').then(function (r) { if (!r.ok) throw new Error('x'); cat = r.body; drawPacks(); countdown(cat.premiereAt);
+    var low = cat.packs.filter(function (p) { return cat.open && p.ready; }).map(function (p) { return p.pricePaise; }).sort(function (x, y) { return x - y; })[0];
+    $('buybarPrice').textContent = low ? 'Lauh-Mukut · from ' + inr(low) : 'Lauh-Mukut · coming soon'; $('buybarBtn').textContent = low ? 'Get ticket' : 'See tickets'; if (/^[a-z0-9.]+@roamwise\.co\.in$/.test(cat.enquiries || '')) { $('enq').textContent = cat.enquiries; $('enq').href = 'mailto:' + cat.enquiries; } }).catch(function () { $('packs').replaceChildren(el('p', 'muted', 'The cinema could not load. Please try again shortly.')); });
   var back = new URLSearchParams(location.search).get('order_id');
   if (!ID_RE.test(back || '')) back = null;
   if (back) notice('Sign in with the account you paid from to open your purchase.');

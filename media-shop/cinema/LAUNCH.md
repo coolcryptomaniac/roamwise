@@ -24,7 +24,12 @@ A pack can be bought only when every part of it is uploaded. To close sales, set
 - **Chapters:** `chapters.json` holds jump points for the player. The times are for the v19 cut; rebuild it from the final cut's edit list before launch.
 - `cinemaReviews` and `cinemaCalls` are Worker-written only, like the other cinema collections (browsers denied by default).
 
-## Refunds
+## Premiere page (added 1 Jan 2027, night)
+- The page is now a premiere page: film-still hero, countdown, story teasers, cast and scene rails, song list, ticket-style packs, share button and a sticky ticket bar on phones. Stills in `img/` were taken from the v19 cut; replace any that change in the final cut.
+- **Countdown:** set `premiereAt` (an ISO time, e.g. `2027-01-15T18:00:00+05:30`) on Firestore `config/cinema`. It only shows the clock; it does not open sales. Without it no clock is shown.
+- The page still carries `<meta name="robots" content="noindex">`. Remove that line on launch day so search engines and link previews pick it up.
+
+
 Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded`. Access closes at once.
 
 ## Limits

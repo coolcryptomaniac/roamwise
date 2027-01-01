@@ -7,7 +7,7 @@ const FILM_HOURS = 48, LEARN_HOURS = 365 * 24, CALL_HOURS = 90 * 24;
 export const ENQUIRY_EMAIL = 'films@roamwise.co.in';
 
 export const TITLE = Object.freeze({
-  id: 'lauh-mukut', name: 'Lauh-Mukut', native: 'लौह-मुकुट', strap: 'The Iron Crown of Kumaon', language: 'Kumaoni, English subtitles',
+  id: 'lauh-mukut', name: 'Lauh-Mukut', native: 'लौह-मुकुट', strap: 'The Iron Crown of Kumaon', language: 'Kumaoni, with English and Hindi subtitles',
   logline: 'In the hills of Kumaon, a thief who spins dreams for coins, and loses a memory with every one, must enter an iron crown that has put the whole kingdom to sleep, and steal the one thing it cannot take.',
   credit: 'Written, directed and composed by Mohit Pandey. Made with AI tools in Almora.',
 });
