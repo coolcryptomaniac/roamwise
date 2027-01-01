@@ -75,6 +75,28 @@ generated data; at most ~400 deleted lines per run.
 - Removed: 0 lines. Conflicts: none.
 - PR: log-only (this entry).
 
+## 2027-01-01 — area: js/pricing
+
+- Files checked: 5 (founder-seats, one-off-plans, referral,
+  subscription-plans, usage-policy; 862 lines). All 5 are loaded by
+  `index.html`.
+- Whole area is on the never-touch list: Pro tiers/entitlement
+  (`RWPricing.CONFIG.TIERS`, `hasFeature`, usage allowances), the Founder
+  seat counter/gate, and referral stamping onto payment claims. Scanned
+  read-only; nothing edited.
+- Unused: every top-level function and `RWPricing.*` member has a caller
+  outside `js/pricing/` (app code or tests), with one exception, kept and
+  noted for a human decision:
+  - `RWPricing.estimateMonthlyVariableCost` (`js/pricing/usage-policy.js`,
+    ~8 lines incl. the local `estimateMonthlyCost`): `git grep` finds it
+    only on its own export line. No app or test caller. Pricing code, so
+    not removed by this task.
+- Duplicate globals: none. `policyFor` also exists in
+  `worker/lib/match-swipe-core.js`, but the browser copy is private to the
+  usage-policy IIFE and the worker one is server-side, so they never meet.
+- Removed: 0 lines. Conflicts: none.
+- PR: log-only (this entry).
+
 ## 2027-01-02 — area: js/pricing
 
 - Files checked: 5 (founder-seats, one-off-plans, referral,
