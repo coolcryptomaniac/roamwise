@@ -17,8 +17,25 @@ Page: `/media-shop/cinema/`. Backend: `worker/handlers/cinema.js`, rules and pri
 5. Buy the film once with a real ₹49 payment and watch it on an Android phone, an iPhone and a laptop.
 A pack can be bought only when every part of it is uploaded. To close sales, set `enabled: false`; people who paid keep their access.
 
-## Refunds
+## Reviews, private calls and enquiries (added 1 Jan 2027, evening)
+- **Reviews:** only an account that has paid for the film can post; one review per account (posting again replaces it). Shown as first name and last initial. A review with a link, an email address or a phone number is saved as `pending` and stays hidden until its `status` in `cinemaReviews` is set to `published`. To remove one, set `status` to `hidden`.
+- **Private video Q&A:** the `meet` pack (everything + one 20-minute call) is ₹9,999 with no launch discount, and at most 8 are sold in any 30 days (`CALL_MONTHLY_MAX`). After paying, the buyer sends times and a question; it lands in `cinemaCalls/<order id>` with `status: requested`. Nothing is emailed automatically: check that collection, then write to the buyer to fix the time. Refund = Cashfree refund + order `status: refunded`, as below.
+- **Enquiry address:** the page shows `films@roamwise.co.in` (`ENQUIRY_EMAIL`). **Create that address (or an alias to the founder inbox) at the mail provider before enabling the cinema**, or change the constant.
+- **Chapters:** `chapters.json` holds jump points for the player. The times are for the v19 cut; rebuild it from the final cut's edit list before launch.
+- `cinemaReviews` and `cinemaCalls` are Worker-written only, like the other cinema collections (browsers denied by default).
+
+## Premiere page (added 1 Jan 2027, night)
+- The page is now a premiere page: film-still hero, countdown, story teasers, cast and scene rails, song list, ticket-style packs, share button and a sticky ticket bar on phones. Stills in `img/` were taken from the v19 cut; replace any that change in the final cut.
+- **Premiere: Friday 15 January 2027 (Uttarayani), 6 pm IST** (`PREMIERE_AT` in `worker/lib/cinema-core.js`). To move it without a deploy: set `premiereAt` (an ISO time, e.g. `2027-01-15T18:00:00+05:30`) on Firestore `config/cinema`. It only shows the clock; it does not open sales. Without it no clock is shown.
+- The page still carries `<meta name="robots" content="noindex">`. Remove that line on launch day so search engines and link previews pick it up.
+
+
 Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded`. Access closes at once.
+
+## Advance booking and group passes (added 1 Jan 2027, late night)
+- **Advance booking:** once the cinema is enabled, people can pay before the premiere. The film will not play before the premiere time, and a ticket bought early gets its 48 hours from the premiere, not from payment. The page shows "Booked. Opens …".
+- **Group passes (a fest, a school, a village hall):** create Firestore `cinemaPasses/<CODE>` with `{ active: true, pack: "film", max: 500, label: "Spring Fest pass", expiresAt: "2027-01-31T23:59:59+05:30" }`. CODE is 6 to 16 capital letters and digits. A signed-in viewer types it under "Have a pass code?" and gets the film once; the code stops at `max`. Each use is a `cinemaOrders` row at Rs 0 with `passCode`. To stop a code set `active: false`. A pass gives the film only, never the tutorial or a call.
+- Counting uses of a code: query `cinemaOrders` where `passCode == <CODE>` and `status == paid`.
 
 ## Limits
 Every piece is one Worker request: about 600 to 1,000 for a full viewing. The free plan's 100,000 a day is shared with the whole site, so plan for the paid plan on a busy day.

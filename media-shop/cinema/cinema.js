@@ -17,7 +17,51 @@
       return fetch(API + path, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, status: r.status, body: b }; }); });
   }
-  var player = window.RWCinemaPlayer({ api: api, token: token });
+  var chapters = {};
+  var player = window.RWCinemaPlayer({ api: api, token: token, onEnd: function (a) { if (a === 'lauh-mukut') { $('reviews').scrollIntoView({ behavior: 'smooth' }); if (!$('revForm').hidden) $('revText').focus(); } } });
+  fetch('chapters.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { chapters = j || {}; }).catch(function () {});
+  function drawChapters(asset) {
+    var list = Array.isArray(chapters[asset]) ? chapters[asset] : [], box = $('chapterList'); box.replaceChildren();
+    list.forEach(function (c) { var b = el('button', 'chip', player.clock(c[0]) + ' · ' + c[1]); b.type = 'button'; b.onclick = function () { player.seek(Number(c[0])); $('stage').scrollIntoView({ behavior: 'smooth' }); }; box.append(b); });
+    $('chapters').hidden = !list.length;
+  }
+  /* ---- Premiere page extras: countdown, share, sticky ticket bar, sections that fade in ---- */
+  document.documentElement.classList.add('js');
+  var owned = false, tick = 0;
+  function countdown(iso) {
+    var at = Date.parse(iso || ''); if (!isFinite(at)) return;
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    function draw() {
+      var left = Math.floor((at - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(tick); $('premiereNote').textContent = 'Now showing'; document.querySelector('.clock').hidden = true; return; }
+      $('pDays').textContent = Math.floor(left / 86400); $('pHrs').textContent = two(Math.floor(left / 3600) % 24); $('pMin').textContent = two(Math.floor(left / 60) % 60); $('pSec').textContent = two(left % 60);
+    }
+    $('premiereNote').textContent = 'Premiere ' + new Date(at).toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+    $('premiere').hidden = false; draw(); tick = setInterval(draw, 1000);
+  }
+  $('share').onclick = function () {
+    var d = { title: 'Lauh-Mukut: The Iron Crown of Kumaon', text: 'A Kumaoni fantasy film made in Almora. Watch it with me:', url: location.origin + location.pathname }, b = this;
+    if (navigator.share) return navigator.share(d).catch(function () {});
+    (navigator.clipboard ? navigator.clipboard.writeText(d.url) : Promise.reject()).then(function () { b.textContent = 'Link copied'; }, function () { b.textContent = d.url; });
+  };
+  function buybar() {
+    var hero = document.querySelector('.hero'), buy = $('buy'), r = buy.getBoundingClientRect();
+    var show = !owned && $('stage').hidden && hero.getBoundingClientRect().bottom < 0 && (r.top > innerHeight || r.bottom < 0);
+    if ($('buybar').hidden === show) $('buybar').hidden = !show;
+  }
+  addEventListener('scroll', buybar, { passive: true });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.rv').forEach(function (n) { io.observe(n); });
+  } else document.querySelectorAll('.rv').forEach(function (n) { n.classList.add('in'); });
+  function stars(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+  function drawReviews() {
+    return fetch(API + '/cinema/reviews').then(function (r) { return r.json(); }).then(function (d) {
+      $('revSum').textContent = d.count ? d.average + ' out of 5 from ' + d.count + (d.count === 1 ? ' viewer' : ' viewers') : 'No reviews yet. Be the first after you watch.';
+      var box = $('revList'); box.replaceChildren();
+      (d.reviews || []).forEach(function (r) { var it = el('div', 'item'), t = el('div'); var h = el('p', '', stars(r.stars) + '  ' + r.name); h.setAttribute('aria-label', r.stars + ' out of 5, ' + r.name); t.append(h); if (r.text) t.append(el('p', 'muted', r.text)); it.append(t); box.append(it); });
+    }).catch(function () { $('revSum').textContent = 'Reviews could not load.'; });
+  }
   function notice(t) { $('notice').textContent = t || ''; $('notice').hidden = !t; }
   function err(t) { $('err').textContent = t || ''; }
   function span(h) { return h >= 8760 ? 'open for 1 year' : 'open for ' + h + ' hours'; }
@@ -32,7 +76,8 @@
       /* No price until it can really be bought: the launch price could end before then. */
       var pr = el('p', can ? 'price' : 'muted', can ? inr(p.pricePaise) : 'Price shown on release day'); pr.style.margin = 0;
       if (can && p.laterPaise > p.pricePaise) pr.append(el('small', '', inr(p.laterPaise) + ' afterwards'));
-      var ul = el('ul'); p.items.forEach(function (i) { ul.append(el('li', '', i.label + ', ' + span(i.hours))); });
+      var ul = el('ul'); p.items.forEach(function (i) { ul.append(el('li', '', i.kind === 'call' ? i.label + ', to be booked within 90 days' : i.label + ', ' + span(i.hours))); });
+      if (p.limited) ul.append(el('li', '', 'Only a few each month, so every call gets full attention.'));
       var b = el('button', 'btn', can ? 'Get this' : 'Coming soon'); b.type = 'button'; b.disabled = !can; b.setAttribute('aria-label', b.textContent + ': ' + p.label);
       b.onclick = function () { choose(p); };
       c.append(pr, ul, b); box.append(c);
@@ -50,16 +95,18 @@
     if (user && !$('name').value) $('name').value = user.displayName || '';
   }
   function mine() {
-    if (!user) { $('mine').hidden = true; $('notesBox').hidden = true; return Promise.resolve([]); }
+    $('revForm').hidden = !user;
+    if (!user) { owned = false; $('mine').hidden = true; $('notesBox').hidden = true; $('callBox').hidden = true; $('chapters').hidden = true; return Promise.resolve([]); }
     return api('/cinema/me').then(function (r) {
       var list = (r.ok && r.body.access) || [], box = $('mineList'); box.replaceChildren();
       list.forEach(function (a) {
-        var it = el('div', 'item'), t = el('div'); t.append(el('p', '', a.label), el('p', 'muted', 'Open until ' + when(a.endsAt)));
-        var b = el('button', 'btn', a.kind === 'notes' ? 'Read' : '▶ Play'); b.type = 'button'; b.setAttribute('aria-label', b.textContent + ': ' + a.label);
-        b.onclick = a.kind === 'notes' ? notes : function () { $('stage').hidden = false; $('stage').scrollIntoView({ behavior: 'smooth' }); player.open(a.id); };
+        var it = el('div', 'item'), t = el('div'); t.append(el('p', '', a.label), el('p', 'muted', a.opensAt ? 'Booked. Opens ' + when(a.opensAt) + ', then yours for 48 hours.' : 'Open until ' + when(a.endsAt)));
+        var b = el('button', 'btn', a.opensAt ? 'Booked ✓' : a.kind === 'notes' ? 'Read' : a.kind === 'call' ? 'Book the call' : '▶ Play'); b.type = 'button'; b.disabled = !!a.opensAt; b.setAttribute('aria-label', b.textContent + ': ' + a.label);
+        b.onclick = a.kind === 'notes' ? notes : a.kind === 'call' ? function () { $('callBox').hidden = false; $('callBox').scrollIntoView({ behavior: 'smooth' }); $('callTimes').focus(); }
+          : function () { $('stage').hidden = false; $('stage').scrollIntoView({ behavior: 'smooth' }); drawChapters(a.id); player.open(a.id); };
         it.append(t, b); box.append(it);
       });
-      $('mine').hidden = !list.length; return list;
+      $('mine').hidden = !list.length; owned = list.some(function (x) { return x.kind === 'video'; }); buybar(); return list;
     });
   }
   function notes() {
@@ -94,7 +141,27 @@
     })();
   }
 
-  api('/cinema/catalogue').then(function (r) { if (!r.ok) throw new Error('x'); cat = r.body; drawPacks(); }).catch(function () { $('packs').replaceChildren(el('p', 'muted', 'The cinema could not load. Please try again shortly.')); });
+  $('passForm').onsubmit = function (e) {
+    e.preventDefault(); var m = $('passMsg');
+    if (!user) { m.textContent = 'Sign in first, then press Use pass again.'; $('coTitle').textContent = 'Sign in to use your pass'; $('signin').hidden = false; $('payForm').hidden = true; $('checkout').hidden = false; $('checkout').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    $('passSend').disabled = true; m.textContent = '';
+    api('/cinema/redeem', { code: $('passCode').value, name: user.displayName || '' }).then(function (r) { m.textContent = r.body.message || 'Could not use that pass. Please try again.'; if (r.ok) { $('passCode').value = ''; $('checkout').hidden = true; return mine().then(function () { $('mine').scrollIntoView({ behavior: 'smooth' }); }); } })
+      .catch(function () { m.textContent = 'Could not use that pass. Please try again.'; }).then(function () { $('passSend').disabled = false; });
+  };
+  $('revForm').onsubmit = function (e) {
+    e.preventDefault(); var pickd = document.querySelector('input[name=stars]:checked'); $('revSend').disabled = true; $('revMsg').textContent = '';
+    api('/cinema/review', { stars: Number(pickd ? pickd.value : 0), text: $('revText').value }).then(function (r) { $('revMsg').textContent = r.body.message || 'Could not post the review. Please try again.'; if (r.ok) drawReviews(); })
+      .catch(function () { $('revMsg').textContent = 'Could not post the review. Please try again.'; }).then(function () { $('revSend').disabled = false; });
+  };
+  $('callForm').onsubmit = function (e) {
+    e.preventDefault(); $('callSend').disabled = true; $('callMsg').textContent = '';
+    api('/cinema/call', { times: $('callTimes').value, topic: $('callTopic').value }).then(function (r) { $('callMsg').textContent = r.body.message || 'Could not send the request. Please try again.'; if (r.ok) $('callForm').hidden = true; })
+      .catch(function () { $('callMsg').textContent = 'Could not send the request. Please try again.'; }).then(function () { $('callSend').disabled = false; });
+  };
+  drawReviews();
+  api('/cinema/catalogue').then(function (r) { if (!r.ok) throw new Error('x'); cat = r.body; drawPacks(); countdown(cat.premiereAt);
+    var low = cat.packs.filter(function (p) { return cat.open && p.ready; }).map(function (p) { return p.pricePaise; }).sort(function (x, y) { return x - y; })[0];
+    $('buybarPrice').textContent = low ? 'Lauh-Mukut · from ' + inr(low) : 'Lauh-Mukut · coming soon'; $('buybarBtn').textContent = low ? 'Get ticket' : 'See tickets'; if (/^[a-z0-9.]+@roamwise\.co\.in$/.test(cat.enquiries || '')) { $('enq').textContent = cat.enquiries; $('enq').href = 'mailto:' + cat.enquiries; } }).catch(function () { $('packs').replaceChildren(el('p', 'muted', 'The cinema could not load. Please try again shortly.')); });
   var back = new URLSearchParams(location.search).get('order_id');
   if (!ID_RE.test(back || '')) back = null;
   if (back) notice('Sign in with the account you paid from to open your purchase.');

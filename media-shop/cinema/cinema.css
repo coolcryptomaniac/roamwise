@@ -7,9 +7,8 @@ a{color:var(--gold)}h2{font:700 21px/1.25 Outfit,system-ui;margin:34px 0 10px}h3
 .bar{display:flex;gap:12px;align-items:center;max-width:960px;margin:0 auto;padding:14px 16px;font-size:14px}.bar a{margin-right:auto;text-decoration:none}
 #who{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
 .link{background:none;border:0;color:var(--gold);font:inherit;cursor:pointer;min-height:44px}
-.hero{padding:44px 0 6px;max-width:640px}
 .native{margin:0;color:var(--ember);font:600 22px/1.4 "Noto Sans Devanagari",system-ui}
-h1{font:800 clamp(44px,12vw,84px)/1 Outfit,system-ui;letter-spacing:-.02em;margin:2px 0 6px}
+h1{font:800 clamp(50px,13vw,104px)/.95 Outfit,system-ui;letter-spacing:-.025em;margin:2px 0 8px;text-shadow:0 2px 30px rgba(0,0,0,.6)}
 .strap{margin:0 0 16px;color:var(--gold);font-size:19px}.logline{margin:0 0 12px}.meta,.muted{color:var(--mute);font-size:14px}
 .notice{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;background:#231811}
 .packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
@@ -37,5 +36,83 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 .controls input{flex:1;min-width:40px;accent-color:var(--ember);height:44px}.controls span{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .controls select{background:#000;color:#fff;border:1px solid #555;border-radius:8px;min-height:36px;font-size:13px;max-width:76px}
 .screen:fullscreen,.screen.fill{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh;height:100dvh}.screen.fill{position:fixed;inset:0;z-index:99}
-@media(max-width:560px){.hero{padding-top:20px}.controls{gap:3px;padding-inline:5px}.stamp{font-size:12px}}
+@media(max-width:560px){.controls{gap:3px;padding-inline:5px}.stamp{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.controls{transition:none}}
+
+/* chapters, reviews and the private-call form (Jan 2027) */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:inherit;font-size:14px;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:#0b0908;color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--gold)}#chapters{max-width:none}
+#chapters summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.stars{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.stars legend{padding:0;margin-bottom:6px}
+.stars label{display:inline-flex;gap:6px;align-items:center;min-height:40px}
+textarea{border-radius:10px;border:1px solid var(--line);background:#0b0908;color:var(--ink);padding:10px 12px;font:16px/1.5 "DM Sans",system-ui,sans-serif;width:100%}
+.stars input{width:20px;min-height:20px;height:20px;padding:0;accent-color:var(--ember)}
+#reviews .card,#callBox{max-width:560px}#revMsg:empty,#callMsg:empty{display:none}
+
+/* ---------- Premiere page (Jan 2027): hero, countdown, cast, scenes, tickets ---------- */
+html{scroll-behavior:smooth}body{background:var(--bg)}
+.bar{position:relative;z-index:3}
+.hero{position:relative;min-height:min(88vh,760px);display:flex;align-items:flex-end;overflow:hidden;margin-top:-52px;isolation:isolate}
+.hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:48% 30%;z-index:-2;animation:drift 26s ease-in-out infinite alternate}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,9,8,.55) 0,rgba(11,9,8,0) 22%,rgba(11,9,8,.25) 48%,rgba(11,9,8,.93) 82%,var(--bg) 100%)}
+.hero-in{width:100%;max-width:960px;margin:0 auto;padding:120px 16px 26px}
+.presents,.hero .native,.hero .strap,.premiere-t{text-shadow:0 1px 10px rgba(0,0,0,.85)}
+.presents{margin:0 0 10px;font:600 13px/1 Outfit,system-ui;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+.hero .native{font-size:26px}.hero .strap{font-size:21px}.hero .logline{max-width:600px;font-size:17px}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0}
+.facts li{border:1px solid rgba(224,177,105,.45);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;background:rgba(11,9,8,.45);backdrop-filter:blur(4px)}
+.premiere{margin-top:18px}.premiere-t{margin:0 0 6px;font:600 13px/1 Outfit,system-ui;letter-spacing:.2em;text-transform:uppercase;color:var(--ember)}
+.clock{display:flex;gap:8px}.clock span{min-width:66px;padding:10px 6px 8px;border-radius:12px;background:rgba(22,17,15,.78);border:1px solid var(--line);text-align:center;font-size:12px;color:var(--mute);backdrop-filter:blur(4px)}
+.clock b{display:block;font:800 28px/1 Outfit,system-ui;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 12px}
+.btn.big{min-height:54px;padding:0 24px;font-size:17px;display:inline-flex;align-items:center;text-decoration:none;box-shadow:0 8px 30px rgba(226,112,58,.28)}
+.btn.ghost.big{box-shadow:none;background:rgba(11,9,8,.5)}a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn{transition:transform .15s,filter .15s}.btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+/* Embers rising from below the title */
+.ember{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#ffb070;box-shadow:0 0 8px 2px rgba(255,140,60,.7);opacity:0;animation:rise 9s linear infinite;z-index:-1}
+.e1{left:12%;animation-delay:0s}.e2{left:34%;animation-delay:3.1s;animation-duration:11s}.e3{left:58%;animation-delay:1.4s}.e4{left:76%;animation-delay:5.2s;animation-duration:12s}.e5{left:90%;animation-delay:7s}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(40px,-70vh);opacity:0}}
+@keyframes drift{from{transform:scale(1.03)}to{transform:scale(1.12) translateX(-1.5%)}}
+/* Aipan band: white dots and steps on geru red, drawn in CSS */
+.aipan{height:18px;background:radial-gradient(circle at 9px 9px,#f6ece0 2.2px,transparent 2.8px) 0 0/18px 18px,linear-gradient(135deg,transparent 46%,rgba(246,236,224,.55) 47% 53%,transparent 54%) 9px 0/18px 18px,#7d2415;border-block:2px solid #f6ece0;box-shadow:0 0 0 3px #7d2415}
+main{padding-top:26px}
+.eyebrow{margin:0;color:var(--ember);font:600 17px/1.4 "Noto Sans Devanagari",system-ui}
+h2{font-size:clamp(23px,4.4vw,30px);margin-top:46px}.eyebrow+h2{margin-top:2px}
+.story-grid{display:grid;gap:18px;grid-template-columns:1.1fr .9fr;align-items:center}
+.beats p{margin:0 0 12px;color:var(--mute)}.beats b{color:var(--ink)}
+.crown{margin:0;position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line)}.crown img{display:block;width:100%;height:auto}
+.crown figcaption{position:absolute;left:12px;bottom:10px;font:600 12px/1 Outfit,system-ui;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);text-shadow:0 1px 6px #000}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 14px;margin:0 -16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;-webkit-overflow-scrolling:touch}
+.rail>*{scroll-snap-align:start;flex:none}
+.cast figure{margin:0;width:min(46vw,190px);position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card);transition:transform .25s,border-color .25s}
+.cast figure:hover{transform:translateY(-4px);border-color:var(--gold)}
+.cast img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}
+.cast figcaption{padding:10px 12px 12px;font-size:13px;line-height:1.4;color:var(--mute)}.cast b{display:block;font:700 16px/1.3 Outfit,system-ui;color:var(--ink)}
+.shots img{height:clamp(150px,30vw,230px);width:auto;border-radius:12px;border:1px solid var(--line);display:block}
+.sub{margin:22px 0 10px;color:var(--gold)}
+.songs{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.songs li{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.songs li::before{content:"♫ ";color:var(--ember)}
+/* Tickets */
+.packs{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.pack{position:relative;background:linear-gradient(180deg,#1d1512,#130e0c);border-style:dashed;border-color:#5a4335;transition:transform .2s,border-color .2s}
+.pack:hover{transform:translateY(-3px);border-color:var(--gold)}.pack.on{border-style:solid}
+.pack::before,.pack::after{content:"";position:absolute;top:58px;width:18px;height:18px;border-radius:50%;background:var(--bg);border:1px dashed #5a4335}
+.pack::before{left:-10px}.pack::after{right:-10px}
+.pack h3{min-height:47px}.price{color:var(--gold)}
+.steps{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding:0;margin:18px 0 0;font-size:14px;color:var(--mute)}
+.steps li{counter-increment:s;padding-left:38px;position:relative;min-height:30px}.steps b{color:var(--ink)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ember);color:#1a0a04;font:800 14px Outfit,system-ui}
+.foot{text-align:center;padding:26px 16px 96px;color:var(--mute);font-size:13px}.foot p{margin:2px 0}.foot p:first-child{color:var(--gold);letter-spacing:.2em;font:600 13px Outfit,system-ui}
+.buybar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(11,9,8,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);font:600 15px Outfit,system-ui;animation:up .3s ease-out}
+.buybar .btn{min-height:44px}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+/* Sections fade up as they enter the screen (only once the script is running) */
+.js .rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}.js .rv.in{opacity:1;transform:none}
+@media(max-width:640px){.story-grid{grid-template-columns:1fr}.hero{min-height:min(84vh,680px)}.hero-art{object-position:50% 20%}.hero::after{background:linear-gradient(180deg,rgba(11,9,8,.5) 0,rgba(11,9,8,.15) 14%,rgba(11,9,8,.72) 40%,rgba(11,9,8,.95) 70%,var(--bg) 100%)}.hero-art{height:62%}.hero-in{padding-top:90px}.clock span{min-width:0;flex:1}.cta .btn{flex:1;justify-content:center}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-art,.ember,.buybar{animation:none}.ember{display:none}.js .rv{opacity:1;transform:none;transition:none}.btn,.pack,.cast figure{transition:none}}
+
+/* Pass code row and booked-ahead state */
+.pass{margin:18px 0 0;max-width:460px}.pass label{font-size:14px;color:var(--mute)}.pass span{display:flex;gap:8px;margin-top:6px}
+.pass input{flex:1;text-transform:uppercase;letter-spacing:.12em}.pass .btn{flex:none}#passMsg:empty{display:none}#passMsg{margin:8px 0 0;font-size:14px}
