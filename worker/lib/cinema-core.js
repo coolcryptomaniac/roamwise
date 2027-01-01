@@ -5,6 +5,8 @@ export const FEST_ENDS_MS = Date.parse('2027-01-31T23:59:59+05:30');   // launch
 const FILM_HOURS = 48, LEARN_HOURS = 365 * 24, CALL_HOURS = 90 * 24;
 /* Where film buyers and partners write. The address must exist before the cinema is enabled (see LAUNCH.md). */
 export const ENQUIRY_EMAIL = 'films@roamwise.co.in';
+/* Premiere: Friday 15 January 2027 (Uttarayani), 6 pm IST. The page counts down to it; config/cinema.premiereAt overrides it. It opens nothing by itself. */
+export const PREMIERE_AT = '2027-01-15T18:00:00+05:30';
 
 export const TITLE = Object.freeze({
   id: 'lauh-mukut', name: 'Lauh-Mukut', native: 'लौह-मुकुट', strap: 'The Iron Crown of Kumaon', language: 'Kumaoni, with English and Hindi subtitles',

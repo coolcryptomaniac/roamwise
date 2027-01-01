@@ -120,8 +120,8 @@ test('notes carry the buyer; the catalogue leaks nothing; plans do not include t
   assert.equal((await s.call('cinema/notes', { as: 'user-a' })).j.text.match(/user-a@example\.com/g).length, 4);
   assert.match(stampNotes('x', 'me'), /Licensed to me/);
   const c = await s.call('cinema/catalogue'); assert.deepEqual(c.j.packs.map((p) => p.ready), [true, false, false, false]); assert.doesNotMatch(c.text, /cinema-keys|abab|assets/);
-  assert.equal(c.j.premiereAt, null); s.docs.set('config/cinema', { enabled: false, environment: 'sandbox', premiereAt: '2027-01-15T18:00:00+05:30' });
-  const c2 = await (await rig({ docs: s.docs })).call('cinema/catalogue'); assert.deepEqual([c2.j.open, c2.j.premiereAt], [false, '2027-01-15T12:30:00.000Z']);
+  assert.equal(c.j.premiereAt, '2027-01-15T12:30:00.000Z', 'Uttarayani, 6 pm IST by default'); s.docs.set('config/cinema', { enabled: false, environment: 'sandbox', premiereAt: '2027-01-16T18:00:00+05:30' });
+  const c2 = await (await rig({ docs: s.docs })).call('cinema/catalogue'); assert.deepEqual([c2.j.open, c2.j.premiereAt], [false, '2027-01-16T12:30:00.000Z']);
   assert.ok(!SCREENINGS.some((x) => x.id === F));
   assert.ok(Object.values(PACKS).every((p) => p.assets.every((a) => ASSETS[a])));
 });

@@ -26,7 +26,7 @@ import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-ver
 import { signLink, verifyLink } from '../lib/wallet-core.js';
 import { hex, normalisePhone } from '../lib/music-core.js';
 import {
-  ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, TITLE, accessFrom, assetById, callRequest, everBought, limitedSold,
+  ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, PREMIERE_AT, TITLE, accessFrom, assetById, callRequest, everBought, limitedSold,
   masterPlaylist, newCinemaOrderId, packById, pricePaise, reviewCheck, reviewName, reviewSummary, segmentKey, stampNotes, validManifest, variantPlaylist,
 } from '../lib/cinema-core.js';
 
@@ -96,7 +96,7 @@ export function createCinemaHandler(overrides) {
   }
 
   async function catalogue(env) {
-    let open = false, premiereAt = null;
+    let open = false, premiereAt = new Date(PREMIERE_AT).toISOString();
     try {
       const ctx = await deps.context(env); open = await isOpen(env, ctx);
       /* Optional config/cinema.premiereAt (ISO time): the page counts down to it. It opens nothing by itself. */
