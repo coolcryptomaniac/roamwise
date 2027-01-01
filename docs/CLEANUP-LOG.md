@@ -52,6 +52,29 @@ generated data; at most ~400 deleted lines per run.
 - Removed: 0 lines. Conflicts: none.
 - PR: log-only (this entry).
 
+## 2026-12-31 — area: js/pricing
+
+- Files checked: 5 (founder-seats, one-off-plans, referral, subscription-plans,
+  usage-policy; 862 lines). All 5 are loaded by `index.html`.
+- Whole area is money/entitlement code (tier lookup and `hasFeature` gating,
+  founder-seat counter tied to firestore.rules, referral stamping on payment
+  claims; ARCHITECTURE.md also lists `js/pricing/` among the money/identity
+  files published byte-for-byte). Under this task's never-touch rule it was
+  scanned and reported only; nothing was deleted.
+- Unused: every global and `RWPricing.*` member has a caller outside its own
+  file (or in tests), except one, kept for a human decision:
+  - `RWPricing.estimateMonthlyVariableCost` (`estimateMonthlyCost` in
+    `js/pricing/usage-policy.js`, ~8 lines): no caller anywhere in the repo,
+    no string-built or `window[...]` reference. It is part of the
+    managed-compute pricing contract and sits in the never-touch zone.
+- Duplicate globals: none dead. `RW_REFERRERS` / `RW_REFERRAL_TERMS` are
+  defined statically in `referral-data.js` and then deliberately refreshed by
+  `referral.js` from live data and the local cache (runtime override, not a
+  copy). `RWFounderSeats` names in `tests/founder-seats.test.js` are local
+  test variables.
+- Removed: 0 lines. Conflicts: none.
+- PR: log-only (this entry).
+
 ## 2027-01-02 — area: js/pricing
 
 - Files checked: 5 (founder-seats, one-off-plans, referral,
