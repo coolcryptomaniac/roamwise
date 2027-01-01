@@ -17,6 +17,13 @@ Page: `/media-shop/cinema/`. Backend: `worker/handlers/cinema.js`, rules and pri
 5. Buy the film once with a real ₹49 payment and watch it on an Android phone, an iPhone and a laptop.
 A pack can be bought only when every part of it is uploaded. To close sales, set `enabled: false`; people who paid keep their access.
 
+## Reviews, private calls and enquiries (added 1 Jan 2027, evening)
+- **Reviews:** only an account that has paid for the film can post; one review per account (posting again replaces it). Shown as first name and last initial. A review with a link, an email address or a phone number is saved as `pending` and stays hidden until its `status` in `cinemaReviews` is set to `published`. To remove one, set `status` to `hidden`.
+- **Private video Q&A:** the `meet` pack (everything + one 20-minute call) is ₹9,999 with no launch discount, and at most 8 are sold in any 30 days (`CALL_MONTHLY_MAX`). After paying, the buyer sends times and a question; it lands in `cinemaCalls/<order id>` with `status: requested`. Nothing is emailed automatically: check that collection, then write to the buyer to fix the time. Refund = Cashfree refund + order `status: refunded`, as below.
+- **Enquiry address:** the page shows `films@roamwise.co.in` (`ENQUIRY_EMAIL`). **Create that address (or an alias to the founder inbox) at the mail provider before enabling the cinema**, or change the constant.
+- **Chapters:** `chapters.json` holds jump points for the player. The times are for the v19 cut; rebuild it from the final cut's edit list before launch.
+- `cinemaReviews` and `cinemaCalls` are Worker-written only, like the other cinema collections (browsers denied by default).
+
 ## Refunds
 Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded`. Access closes at once.
 

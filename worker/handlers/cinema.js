@@ -10,6 +10,9 @@
    GET  /cinema/hls/<asset>/...?t=<signed>     playlists and ENCRYPTED segments; useless without the keys
    GET  /cinema/key/<asset>/<variant>/<n>?sid= the unlocking key: needs the buyer's own sign-in, valid access, active screen
    GET  /cinema/notes                          prompts text stamped with the buyer's email
+   GET  /cinema/reviews                        public: published reviews, count and average
+   POST /cinema/review       {stars,text}      signed in, buyers of the film only; one per account (sending again replaces it)
+   POST /cinema/call         {times,topic}     signed in, holders of the private-call pack; one request per paid order
    POST /cinema/cashfree/webhook               signature-checked, then re-verified with Cashfree
    Off unless config/cinema.enabled === true. Never touches Pro, shop, stay or music orders.
    Storage: MEDIA cinema/<asset>/manifest.json + <variant>/<n>.ts; RECORDS cinema-keys/<asset>.txt, cinema-notes/lauh-mukut.md.
@@ -23,8 +26,8 @@ import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-ver
 import { signLink, verifyLink } from '../lib/wallet-core.js';
 import { hex, normalisePhone } from '../lib/music-core.js';
 import {
-  ASSETS, CINEMA_ORDER_RE, FEST_ENDS_MS, KEY_EVERY, PACKS, TITLE, accessFrom, assetById, masterPlaylist, newCinemaOrderId, packById, pricePaise,
-  segmentKey, stampNotes, validManifest, variantPlaylist,
+  ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, TITLE, accessFrom, assetById, callRequest, everBought, limitedSold,
+  masterPlaylist, newCinemaOrderId, packById, pricePaise, reviewCheck, reviewName, reviewSummary, segmentKey, stampNotes, validManifest, variantPlaylist,
 } from '../lib/cinema-core.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
@@ -60,7 +63,7 @@ export function createCinemaHandler(overrides) {
   const seed = (env, id) => cached('s:' + id, async () => { const s = (await text(env.RECORDS, 'cinema-keys/' + id + '.txt')).trim(); return /^[0-9a-f]{64}$/.test(s) ? s : ''; });
   const notes = (env) => text(env.RECORDS, 'cinema-notes/' + TITLE.id + '.md');
   async function ready(env, id) {
-    try { return ASSETS[id].kind === 'notes' ? !!(await notes(env)) : !!(await manifest(env, id)) && !!(await seed(env, id)); } catch (_) { return false; }
+    try { const k = ASSETS[id].kind; return k === 'call' ? true : k === 'notes' ? !!(await notes(env)) : !!(await manifest(env, id)) && !!(await seed(env, id)); } catch (_) { return false; }
   }
   async function readiness(env) { const o = {}; await Promise.all(Object.keys(ASSETS).map(async (id) => { o[id] = await ready(env, id); })); return o; }
 
@@ -96,9 +99,9 @@ export function createCinemaHandler(overrides) {
     let open = false;
     try { open = await isOpen(env, await deps.context(env)); } catch (_) { /* closed */ }
     const now = deps.now(), have = await readiness(env);
-    const packs = Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, pricePaise: pricePaise(p, now), laterPaise: p.laterPaise, ready: p.assets.every((a) => have[a]),
-      items: p.assets.map((a) => ({ id: a, label: ASSETS[a].label, hours: ASSETS[a].hours })) }));
-    return new Response(JSON.stringify({ title: TITLE, open, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', ...CORS } });
+    const packs = Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, pricePaise: pricePaise(p, now), laterPaise: p.laterPaise, limited: !!p.limited, ready: p.assets.every((a) => have[a]),
+      items: p.assets.map((a) => ({ id: a, kind: ASSETS[a].kind, label: ASSETS[a].label, hours: ASSETS[a].hours })) }));
+    return new Response(JSON.stringify({ title: TITLE, open, enquiries: ENQUIRY_EMAIL, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', ...CORS } });
   }
 
   async function order(request, env, ctx, who) {
@@ -112,6 +115,7 @@ export function createCinemaHandler(overrides) {
     if (!pack.assets.every((a) => have[a])) return fail(409, 'not_ready', 'This pack is not out yet. No payment was taken.');
     const now = deps.now(), mine = accessFrom(await ordersOf(env, ctx, who.uid), now);
     if (pack.assets.every((a) => mine[a])) return fail(409, 'already_yours', 'You already have this. Press play below.');
+    if (pack.limited && limitedSold(await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaOrders', 'pack', b.pack, 300), now) >= CALL_MONTHLY_MAX) return fail(409, 'full', 'All private calls for this month are taken. No payment was taken. Please try again next month.');
     const id = newCinemaOrderId(deps.randomBytes(12)), at = new Date(now).toISOString(), totalPaise = pricePaise(pack, now);
     const doc = { orderId: id, uid: who.uid, email: who.email, name, phone, pack: b.pack, label: TITLE.name + ' · ' + pack.label, totalPaise, currency: 'INR', status: 'awaiting_payment', cashfreeOrderId: id, environment: isLive(env) ? 'live' : 'sandbox', createdAt: at, updatedAt: at };
     if (!(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaOrders', id, doc))) return fail(503, 'not_saved', 'Please try again. No payment was taken.');
@@ -183,6 +187,33 @@ export function createCinemaHandler(overrides) {
     return new Response(await segmentKey(await seed(env, m[1]), m[1], v.name, Number(m[3])), { headers: { 'content-type': 'application/octet-stream', ...PRIVATE } });
   }
 
+  async function reviews(env) {
+    const ctx = await deps.context(env);
+    const sum = await cached('reviews', async () => reviewSummary(await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaReviews', 'status', 'published', 300)));
+    return new Response(JSON.stringify(sum), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=120', ...CORS } });
+  }
+  async function review(request, env, ctx, who) {
+    const b = await body(request), r = reviewCheck(b.stars, b.text), orders = await ordersOf(env, ctx, who.uid);
+    if (!r) return fail(422, 'invalid_review', 'Choose 1 to 5 stars.');
+    if (!everBought(orders, TITLE.id)) return fail(403, 'buyers_only', 'Only people who bought the film can review it.');
+    const paid = orders.filter((o) => o.status === 'paid').sort((x, y) => String(y.paidAt).localeCompare(String(x.paidAt)))[0];
+    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + encodeURIComponent(who.uid), { uid: who.uid, name: reviewName(paid && paid.name), stars: r.stars, text: r.text, status: r.status, at: new Date(deps.now()).toISOString() });
+    memo.delete('reviews');
+    return json({ ok: true, status: r.status, message: r.status === 'published' ? 'Thank you. Your review is up.' : 'Thank you. Your review will appear after a quick check.' });
+  }
+  async function call(request, env, ctx, who) {
+    const b = await body(request), c = callRequest(b.times, b.topic);
+    if (!c) return fail(422, 'invalid_request', 'Tell us when you are free and what you would like to ask.');
+    const now = deps.now(), paid = (await ordersOf(env, ctx, who.uid)).filter((o) => o.status === 'paid' && packById(o.pack) && packById(o.pack).assets.includes(TITLE.id + '-call') && accessFrom([o], now)[TITLE.id + '-call']);
+    if (!paid.length) return fail(402, 'no_access', 'This account does not have a private call to book.');
+    const at = new Date(now).toISOString();
+    for (const o of paid) {
+      if (await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaCalls', o.orderId, { orderId: o.orderId, uid: who.uid, email: who.email, name: o.name, phone: o.phone, times: c.times, topic: c.topic, status: 'requested', createdAt: at }))
+        return json({ ok: true, message: 'Request received. We will write to ' + who.email + ' within 3 working days to fix the time. Order ' + o.orderId + '.' });
+    }
+    return fail(409, 'already_requested', 'Your call request is already with us. We will write to ' + who.email + ' to fix the time.');
+  }
+
   async function webhook(request, env) {
     if (request.method !== 'POST') return Response.json({ ok: false }, { status: 405 });
     if (!env.CASHFREE_APP_ID || String(env.CASHFREE_SECRET_KEY || '').length < 16) return Response.json({ ok: false }, { status: 503 });
@@ -204,6 +235,7 @@ export function createCinemaHandler(overrides) {
       if (path === 'cinema/cashfree/webhook') return await webhook(request, env);
       if (path === 'cinema/catalogue' && get) return await catalogue(env);
       if (path.startsWith('cinema/hls/') && get) return await hls(request, env, path);
+      if (path === 'cinema/reviews' && get) return await reviews(env);
       const who = await viewer(request, env);
       if (!who) return fail(401, 'unauthorized', 'Please sign in.');
       const ctx = await deps.context(env);
@@ -215,6 +247,8 @@ export function createCinemaHandler(overrides) {
         return json({ email: who.email, access: Object.entries(a).map(([id, end]) => ({ id, kind: ASSETS[id].kind, label: ASSETS[id].label, endsAt: new Date(end).toISOString() })) });
       }
       if (path === 'cinema/session' && post) return await session(request, env, ctx, who);
+      if (path === 'cinema/review' && post) return await review(request, env, ctx, who);
+      if (path === 'cinema/call' && post) return await call(request, env, ctx, who);
       if (path === 'cinema/beat' && post) { const b = await body(request), g = await gate(env, ctx, who, String(b.asset || ''), String(b.sid || '')); return g.refuse || json({ ok: true }); }
       if (path.startsWith('cinema/key/') && get) return await key(request, env, ctx, who, path);
       if (path === 'cinema/notes' && get) {

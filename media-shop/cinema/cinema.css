@@ -39,3 +39,15 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 .screen:fullscreen,.screen.fill{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh;height:100dvh}.screen.fill{position:fixed;inset:0;z-index:99}
 @media(max-width:560px){.hero{padding-top:20px}.controls{gap:3px;padding-inline:5px}.stamp{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.controls{transition:none}}
+
+/* chapters, reviews and the private-call form (Jan 2027) */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:inherit;font-size:14px;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:#0b0908;color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--gold)}#chapters{max-width:none}
+#chapters summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.stars{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.stars legend{padding:0;margin-bottom:6px}
+.stars label{display:inline-flex;gap:6px;align-items:center;min-height:40px}
+textarea{border-radius:10px;border:1px solid var(--line);background:#0b0908;color:var(--ink);padding:10px 12px;font:16px/1.5 "DM Sans",system-ui,sans-serif;width:100%}
+.stars input{width:20px;min-height:20px;height:20px;padding:0;accent-color:var(--ember)}
+#reviews .card,#callBox{max-width:560px}#revMsg:empty,#callMsg:empty{display:none}

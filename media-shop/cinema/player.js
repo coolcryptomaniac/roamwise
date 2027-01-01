@@ -93,6 +93,7 @@
       if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight') v.currentTime += 10; else if (e.key === 'ArrowLeft') v.currentTime -= 10; else if (e.key === 'Escape') screen.classList.remove('fill');
     });
     window.addEventListener('pagehide', save);
-    return { open: open, stop: stop };
+    v.onended = function () { save(); if (o.onEnd && cur) o.onEnd(cur.asset); };
+    return { open: open, stop: stop, seek: function (t) { if (cur && v.duration) { v.currentTime = Math.max(0, Math.min(v.duration - 1, t)); v.play().catch(function () {}); wake(); } }, clock: clock };
   };
 })();

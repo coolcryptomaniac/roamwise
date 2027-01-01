@@ -40,8 +40,21 @@
     </div>
   </section>
 
+  <details id="chapters" class="card" hidden><summary>Jump to a song or chapter</summary><div id="chapterList" class="chips"></div></details>
+
   <section id="mine" hidden aria-labelledby="mineT"><h2 id="mineT">Yours to watch</h2><div id="mineList" class="list"></div></section>
   <section id="notesBox" hidden aria-labelledby="notesT"><h2 id="notesT">Prompts and workflow notes</h2><button id="notesSave" class="btn ghost" type="button">Save my copy</button><pre id="notes" translate="no"></pre></section>
+
+  <section id="callBox" class="card" hidden aria-labelledby="callT">
+    <h2 id="callT">Book your private video Q&amp;A</h2>
+    <p class="muted">One 20-minute video call with Mohit Pandey. Tell us when you are free and what you want to ask; we write back within 3 working days to fix the time.</p>
+    <form id="callForm" novalidate>
+      <label>Days and times that suit you (with your time zone)<input id="callTimes" maxlength="300" required></label>
+      <label>What would you like to ask?<textarea id="callTopic" rows="4" maxlength="600" required></textarea></label>
+      <button class="btn" id="callSend" type="submit">Send request</button>
+    </form>
+    <p id="callMsg" role="status"></p>
+  </section>
 
   <section id="buy" aria-labelledby="buyT">
     <h2 id="buyT">Choose what you want</h2>
@@ -64,12 +77,27 @@
     </div>
   </section>
 
+  <section id="reviews" aria-labelledby="revT">
+    <h2 id="revT">What viewers say</h2>
+    <p id="revSum" class="muted">Loading…</p>
+    <div id="revList" class="list"></div>
+    <form id="revForm" class="card" hidden novalidate>
+      <fieldset class="stars"><legend>Your rating</legend>
+        <label><input type="radio" name="stars" value="1"> 1</label><label><input type="radio" name="stars" value="2"> 2</label><label><input type="radio" name="stars" value="3"> 3</label><label><input type="radio" name="stars" value="4"> 4</label><label><input type="radio" name="stars" value="5" checked> 5</label>
+      </fieldset>
+      <label>Your review (optional)<textarea id="revText" rows="3" maxlength="600" placeholder="What stayed with you?"></textarea></label>
+      <p class="muted">Shown with your first name and last initial. Only people who bought the film can review it.</p>
+      <button class="btn" id="revSend" type="submit">Post review</button>
+      <p id="revMsg" role="status"></p>
+    </form>
+  </section>
+
   <section class="small"><h2>Good to know</h2>
     <ul>
       <li>The film plays for 48 hours from payment. The tutorial and notes stay open for one year.</li>
       <li>Watch in Chrome, Edge, Firefox or Safari. An iPhone needs iOS 17.1 or later.</li>
       <li>Your purchase is for you alone. Please don't copy, record or share it.</li>
-      <li>Trouble playing it? Write to <a href="mailto:founder@roamwise.co.in">founder@roamwise.co.in</a> with your order number.</li>
+      <li>Trouble playing it, or a screening, press or distribution enquiry? Write to <a id="enq" href="mailto:films@roamwise.co.in">films@roamwise.co.in</a> with your order number if you have one.</li>
     </ul>
   </section>
 </main>
@@ -77,7 +105,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="/partner/config.js"></script>
 <script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
-<script src="player.js?v=20270101"></script>
-<script src="cinema.js?v=20270101"></script>
+<script src="player.js?v=20270101b"></script>
+<script src="cinema.js?v=20270101b"></script>
 </body>
 </html>

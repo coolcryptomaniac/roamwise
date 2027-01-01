@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createDecipheriv, createCipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createCinemaHandler } from '../worker/handlers/cinema.js';
-import { ASSETS, FEST_ENDS_MS, KEY_EVERY, PACKS, accessFrom, pricePaise, segmentIv, segmentKey, stampNotes } from '../worker/lib/cinema-core.js';
+import { ASSETS, CALL_MONTHLY_MAX, FEST_ENDS_MS, KEY_EVERY, PACKS, accessFrom, callRequest, everBought, limitedSold, pricePaise, reviewCheck, reviewName, reviewSummary, segmentIv, segmentKey, stampNotes } from '../worker/lib/cinema-core.js';
 import { SCREENINGS } from '../worker/lib/screening-catalogue.js';
 import { abuseGuard, routeKey } from '../worker/lib/rate-limit.js';
 
@@ -43,7 +43,7 @@ async function rig(over = {}) {
 const strip = (u) => u.replace(/^https:\/\/[^/]+\//, '');
 
 test('prices: launch price until 31 January 2027 IST, then the later price; the browser cannot set one', async () => {
-  assert.deepEqual(Object.values(PACKS).map((p) => [pricePaise(p, FEST_ENDS_MS), pricePaise(p, FEST_ENDS_MS + 1)]), [[4900, 9900], [14900, 24900], [29900, 49900]]);
+  assert.deepEqual(Object.values(PACKS).map((p) => [pricePaise(p, FEST_ENDS_MS), pricePaise(p, FEST_ENDS_MS + 1)]), [[4900, 9900], [14900, 24900], [29900, 49900], [999900, 999900]]);
   const s = await rig(), o = await s.call('cinema/order', { as: 'user-a', body: { pack: 'film', name: 'Asha Rawat', phone: '9876543210', totalPaise: 1, uid: 'user-z' } });
   assert.equal(o.j.totalPaise, 4900); assert.equal(s.sent.order_amount, 49);
   assert.equal(s.docs.get('cinemaOrders/' + o.j.orderId).uid, 'user-a', 'bought on the signed-in account');
@@ -119,15 +119,60 @@ test('notes carry the buyer; the catalogue leaks nothing; plans do not include t
   s.records['cinema-notes/lauh-mukut.md'] = '# Shots\nA\n## Sound\nB';
   assert.equal((await s.call('cinema/notes', { as: 'user-a' })).j.text.match(/user-a@example\.com/g).length, 4);
   assert.match(stampNotes('x', 'me'), /Licensed to me/);
-  const c = await s.call('cinema/catalogue'); assert.deepEqual(c.j.packs.map((p) => p.ready), [true, false, false]); assert.doesNotMatch(c.text, /cinema-keys|abab|assets/);
+  const c = await s.call('cinema/catalogue'); assert.deepEqual(c.j.packs.map((p) => p.ready), [true, false, false, false]); assert.doesNotMatch(c.text, /cinema-keys|abab|assets/);
   assert.ok(!SCREENINGS.some((x) => x.id === F));
   assert.ok(Object.values(PACKS).every((p) => p.assets.every((a) => ASSETS[a])));
 });
 
 test('wiring: routes, order limit and page files', async () => {
   const w = readFileSync('worker/worker.js', 'utf8'); assert.ok(w.indexOf("path.startsWith('cinema/hls/')") < w.indexOf('await abuseGuard('));
-  assert.equal(routeKey('cinema/order', 'POST'), 'cinema-order'); assert.equal(await abuseGuard(new Request('https://a.test/', { method: 'POST' }), 'cinema/order', { match: async () => null, put: async () => {} }), null);
+  assert.equal(routeKey('cinema/order', 'POST'), 'cinema-order'); assert.equal(routeKey('cinema/review', 'POST'), 'cinema-say'); assert.equal(routeKey('cinema/call', 'POST'), 'cinema-say'); assert.equal(await abuseGuard(new Request('https://a.test/', { method: 'POST' }), 'cinema/order', { match: async () => null, put: async () => {} }), null);
   const html = readFileSync('media-shop/cinema/index.html', 'utf8'), js = readFileSync('media-shop/cinema/cinema.js', 'utf8') + readFileSync('media-shop/cinema/player.js', 'utf8');
   for (const [, id] of js.matchAll(/\$\('([\w]+)'\)/g)) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.doesNotMatch(js, /innerHTML/);
+});
+
+test('reviews: buyers only, one per account, links wait for approval, full names never shown', async () => {
+  assert.equal(reviewCheck(6, 'x'), null); assert.equal(reviewCheck('3.5', 'x'), null);
+  assert.equal(reviewCheck(5, 'Loved the hudka scenes').status, 'published');
+  for (const t of ['see www.spam.in', 'mail me a@b.co', 'call 98765 43210', 'http://x']) assert.equal(reviewCheck(4, t).status, 'pending', t);
+  assert.equal(reviewCheck(4, 'a'.repeat(900)).text.length, 600); assert.doesNotMatch(reviewCheck(4, '<b>hi</b>').text, /[<>]/);
+  assert.equal(reviewName('Asha Devi Rawat'), 'Asha R.'); assert.equal(reviewName(''), 'A viewer');
+  const s = await rig();
+  assert.equal((await s.call('cinema/review', { body: { stars: 5, text: 'x' } })).status, 401);
+  assert.equal((await s.call('cinema/review', { as: 'user-a', body: { stars: 5, text: 'Great' } })).status, 403, 'has not bought');
+  await s.buy('user-a'); s.now += 72 * H;   // viewing time is over, the right to review stays
+  assert.equal((await s.call('cinema/review', { as: 'user-a', body: { stars: 9 } })).status, 422);
+  assert.equal((await s.call('cinema/review', { as: 'user-a', body: { stars: 4, text: 'Beautiful songs', uid: 'user-z', status: 'published', name: 'Hacker' } })).j.status, 'published');
+  await s.buy('user-b'); assert.equal((await s.call('cinema/review', { as: 'user-b', body: { stars: 1, text: 'visit www.bad.in' } })).j.status, 'pending');
+  let r = (await s.call('cinema/reviews')).j;
+  assert.deepEqual([r.count, r.average, r.reviews.length, r.reviews[0].name, r.reviews[0].text], [1, 4, 1, 'Asha R.', 'Beautiful songs']);
+  assert.doesNotMatch(JSON.stringify(r), /user-a|example\.com|9876543210|bad\.in/);
+  await s.call('cinema/review', { as: 'user-a', body: { stars: 2, text: 'Changed my mind' } });
+  r = (await s.call('cinema/reviews')).j; assert.deepEqual([r.count, r.average], [1, 2], 'a second review replaces the first');
+  assert.deepEqual(reviewSummary([{ status: 'pending', stars: 5 }, { status: 'published', stars: 0 }]), { count: 0, average: null, reviews: [] });
+  assert.ok(everBought([{ status: 'paid', pack: 'learn' }], F)); assert.ok(!everBought([{ status: 'refunded', pack: 'film' }, { status: 'paid', pack: 'nope' }], F));
+});
+
+test('private call: high fixed price, monthly cap, one request per paid order, only for its buyers', async () => {
+  assert.equal(PACKS.meet.festPaise, PACKS.meet.laterPaise); assert.ok(PACKS.meet.festPaise >= 500000);
+  assert.equal(callRequest('', 'a long enough question'), null); assert.equal(callRequest('Sat 4pm', 'short'), null);
+  assert.equal(limitedSold([{ status: 'paid', paidAt: new Date(NOW - 40 * 24 * H).toISOString() }, { status: 'paid', paidAt: new Date(NOW - H).toISOString() }, { status: 'awaiting_payment' }], NOW), 1);
+  const s = await rig();
+  s.media['cinema/lauh-mukut-tutorial/manifest.json'] = man; s.records['cinema-keys/lauh-mukut-tutorial.txt'] = SEED; s.records['cinema-notes/lauh-mukut.md'] = '# N';
+  const ask = { times: 'Saturday after 4 pm IST', topic: 'How did you keep the faces consistent across shots?' };
+  await s.buy('user-a', 'creator');
+  assert.equal((await s.call('cinema/call', { as: 'user-a', body: ask })).status, 402, 'the cheaper packs carry no call');
+  const id = await s.buy('user-b', 'meet'); assert.equal(s.sent.order_amount, 9999);
+  assert.ok((await s.call('cinema/me', { as: 'user-b' })).j.access.some((a) => a.kind === 'call'));
+  assert.equal((await s.call('cinema/session', { as: 'user-b', body: { asset: 'lauh-mukut-call' } })).status, 404, 'a call is not a video');
+  assert.equal((await s.call('cinema/call', { as: 'user-b', body: { times: 'x', topic: 'y' } })).status, 422);
+  const ok = await s.call('cinema/call', { as: 'user-b', body: ask }); assert.equal(ok.status, 200, ok.text);
+  assert.deepEqual([s.docs.get('cinemaCalls/' + id).status, s.docs.get('cinemaCalls/' + id).uid], ['requested', 'user-b']);
+  assert.equal((await s.call('cinema/call', { as: 'user-b', body: ask })).status, 409, 'one request per paid order');
+  for (let i = 0; i < CALL_MONTHLY_MAX; i++) s.docs.set('cinemaOrders/m' + i, { uid: 'x' + i, status: 'paid', pack: 'meet', paidAt: new Date(NOW - H).toISOString() });
+  const full = await s.call('cinema/order', { as: 'user-c', body: { pack: 'meet', name: 'Asha Rawat', phone: '9876543210' } });
+  assert.deepEqual([full.status, full.j.error], [409, 'full']);
+  s.docs.get('cinemaOrders/' + id).status = 'refunded';
+  assert.ok(!(await s.call('cinema/me', { as: 'user-b' })).j.access.length, 'a refund closes everything');
 });
