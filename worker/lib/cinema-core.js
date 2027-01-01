@@ -37,13 +37,14 @@ export const assetById = (id) => (own(ASSETS, id) ? ASSETS[id] : null);
 export const pricePaise = (pack, nowMs) => (nowMs <= FEST_ENDS_MS ? pack.festPaise : pack.laterPaise);
 
 /* Access comes straight from paid orders, so a refund (status changed) closes it at once. Returns { assetId: endsAtMs }. */
-export function accessFrom(orders, nowMs) {
+/* opensMs is the premiere: a film bought before it (advance booking) starts its viewing time at the premiere, not at payment. */
+export function accessFrom(orders, nowMs, opensMs = 0) {
   const out = {};
   for (const o of orders || []) {
     const pack = o && o.status === 'paid' ? packById(o.pack) : null, paid = Date.parse(o && o.paidAt);
     if (!pack || !Number.isFinite(paid)) continue;
     for (const a of pack.assets) {
-      const end = paid + ASSETS[a].hours * 3600000;
+      const end = (a === TITLE.id ? Math.max(paid, opensMs || 0) : paid) + ASSETS[a].hours * 3600000;
       if (end > nowMs && end > (out[a] || 0)) out[a] = end;
     }
   }
@@ -114,4 +115,13 @@ export function reviewSummary(list) {
 export function callRequest(times, topic) {
   const t = tidy(times, 300), q = tidy(topic, 600);
   return t.length >= 5 && q.length >= 10 ? { times: t, topic: q } : null;
+}
+
+/* ---- Group passes: a code an organiser hands out (a fest, a school). Each account may use a code once; the code stops at its cap. ---- */
+export const PASS_RE = /^[A-Z0-9]{6,16}$/;
+export const passCode = (v) => { const c = String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, ''); return PASS_RE.test(c) ? c : ''; };
+/* A pass record is usable when it is switched on, names the film pack, has a sane cap and has not expired. */
+export function passUsable(pass, nowMs) {
+  const max = Number(pass && pass.max), exp = Date.parse((pass && pass.expiresAt) || '');
+  return !!pass && pass.active === true && pass.pack === 'film' && Number.isInteger(max) && max >= 1 && max <= 5000 && (!Number.isFinite(exp) || exp > nowMs);
 }

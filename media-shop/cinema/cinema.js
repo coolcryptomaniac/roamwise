@@ -100,8 +100,8 @@
     return api('/cinema/me').then(function (r) {
       var list = (r.ok && r.body.access) || [], box = $('mineList'); box.replaceChildren();
       list.forEach(function (a) {
-        var it = el('div', 'item'), t = el('div'); t.append(el('p', '', a.label), el('p', 'muted', 'Open until ' + when(a.endsAt)));
-        var b = el('button', 'btn', a.kind === 'notes' ? 'Read' : a.kind === 'call' ? 'Book the call' : '▶ Play'); b.type = 'button'; b.setAttribute('aria-label', b.textContent + ': ' + a.label);
+        var it = el('div', 'item'), t = el('div'); t.append(el('p', '', a.label), el('p', 'muted', a.opensAt ? 'Booked. Opens ' + when(a.opensAt) + ', then yours for 48 hours.' : 'Open until ' + when(a.endsAt)));
+        var b = el('button', 'btn', a.opensAt ? 'Booked ✓' : a.kind === 'notes' ? 'Read' : a.kind === 'call' ? 'Book the call' : '▶ Play'); b.type = 'button'; b.disabled = !!a.opensAt; b.setAttribute('aria-label', b.textContent + ': ' + a.label);
         b.onclick = a.kind === 'notes' ? notes : a.kind === 'call' ? function () { $('callBox').hidden = false; $('callBox').scrollIntoView({ behavior: 'smooth' }); $('callTimes').focus(); }
           : function () { $('stage').hidden = false; $('stage').scrollIntoView({ behavior: 'smooth' }); drawChapters(a.id); player.open(a.id); };
         it.append(t, b); box.append(it);
@@ -141,6 +141,13 @@
     })();
   }
 
+  $('passForm').onsubmit = function (e) {
+    e.preventDefault(); var m = $('passMsg');
+    if (!user) { m.textContent = 'Sign in first, then press Use pass again.'; $('coTitle').textContent = 'Sign in to use your pass'; $('signin').hidden = false; $('payForm').hidden = true; $('checkout').hidden = false; $('checkout').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    $('passSend').disabled = true; m.textContent = '';
+    api('/cinema/redeem', { code: $('passCode').value, name: user.displayName || '' }).then(function (r) { m.textContent = r.body.message || 'Could not use that pass. Please try again.'; if (r.ok) { $('passCode').value = ''; $('checkout').hidden = true; return mine().then(function () { $('mine').scrollIntoView({ behavior: 'smooth' }); }); } })
+      .catch(function () { m.textContent = 'Could not use that pass. Please try again.'; }).then(function () { $('passSend').disabled = false; });
+  };
   $('revForm').onsubmit = function (e) {
     e.preventDefault(); var pickd = document.querySelector('input[name=stars]:checked'); $('revSend').disabled = true; $('revMsg').textContent = '';
     api('/cinema/review', { stars: Number(pickd ? pickd.value : 0), text: $('revText').value }).then(function (r) { $('revMsg').textContent = r.body.message || 'Could not post the review. Please try again.'; if (r.ok) drawReviews(); })

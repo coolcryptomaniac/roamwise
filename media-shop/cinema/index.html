@@ -15,7 +15,7 @@
 <link rel="icon" href="/assets/img/roamwise-logo-176.webp">
 <link rel="preload" as="image" href="img/hero.webp" fetchpriority="high">
 <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
-<link rel="stylesheet" href="cinema.css?v=20270101c">
+<link rel="stylesheet" href="cinema.css?v=20270101d">
 </head>
 <body>
 <header class="bar"><a href="/media-shop/">← Media shop</a><span id="who" translate="no"></span><button id="signout" class="link" type="button" hidden>Sign out</button></header>
@@ -137,6 +137,11 @@
       <li><b>Pay</b> by UPI, card or netbanking through Cashfree.</li>
       <li><b>Press play.</b> The film is yours for 48 hours.</li>
     </ol>
+    <form id="passForm" class="pass" novalidate>
+      <label for="passCode">Have a pass code from your college or fest?</label>
+      <span><input id="passCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="PASS CODE"><button class="btn ghost" id="passSend" type="submit">Use pass</button></span>
+      <p id="passMsg" role="status"></p>
+    </form>
     <div id="checkout" class="card" hidden>
       <h3 id="coTitle"></h3>
       <div id="signin">
@@ -189,6 +194,6 @@
 <script src="/partner/config.js"></script>
 <script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
 <script src="player.js?v=20270101b"></script>
-<script src="cinema.js?v=20270101c"></script>
+<script src="cinema.js?v=20270101d"></script>
 </body>
 </html>

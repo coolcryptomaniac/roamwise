@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createDecipheriv, createCipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createCinemaHandler } from '../worker/handlers/cinema.js';
-import { ASSETS, CALL_MONTHLY_MAX, FEST_ENDS_MS, KEY_EVERY, PACKS, accessFrom, callRequest, everBought, limitedSold, pricePaise, reviewCheck, reviewName, reviewSummary, segmentIv, segmentKey, stampNotes } from '../worker/lib/cinema-core.js';
+import { ASSETS, CALL_MONTHLY_MAX, FEST_ENDS_MS, KEY_EVERY, PACKS, accessFrom, callRequest, everBought, limitedSold, passCode, passUsable, pricePaise, reviewCheck, reviewName, reviewSummary, segmentIv, segmentKey, stampNotes } from '../worker/lib/cinema-core.js';
 import { SCREENINGS } from '../worker/lib/screening-catalogue.js';
 import { abuseGuard, routeKey } from '../worker/lib/rate-limit.js';
 
@@ -128,7 +128,7 @@ test('notes carry the buyer; the catalogue leaks nothing; plans do not include t
 
 test('wiring: routes, order limit and page files', async () => {
   const w = readFileSync('worker/worker.js', 'utf8'); assert.ok(w.indexOf("path.startsWith('cinema/hls/')") < w.indexOf('await abuseGuard('));
-  assert.equal(routeKey('cinema/order', 'POST'), 'cinema-order'); assert.equal(routeKey('cinema/review', 'POST'), 'cinema-say'); assert.equal(routeKey('cinema/call', 'POST'), 'cinema-say'); assert.equal(await abuseGuard(new Request('https://a.test/', { method: 'POST' }), 'cinema/order', { match: async () => null, put: async () => {} }), null);
+  assert.equal(routeKey('cinema/order', 'POST'), 'cinema-order'); assert.equal(routeKey('cinema/review', 'POST'), 'cinema-say'); assert.equal(routeKey('cinema/call', 'POST'), 'cinema-say'); assert.equal(routeKey('cinema/redeem', 'POST'), 'cinema-say'); assert.equal(await abuseGuard(new Request('https://a.test/', { method: 'POST' }), 'cinema/order', { match: async () => null, put: async () => {} }), null);
   const html = readFileSync('media-shop/cinema/index.html', 'utf8'), js = readFileSync('media-shop/cinema/cinema.js', 'utf8') + readFileSync('media-shop/cinema/player.js', 'utf8');
   for (const [, id] of js.matchAll(/\$\('([\w]+)'\)/g)) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.doesNotMatch(js, /innerHTML/);
@@ -177,4 +177,40 @@ test('private call: high fixed price, monthly cap, one request per paid order, o
   assert.deepEqual([full.status, full.j.error], [409, 'full']);
   s.docs.get('cinemaOrders/' + id).status = 'refunded';
   assert.ok(!(await s.call('cinema/me', { as: 'user-b' })).j.access.length, 'a refund closes everything');
+});
+
+test('advance booking: a ticket bought before the premiere cannot play early, and its 48 hours start at the premiere', async () => {
+  const P = NOW + 5 * 24 * H, iso = new Date(P).toISOString();
+  assert.equal(accessFrom([{ status: 'paid', pack: 'film', paidAt: new Date(NOW).toISOString() }], NOW, P)[F], P + 48 * H);
+  assert.equal(accessFrom([{ status: 'paid', pack: 'film', paidAt: new Date(P + H).toISOString() }], P + H, P)[F], P + 49 * H, 'after the premiere the time starts at payment');
+  const s = await rig(); s.docs.set('config/cinema', { enabled: true, environment: 'sandbox', premiereAt: iso });
+  await s.buy('user-a');
+  const me = (await s.call('cinema/me', { as: 'user-a' })).j.access[0]; assert.deepEqual([me.opensAt, me.endsAt], [iso, new Date(P + 48 * H).toISOString()]);
+  const early = await s.call('cinema/session', { as: 'user-a', body: { asset: F } }); assert.deepEqual([early.status, early.j.error], [403, 'not_yet']);
+  assert.equal((await s.call('cinema/order', { as: 'user-a', body: { pack: 'film', name: 'Asha Rawat', phone: '9876543210' } })).j.error, 'already_yours', 'no double booking');
+  s.now = P + H; assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 200);
+  assert.equal((await s.call('cinema/me', { as: 'user-a' })).j.access[0].opensAt, null);
+  s.now = P + 49 * H; assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 402, '48 hours from the premiere, then closed');
+});
+
+test('group pass: valid code gives the film once per account, stops at its cap, and can be switched off', async () => {
+  assert.equal(passCode(' kgp-fest 27 '), 'KGPFEST27'); assert.equal(passCode('ab'), ''); assert.equal(passCode('<script>'), 'SCRIPT');
+  assert.ok(passUsable({ active: true, pack: 'film', max: 500 }, NOW)); assert.ok(!passUsable({ active: true, pack: 'meet', max: 5 }, NOW), 'a pass never gives a paid call');
+  assert.ok(!passUsable({ active: true, pack: 'film', max: 500, expiresAt: new Date(NOW - 1).toISOString() }, NOW)); assert.ok(!passUsable({ active: false, pack: 'film', max: 5 }, NOW)); assert.ok(!passUsable({ active: true, pack: 'film', max: 99999 }, NOW));
+  const s = await rig(); s.docs.set('cinemaPasses/KGPFEST27', { active: true, pack: 'film', max: 2, label: 'Fest pass' });
+  assert.equal((await s.call('cinema/redeem', { body: { code: 'KGPFEST27' } })).status, 401);
+  assert.equal((await s.call('cinema/redeem', { as: 'user-a', body: { code: 'NOSUCHCODE' } })).status, 404);
+  assert.equal((await s.call('cinema/redeem', { as: 'user-a', body: { code: '!!' } })).status, 422);
+  const ok = await s.call('cinema/redeem', { as: 'user-a', body: { code: 'kgpfest27', name: 'Asha Rawat', totalPaise: 1, pack: 'meet', status: 'x' } }); assert.equal(ok.status, 200, ok.text);
+  const o = s.docs.get('cinemaOrders/' + ok.j.orderId); assert.deepEqual([o.pack, o.totalPaise, o.status, o.passCode, o.uid], ['film', 0, 'paid', 'KGPFEST27', 'user-a']);
+  assert.deepEqual((await s.call('cinema/me', { as: 'user-a' })).j.access.map((a) => a.id), [F], 'the film only');
+  assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 200);
+  assert.equal((await s.call('cinema/redeem', { as: 'user-a', body: { code: 'KGPFEST27' } })).j.error, 'already_used');
+  await s.buy('user-b'); assert.equal((await s.call('cinema/redeem', { as: 'user-b', body: { code: 'KGPFEST27' } })).j.error, 'already_yours');
+  assert.equal((await s.call('cinema/redeem', { as: 'user-c', body: { code: 'KGPFEST27' } })).status, 200);
+  assert.equal((await s.call('cinema/redeem', { as: 'user-d', body: { code: 'KGPFEST27' } })).j.error, 'full');
+  s.docs.get('cinemaPasses/KGPFEST27').active = false; s.docs.get('cinemaPasses/KGPFEST27').max = 50;
+  assert.equal((await s.call('cinema/redeem', { as: 'user-d', body: { code: 'KGPFEST27' } })).status, 404, 'switched off');
+  s.docs.set('config/cinema', { enabled: false, environment: 'sandbox' }); s.docs.get('cinemaPasses/KGPFEST27').active = true;
+  assert.equal((await s.call('cinema/redeem', { as: 'user-d', body: { code: 'KGPFEST27' } })).status, 503, 'closed cinema gives nothing');
 });

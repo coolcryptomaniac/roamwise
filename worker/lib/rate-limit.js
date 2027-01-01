@@ -69,7 +69,7 @@ export const ROUTE_LIMITS = {
 export function routeKey(path, method){
   if(method === 'POST' && (path === 'cashfree/order' || path === 'bhakti/order' || path === 'partner/cashfree/order' || path === 'payment-events' || path === 'music/order')) return path;
   if(method === 'POST' && path === 'cinema/order') return 'cinema-order';
-  if(method === 'POST' && (path === 'cinema/review' || path === 'cinema/call')) return 'cinema-say';
+  if(method === 'POST' && (path === 'cinema/review' || path === 'cinema/call' || path === 'cinema/redeem')) return 'cinema-say';
   if(method === 'POST' && path === 'shop/order') return 'shop-order';
   if(method === 'POST' && path === 'shop/quote') return 'shop-quote';
   if(method === 'POST' && path === 'treks/enquiry') return 'trek-enquiry';

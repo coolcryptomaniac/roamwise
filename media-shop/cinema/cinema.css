@@ -112,3 +112,7 @@ h2{font-size:clamp(23px,4.4vw,30px);margin-top:46px}.eyebrow+h2{margin-top:2px}
 .js .rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}.js .rv.in{opacity:1;transform:none}
 @media(max-width:640px){.story-grid{grid-template-columns:1fr}.hero{min-height:min(84vh,680px)}.hero-art{object-position:50% 20%}.hero::after{background:linear-gradient(180deg,rgba(11,9,8,.5) 0,rgba(11,9,8,.15) 14%,rgba(11,9,8,.72) 40%,rgba(11,9,8,.95) 70%,var(--bg) 100%)}.hero-art{height:62%}.hero-in{padding-top:90px}.clock span{min-width:0;flex:1}.cta .btn{flex:1;justify-content:center}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-art,.ember,.buybar{animation:none}.ember{display:none}.js .rv{opacity:1;transform:none;transition:none}.btn,.pack,.cast figure{transition:none}}
+
+/* Pass code row and booked-ahead state */
+.pass{margin:18px 0 0;max-width:460px}.pass label{font-size:14px;color:var(--mute)}.pass span{display:flex;gap:8px;margin-top:6px}
+.pass input{flex:1;text-transform:uppercase;letter-spacing:.12em}.pass .btn{flex:none}#passMsg:empty{display:none}#passMsg{margin:8px 0 0;font-size:14px}
