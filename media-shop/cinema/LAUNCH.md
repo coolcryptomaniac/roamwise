@@ -32,6 +32,11 @@ A pack can be bought only when every part of it is uploaded. To close sales, set
 
 Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded`. Access closes at once.
 
+## Advance booking and group passes (added 1 Jan 2027, late night)
+- **Advance booking:** once the cinema is enabled, people can pay before the premiere. The film will not play before the premiere time, and a ticket bought early gets its 48 hours from the premiere, not from payment. The page shows "Booked. Opens …".
+- **Group passes (a fest, a school, a village hall):** create Firestore `cinemaPasses/<CODE>` with `{ active: true, pack: "film", max: 500, label: "Spring Fest pass", expiresAt: "2027-01-31T23:59:59+05:30" }`. CODE is 6 to 16 capital letters and digits. A signed-in viewer types it under "Have a pass code?" and gets the film once; the code stops at `max`. Each use is a `cinemaOrders` row at Rs 0 with `passCode`. To stop a code set `active: false`. A pass gives the film only, never the tutorial or a call.
+- Counting uses of a code: query `cinemaOrders` where `passCode == <CODE>` and `status == paid`.
+
 ## Limits
 Every piece is one Worker request: about 600 to 1,000 for a full viewing. The free plan's 100,000 a day is shared with the whole site, so plan for the paid plan on a busy day.
 
