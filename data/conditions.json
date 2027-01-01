@@ -1,6 +1,6 @@
 {
  "version": 1,
- "checked": "2026-12-31",
+ "checked": "2027-01-01",
  "regions": [
   {
    "id": "almora",
@@ -378,25 +378,6 @@
    ]
   },
   {
-   "id": "auto-20261229-uttarakhand-yamunotri-gangotri-dhams-tur",
-   "kind": "road",
-   "official": false,
-   "auto": true,
-   "title": "Uttarakhand: Yamunotri, Gangotri dhams turn white under fresh snowfall; National…",
-   "detail": "ANI News reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-29",
-   "until": "2026-12-31",
-   "source": "ANI News",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxOZHNwNDJlQzVzWWxfaTgxYnlzOHNDSDc3THlVNmlfU0lZR181cTl0ZHVNd3JVUFhGd24tSmxzenVOSFQxUEN5SUhLYllPUnFVRHZXQXAxZXBObDEwVmhJMEl6RGtUdHcxakhNTVNnXzdvTGZDNzhFcGpkMm9uUHlENER0bllsN2hfSTFDV0pKdmRJZGp5LVNmMm5FR1dXdXdzb285d2VtQVY5Z0tLVmlBSFhpa3BaTWNTY0V5Tm9EQm1NZUtFUUExb3pQa0tsVzZDQ0NnSHpzQWY0V0YxR2l0ZkppMjVzTFhhZkxmMFNKWU5WdG13MVdJQzRKQXc?oc=5",
-   "match": [
-    "gangotri",
-    "yamunotri"
-   ],
-   "regions": [
-    "uttarkashi"
-   ]
-  },
-  {
    "id": "auto-20261229-mussoorie-gets-heavy-rain-and-hailstorm-",
    "kind": "snow",
    "official": false,
@@ -431,24 +412,6 @@
    ],
    "regions": [
     "uttarkashi"
-   ]
-  },
-  {
-   "id": "auto-20261228-not-just-sonamarg-and-auli-19-places-in-",
-   "kind": "snow",
-   "official": false,
-   "auto": true,
-   "title": "Not just Sonamarg and Auli, 19 places in India to experience snowfall in winter",
-   "detail": "India Today reports this. Check with local police or the district administration before you travel.",
-   "from": "2026-12-28",
-   "until": "2026-12-31",
-   "source": "India Today",
-   "sourceUrl": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPTUs0aXZBQVNQS0hVdmdUWk16M0didEx1RVV4cGE3ZEl2TzF4eFk2LV9NSTNrdVQ0cmRQQkNBNW1mR3IxNnNxUFFwMzEtb1N1MTJVUnhTWkJERktpN0ExQXJVdEF4aWQyQ2tza2hfdUZyeWxrY2ZXcUNPLUlhc3A1dFBQSUNnMDFkeEVFZUt0cUJlQmkxZzJQMDU0S21oZnJOZTdpZGROMVB0VmttUVExdTdNQ3hkMHMxZHVUQm5wN2hfeERVTkNQa1o1QXRlM1NUQXl4X0hieWY2N1J2N3d30gHkAUFVX3lxTE9GRDRtWUk2UHEyVFE5aWtoVWF0QzliV1BsSFdtZUllUG1QeVYxTnlqdVlLX0VyTFNqakpIVFkwZ2hzTXFmNlBYQnU3NkgxMUM2OEw0SnZfTFV6N3JRREM2V240Y1NhVDlQQnJoa1FOLVplNGxNa09pdzdyY3FkQWF3Ym54MXRiOFRlcjMtWjBrN1hTazZ6eXBLVWF4VF9DSHJ0dGNjWktHeVEwSzB0X1Q1ZXZxOXJlckRTYlBDWTBGbVB3NmVCN25iVkwyeVBFeEtjUmlOdnhpckF3M3NRODZ6a3NKRw?oc=5",
-   "match": [
-    "auli"
-   ],
-   "regions": [
-    "chamoli"
    ]
   }
  ]
