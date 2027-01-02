@@ -10,6 +10,7 @@
   <link rel="icon" href="../icons/favicon-32.png">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="marketplace.css">
+  <style>.cp-invite-control{display:block;width:100%;min-width:0;margin:8px 0 12px;padding:10px;border-radius:8px;color:var(--cp-text);background:var(--cp-panel2);border:1px solid var(--cp-muted);font:inherit}.cp-invite-control:focus-visible,#cpInviteCopy:focus-visible{outline:2px solid var(--cp-gold);outline-offset:3px}#launch li{margin-bottom:12px}#launch a:not(.cp-button){color:var(--cp-gold);text-decoration:underline}</style>
 <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script></head>
 <body class="cp-public">
   <nav class="cp-nav">
@@ -18,6 +19,7 @@
     <a href="match.html?role=creator" class="cp-navlink">Find stay matches</a>
     <a href="artists.html" class="cp-navlink">Natasha · Art &amp; hotels</a>
     <a href="brands.html" class="cp-navlink">For travel brands</a>
+    <a href="#launch" class="cp-navlink">Launch kit</a>
     <a href="dashboard.html" class="cp-navlink">Creator Studio</a>
     <a href="#apply" class="cp-button small">Apply free</a>
   </nav>
@@ -76,6 +78,22 @@
       <div class="cp-timeline"><div class="on"><i>1</i><b>Brand funds</b><span>Provider confirms payment</span></div><div><i>2</i><b>Creator travels</b><span>Travel milestone begins</span></div><div><i>3</i><b>Work submitted</b><span>Evidence and review window</span></div><div><i>4</i><b>Payment released</b><span>Provider confirms settlement</span></div></div>
     </section>
 
+    <section class="cp-section cp-protection" id="launch">
+      <div><span class="cp-eyebrow">YOUR CREATOR LAUNCH KIT</span><h2>Join the journey.<br>Build your work.</h2><p>Apply free from anywhere. No required purchase, recruitment reward or guaranteed income. Email confirmation and a profile link are just the start; RoamWise reviews account ownership and original work before activating a creator.</p><div class="cp-actions"><a class="cp-button" href="#apply">Apply to the network</a><a class="cp-button ghost" href="dashboard.html">Open Creator Studio</a></div></div>
+      <div>
+        <ol>
+          <li><b>Apply with consent.</b> Give your public channel and one original travel work example in the notes.</li>
+          <li><b>Complete your profile.</b> Verify the same email in Studio; add your public channel links. Never send passwords, codes, ID or banking details through a social DM.</li>
+          <li><b>Create and submit.</b> In your own posts about RoamWise, tag <b>@roamwise_ai</b> and clearly disclose collaborations (#Collaboration, #Ad or #FreeGift, as appropriate). Submit public post links in Studio's Content Vault; they are reviewed, not automatically approved. Use original footage or assets you have permission to share.</li>
+          <li><b>Grow together.</b> Explore <a href="match.html?role=creator">creator–stay matches</a> and agreed barter or paid briefs. Share the referral link provided by Studio after activation. Never buy followers or promise reviews. A Featured tier is reviewed/earned; buying a subscription does not establish trust or guarantee placement.</li>
+        </ol>
+        <p><b>Creator Circle is a separate optional programme:</b> selected ambassadors, one per city, can earn ₹2,000 of non-withdrawable shop-only RoamWise Cash for two Reels and four Stories in a month, expiring after 60 days, plus 10% credit on qualifying shop orders on their code (not self-orders) and free Pro while active. Read the <a href="/circle/#terms">full Circle terms</a> and <a href="/circle/#apply">apply for your city</a>. Joining the general network does not grant Circle membership or credit.</p>
+        <label for="cpInviteChannel">Share the free application through</label>
+        <select id="cpInviteChannel" class="cp-invite-control"><option value="peer">Creator referral</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="linkedin">LinkedIn</option><option value="whatsapp">WhatsApp</option><option value="property">Property partner</option><option value="community">Community</option></select>
+        <label for="cpInviteLink">Application invitation link (no personal data)</label><input id="cpInviteLink" class="cp-invite-control" readonly value="https://roamwise.co.in/creators/#apply"><button type="button" class="cp-button small" id="cpInviteCopy">Copy invitation link</button><p id="cpInviteStatus" role="status"></p>
+        <p class="cp-fine">Share only where invitations are welcome; no unsolicited bulk messages or recruitment commissions.</p>
+      </div>
+    </section>
     <section class="cp-section cp-apply" id="apply">
       <div class="cp-apply-copy"><span class="cp-eyebrow">CREATOR APPLICATION</span><h2>Put a number on your work.</h2><p>Follower count is context, not the product. Tell RoamWise which travel-content packages you sell and the lowest paid campaign you want to see.</p><a href="dashboard.html">Already approved? Open Creator Studio →</a></div>
       <form class="cp-form" id="creatorApplication">
@@ -101,6 +119,7 @@
   <footer class="cp-footer">RoamWise Creators · <a href="mailto:founder@roamwise.co.in">founder@roamwise.co.in</a> · <a href="brands.html">Brand campaign desk</a></footer>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="growth-kit.js"></script>
   <script src="index.js"></script>
 <script src="/features/i18n/auto-translate.js?v=20261201" defer></script><script src="/features/i18n/site-picker.js?v=20261201" defer></script>
 </body>
