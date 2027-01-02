@@ -1,0 +1,11 @@
+{
+  "note": "Times are seconds in the v19 cut. Set them again from the final cut. Notes sit at the top right, away from the subtitles; keep them out of quiet or sad scenes.",
+  "open": 6,
+  "end": 25,
+  "notes": [
+    { "at": 524, "sec": 8, "card": "song" },
+    { "at": 1979, "sec": 8, "card": "song" },
+    { "at": 2760, "sec": 12, "card": "interval" },
+    { "at": 5577, "sec": 8, "card": "song" }
+  ]
+}

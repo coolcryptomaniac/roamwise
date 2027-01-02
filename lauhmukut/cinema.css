@@ -166,3 +166,4 @@ h2{font-size:clamp(23px,4.4vw,30px);margin-top:46px}.eyebrow+h2{margin-top:2px}
 
 .live{margin:10px 0 0;color:var(--gold);font-weight:700;font-size:15px}
 .live::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ember);margin-right:8px;vertical-align:1px}
+.found{max-width:none;margin-top:28px}.found h2{margin-top:0}

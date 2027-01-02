@@ -62,6 +62,12 @@ Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded
 - **Projector copy:** `package.mjs` also makes a 1080p version when the source is 1080p. Only screenings get it.
 - **Permission:** a public show in India needs a CBFC certificate or an exemption under section 9 of the Cinematograph Act, 1952. The form asks for its number. The organiser normally applies for the exemption.
 
+## Two copies of the finished film (added 2 Jan 2027)
+1. **RoamWise copy**, for our page and big-screen shows: `node tools/cinema/promote.mjs "final cut.mp4" roamwise.mp4`, then `package.mjs`. It adds a 6-second opening card, a small corner note as three songs start and at the interval, and a 25-second end card with a QR code to `/lauhmukut/?via=film`. If a copy leaks, the promotion goes with it. Set the times in `tools/cinema/cards/plan.json` from the final cut first, and use the shifted chapters file the tool writes.
+2. **Store copy**, for Filmhub, Prime Video and other stores: no cards, no links, no QR, no burned-in subtitles through the film, at most 2 seconds of black at each end, and a separate English SDH subtitle file. Export it from the edit as ProRes 422 HQ, 1080p. Filmhub refuses a film with links or promotion in it.
+
+**When a copy turns up online:** save the link, a screenshot and the date. On YouTube, use the Copyright Match Tool or the removal form. To keep a copy up and take its advertising money, YouTube needs Content ID, which we do not have; a Content ID service may apply it for a share. On Facebook and Instagram, apply for Rights Manager. Never claim a review, a reaction or a short quote.
+
 ## Hardware protection (DRM), optional and not bought yet
 Our own encryption does not stop screen recording. Only hardware DRM does, and only on some devices: Safari on a Mac, iPhones, many Android phones, and Windows 11 with PlayReady. Nothing stops a camera pointed at the screen, or an HDMI recorder that ignores copy protection.
 Big-screen shows are ready for VdoCipher: buy a plan, ask them to switch on FairPlay, upload the film and a five-minute test clip, set the Worker secret `VDOCIPHER_API_SECRET`, then on `config/cinema` set `drmVideo` and `drmTestVideo` to the two video ids. From then on a show opens only in Safari on a Mac. Written from their documentation; **not tested with a real account**. A DRM player asks for its licence at the start, so "Stop this code" cannot end a DRM show that is already playing.

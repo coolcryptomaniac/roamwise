@@ -88,5 +88,7 @@
     }).catch(function () {});
   }
   live(); setInterval(live, 45000 + Math.random() * 30000);
+  /* People who scanned the code inside the film (/?via=film) see the thank-you first. */
+  if (/[?&]via=film\b/.test(location.search)) { var fd = $('found'), nt = $('notice'); fd.classList.remove('rv'); $('foundT').textContent = 'You watched Lauh-Mukut. Thank you.'; nt.parentNode.insertBefore(fd, nt); }
   window.RWCinemaShow = { plan: plan };
 })();
