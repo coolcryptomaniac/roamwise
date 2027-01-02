@@ -14,6 +14,8 @@
    POST /cinema/review       {stars,text,media} signed in, buyers of the film only; one per account (sending again replaces it)
    PUT  /cinema/review/media                   signed in, buyers only: one raw photo (5 MB) or clip (80 MB); returns its key for the review
    GET  /cinema/review/media/<file>[?t=]       a review's photo or clip: public once the review is approved, else an admin's signed link
+   POST /cinema/chat/ticket                    signed in, ticket holders: a signed seat for the premiere chat; GET /cinema/chat?seat= opens the WebSocket
+   POST /cinema/admin/pass   {pack,count,label,days}  admins: one-person watch codes (buyers abroad who paid another way)
    GET|POST /cinema/admin/reviews              admins: every review; {id,status} publishes or hides one (page: /admin/cinema/)
    POST /cinema/redeem       {code,name}       signed in: a group pass code (cinemaPasses/<CODE>) gives the film once per account, up to the code's cap
    POST /cinema/call         {times,topic}     signed in, holders of the private-call pack; one request per paid order
@@ -29,9 +31,10 @@ import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
 import { hex, normalisePhone } from '../lib/music-core.js';
+import { CHAT, abusive, chatWindow } from '../lib/cinema-chat.js';
 import { sniffImage, sniffVideo } from './partner-media.js';
 import {
-  ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, PREMIERE_AT, TITLE, PREORDER_REFUND_DAYS, REVIEW_KEY_RE, REVIEW_MEDIA, accessFrom, assetById, buyerPhone, callRequest, everBought, limitedSold,
+  ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, PREMIERE_AT, TITLE, PASS_RE, PHOTO_KEYS, PHOTO_PROMPT, PREORDER_REFUND_DAYS, REVIEW_KEY_RE, REVIEW_PROMPT, REVIEW_MEDIA, accessFrom, aiJson, assetById, buyerPhone, callRequest, everBought, limitedSold,
   masterPlaylist, newCinemaOrderId, packById, passCode, passUsable, pricePaise, reviewCheck, reviewMedia, reviewName, reviewSummary, segmentKey, sellable, stampNotes, validManifest, variantPlaylist,
 } from '../lib/cinema-core.js';
 
@@ -57,11 +60,11 @@ export function createCinemaHandler(overrides) {
   };
   /* Small per-isolate cache: manifests and key seeds change only when a film is replaced. */
   const memo = new Map();
-  async function cached(key, load) {
+  async function cached(key, load, ms = 300000, fresh) {
     const hit = memo.get(key), now = deps.now();
-    if (hit && hit.until > now) return hit.v;
+    if (!fresh && hit && hit.until > now) return hit.v;
     const v = await load();
-    if (v) memo.set(key, { v, until: now + 300000 });
+    if (v) memo.set(key, { v, until: now + (ms || 20000) });
     return v;
   }
   const text = async (bucket, key) => { const o = bucket ? await bucket.get(key) : null; return o ? o.text() : ''; };
@@ -75,8 +78,10 @@ export function createCinemaHandler(overrides) {
   }
   async function readiness(env) { const o = {}; await Promise.all(Object.keys(ASSETS).map(async (id) => { o[id] = await ready(env, id); })); return o; }
 
-  async function isOpen(env, ctx) {
-    const c = await deps.getDoc(env, ctx.t, ctx.p, 'config/cinema');
+  /* config/cinema changes rarely and every viewer needs it, so each server copy reads it at most every 20 seconds. Money is never taken on a stale "open": order() reads it fresh. */
+  const config = async (env, ctx, fresh) => { const c = await cached('config', async () => ({ v: await deps.getDoc(env, ctx.t, ctx.p, 'config/cinema') }), fresh ? 0 : 20000, fresh); return c.v || {}; };
+  async function isOpen(env, ctx, fresh) {
+    const c = await config(env, ctx, fresh);
     return !!c && c.enabled === true && String(c.environment || 'sandbox').toLowerCase() === (isLive(env) ? 'live' : 'sandbox')
       && !!env.CASHFREE_APP_ID && !!env.CASHFREE_SECRET_KEY && !!env.WALLET_LINK_SECRET;
   }
@@ -103,18 +108,37 @@ export function createCinemaHandler(overrides) {
     return 'paid';
   }
 
+  /* Someone paid, then lost the page or the signal, and the payment message from Cashfree never reached us: ask Cashfree again about their newest open orders. */
+  async function recheck(env, ctx, orders) {
+    const open = orders.filter((o) => o.status === 'awaiting_payment' && deps.now() - Date.parse(o.createdAt) < 72 * 3600000).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 3);
+    for (const o of open) if (await settle(env, ctx, o.orderId, o) === 'paid') { o.status = 'paid'; o.paidAt = new Date(deps.now()).toISOString(); }
+    return orders;
+  }
   /* The premiere time in ms: config/cinema.premiereAt if set, else PREMIERE_AT. The film cannot play before it; tickets bought earlier start then. */
+  async function scheduled(env, ctx) {
+    let c = {}; try { c = await config(env, ctx); } catch (_) { /* default */ }
+    const t = Date.parse(c.premiereAt || ''); return Number.isFinite(t) ? t : Date.parse(PREMIERE_AT);
+  }
   async function opens(env, ctx) {
-    let c = null; try { c = await deps.getDoc(env, ctx.t, ctx.p, 'config/cinema'); } catch (_) { /* default */ }
-    const t = Date.parse((c && c.premiereAt) || ''); return Number.isFinite(t) ? t : Date.parse(PREMIERE_AT);
+    const at = await scheduled(env, ctx), now = deps.now();
+    if (now < at) return at;
+    /* Safety net: if the film is not uploaded when the clock reaches zero, nothing opens and no ticket starts running. If it arrives up to 14 days late, the 48 hours start then. */
+    if (!(await manifest(env, TITLE.id))) return now + 3600000;
+    const up = await cached('uploaded', async () => { const o = env.MEDIA.head ? await env.MEDIA.head('cinema/' + TITLE.id + '/manifest.json') : null; return { ms: o && o.uploaded ? new Date(o.uploaded).getTime() : 0 }; });
+    return up.ms > at && up.ms < at + PREORDER_REFUND_DAYS * 86400000 ? up.ms : at;
   }
   async function catalogue(env) {
-    let open = false, at = Date.parse(PREMIERE_AT), c = null;
-    try { const ctx = await deps.context(env); open = await isOpen(env, ctx); at = await opens(env, ctx); c = await deps.getDoc(env, ctx.t, ctx.p, 'config/cinema'); } catch (_) { /* closed */ }
-    const now = deps.now(), have = await readiness(env), premiereAt = new Date(at).toISOString(), preorders = !!c && c.preorders === true;
-    const packs = Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, pricePaise: pricePaise(p, now, at), launchPaise: pricePaise(p, now), laterPaise: p.laterPaise, limited: !!p.limited, ready: p.assets.every((a) => have[a]), sellable: sellable(p, have, now, at, preorders),
+    /* The busiest public call on premiere night: one copy is kept for 15 seconds per server copy. */
+    const body = await cached('catalogue', () => catalogueBody(env), 15000);
+    return new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=30', ...CORS } });
+  }
+  async function catalogueBody(env) {
+    let open = false, at = Date.parse(PREMIERE_AT), plan = at, c = {};
+    try { const ctx = await deps.context(env); open = await isOpen(env, ctx); plan = await scheduled(env, ctx); at = await opens(env, ctx); c = await config(env, ctx); } catch (_) { /* closed */ }
+    const now = deps.now(), have = await readiness(env), premiereAt = new Date(plan).toISOString(), preorders = c.preorders === true;
+    const packs = Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, pricePaise: pricePaise(p, now, plan), launchPaise: pricePaise(p, now), festPaise: p.festPaise, prePaise: p.prePaise || p.festPaise, laterPaise: p.laterPaise, limited: !!p.limited, ready: p.assets.every((a) => have[a]), sellable: sellable(p, have, now, plan, preorders),
       items: p.assets.map((a) => ({ id: a, kind: ASSETS[a].kind, label: ASSETS[a].label, hours: ASSETS[a].hours })) }));
-    return new Response(JSON.stringify({ title: TITLE, open, premiereAt, preorder: now < at, refundDays: PREORDER_REFUND_DAYS, international: !!c && c.international === true, enquiries: ENQUIRY_EMAIL, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', ...CORS } });
+    return JSON.stringify({ title: TITLE, open, premiereAt, preorder: now < plan, late: now >= plan && now < at, refundDays: PREORDER_REFUND_DAYS, international: c.international === true, chat: chatWindow(plan, now, c.chat), chatFrom: new Date(plan - CHAT.opensBeforeMs).toISOString(), enquiries: ENQUIRY_EMAIL, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs });
   }
 
   async function order(request, env, ctx, who) {
@@ -123,20 +147,23 @@ export function createCinemaHandler(overrides) {
     if (!who.email) return fail(422, 'email_needed', 'Please sign in with an account that has an email address.');
     if (name.length < 2) return fail(422, 'invalid_name', 'Enter your full name.');
     if (!phone) return fail(422, 'invalid_phone', 'Enter a 10-digit Indian mobile number, or a number abroad starting with + and the country code.');
-    if (!(await isOpen(env, ctx))) return fail(503, 'closed', 'The cinema is not open yet. No payment was taken.');
-    const [have, at, conf] = await Promise.all([readiness(env), opens(env, ctx), deps.getDoc(env, ctx.t, ctx.p, 'config/cinema')]), now = deps.now();
+    if (!(await isOpen(env, ctx, true))) return fail(503, 'closed', 'The cinema is not open yet. No payment was taken.');
+    const [have, plan, at, conf] = await Promise.all([readiness(env), scheduled(env, ctx), opens(env, ctx), config(env, ctx)]), now = deps.now();
     if (phone[0] === '+' && conf.international !== true) return fail(422, 'india_only', 'Payments from outside India are not open yet. Write to ' + ENQUIRY_EMAIL + ' and we will tell you when they are.');
-    if (!sellable(pack, have, now, at, conf.preorders === true)) return fail(409, 'not_ready', 'This pack is not out yet. No payment was taken.');
-    const mine = accessFrom(await ordersOf(env, ctx, who.uid), now, at);
-    if (pack.assets.every((a) => mine[a])) return fail(409, 'already_yours', 'You already have this. Press play below.');
+    if (!sellable(pack, have, now, plan, conf.preorders === true)) return fail(409, 'not_ready', 'This pack is not out yet. No payment was taken.');
+    const orders = await recheck(env, ctx, await ordersOf(env, ctx, who.uid)), mine = accessFrom(orders, now, at);
+    if (pack.assets.every((a) => mine[a])) return fail(409, 'already_yours', 'You already have this. Nothing more to pay.');
+    /* Pressed twice, or came back from the payment window: hand back the same open payment, so the same ticket can never be paid for twice. */
+    const price = pricePaise(pack, now, plan), again = orders.find((o) => o.status === 'awaiting_payment' && o.pack === b.pack && o.totalPaise === price && o.phone === phone && o.paySession && now - Date.parse(o.createdAt) < 20 * 60000);
+    if (again) return json({ orderId: again.orderId, totalPaise: price, payment_session_id: again.paySession, environment: isLive(env) ? 'production' : 'sandbox' });
     if (pack.limited && limitedSold(await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaOrders', 'pack', b.pack, 300), now) >= CALL_MONTHLY_MAX) return fail(409, 'full', 'All private calls for this month are taken. No payment was taken. Please try again next month.');
-    const id = newCinemaOrderId(deps.randomBytes(12)), made = new Date(now).toISOString(), totalPaise = pricePaise(pack, now, at);
-    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone, pack: b.pack, label: TITLE.name + ' · ' + pack.label, totalPaise, currency: 'INR', status: 'awaiting_payment', cashfreeOrderId: id, environment: isLive(env) ? 'live' : 'sandbox', ...(now < at ? { preorder: true } : {}), createdAt: made, updatedAt: made };
+    const id = newCinemaOrderId(deps.randomBytes(12)), made = new Date(now).toISOString(), totalPaise = price;
+    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone, pack: b.pack, label: TITLE.name + ' · ' + pack.label, totalPaise, currency: 'INR', status: 'awaiting_payment', cashfreeOrderId: id, environment: isLive(env) ? 'live' : 'sandbox', ...(now < plan ? { preorder: true } : {}), createdAt: made, updatedAt: made };
     if (!(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaOrders', id, doc))) return fail(503, 'not_saved', 'Please try again. No payment was taken.');
     let res, d = {};
     try {
       res = await deps.fetchImpl(cfUrl(env, '/pg/orders'), { method: 'POST', headers: cfHeaders(env, { 'x-request-id': id, 'x-idempotency-key': id }), body: JSON.stringify({
-        order_id: id, order_amount: totalPaise / 100, order_currency: 'INR', customer_details: { customer_id: id, customer_name: name, customer_phone: phone, customer_email: who.email },
+        order_id: id, order_amount: totalPaise / 100, order_currency: 'INR', order_expiry_time: new Date(now + 45 * 60000).toISOString(), customer_details: { customer_id: id, customer_name: name, customer_phone: phone, customer_email: who.email },
         order_meta: { return_url: PAGE + '?order_id=' + id, notify_url: API + '/cinema/cashfree/webhook' }, order_note: 'RoamWise cinema ' + id }) });
       d = await res.json();
     } catch (_) { res = null; }
@@ -144,6 +171,7 @@ export function createCinemaHandler(overrides) {
       await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaOrders/' + id, { status: 'payment_setup_failed' }).catch(() => {});
       return fail(502, 'payment_failed', 'Could not start the payment. No money was taken. Please try again.');
     }
+    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaOrders/' + id, { paySession: String(d.payment_session_id) }).catch(() => {});
     return json({ orderId: id, totalPaise, payment_session_id: d.payment_session_id, environment: isLive(env) ? 'production' : 'sandbox' });
   }
 
@@ -152,19 +180,22 @@ export function createCinemaHandler(overrides) {
     const b = await body(request), code = passCode(b.code), name = clean(b.name, 80) || 'Guest';
     if (!code) return fail(422, 'invalid_code', 'Enter the pass code as it was given to you.');
     if (!who.email) return fail(422, 'email_needed', 'Please sign in with an account that has an email address.');
-    if (!(await isOpen(env, ctx))) return fail(503, 'closed', 'The cinema is not open yet.');
-    const now = deps.now(), pass = await deps.getDoc(env, ctx.t, ctx.p, 'cinemaPasses/' + code);
+    if (!(await isOpen(env, ctx, true))) return fail(503, 'closed', 'The cinema is not open yet.');
+    const now = deps.now(), at0 = await opens(env, ctx), pass = await deps.getDoc(env, ctx.t, ctx.p, 'cinemaPasses/' + code);
     if (!passUsable(pass, now)) return fail(404, 'invalid_code', 'That pass code is not valid, or it has ended.');
     const orders = await ordersOf(env, ctx, who.uid);
     if (orders.some((o) => o.passCode === code)) return fail(409, 'already_used', 'This account has already used that pass.');
-    if (accessFrom(orders, now, await opens(env, ctx))[TITLE.id]) return fail(409, 'already_yours', 'You already have the film. Keep the pass for a friend.');
+    const pk = packById(pass.pack);
+    if (pk.assets.every((x) => accessFrom(orders, now, at0)[x])) return fail(409, 'already_yours', 'You already have this. Keep the code for a friend.');
     const used = (await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaOrders', 'passCode', code, Math.min(Number(pass.max) + 20, 1000))).filter((o) => o.status === 'paid').length;
     if (used >= Number(pass.max)) return fail(409, 'full', 'All the passes on this code have been used.');
     const id = newCinemaOrderId(deps.randomBytes(12)), at = new Date(now).toISOString();
-    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone: '', pack: 'film', label: TITLE.name + ' · ' + clean(pass.label, 60), totalPaise: 0, currency: 'INR', status: 'paid', paidAt: at,
+    /* A one-person code is claimed in one step, so two people sending it at the same moment cannot both get in. */
+    if (Number(pass.max) === 1 && !(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaPassUse', code, { uid: who.uid, at }))) return fail(409, 'full', 'This code has already been used.');
+    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone: '', pack: pass.pack, label: TITLE.name + ' · ' + clean(pass.label, 60), totalPaise: 0, currency: 'INR', status: 'paid', paidAt: at,
       passCode: code, via: 'pass', environment: isLive(env) ? 'live' : 'sandbox', createdAt: at, updatedAt: at };
     if (!(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaOrders', id, doc))) return fail(503, 'not_saved', 'Please try again.');
-    return json({ ok: true, orderId: id, message: 'Your pass is added. The film is under "Yours to watch".' });
+    return json({ ok: true, orderId: id, message: now < at0 ? 'Your ticket is booked. The film opens at the premiere, under "Yours to watch".' : 'Your pass is added. The film is under "Yours to watch".' });
   }
 
   async function status(env, ctx, who, id) {
@@ -234,11 +265,28 @@ export function createCinemaHandler(overrides) {
     if (!everBought(orders, TITLE.id)) return fail(403, 'buyers_only', 'Only people who bought the film can review it.');
     const stored = media.length || env.RECORDS.list ? await myFiles(env, prefix) : [];
     if (!media.every((k) => stored.some((f) => f.key === k))) return fail(409, 'media_missing', 'A photo or video did not finish uploading. Please add it again.');
-    const paid = orders.filter((o) => o.status === 'paid').sort((x, y) => String(y.paidAt).localeCompare(String(x.paidAt)))[0], state = media.length ? 'pending' : r.status;
-    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + encodeURIComponent(who.uid), { uid: who.uid, name: reviewName(paid && paid.name), stars: r.stars, text: r.text, media: media.map((k) => k.slice(15)), status: state, at: new Date(deps.now()).toISOString() });
+    const paid = orders.filter((o) => o.status === 'paid').sort((x, y) => String(y.paidAt).localeCompare(String(x.paidAt)))[0], state = await reviewState(env, r, media), first = orders.some((o) => o.status === 'paid' && o.preorder === true);
+    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + encodeURIComponent(who.uid), { uid: who.uid, name: reviewName(paid && paid.name), stars: r.stars, text: r.text, media: media.map((k) => k.slice(15)), status: state, first, reply: '', at: new Date(deps.now()).toISOString() });
     await drop(env, stored.filter((f) => !media.includes(f.key)));
     memo.delete('reviews');
     return json({ ok: true, status: state, message: state === 'published' ? 'Thank you. Your review is up.' : 'Thank you. Your review will appear after we check it.' });
+  }
+
+  /* Goes up by itself unless something should not be there. The star rating and the opinion play no part in this. Photos need a clear "nothing wrong" from the
+   * image check; a video, or any check that could not run, waits for a person. */
+  async function reviewState(env, r, media) {
+    if (r.status === 'pending' || abusive(r.text)) return 'pending';
+    const ask = env.AI && env.AI.run && env.CINEMA_AI_CHECK !== 'false' ? (m, i) => env.AI.run(m, i) : null;
+    if (r.text && ask) { try { const j = aiJson(await ask('@cf/meta/llama-3.1-8b-instruct', { messages: [{ role: 'system', content: REVIEW_PROMPT }, { role: 'user', content: 'Review: ' + JSON.stringify(r.text) }], max_tokens: 80 })); if (j && j.ok === false) return 'pending'; } catch (_) { /* the plain rules above already passed */ } }
+    if (media.some((k) => /\/v-/.test(k)) || (media.length && !ask)) return 'pending';
+    for (const k of media) {
+      try {
+        const o = await env.RECORDS.get(k); if (!o || o.size > 1500000) return 'pending';
+        const j = aiJson(await ask('@cf/meta/llama-3.2-11b-vision-instruct', { messages: [{ role: 'user', content: PHOTO_PROMPT }], image: [...new Uint8Array(await new Response(o.body).arrayBuffer())], max_tokens: 160 }));
+        if (!j || !PHOTO_KEYS.every((x) => j[x] === false)) return 'pending';
+      } catch (_) { return 'pending'; }
+    }
+    return 'published';
   }
 
   /* ---- Photos and clips with a review: private bucket, hashed account folder, shown only once a person has approved the review. ---- */
@@ -293,15 +341,55 @@ export function createCinemaHandler(overrides) {
     if (!(await deps.getDoc(env, ctx.t, ctx.p, 'admins/' + encodeURIComponent(who.uid)))) return fail(403, 'forbidden', 'Founder or admin sign-in needed.');
     if (request.method === 'POST') {
       const b = await body(request), id = String(b.id || '');
-      if (!/^[\w-]{1,128}$/.test(id) || !['published', 'hidden'].includes(b.status)) return fail(422, 'invalid', 'Choose publish or hide.');
+      if (!/^[\w-]{1,128}$/.test(id) || (b.reply == null && !['published', 'hidden'].includes(b.status))) return fail(422, 'invalid', 'Choose publish or hide.');
       if (!(await deps.getDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + id))) return fail(404, 'not_found', 'That review is gone.');
-      await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + id, { status: b.status, checkedBy: who.email, checkedAt: new Date(deps.now()).toISOString() });
+      await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + id, { ...(b.reply == null ? { status: b.status } : { reply: clean(b.reply, 400) }), checkedBy: who.email, checkedAt: new Date(deps.now()).toISOString() });
       memo.delete('reviews');
       return json({ ok: true });
     }
     const list = []; for (const st of ['pending', 'published', 'hidden']) list.push(...await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaReviews', 'status', st, 100));
-    return json({ reviews: await Promise.all(list.map(async (r) => ({ id: r.uid, name: r.name, stars: r.stars, text: r.text, status: r.status, at: r.at,
+    return json({ reviews: await Promise.all(list.map(async (r) => ({ id: r.uid, name: r.name, stars: r.stars, text: r.text, status: r.status, at: r.at, reply: r.reply || '',
       media: await Promise.all((r.media || []).map(async (f) => ({ video: /\/v-/.test(f), url: API + '/cinema/review/media/' + f + '?t=' + await signLink(env.WALLET_LINK_SECRET, 'cinema-review-media', 'cinema-reviews/' + f, deps.now() + 3600000) }))) }))) });
+  }
+  const isAdmin = async (env, ctx, who) => !!(await deps.getDoc(env, ctx.t, ctx.p, 'admins/' + encodeURIComponent(who.uid)));
+  /* Watch codes for one person each, for someone who paid another way (PayPal, a bank transfer) or a guest. */
+  async function makePasses(request, env, ctx, who) {
+    if (!(await isAdmin(env, ctx, who))) return fail(403, 'forbidden', 'Founder or admin sign-in needed.');
+    const b = await body(request), pack = packById(b.pack), n = Math.floor(Number(b.count)), days = Math.floor(Number(b.days)), label = clean(b.label, 60);
+    if (!pack || pack.limited || !(n >= 1 && n <= 50) || !(days >= 1 && days <= 180) || label.length < 2) return fail(422, 'invalid', 'Choose a pack, 1 to 50 codes, 1 to 180 days, and write who they are for.');
+    const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', codes = [], now = deps.now();
+    for (let i = 0; i < n * 3 && codes.length < n; i++) {
+      const code = 'LM' + Array.from(deps.randomBytes(10), (x) => abc[x % abc.length]).join('');
+      if (PASS_RE.test(code) && await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaPasses', code, { active: true, pack: b.pack, max: 1, label, expiresAt: new Date(now + days * 86400000).toISOString(), createdBy: who.email, createdAt: new Date(now).toISOString() })) codes.push(code);
+    }
+    return json({ ok: true, codes });
+  }
+
+  /* ---- Premiere chat: people with a ticket (or an admin as host) get a signed seat; the seat opens the WebSocket. ---- */
+  async function seat(env, ctx, who) {
+    const [c, at, orders, host] = [await config(env, ctx), await scheduled(env, ctx), await ordersOf(env, ctx, who.uid), await isAdmin(env, ctx, who)], now = deps.now();
+    if (!env.CINEMA_CHAT || !env.WALLET_LINK_SECRET) return fail(503, 'chat_off', 'The chat is not available right now.');
+    if (!host && !everBought(orders, TITLE.id)) return fail(402, 'ticket_needed', 'The premiere chat is for people with a ticket.');
+    if (!host && !chatWindow(at, now, c.chat)) return fail(409, 'chat_closed', 'The chat opens half an hour before the premiere.');
+    const paid = orders.filter((o) => o.status === 'paid'), id = (await mediaPrefix(who.uid)).slice(15, 31);
+    const d = btoa(JSON.stringify([id, encodeURIComponent(host ? (who.email === 'founder@roamwise.co.in' ? 'Mohit Pandey' : 'RoamWise') : reviewName((paid[0] || {}).name)), paid.some((o) => o.preorder === true) ? 'first' : '', host ? 1 : 0])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return json({ seat: d + '~' + await signLink(env.WALLET_LINK_SECRET, 'cinema-chat', d, now + CHAT.closesAfterMs + 3600000) });
+  }
+  async function chat(request, env) {
+    if (request.headers.get('upgrade') !== 'websocket') return fail(426, 'websocket_only');
+    const [d, sig] = String(new URL(request.url).searchParams.get('seat') || '').split('~');
+    if (!env.CINEMA_CHAT || !sig || !(await verifyLink(env.WALLET_LINK_SECRET, 'cinema-chat', d, sig, deps.now()))) return fail(403, 'bad_seat', 'Please open the chat again.');
+    const ctx = await deps.context(env);
+    const [id, name, badge, host] = JSON.parse(atob(d.replace(/-/g, '+').replace(/_/g, '/')));
+    if (!host && !chatWindow(await scheduled(env, ctx), deps.now(), (await config(env, ctx)).chat)) return fail(409, 'chat_closed', 'The chat is closed.');
+    /* Halls fill one after another. The host picks the hall to look after with ?hall=. */
+    const from = Math.min(CHAT.halls, Math.max(1, Number(new URL(request.url).searchParams.get('hall')) || 1));
+    for (let n = host ? from : 1; n <= CHAT.halls; n++) {
+      const u = new URL('https://chat/'); u.search = new URLSearchParams({ id, name: decodeURIComponent(name), badge, host: String(host), max: String(CHAT.hallMax) }).toString();
+      const res = await env.CINEMA_CHAT.get(env.CINEMA_CHAT.idFromName(TITLE.id + '-hall-' + n)).fetch(new Request(u, { headers: request.headers }));
+      if (res.status !== 503) return res;
+    }
+    return fail(503, 'full', 'Every chat hall is full. The film still plays.');
   }
   async function call(request, env, ctx, who) {
     const b = await body(request), c = callRequest(b.times, b.topic);
@@ -339,6 +427,7 @@ export function createCinemaHandler(overrides) {
       if (path.startsWith('cinema/hls/') && get) return await hls(request, env, path);
       if (path === 'cinema/reviews' && get) return await reviews(env);
       if (path.startsWith('cinema/review/media/') && get) return await showMedia(request, env, path.slice(20));
+      if (path === 'cinema/chat' && get) return await chat(request, env);
       const who = await viewer(request, env);
       if (!who) return fail(401, 'unauthorized', 'Please sign in.');
       const ctx = await deps.context(env);
@@ -347,12 +436,14 @@ export function createCinemaHandler(overrides) {
       const st = /^cinema\/order\/([^/]+)\/status$/.exec(path);
       if (st && get) return await status(env, ctx, who, st[1]);
       if (path === 'cinema/me' && get) {
-        const now = deps.now(), at = await opens(env, ctx), a = accessFrom(await ordersOf(env, ctx, who.uid), now, at);
+        const now = deps.now(), at = await opens(env, ctx), mineNow = await recheck(env, ctx, await ordersOf(env, ctx, who.uid)), a = accessFrom(mineNow, now, at);
         return json({ email: who.email, access: Object.entries(a).map(([id, end]) => ({ id, kind: ASSETS[id].kind, label: ASSETS[id].label, endsAt: new Date(end).toISOString(), opensAt: id === TITLE.id && now < at ? new Date(at).toISOString() : null })) });
       }
       if (path === 'cinema/session' && post) return await session(request, env, ctx, who);
       if (path === 'cinema/review' && post) return await review(request, env, ctx, who);
       if (path === 'cinema/review/media' && request.method === 'PUT') return await upload(request, env, ctx, who);
+      if (path === 'cinema/chat/ticket' && post) return await seat(env, ctx, who);
+      if (path === 'cinema/admin/pass' && post) return await makePasses(request, env, ctx, who);
       if (path === 'cinema/admin/reviews' && (get || post)) return await moderate(request, env, ctx, who);
       if (path === 'cinema/call' && post) return await call(request, env, ctx, who);
       if (path === 'cinema/beat' && post) { const b = await body(request), g = await gate(env, ctx, who, String(b.asset || ''), String(b.sid || '')); return g.refuse || json({ ok: true }); }

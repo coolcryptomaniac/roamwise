@@ -251,6 +251,15 @@ class_name = "SarvamStartupBudget"
 tag = "sarvam-startup-budget-v1"
 new_sqlite_classes = ["SarvamStartupBudget"]
 
+# Premiere-night chat on /lauhmukut/ (worker/lib/cinema-chat.js). Hibernating WebSockets; idle rooms cost nothing.
+[[durable_objects.bindings]]
+name = "CINEMA_CHAT"
+class_name = "CinemaChat"
+
+[[migrations]]
+tag = "cinema-chat-v1"
+new_sqlite_classes = ["CinemaChat"]
+
 # OPTIONAL later, after an approved 50-200 document pilot:
 # Use the multilingual BGE-M3 model for Hindi/Kannada/English and create the
 # Vectorize index with the SAME dimensions (BGE-M3 = 1024) and cosine metric:

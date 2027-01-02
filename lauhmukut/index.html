@@ -16,13 +16,14 @@
 <link rel="icon" href="/assets/img/roamwise-logo-176.webp">
 <link rel="preload" as="image" href="img/hero.webp" fetchpriority="high">
 <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
-<link rel="stylesheet" href="cinema.css?v=20270102a">
+<link rel="stylesheet" href="cinema.css?v=20270102b">
 </head>
 <body>
 <header class="bar"><a href="/media-shop/">← Media shop</a><span id="who" translate="no"></span><button id="signout" class="link" type="button" hidden>Sign out</button></header>
 
 <section class="hero" aria-labelledby="filmT">
-  <img class="hero-art" src="img/hero.webp" alt="" width="1920" height="804" fetchpriority="high">
+  <img class="hero-art" id="heroArt" src="img/hero.webp" alt="" width="1920" height="804" fetchpriority="high">
+  <div class="hero-film" id="heroFilm" aria-hidden="true"></div>
   <span class="ember e1" aria-hidden="true"></span><span class="ember e2" aria-hidden="true"></span><span class="ember e3" aria-hidden="true"></span><span class="ember e4" aria-hidden="true"></span><span class="ember e5" aria-hidden="true"></span>
   <div class="hero-in">
     <p class="presents">Mohit Pandey presents</p>
@@ -41,8 +42,9 @@
     </div>
     <div class="cta">
       <a class="btn big" href="#buy">Get your ticket</a>
-      <button class="btn ghost big" id="share" type="button">Share with family</button>
+      <button class="btn ghost big" type="button" id="heroPlay" data-yt="AmTNx0tBJ90">▶ Trailer with sound</button>
     </div>
+    <p class="hero-links"><button class="link" id="share" type="button">Share with family</button><a class="link" id="cal" href="#buy">Add the premiere to my calendar</a></p>
     <p class="meta" id="meta"></p>
   </div>
 </section>
@@ -71,6 +73,16 @@
   <section id="mine" hidden aria-labelledby="mineT"><h2 id="mineT">Yours to watch</h2><div id="mineList" class="list"></div></section>
   <section id="notesBox" hidden aria-labelledby="notesT"><h2 id="notesT">Prompts and workflow notes</h2><button id="notesSave" class="btn ghost" type="button">Save my copy</button><pre id="notes" translate="no"></pre></section>
 
+  <section id="chat" class="card chat" hidden aria-labelledby="chatT">
+    <div class="chat-head"><h2 id="chatT">Premiere chat</h2><span id="chatN" class="muted"></span></div>
+    <p id="chatInfo" class="muted"></p>
+    <ol id="chatLog" aria-live="polite" aria-label="Chat messages" tabindex="0"></ol>
+    <div id="chatFly" aria-hidden="true"></div>
+    <div id="chatReact" class="chat-react" hidden></div>
+    <form id="chatForm" hidden novalidate><input id="chatText" maxlength="200" autocomplete="off" aria-label="Your message" placeholder="Say something kind about the scene…"><button class="btn" type="submit">Send</button></form>
+    <button class="btn" id="chatJoin" type="button" hidden>Join the chat</button>
+  </section>
+
   <section id="callBox" class="card" hidden aria-labelledby="callT">
     <h2 id="callT">Book your private video Q&amp;A</h2>
     <p class="muted">One 20-minute video call with Mohit Pandey. Tell us when you are free and what you want to ask; we write back within 3 working days to fix the time.</p>
@@ -95,15 +107,22 @@
     </div>
   </section>
 
+  <section id="trailers" class="rv" aria-labelledby="trT">
+    <h2 id="trT">Trailers</h2>
+    <div class="rail wide" id="trWide" tabindex="0" aria-label="Trailers, scroll sideways"></div>
+    <h3 class="sub">Meet them one by one</h3>
+    <div class="rail tall" id="trTall" tabindex="0" aria-label="Character and story shorts, scroll sideways"></div>
+  </section>
+
   <section class="rv" aria-labelledby="castT">
     <h2 id="castT">The people of the story</h2>
     <div class="rail cast" tabindex="0" role="list" aria-label="Characters, scroll sideways">
-      <figure role="listitem"><img src="img/c-tara.webp" alt="Tara, a young woman with a long braid" loading="lazy" width="480" height="640"><figcaption><b>Tara</b>The dream thief. Each theft costs her a memory.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-tara.webp" alt="Tara, a young woman with a long braid" loading="lazy" width="480" height="640"><button class="cast-play" type="button" data-yt="vfeyEmTvx_M" data-tall="1" aria-label="Play the Tara trailer">▶ Trailer</button><figcaption><b>Tara</b>The dream thief. Each theft costs her a memory.</figcaption></figure>
       <figure role="listitem"><img src="img/c-khim.webp" alt="Khim, a smiling boy in a knitted cap" loading="lazy" width="480" height="640"><figcaption><b>Khim</b>Keeper of the hudka beat. It must not break.</figcaption></figure>
       <figure role="listitem"><img src="img/c-aama.webp" alt="An old woman's hand guiding a child's hand to draw aipan on red earth" loading="lazy" width="480" height="640"><figcaption><b>Gomti Aama</b>She raised Tara, and sings a lullaby she cannot remember learning.</figcaption></figure>
-      <figure role="listitem"><img src="img/c-ghughu.webp" alt="A close view of an amber owl eye" loading="lazy" width="480" height="640"><figcaption><b>Ghughu</b>The owl-masked stranger of the rooftops.</figcaption></figure>
-      <figure role="listitem"><img src="img/c-vikramdev.webp" alt="Vikramdev seen from behind, looking over a snow-covered town" loading="lazy" width="480" height="640"><figcaption><b>Vikramdev</b>The Regent who wears the crown.</figcaption></figure>
-      <figure role="listitem"><img src="img/c-udayan.webp" alt="Prince Udayan, a bearded young man with curly hair" loading="lazy" width="480" height="640"><figcaption><b>Prince Udayan</b>The court laughs at him. He lets it.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-ghughu.webp" alt="A close view of an amber owl eye" loading="lazy" width="480" height="640"><button class="cast-play" type="button" data-yt="mdGuSYxi_Pw" data-tall="1" aria-label="Play the Ghughu trailer">▶ Trailer</button><figcaption><b>Ghughu</b>The owl-masked stranger of the rooftops.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-vikramdev.webp" alt="Vikramdev seen from behind, looking over a snow-covered town" loading="lazy" width="480" height="640"><button class="cast-play" type="button" data-yt="v9lwHKEcO4o" data-tall="1" aria-label="Play the Vikramdev trailer">▶ Trailer</button><figcaption><b>Vikramdev</b>The Regent who wears the crown.</figcaption></figure>
+      <figure role="listitem"><img src="img/c-udayan.webp" alt="Prince Udayan, a bearded young man with curly hair" loading="lazy" width="480" height="640"><button class="cast-play" type="button" data-yt="HjuvvDEXxZs" data-tall="1" aria-label="Play the Prince Udayan trailer">▶ Trailer</button><figcaption><b>Prince Udayan</b>The court laughs at him. He lets it.</figcaption></figure>
       <figure role="listitem"><img src="img/c-chhaya.webp" alt="A lone cloaked figure on a ridge at sunset" loading="lazy" width="480" height="640"><figcaption><b>Chhaya</b>The shadow that hunts the rooftops.</figcaption></figure>
       <figure role="listitem"><img src="img/c-maker.webp" alt="The Maker, a man in a smith's apron in a snowy village" loading="lazy" width="480" height="640"><figcaption><b>The Maker</b>Played by Mohit Pandey. The hand behind the iron.</figcaption></figure>
     </div>
@@ -125,6 +144,11 @@
     </div>
   </section>
 
+  <section id="quiz" class="rv" aria-labelledby="quizT">
+    <h2 id="quizT">Who would you be in Kumaon?</h2>
+    <div class="card quiz" id="quizBox"></div>
+  </section>
+
   <section id="music" class="rv" aria-labelledby="musicT">
     <h2 id="musicT">Hear the songs now</h2>
     <p class="muted">The songs and score are already out. Tap a cover to play it here, or open it in your own app.</p>
@@ -137,6 +161,7 @@
     <h2 id="buyT">Choose your ticket</h2>
     <p class="muted" id="fest" hidden></p>
     <p class="pre-note" id="preNote" hidden></p>
+    <div class="plan-wrap"><table class="plan" id="plan" hidden><caption>What you pay, and what you get</caption><thead><tr><td></td><th scope="col" class="hot" id="plA"></th><th scope="col" id="plB"></th><th scope="col" id="plC"></th></tr></thead><tbody id="planRows"></tbody></table></div>
     <div id="packs" class="packs" aria-live="polite"><p class="muted">Loading…</p></div>
     <ol class="steps">
       <li><b>Sign in</b> with Google or email.</li>
@@ -148,6 +173,14 @@
       <span><input id="passCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="PASS CODE"><button class="btn ghost" id="passSend" type="submit">Use pass</button></span>
       <p id="passMsg" role="status"></p>
     </form>
+    <details class="abroad" id="abroad"><summary>Watching from outside India, or a payment did not work?</summary>
+      <ol>
+        <li><b>Write to us</b> with your country and the ticket you want: <a id="abroadMail" href="mailto:films@roamwise.co.in?subject=Lauh-Mukut%20ticket%20from%20outside%20India&amp;body=My%20country%3A%20%0AThe%20ticket%20I%20want%20(Film%20%2F%20Film%20%2B%20tutorial%20%2F%20Film%20%2B%20tutorial%20%2B%20prompts)%3A%20%0AMy%20name%3A%20%0A">films@roamwise.co.in</a></li>
+        <li><b>We reply with the amount and a secure payment link</b> that takes cards from your country, including US credit cards.</li>
+        <li><b>You get a one-time watch code.</b> Sign in here, type it under "Have a pass code" and the film is yours. Each code works once, for one person.</li>
+      </ol>
+      <p class="muted">If money left your account but the film did not open, do not pay again. Reopen this page with the same account; it checks the payment by itself. Still stuck? Write to us with your order number. Never send card details by email.</p>
+    </details>
     <div id="checkout" class="card" hidden>
       <h3 id="coTitle"></h3>
       <div id="signin">
@@ -163,6 +196,11 @@
       </form>
       <p class="bad" id="err" role="alert"></p>
     </div>
+  </section>
+
+  <section id="merch" class="rv" aria-labelledby="merchT">
+    <h2 id="merchT">Wear the film</h2>
+    <a class="merch" href="/shop/?col=film"><img src="/shop/img/film-drop.webp" alt="T-shirts and posters with art from Lauh-Mukut" loading="lazy" width="960" height="540"><span><b>Ghughu, Tara and the Iron Crown</b><small>Tees, hoodies, mugs, posters and totes, printed to order in India.</small><span class="btn">Shop the film drop</span></span></a>
   </section>
 
   <section id="reviews" class="rv" aria-labelledby="revT">
@@ -181,7 +219,7 @@
         <div id="revThumbs" class="thumbs"></div>
         <label class="tick" id="revOkRow" hidden><input id="revOk" type="checkbox"> I made these, everyone shown agreed, and RoamWise may show them on this page.</label>
       </div>
-      <p class="muted">Shown with your first name and last initial. Only people who bought the film can review it. Photos and videos appear after we check them.</p>
+      <p class="muted">Shown with your first name and last initial. Only people who bought the film can review it. Good or bad, your review goes up by itself. Only spam, abuse, private details and videos wait for a check.</p>
       <button class="btn" id="revSend" type="submit">Post review</button>
       <p id="revMsg" role="status"></p>
     </form>
@@ -193,21 +231,25 @@
       <li>Watch in Chrome, Edge, Firefox or Safari. An iPhone needs iOS 17.1 or later.</li>
       <li>Your purchase is for you alone. Please don't copy, record or share it.</li>
       <li>Lauh-Mukut is an original fantasy story set in Kumaon. All characters are fictitious, and every scene was generated with AI tools.</li>
-      <li>Trouble playing it, or a screening, press or distribution enquiry? Write to <a id="enq" href="mailto:films@roamwise.co.in">films@roamwise.co.in</a> with your order number if you have one.</li>
+      <li>Trouble playing it, or a question about your ticket? Write to <a id="enq" href="mailto:films@roamwise.co.in">films@roamwise.co.in</a> with your order number if you have one. For press, screenings, sponsors and distribution: <a href="mailto:lauhmukut@roamwise.co.in">lauhmukut@roamwise.co.in</a>.</li>
     </ul>
   </section>
 </main>
 <div class="aipan" aria-hidden="true"></div>
-<footer class="foot"><p translate="no">LAUH-MUKUT · लौह-मुकुट</p><p>Written, directed and composed by Mohit Pandey. Made in Almora with AI tools.</p><p translate="no">Film, story, characters and pictures © 2026–2027 Mohit Pandey. All rights reserved.</p><p translate="no">Released sound recordings ℗ 2026 Vusic Records Pvt. Ltd.</p></footer>
+<footer class="foot"><p translate="no">LAUH-MUKUT · लौह-मुकुट</p><p><a href="press/">Press kit</a> · <a href="/shop/?col=film">Film merch</a> · <a href="mailto:lauhmukut@roamwise.co.in">lauhmukut@roamwise.co.in</a></p><p>Written, directed and composed by Mohit Pandey. Made in Almora with AI tools.</p><p translate="no">Film, story, characters and pictures © 2026–2027 Mohit Pandey. All rights reserved.</p><p translate="no">Released sound recordings ℗ 2026 Vusic Records Pvt. Ltd.</p></footer>
 
 <div class="buybar" id="buybar" hidden><span id="buybarPrice">Lauh-Mukut</span><a class="btn" id="buybarBtn" href="#buy">Get ticket</a></div>
+
+<dialog id="tv" aria-label="Trailer"><button id="tvClose" type="button" aria-label="Close">✕</button><div id="tvBox"></div></dialog>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="/partner/config.js"></script>
 <script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
-<script src="player.js?v=20270101b"></script>
-<script src="extras.js?v=20270102a"></script>
-<script src="cinema.js?v=20270102a"></script>
+<script src="player.js?v=20270102b"></script>
+<script src="extras.js?v=20270102b"></script>
+<script src="show.js?v=20270102b"></script>
+<script src="chat.js?v=20270102b"></script>
+<script src="cinema.js?v=20270102b"></script>
 </body>
 </html>

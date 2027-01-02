@@ -4,6 +4,7 @@ import { createDecipheriv, createCipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createCinemaHandler } from '../worker/handlers/cinema.js';
 import { ASSETS, CALL_MONTHLY_MAX, FEST_ENDS_MS, KEY_EVERY, PACKS, accessFrom, callRequest, everBought, limitedSold, passCode, passUsable, pricePaise, reviewCheck, buyerPhone, reviewMedia, sellable, reviewName, reviewSummary, segmentIv, segmentKey, stampNotes } from '../worker/lib/cinema-core.js';
+import { CHAT, CinemaChat, chatCheck, chatWindow } from '../worker/lib/cinema-chat.js';
 import { SCREENINGS } from '../worker/lib/screening-catalogue.js';
 import { abuseGuard, routeKey } from '../worker/lib/rate-limit.js';
 
@@ -130,7 +131,7 @@ test('notes carry the buyer; the catalogue leaks nothing; plans do not include t
 test('wiring: routes, order limit and page files', async () => {
   const w = readFileSync('worker/worker.js', 'utf8'); assert.ok(w.indexOf("path.startsWith('cinema/hls/')") < w.indexOf('await abuseGuard('));
   assert.equal(routeKey('cinema/order', 'POST'), 'cinema-order'); assert.equal(routeKey('cinema/review', 'POST'), 'cinema-say'); assert.equal(routeKey('cinema/call', 'POST'), 'cinema-say'); assert.equal(routeKey('cinema/redeem', 'POST'), 'cinema-say'); assert.equal(await abuseGuard(new Request('https://a.test/', { method: 'POST' }), 'cinema/order', { match: async () => null, put: async () => {} }), null);
-  const html = readFileSync('lauhmukut/index.html', 'utf8'), js = readFileSync('lauhmukut/cinema.js', 'utf8') + readFileSync('lauhmukut/player.js', 'utf8') + readFileSync('lauhmukut/extras.js', 'utf8');
+  const html = readFileSync('lauhmukut/index.html', 'utf8'), js = readFileSync('lauhmukut/cinema.js', 'utf8') + readFileSync('lauhmukut/player.js', 'utf8') + ['extras', 'show', 'chat'].map((f) => readFileSync('lauhmukut/' + f + '.js', 'utf8')).join('');
   for (const [, id] of js.matchAll(/\$\('([\w]+)'\)/g)) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.doesNotMatch(js, /innerHTML/);
 });
@@ -265,9 +266,57 @@ test('review photos and videos: buyers only, real files only, private until an a
   await s.call('cinema/review', { as: 'user-a', body: { stars: 4, text: 'Words only now' } }); assert.equal(store.size, 0, 'files of a replaced review are deleted'); assert.equal(kv.get('media:cinema-reviews:bytes'), '0');
 });
 
-test('address, copyright and songs', () => {
+test('address, copyright, songs and press kit', () => {
+  const press = readFileSync('lauhmukut/press/index.html', 'utf8'); assert.match(press, /lauhmukut@roamwise\.co\.in/); assert.match(press, /Other AI-made feature films have been released in India/); assert.ok(readFileSync('lauhmukut/press/Lauh-Mukut-press-kit.zip').length > 500000);
+  const page = readFileSync('lauhmukut/index.html', 'utf8'); assert.ok(page.indexOf('id="tv"') < page.indexOf('show.js'), 'the trailer window is on the page before its script'); assert.match(page, /\/shop\/\?col=film/);
   const html = readFileSync('lauhmukut/index.html', 'utf8'), old = readFileSync('media-shop/cinema/index.html', 'utf8'), songs = JSON.parse(readFileSync('lauhmukut/songs.json', 'utf8')).tracks;
   assert.match(html, /© 2026–2027 Mohit Pandey\. All rights reserved\./); assert.match(old, /\/lauhmukut\/' \+ location\.search/);
   assert.ok(songs.every((t) => /^[A-Za-z0-9]{22}$/.test(t.spotify) && (t.youtube === null || /^[\w-]{11}$/.test(t.youtube)) && /^[0-9a-f]{24}$/.test(t.cover))); assert.equal(new Set(songs.map((t) => t.spotify)).size, songs.length);
   const slide = JSON.parse(readFileSync('data/promos.json', 'utf8')).items.find((i) => i.id === 'lauh-mukut-premiere'); assert.deepEqual([slide.href, slide.pinned], ['/lauhmukut/', true]);
+});
+
+test('payments: pressing twice reuses one open payment; money that arrived late is found; nothing is bought twice', async () => {
+  const s = await rig(), b = { pack: 'film', name: 'Asha Rawat', phone: '9876543210' }, go = () => s.call('cinema/order', { as: 'user-a', body: b });
+  s.cf.status = 'ACTIVE'; const one = await go(), two = await go(); assert.equal(one.j.orderId, two.j.orderId); assert.equal(s.calls, 1, 'one payment set up, not two');
+  assert.ok(Date.parse(s.sent.order_expiry_time) - s.now === 45 * 60000);
+  s.now += 21 * 60000; const three = await go(); assert.notEqual(three.j.orderId, one.j.orderId, 'an old one is not reused');
+  s.cf.status = 'PAID'; assert.equal((await go()).j.error, 'already_yours', 'the paid order is noticed before a new charge');
+  const t = await rig(); t.cf.status = 'ACTIVE'; await t.call('cinema/order', { as: 'user-b', body: b }); t.cf.status = 'PAID';
+  assert.equal((await t.call('cinema/me', { as: 'user-b' })).j.access.length, 1, 'opening the page is enough to recover a payment whose message was lost');
+});
+
+test('late film: if nothing is uploaded at the premiere, no ticket runs out and the 48 hours start at the upload', async () => {
+  const P = NOW + H, s = await rig(); s.docs.set('config/cinema', { enabled: true, environment: 'sandbox', premiereAt: new Date(P).toISOString(), preorders: true });
+  const key = 'cinema/' + F + '/manifest.json', file = s.media[key]; delete s.media[key]; await s.buy('user-a');
+  s.now = P + 60 * H; const me = (await s.call('cinema/me', { as: 'user-a' })).j.access[0]; assert.ok(Date.parse(me.opensAt) > s.now, 'still booked 60 hours later'); assert.equal((await s.call('cinema/catalogue')).j.late, true);
+  const up = s.now; s.media[key] = file; s.env.MEDIA.head = async () => ({ uploaded: new Date(up) }); s.now += H;
+  assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 200); assert.equal(Date.parse((await s.call('cinema/me', { as: 'user-a' })).j.access[0].endsAt), up + 48 * H);
+});
+
+test('reviews go up by themselves: criticism always, spam and abuse wait; photos need a clean check; a reply shows', async () => {
+  const s = await rig(); let asked = []; s.env.AI = { run: async (m, i) => { asked.push(i); return { response: /BUY NOW/.test(JSON.stringify(i.messages)) ? '{"ok":false,"reason":"advert"}' : '{"ok":true,"reason":""}' }; } };
+  await s.buy('user-a'); const say = async (text, stars = 1) => (await s.call('cinema/review', { as: 'user-a', body: { stars, text } })).j.status;
+  assert.equal(await say('Boring and far too long. The dialogue is weak.'), 'published', 'a bad review is published like any other'); assert.match(asked[0].messages[0].content, /low ratings.*ALWAYS fine/);
+  assert.equal(await say('BUY NOW cheap watches', 5), 'pending', 'five stars do not help spam'); assert.equal(await say('the director is a madarchod'), 'pending');
+  s.env.AI = { run: async () => { throw new Error('down'); } }; assert.equal(await say('Not for me.'), 'published');
+  s.docs.set('admins/user-z', {}); assert.equal((await s.call('cinema/admin/reviews', { as: 'user-z', body: { id: 'user-a', reply: 'Thank you for watching <b>' } })).status, 200);
+  const r = (await s.call('cinema/reviews')).j.reviews[0]; assert.deepEqual([r.stars, r.reply], [1, 'Thank you for watching b']);
+});
+
+test('one-person codes: only admins make them, one person each, any pack but the call', async () => {
+  const s = await rig(); s.docs.set('admins/user-z', {}); const b = { pack: 'learn', count: 2, label: 'Paid by PayPal', days: 30 };
+  assert.equal((await s.call('cinema/admin/pass', { as: 'user-a', body: b })).status, 403); assert.equal((await s.call('cinema/admin/pass', { as: 'user-z', body: { ...b, pack: 'meet' } })).status, 422);
+  const c = (await s.call('cinema/admin/pass', { as: 'user-z', body: b })).j.codes; assert.equal(new Set(c).size, 2);
+  const both = await Promise.all(['user-b', 'user-c'].map((as) => s.call('cinema/redeem', { as, body: { code: c[0], name: 'Ann Lee' } }))); assert.deepEqual(both.map((x) => x.status).sort(), [200, 409], 'two people at the same moment: one gets in');
+  const w = both[0].status === 200 ? 'user-b' : 'user-c'; assert.deepEqual((await s.call('cinema/me', { as: w })).j.access.map((a) => a.id), [F, F + '-tutorial']);
+});
+
+test('premiere chat: ticket holders in the right hours; links, abuse and floods are stopped; forged seats are refused', async () => {
+  assert.equal(chatWindow(1e12, 1e12 - 31 * 60000), false); assert.equal(chatWindow(1e12, 1e12 - 29 * 60000), true); assert.equal(chatWindow(1e12, 1e12, false), false); assert.equal(chatWindow(1e12, 0, true), true);
+  assert.equal(chatCheck('see www.x.in', null, 0).why, 'link'); assert.equal(chatCheck('call 98765 43210', null, 0).why, 'link'); assert.equal(chatCheck('chutiya film', null, 0).why, 'words'); assert.equal(chatCheck('hi', { at: 0, text: 'x' }, 1000).why, 'slow'); assert.equal(chatCheck('hi', { at: 0, text: 'hi' }, 9000).why, 'repeat'); assert.equal(chatCheck('जै हो! <b>', null, 0).text, 'जै हो! b');
+  const s = await rig(); s.env.CINEMA_CHAT = {}; await s.buy('user-a'); const ask = (as) => s.call('cinema/chat/ticket', { as, body: {} });
+  assert.equal((await ask('user-b')).status, 402); assert.equal((await ask('user-a')).j.error, 'chat_closed'); s.docs.set('config/cinema', { enabled: true, environment: 'sandbox', chat: true }); s.now += 21000;
+  const seat = (await ask('user-a')).j.seat; assert.match(seat, /~/); assert.doesNotMatch(Buffer.from(seat.split('~')[0], 'base64url').toString(), /user-a|example\.com|Rawat/);
+  assert.equal((await s.raw('cinema/chat?seat=' + encodeURIComponent('x' + seat), { headers: { upgrade: 'websocket' } })).status, 403);
+  assert.ok(CHAT.hallMax * CHAT.halls >= 10000); assert.equal(typeof CinemaChat.prototype.webSocketMessage, 'function');
 });

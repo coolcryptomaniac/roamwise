@@ -38,6 +38,7 @@ const OUT = path.join(ROOT, 'sitemap.xml');
 const TOP_LEVEL_URLS = [
   `${SITE}/`,
   `${SITE}/lauhmukut/`,
+  `${SITE}/lauhmukut/press/`,
   // Hand-added to sitemap.xml after this script was written; carried here so --check passes again.
   `${SITE}/stays/almora/`,
   `${SITE}/vibe/`,

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Film reviews · RoamWise admin</title>
+<title>Film reviews and codes · RoamWise admin</title>
 <link rel="stylesheet" href="../../onboard/onboard.css">
 <style>.rv-row{border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:var(--card)}.rv-row p{margin:4px 0 10px}.rv-media{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rv-media img,.rv-media video{max-height:240px;max-width:100%;border-radius:10px;background:#000}</style>
 </head>
@@ -12,9 +12,21 @@
 <nav class="ob-nav"><a class="ob-brand" href="../"><img src="/assets/img/roamwise-logo-176.webp" width="34" height="34" alt="">ROAMWISE · ADMIN</a><small id="who"></small></nav>
 <main>
   <span class="ob-kicker">Lauh-Mukut</span>
-  <h1>Film <em>reviews.</em></h1>
-  <p class="ob-sub">Reviews with photos or a video wait here until you publish them. Check that nothing shows the film being recorded, and that no one is shown who would mind. Changes reach the page within about 5 minutes.</p>
+  <h1>Film reviews <em>and codes.</em></h1>
+  <p class="ob-sub">Reviews go up by themselves, good or bad. Only spam, abuse, private details, unclear photos and videos wait here. Hide a review only for those reasons, never because it is critical: reply to it instead. Changes reach the page within about 5 minutes.</p>
   <section class="ob-card" id="signin" hidden><button class="ob-btn" id="g">Sign in with Google (admin)</button></section>
+  <section class="ob-card" id="codes" hidden>
+    <h2>Watch codes for one person</h2>
+    <p class="ob-sub">For someone abroad who paid you another way, or a guest. Make the code only after the money has reached you.</p>
+    <form id="cf" class="ob-fields">
+      <label class="ob-f">Ticket<select id="cPack"><option value="film">Film</option><option value="learn">Film + tutorial</option><option value="creator">Film + tutorial + prompts</option></select></label>
+      <label class="ob-f">How many<input id="cN" type="number" min="1" max="50" value="1"></label>
+      <label class="ob-f">Must be used within (days)<input id="cD" type="number" min="1" max="180" value="30"></label>
+      <label class="ob-f">Who it is for, and how they paid<input id="cL" maxlength="60" placeholder="Anita, New Jersey, PayPal"></label>
+      <div class="ob-btns"><button class="ob-btn" type="submit">Make the code</button></div>
+    </form>
+    <pre id="cOut" style="white-space:pre-wrap;user-select:all"></pre>
+  </section>
   <p id="msg" class="ob-msg" role="status"></p>
   <div id="rows"></div>
 </main>
@@ -27,9 +39,9 @@ initAuth();
 const API = 'https://roamwise-api.founder-f53.workers.dev/cinema/admin/reviews';
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
 const say = (t, bad) => { $('msg').className = 'ob-msg' + (bad ? ' bad' : ''); $('msg').textContent = t || ''; };
-async function call(body) {
+async function call(body, url = API) {
   const t = await firebase.auth().currentUser.getIdToken();
-  const r = await fetch(API, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + t, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + t, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'Could not load. Please try again.'); return j;
 }
 const LABEL = { pending: 'Waiting for you', published: 'On the page', hidden: 'Hidden' };
@@ -42,11 +54,15 @@ async function load() {
     row.append(el('strong', '', '★'.repeat(r.stars) + ' · ' + r.name + ' · ' + LABEL[r.status]), el('p', '', r.text || '(no words)'));
     r.media.forEach((f) => { const n = el(f.video ? 'video' : 'img'); n.src = f.url; if (f.video) { n.controls = true; n.preload = 'metadata'; } else n.alt = 'Photo with this review'; m.append(n); });
     [['published', 'Publish'], ['hidden', 'Hide']].forEach(([st, t]) => { if (r.status === st) return; const k = el('button', 'ob-btn small' + (st === 'hidden' ? ' alt' : ''), t); k.type = 'button'; k.onclick = async () => { k.disabled = true; try { await call({ id: r.id, status: st }); await load(); } catch (e) { say(e.message, true); k.disabled = false; } }; b.append(k); });
-    row.append(m, b); $('rows').append(row);
+    if (r.stars <= 2 && !r.reply) row.prepend(el('p', 'ob-msg', 'Low rating: a kind, short reply helps.'));
+    const ta = el('textarea'); ta.rows = 2; ta.maxLength = 400; ta.value = r.reply; ta.placeholder = 'Your public reply'; ta.setAttribute('aria-label', 'Your public reply to ' + r.name); ta.style.width = '100%';
+    const sv = el('button', 'ob-btn small alt', 'Save reply'); sv.type = 'button'; sv.onclick = async () => { sv.disabled = true; try { await call({ id: r.id, reply: ta.value }); say('Reply saved.'); } catch (e) { say(e.message, true); } sv.disabled = false; }; b.append(sv);
+    row.append(m, ta, b); $('rows').append(row);
   });
 }
+$('cf').onsubmit = async (e) => { e.preventDefault(); try { const j = await call({ pack: $('cPack').value, count: +$('cN').value, days: +$('cD').value, label: $('cL').value }, API.replace('reviews', 'pass')); $('cOut').textContent = j.codes.join('\n'); say('Made. Send each person their own code and roamwise.co.in/lauhmukut'); } catch (x) { say(x.message, true); } };
 $('g').onclick = () => googleSignIn().catch((e) => say(e.message, true));
-onUser((u) => { $('signin').hidden = !!u; $('who').textContent = u ? u.email : ''; if (u) load().catch((e) => say(e.message, true)); });
+onUser((u) => { $('signin').hidden = !!u; $('codes').hidden = !u; $('who').textContent = u ? u.email : ''; if (u) load().catch((e) => say(e.message, true)); });
 </script>
 </body>
 </html>

@@ -5,7 +5,7 @@ Page: `/lauhmukut/`. Backend: `worker/handlers/cinema.js`, rules and prices in `
 ## How it protects the film
 - Sign in, then pay. The order belongs to that account; access is worked out from paid orders each time.
 - The film is stored as short AES-128 encrypted pieces. A new key is needed about every 5 minutes, and a key is given only to the buyer's own sign-in, inside the paid time, on the active screen.
-- One screen per account: the newest one plays, the older one stops at its next check (within about 2 minutes, or at its next key).
+- One screen per account: the newest one plays, the older one stops at its next check (within about 5 minutes, or at its next key).
 - The buyer's email moves across the picture; prompts text is stamped with it too.
 - **It is not DRM.** A buyer with technical skill can still save what their browser plays, and screen recording is not blocked. VdoCipher or similar can replace the player later.
 
@@ -43,8 +43,23 @@ Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded
 - **Selling before the film is uploaded:** set `preorders: true` next to `enabled: true` on `config/cinema`. Only the film pack can be sold this way. The page promises a full refund if the film has not opened within 14 days of the premiere date (`PREORDER_REFUND_DAYS`). Refunds are made by hand in Cashfree.
 - **If the film will be late, move `premiereAt` BEFORE the old time passes.** Otherwise the 48 hours of every pre-ordered ticket start running with nothing to watch.
 - **Buyers abroad:** set `international: true` on `config/cinema` only after Cashfree has switched on international cards (Dashboard > Settings > Payment Gateway > Payment Methods). Until then a `+country code` number is refused before any payment. The charge is always in rupees.
-- **Photos and videos with a review:** up to 3 photos (5 MB) and 1 video (80 MB), buyers only, kept in the private `roamwise-records` bucket under `cinema-reviews/`, 2 GB in total. They always wait for approval at `/admin/cinema/`. Photos are redrawn in the browser first, which removes the place and time stored in the file; videos are sent as they are.
+- **Photos and videos with a review:** up to 3 photos (5 MB) and 1 video (80 MB), buyers only, kept in the private `roamwise-records` bucket under `cinema-reviews/`, 2 GB in total. Photos go up when the image check is clean; videos wait for approval at `/admin/cinema/`. Photos are redrawn in the browser first, which removes the place and time stored in the file; videos are sent as they are.
 - **Songs:** `songs.json`. Add a song only after opening its link. Kale Kauwa was not on the stores on 2 Jan 2027.
+
+## Trailers, chat, one-person codes, safer payments (added 2 Jan 2027, afternoon)
+- **Trailers:** `show.js` lists them by YouTube id. The silent trailer behind the title is the story trailer; it is skipped on data saver, 2G and reduced motion, and the still stays if YouTube does not start.
+- **Premiere chat** (`worker/lib/cinema-chat.js`, Durable Object `CINEMA_CHAT`): opens 30 minutes before the premiere, closes 5 hours after. Ticket holders only. 1,500 people a hall, 12 halls, filled one after another. Links, phone numbers and abuse are refused; one message every 3 seconds. Sign in with an admin account to get Remove and Mute. `config/cinema.chat`: `false` closes it, `true` keeps it open.
+- **Reviews** go up by themselves, good or bad. Only spam, contact details, abuse, unclear photos and videos wait. Never hide a review because it is critical; reply to it on `/admin/cinema/`.
+- **One-person watch codes:** made on `/admin/cinema/`, for someone abroad who paid another way. Make a code only after the money has arrived.
+- **Payments:** a payment window closes after 45 minutes; pressing Pay twice reuses the same payment; opening the page or trying to buy again asks Cashfree about open payments from the last 3 days, so a lost message never loses a ticket.
+- **Late film:** if nothing is uploaded when the clock reaches zero, nothing opens and no ticket starts running. If the film arrives within 14 days, the 48 hours start at the upload. Moving `premiereAt` early is still better, because people see the new time.
+
+## How many people it can take
+Tested on 2 Jan 2027 in Cloudflare's own runtime (workerd) on one small machine: 2,999 people bought and started the film within about a minute with no server error; 2,001 were in the chat together with messages arriving in about half a second. Live traffic is spread over many machines.
+What stops first is the plan, not the code. One full viewing of a 92-minute film is about 600 Worker requests and about 80 Firestore reads:
+- Cloudflare **free** plan, 100,000 requests a day for the whole site: about **160 full viewings a day**. Then the site's API stops until 5:30 am IST. **Move to Workers Paid (from USD 5 a month, 10 million requests included, about 16,000 viewings) before the premiere.**
+- Firestore free quota, 50,000 reads a day: about **600 viewings a day**. Check that the Firebase project is on Blaze (pay as you go).
+- Firebase allows 100 **new** accounts an hour from one internet address. A hostel or college sharing one Wi-Fi should sign in before the evening, or ask for a higher limit in the Firebase console.
 
 ## Limits
 Every piece is one Worker request: about 600 to 1,000 for a full viewing. The free plan's 100,000 a day is shared with the whole site, so plan for the paid plan on a busy day.
