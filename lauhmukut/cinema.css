@@ -167,3 +167,5 @@ h2{font-size:clamp(23px,4.4vw,30px);margin-top:46px}.eyebrow+h2{margin-top:2px}
 .live{margin:10px 0 0;color:var(--gold);font-weight:700;font-size:15px}
 .live::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ember);margin-right:8px;vertical-align:1px}
 .found{max-width:none;margin-top:28px}.found h2{margin-top:0}
+#claim{max-width:none;border-color:var(--gold);margin-bottom:24px}#claim h2{margin-top:0}button.link{background:none;border:0;padding:10px 0;min-height:44px;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer}.tick input{min-height:0;width:22px;height:22px}#pwForm .hero-links{display:flex;flex-wrap:wrap;gap:10px}
+#mine,#claim,#giftList,#checkout,#notice{scroll-margin-top:72px}

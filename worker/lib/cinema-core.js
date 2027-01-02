@@ -48,17 +48,30 @@ export function buyerPhone(v, indian) {
   return indian(raw);
 }
 
-/* Access comes straight from paid orders, so a refund (status changed) closes it at once. Returns { assetId: endsAtMs }. */
-/* opensMs is the premiere: a film bought before it (advance booking) starts its viewing time at the premiere, not at payment. */
+/* ---- A film ticket: wait up to START_DAYS, then FILM_HOURS from the first press of Play. It never starts before the premiere.
+ * freshAt is set when support gives someone a fresh start. Someone who is watching when the time ends can finish (FINISH_MS). ---- */
+export const START_DAYS = 30, FINISH_MS = 3.5 * 3600000;
+export function filmTime(o, opensMs = 0) {
+  const started = Date.parse(o.startedAt || '');
+  return Number.isFinite(started) ? { started: true, end: started + FILM_HOURS * 3600000 } : { started: false, end: Math.max(Date.parse(o.paidAt), opensMs || 0, Date.parse(o.freshAt || '') || 0) + START_DAYS * 86400000 };
+}
+/* A gift gives its buyer a code, never the film itself. */
+const holds = (o, asset) => { const p = o && o.status === 'paid' && !o.gift && Number.isFinite(Date.parse(o.paidAt)) ? packById(o.pack) : null; return !!p && p.assets.includes(asset); };
+/* The ticket that counts now: the one already running, else the one that must be started first. */
+export function filmTicket(orders, nowMs, opensMs = 0) {
+  const all = (orders || []).filter((o) => holds(o, TITLE.id)).map((o) => ({ order: o, ...filmTime(o, opensMs) })), ok = all.filter((t) => t.end > nowMs).sort((a, b) => b.started - a.started || (a.started ? b.end - a.end : a.end - b.end));
+  return ok[0] || null;
+}
+export const lastFilmEnd = (orders) => Math.max(0, ...(orders || []).filter((o) => holds(o, TITLE.id) && o.startedAt).map((o) => filmTime(o).end));
+/* Access comes straight from paid orders, so a refund (status changed) closes it at once. Returns { assetId: endsAtMs }.
+ * For the film that is the end of the 48 hours, or the last moment to press Play if it has not started. */
 export function accessFrom(orders, nowMs, opensMs = 0) {
-  const out = {};
-  for (const o of orders || []) {
-    const pack = o && o.status === 'paid' ? packById(o.pack) : null, paid = Date.parse(o && o.paidAt);
-    if (!pack || !Number.isFinite(paid)) continue;
-    for (const a of pack.assets) {
-      const end = (a === TITLE.id ? Math.max(paid, opensMs || 0) : paid) + ASSETS[a].hours * 3600000;
-      if (end > nowMs && end > (out[a] || 0)) out[a] = end;
-    }
+  const out = {}, film = filmTicket(orders, nowMs, opensMs);
+  if (film) out[TITLE.id] = film.end;
+  for (const o of orders || []) for (const a of Object.keys(ASSETS)) {
+    if (a === TITLE.id || !holds(o, a)) continue;
+    const end = Date.parse(o.paidAt) + ASSETS[a].hours * 3600000;
+    if (end > nowMs && end > (out[a] || 0)) out[a] = end;
   }
   return out;
 }
@@ -113,7 +126,7 @@ export function reviewCheck(stars, text) {
   return { stars: s, text: t, status: risky ? 'pending' : 'published' };
 }
 /* True once the account has ever paid for a pack that holds the asset, even if the viewing time is over. */
-export const everBought = (orders, asset) => (orders || []).some((o) => { const p = o && o.status === 'paid' ? packById(o.pack) : null; return !!p && p.assets.includes(asset); });
+export const everBought = (orders, asset) => (orders || []).some((o) => { const p = o && o.status === 'paid' && !o.gift ? packById(o.pack) : null; return !!p && p.assets.includes(asset); });
 /* "Asha Rawat" -> "Asha R." so a review never shows a full name. */
 export function reviewName(name) {
   const w = tidy(name, 80).split(' ').filter(Boolean);

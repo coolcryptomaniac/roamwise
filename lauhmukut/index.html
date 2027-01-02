@@ -16,7 +16,7 @@
 <link rel="icon" href="/assets/img/roamwise-logo-176.webp">
 <link rel="preload" as="image" href="img/hero.webp" fetchpriority="high">
 <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
-<link rel="stylesheet" href="cinema.css?v=20270102d">
+<link rel="stylesheet" href="cinema.css?v=20270102g">
 </head>
 <body>
 <header class="bar"><a href="/media-shop/">← Media shop</a><span id="who" translate="no"></span><button id="signout" class="link" type="button" hidden>Sign out</button></header>
@@ -71,7 +71,13 @@
   </section>
   <details id="chapters" class="card" hidden><summary>Jump to a song or chapter</summary><div id="chapterList" class="chips"></div></details>
 
-  <section id="mine" hidden aria-labelledby="mineT"><h2 id="mineT">Yours to watch</h2><div id="mineList" class="list"></div></section>
+  <section id="claim" class="card" hidden aria-labelledby="claimT">
+    <h2 id="claimT">Your ticket is here</h2>
+    <p id="claimInfo"></p>
+    <p class="hero-links"><button class="btn" id="claimBtn" type="button">Sign in to add it</button><button class="btn ghost" id="claimOther" type="button" hidden>Use another account</button></p>
+    <p id="claimMsg" role="status"></p>
+  </section>
+  <section id="mine" hidden aria-labelledby="mineT"><h2 id="mineT">Yours to watch</h2><div id="mineList" class="list"></div><div id="giftList" class="list"></div></section>
   <section id="notesBox" hidden aria-labelledby="notesT"><h2 id="notesT">Prompts and workflow notes</h2><button id="notesSave" class="btn ghost" type="button">Save my copy</button><pre id="notes" translate="no"></pre></section>
 
   <section id="chat" class="card chat" hidden aria-labelledby="chatT">
@@ -167,18 +173,18 @@
     <ol class="steps">
       <li><b>Sign in</b> with Google or email.</li>
       <li><b>Pay</b> by UPI, card or netbanking through Cashfree.<span id="intl" hidden> Outside India, use an international card. You are charged in rupees and your bank converts it.</span></li>
-      <li><b>Press play.</b> The film is yours for 48 hours.</li>
+      <li><b>Press Play on any day within 30 days.</b> Your 48 hours start then, not when you pay.</li>
     </ol>
     <form id="passForm" class="pass" novalidate>
-      <label for="passCode">Have a pass code from your college or fest?</label>
-      <span><input id="passCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="PASS CODE"><button class="btn ghost" id="passSend" type="submit">Use pass</button></span>
+      <label for="passCode">Have a ticket code from a friend, your college or us?</label>
+      <span><input id="passCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="TICKET CODE"><button class="btn ghost" id="passSend" type="submit">Add ticket</button></span>
       <p id="passMsg" role="status"></p>
     </form>
     <details class="abroad" id="abroad"><summary>Watching from outside India, or a payment did not work?</summary>
       <ol>
         <li><b>Write to us</b> with your country and the ticket you want: <a id="abroadMail" href="mailto:films@roamwise.co.in?subject=Lauh-Mukut%20ticket%20from%20outside%20India&amp;body=My%20country%3A%20%0AThe%20ticket%20I%20want%20(Film%20%2F%20Film%20%2B%20tutorial%20%2F%20Film%20%2B%20tutorial%20%2B%20prompts)%3A%20%0AMy%20name%3A%20%0A">films@roamwise.co.in</a></li>
         <li><b>We reply with the amount and a secure payment link</b> that takes cards from your country, including US credit cards.</li>
-        <li><b>You get a one-time watch code.</b> Sign in here, type it under "Have a pass code" and the film is yours. Each code works once, for one person.</li>
+        <li><b>You get a one-time watch code.</b> Sign in here, open the link we send and the ticket is added. Each code works once, for one person.</li>
       </ol>
       <p class="muted">If money left your account but the film did not open, do not pay again. Reopen this page with the same account; it checks the payment by itself. Still stuck? Write to us with your order number. Never send card details by email.</p>
     </details>
@@ -186,13 +192,16 @@
       <h3 id="coTitle"></h3>
       <div id="signin">
         <p>Sign in first. What you buy stays on this account.</p>
+        <p class="bad" id="inapp" hidden>Google does not allow sign-in inside this app. Open this page in Chrome or Safari, or use email below. <button class="link" id="inappCopy" type="button">Copy the link</button></p>
         <button class="btn" id="google" type="button">Continue with Google</button>
-        <details><summary>Use email and password</summary><form id="pwForm"><label>Email<input id="pwEmail" type="email" autocomplete="email" required></label><label>Password<input id="pwPass" type="password" autocomplete="current-password" required></label><button class="btn ghost" type="submit">Sign in</button></form></details>
+        <details><summary>Use email and password</summary><p class="muted">New here? Type your email, choose a password and press Create account.</p><form id="pwForm"><label>Email<input id="pwEmail" type="email" autocomplete="email" required></label><label>Password<input id="pwPass" type="password" autocomplete="current-password" required></label><span class="hero-links"><button class="btn ghost" type="submit">Sign in</button><button class="btn ghost" id="pwNew" type="button">Create account</button></span><button class="link" id="pwReset" type="button">Forgot your password?</button></form></details>
       </div>
       <form id="payForm" hidden novalidate>
         <label>Full name<input id="name" autocomplete="name" maxlength="80" required></label>
         <label>Mobile number<input id="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="10-digit mobile, or +country code" required></label>
-        <p class="muted">Your email appears faintly over the picture while you watch. One screen at a time.</p>
+        <label class="tick"><input id="gift" type="checkbox"> This is a gift. Give me a code to send to someone.</label>
+        <p class="bad" id="device" hidden>This browser cannot play the film. You can still buy here and watch on another phone or computer with the same account.</p>
+        <p class="muted">The price is the full price. No GST is added. Your email appears faintly over the picture while you watch. One screen at a time.</p>
         <button class="btn" id="pay" type="submit">Pay</button>
       </form>
       <p class="bad" id="err" role="alert"></p>
@@ -239,9 +248,12 @@
     <p class="hero-links"><a class="btn ghost" href="mailto:lauhmukut@roamwise.co.in?subject=Show%20Lauh-Mukut%20at%20our%20venue&amp;body=Venue%20and%20city%3A%0ADate%20and%20time%3A%0ASeats%3A%0AFree%20or%20ticketed%3A%0AContact%20number%3A" id="showAsk">Ask for a screening</a><a class="link" href="screen/">I have a screening code</a></p>
   </section>
 
-  <section class="small rv"><h2>Good to know</h2>
+  <section class="small rv" id="rules"><h2>Good to know</h2>
     <ul>
-      <li>The film plays for 48 hours from payment. A pre-ordered ticket starts its 48 hours at the premiere. The tutorial and notes stay open for one year.</li>
+      <li><b>Time:</b> start the film on any day within 30 days of buying, or of the premiere if you booked early. Your 48 hours begin when you first press Play. Stop, come back and watch again inside them. If the time ends while you are watching, you can finish. The tutorial and notes stay open for one year.</li>
+      <li><b>Refunds:</b> full money back if you have not pressed Play, within 7 days of paying or any time before the premiere. If you paid twice, the second payment goes back. If the film will not play and we cannot fix it, you get your money back. After watching, there is no refund. Write to us from your account's email. Money returns the way you paid, usually within 5 working days for UPI and 7 for cards.</li>
+      <li><b>Slow internet:</b> the picture drops to a lower quality by itself, and a lost connection picks up from the same place. The film needs internet all the way through; it cannot be downloaded.</li>
+      <li><b>On a TV:</b> connect a laptop by HDMI, or open this page in the TV's own browser. Casting from a phone is switched off.</li>
       <li>Watch in Chrome, Edge, Firefox or Safari. An iPhone needs iOS 17.1 or later.</li>
       <li>Your purchase is for you alone. Please don't copy, record or share it.</li>
       <li>Lauh-Mukut is an original fantasy story set in Kumaon. All characters are fictitious, and every scene was generated with AI tools.</li>
@@ -260,10 +272,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="/partner/config.js"></script>
 <script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
-<script src="player.js?v=20270102d"></script>
-<script src="extras.js?v=20270102d"></script>
-<script src="show.js?v=20270102d"></script>
-<script src="chat.js?v=20270102d"></script>
-<script src="cinema.js?v=20270102d"></script>
+<script src="player.js?v=20270102g"></script>
+<script src="extras.js?v=20270102g"></script>
+<script src="show.js?v=20270102g"></script>
+<script src="chat.js?v=20270102g"></script>
+<script src="cinema.js?v=20270102g"></script>
 </body>
 </html>
