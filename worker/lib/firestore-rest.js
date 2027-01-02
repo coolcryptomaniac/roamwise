@@ -230,6 +230,19 @@ export async function queryEqualsString(env, accessToken, projectId, collection,
   }));
 }
 
+/** COUNT of docs in `collection` where every field in `equals` has that exact value (string or boolean). Costs one read per 1,000 matches. */
+export async function countEquals(env, accessToken, projectId, collection, equals) {
+  const filters = Object.entries(equals).map(([fieldPath, v]) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) } } }));
+  const res = await fetch(`${BASE}/projects/${projectId}/databases/(default)/documents:runAggregationQuery`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ structuredAggregationQuery: { aggregations: [{ alias: 'n', count: {} }], structuredQuery: { from: [{ collectionId: collection }], where: { compositeFilter: { op: 'AND', filters } } } } }),
+  });
+  if (!res.ok) throw new Error(`Firestore COUNT ${collection} failed (${res.status}): ${(await res.text().catch(() => '')).slice(0, 300)}`);
+  const rows = await res.json();
+  return Number((((rows[0] || {}).result || {}).aggregateFields || {}).n?.integerValue || 0);
+}
+
 /** DELETE one document (retention clean-up only). Resolves true when it is gone, including when it never existed. */
 export async function deleteDocument(env, accessToken, projectId, path) {
   const res = await fetch(docPath(projectId, path), { method: 'DELETE', headers: { authorization: `Bearer ${accessToken}` } });

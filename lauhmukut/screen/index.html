@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Lauh-Mukut · Big-screen show</title>
+<link rel="stylesheet" href="../cinema.css?v=20270102c"><link rel="stylesheet" href="screen.css?v=20270102c">
+</head>
+<body class="scr">
+<main id="desk">
+  <p class="native" lang="kfy">लौह-मुकुट</p>
+  <h1 translate="no">Lauh-Mukut</h1>
+  <p class="strap">Big-screen show for festivals, colleges and cinemas</p>
+
+  <form id="codeForm" class="card" novalidate>
+    <label>Screening code<input id="code" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SC…"></label>
+    <button class="btn" id="go" type="submit">Open</button>
+    <p id="msg" role="status"></p>
+  </form>
+
+  <section id="ready" class="card" hidden>
+    <h2 id="venue" translate="no"></h2>
+    <p id="slot"></p>
+    <p id="state" class="state"></p>
+    <ul id="checks" class="checks"></ul>
+    <div class="row"><button class="btn" id="start" type="button">Start</button><button class="btn ghost" id="tone" type="button">Test the speakers</button></div>
+    <label class="from" id="fromRow" hidden><span><input id="from" type="checkbox"> Carry on from <b id="fromT"></b></span></label>
+  </section>
+
+  <section class="small">
+    <h2>Before the show</h2>
+    <ol>
+      <li>Open this page on the computer that will run the show. The code then belongs to that computer and browser. Do not use a private window.</li>
+      <li>Connect the projector by HDMI and set it to show the same picture as the computer. Turn off screen savers and notifications.</li>
+      <li>Press Start any time before the show to check the first five minutes. The full film opens 15 minutes before the show time.</li>
+      <li>Use a wired connection of 15 Mbps or more, and keep a phone hotspot ready. The film stays a few minutes ahead, so a short drop will not stop it.</li>
+      <li>Keys: space to pause, F for full screen, left and right arrows to move 10 seconds.</li>
+    </ol>
+    <p>Trouble? Write to <a href="mailto:lauhmukut@roamwise.co.in">lauhmukut@roamwise.co.in</a>. The film may be shown only at the venue and time of this licence. Copying or recording it is not allowed.</p>
+    <p>© <span id="yr">2027</span> Mohit Pandey</p>
+  </section>
+</main>
+<div id="hall" hidden><video id="film" playsinline disablepictureinpicture disableremoteplayback></video><div id="drmBox"></div><span id="mark" translate="no" aria-hidden="true"></span><p id="hallMsg" role="status" hidden></p><button id="leave" type="button">Leave</button></div>
+<script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
+<script src="screen.js?v=20270102c"></script>
+</body>
+</html>

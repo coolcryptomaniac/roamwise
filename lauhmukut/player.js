@@ -56,7 +56,7 @@
         stop('The film could not load. Check your connection and press play again.');
       });
       hls.loadSource(s.src); hls.attachMedia(v);
-      timers = [setInterval(moveStamp, 9000), setInterval(guard, 3000), setInterval(beat, 120000), setInterval(save, 10000)];
+      timers = [setInterval(moveStamp, 9000), setInterval(guard, 3000), setInterval(beat, 300000), setInterval(save, 10000)];
       moveStamp();
     }
     function open(asset, at) {

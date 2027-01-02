@@ -15,7 +15,9 @@ if (!src || !existsSync(src) || !ASSETS[asset] || ASSETS[asset].kind !== 'video'
 }
 const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', src])).streams[0];
 /* Two sizes: 480p for campus and mobile networks, 720p for a good picture. Never scaled up. */
-const sizes = [{ name: '480p', h: 480, rate: 900 }, { name: '720p', h: 720, rate: 2200 }].filter((s, i) => i === 0 || probe.height >= s.h);
+const sizes = [{ name: '480p', h: 480, rate: 900 }, { name: '720p', h: 720, rate: 2200 },
+  /* For projectors only: never listed for home viewers. */
+  ...(asset === 'lauh-mukut' ? [{ name: '1080p', h: 1080, rate: 7000, crf: '18', screenOnly: true }] : [])].filter((s, i) => i === 0 || probe.height >= s.h);
 const seedHex = randomBytes(32).toString('hex'), root = join(out, 'media', 'cinema', asset), variants = [];
 if (existsSync(root)) { console.error('Already packaged: ' + root + '. Delete that folder first.'); process.exit(1); }
 for (const s of sizes) {
@@ -23,7 +25,7 @@ for (const s of sizes) {
   try {
     console.log('Encoding ' + s.name + '…');
     execFileSync('ffmpeg', ['-v', 'error', '-stats', '-y', '-i', src, '-map', '0:v:0', '-map', '0:a:0?', '-vf', 'scale=-2:min(' + s.h + '\\,ih)', '-c:v', 'libx264', '-preset', 'medium', '-profile:v', 'main', '-level', '3.1', '-pix_fmt', 'yuv420p',
-      '-crf', '22', '-maxrate', s.rate + 'k', '-bufsize', s.rate * 2 + 'k', '-force_key_frames', 'expr:gte(t,n_forced*' + SEGMENT_SEC + ')', '-sc_threshold', '0', '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-ar', '48000',
+      '-crf', s.crf || '22', '-maxrate', s.rate + 'k', '-bufsize', s.rate * 2 + 'k', '-force_key_frames', 'expr:gte(t,n_forced*' + SEGMENT_SEC + ')', '-sc_threshold', '0', '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-ar', '48000',
       '-f', 'hls', '-hls_time', String(SEGMENT_SEC), '-hls_playlist_type', 'vod', '-hls_segment_filename', join(tmp, '%05d.ts'), join(tmp, 'i.m3u8')], { stdio: 'inherit' });
     const segments = [...readFileSync(join(tmp, 'i.m3u8'), 'utf8').matchAll(/#EXTINF:([\d.]+)/g)].map((m) => Number(m[1]));
     let peak = 0;
@@ -34,7 +36,7 @@ for (const s of sizes) {
       writeFileSync(join(dir, n + '.ts'), Buffer.concat([c.update(plain), c.final()]));
     }
     const w = Math.round(probe.width * Math.min(s.h, probe.height) / probe.height / 2) * 2;
-    variants.push({ name: s.name, bandwidth: Math.ceil(peak), width: w, height: Math.min(s.h, probe.height), segments });
+    variants.push({ name: s.name, bandwidth: Math.ceil(peak), width: w, height: Math.min(s.h, probe.height), ...(s.screenOnly ? { screenOnly: true } : {}), segments });
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 const manifest = { v: 1, seconds: Math.round(variants[0].segments.reduce((a, b) => a + b, 0)), variants };
