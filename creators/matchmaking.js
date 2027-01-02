@@ -1,8 +1,9 @@
 import { COLLAB_TIERS, assessTrust, normalizeMatchProfile, recommendTier } from './match-core.mjs';
-import { SEED_POLICIES, mergePolicies, termsText, barterOfferFromPolicy } from './property-terms-core.mjs';
-import { recommendDeal } from './rate-guide-core.mjs';
+import { SEED_POLICIES, mergePolicies, termsText, barterOfferFromPolicy, checkStayWindow } from './property-terms-core.mjs';
 import { nichesOf, nicheFit, travelBand, bandLabel } from './strict-match-core.mjs';
 import { PLACES, resolveLocation, proximity, termsFit, creatorQuality, normalizeCreatorAsk, offerText, mapsLink, directionsLink, waLink } from './local-barter-core.mjs';
+
+import { propertyRecommendation, propertySetupChecklist } from './property-match-readiness.mjs';
 
 const CFG={apiKey:'AIzaSyDlrtpzpOb1VEmVSd9tHmu7OpmvwWosYsU',authDomain:'roamwisepro.firebaseapp.com',projectId:'roamwisepro',storageBucket:'roamwisepro.firebasestorage.app',messagingSenderId:'299014744987',appId:'1:299014744987:web:d5c316743e6d7a10904f3e'};
 try { if (!firebase.apps.length) firebase.initializeApp(CFG); } catch (_) {}
@@ -49,12 +50,14 @@ function nearCards(extras,rows){
   const q=creatorQuality(extras.metrics),name=$('#mmName').value.trim(),handle=$('#mmProfile').value.trim();
   const cards=rows.map(p=>{
     const offer=barterOfferFromPolicy(p),prox=proximity(extras.location,offer.location),fit=termsFit(extras.ask,offer.offer,prox.tier);
-    const ask=extras.ask,todo=fit.lines.filter(l=>l.status!=='ok').map(l=>l.text.replace(/^Creator asks /,'You asked for ').replace(/^Creator wants /,'You want ').replace(/; offer is /,'; the offer is '));
+    const profileData=profile(), ask=extras.ask, niche=nicheFit(nichesOf(extras.primaryNiche,($('#mmNiches')&&$('#mmNiches').value)||''),p.needs);
+    const readiness=propertyRecommendation({policy:p,creatorConsent:$('#mmConsent').checked,creatorAutopilot:$('#mmAutopilot').checked,creatorServices:profileData.services,fit,niche,distance:prox,tripDistance:extras.trip?proximity({town:extras.trip.town},offer.location):null,trip:extras.trip,nights:ask.nights,windowOk:extras.trip?checkStayWindow(p,extras.trip.from,ask.nights).ok:false,asOf:new Date().toISOString().slice(0,10)});
+    const todo=fit.lines.filter(l=>l.status!=='ok').map(l=>l.text.replace(/^Creator asks /,'You asked for ').replace(/^Creator wants /,'You want ').replace(/; offer is /,'; the offer is '));
     const text=[`Hi RoamWise, I would like the creator stay at ${p.name}.`,`Me: ${name||'creator'} · ${handle}`,`Based in ${(extras.location.town||'not set').replace(/\b[a-z]/g,m=>m.toUpperCase())}${prox.km!=null?` (about ${prox.roadKm} km by road)`:''}`,`Numbers: ${extras.metrics.followers?extras.metrics.followers.toLocaleString('en-IN')+' followers':''}${q.engagementPct?' · '+q.engagementPct+'% engagement':''}${extras.metrics.avgViews?' · '+extras.metrics.avgViews.toLocaleString('en-IN')+' avg Reel views':''}`,`My ask: stay for ${ask.guests}, ${ask.nights} night${ask.nights>1?'s':''}, ${ask.food==='all'?'all meals':ask.food==='breakfast'?'breakfast':'no meals'}${ask.travel?', travel paid':''}${ask.cashMin?', ₹'+ask.cashMin.toLocaleString('en-IN')+' cash':''}${ask.negotiable?' (open to talk)':''}`,'Dates I can do: '].join('\n');
     const dir=directionsLink(extras.location,offer.location);
-    return `<article class="mm-near-card"><div class="mm-badges"><span class="mm-badge ${prox.tier}">${esc(prox.label)}${prox.km!=null?` · ~${prox.roadKm} km by road`:''}</span><span class="mm-badge ${fit.fit}">${fit.fit==='ready'?'Terms match':fit.fit==='negotiate'?'Talk terms':'Does not fit'}</span><span class="mm-badge">${esc(bandLabel(travelBand(prox.km)))}</span>${(()=>{const nf=nicheFit(nichesOf(extras.primaryNiche,($('#mmNiches')&&$('#mmNiches').value)||''),p.needs);return nf.needs.niches.length?`<span class="mm-badge ${nf.ok?'ready':'no_fit'}">${nf.ok?'Matches what they need: '+esc(nf.matched.join(', ')):'Looking for '+esc(nf.needs.niches.join(' or '))+' creators'}</span>`:'';})()}</div><h3>${esc(p.name)}</h3>${(()=>{const rec=recommendDeal({followers:extras.metrics.followers,grade:q.grade,pkg:offer.package,offer:offer.offer,roomRate:offer.roomRate,cashBudget:offer.cashBudget});return offer.roomRate?`<p class="mm-hint">Fair for your level: ₹${rec.fair.low.toLocaleString('en-IN')}–₹${rec.fair.high.toLocaleString('en-IN')} · this stay is worth about ₹${rec.value.total.toLocaleString('en-IN')}${rec.verdict==='hybrid'?` · the property can add ₹${rec.topUp.toLocaleString('en-IN')}`:''}</p>`:''})()}${offer.instantAccept&&fit.fit==='ready'?'<p class="mm-hint"><b>Pre-agreed by the property:</b> say yes with dates and it is confirmed.</p>':''}<p>${esc(offerText(offer.offer))}${offer.contingentCashUpTo?` Plus up to ₹${offer.contingentCashUpTo.toLocaleString('en-IN')} if guests you bring book and stay.`:''}</p>${todo.length?`<ul>${todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<div class="mm-near-actions">${fit.fit!=='no_fit'?`<a class="wa" target="_blank" rel="noopener" href="${esc(waLink(DESK_WA(),text))}">${fit.fit==='ready'?'Lock this on WhatsApp':'Talk terms on WhatsApp'}</a>`:''}${dir?`<a target="_blank" rel="noopener" href="${esc(dir)}">Route on Google Maps</a>`:''}</div></article>`;
+    return `<article class="mm-near-card"><div class="mm-badges"><span class="mm-badge ${prox.tier}">${esc(prox.label)}${prox.km!=null?` · ~${prox.roadKm} km by road`:''}</span><span class="mm-badge ${readiness.status==='recommendation'?'ready':readiness.status==='not_fit'?'no_fit':'negotiate'}">${esc(readiness.label)}</span><span class="mm-badge">${esc(bandLabel(travelBand(prox.km)))}</span>${(()=>{const nf=nicheFit(nichesOf(extras.primaryNiche,($('#mmNiches')&&$('#mmNiches').value)||''),p.needs);return nf.needs.niches.length?`<span class="mm-badge ${nf.ok?'ready':'no_fit'}">${nf.ok?'Matches what they need: '+esc(nf.matched.join(', ')):'Looking for '+esc(nf.needs.niches.join(' or '))+' creators'}</span>`:'';})()}</div><h3>${esc(p.name)}</h3><p class="mm-hint">${esc(readiness.note)}</p>${[...readiness.conflicts,...readiness.missing].length?`<ul>${[...readiness.conflicts,...readiness.missing].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p>${esc(offerText(offer.offer))}${offer.contingentCashUpTo?` Plus up to ₹${offer.contingentCashUpTo.toLocaleString('en-IN')} if guests you bring book and stay.`:''}</p>${todo.length?`<ul>${todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<div class="mm-near-actions">${readiness.canEnquire?`<a class="wa" target="_blank" rel="noopener" href="${esc(waLink(DESK_WA(),text))}">Ask RoamWise about dates and terms</a>`:''}${dir?`<a target="_blank" rel="noopener" href="${esc(dir)}">Route on Google Maps</a>`:''}</div></article>`;
   });
-  return `<p class="mm-hint">Your grade: <b>${q.grade}</b> (${q.score}/100, self-reported until RoamWise checks your Insights).${q.why.length?' '+esc(q.why.join(', ').replace('for their size','for your size').replace(/^./,m=>m.toUpperCase()))+'.':''}</p><div class="mm-near">${cards.join('')||'<p>No open stays yet. We will message you when one opens near you.</p>'}</div>`;
+  return `<p class="mm-hint">Your grade: <b>${q.grade}</b> (${q.score}/100, self-reported until RoamWise checks your Insights).${q.why.length?' '+esc(q.why.join(', ').replace('for their size','for your size').replace(/^./,m=>m.toUpperCase()))+'.':''}</p><div class="mm-near">${cards.join('')||'<p>No property terms are available yet.</p>'}</div>`;
 }
 async function openPolicies(){
   let override=[];
@@ -72,6 +75,13 @@ function tierCards(){
 }
 
 function resultCard(data){
+  if(role==='property'){
+    const setup=propertySetupChecklist({town:where().town,niches:data.niches,dealModes:values('deal'),hostedNights:data.hostedNights,autopilot:$('#mmAutopilot').checked,consent:$('#mmConsent').checked});
+    $('#matchResult').hidden=false;
+    $('#matchResult').innerHTML=`<div class="mm-result-grid"><div><span class="mm-kicker">PROPERTY SETUP</span><h2>${esc(setup.status)}</h2><p>Choose the collaborations that suit your stay. This is a draft, not a match or a booking.</p>${setup.missing.length?`<ul>${setup.missing.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}</div><div><span class="mm-kicker">NEXT STEPS</span><ol>${setup.next.map(item=>`<li>${esc(item)}</li>`).join('')}</ol></div></div><div class="mm-next"><a href="../partner/join/?source=creator-match">Finish verified property setup →</a></div>`;
+    $('#matchResult').scrollIntoView({behavior:'auto',block:'center'});
+    return;
+  }
   const trust=assessTrust(data),counterpart=role==='creator'?normalizeMatchProfile({role:'property',dealModes:['barter','hybrid'],niches:data.niches,destinations:data.destinations,profileUrl:'https://roamwise.co.in/partner/',hostedNights:2,mealsIncluded:true,maximumCash:5000,accountAgeDays:365},'property'):normalizeMatchProfile({role:'creator',dealModes:['barter','hybrid'],niches:data.niches,destinations:data.destinations,platforms:data.platforms,services:['reel','stories'],profileUrl:'https://instagram.com/roamwise',accountAgeDays:365},'creator');
   const tier=role==='creator'?recommendTier(counterpart,data):recommendTier(data,counterpart);
   const score=Math.max(58,92-trust.riskScore);
@@ -103,7 +113,7 @@ async function saveVerifiedProfile(data){
 }
 
 function propertyDraft(data){
-  sessionStorage.setItem('rwMatchDraft',JSON.stringify({ownerName:$('#mmName').value.trim(),propertyName:$('#mmPropertyName').value.trim(),email:$('#mmEmail').value.trim(),phone:$('#mmPhone').value.trim(),website:data.profileUrl,city:data.destinations[0]||'',destinations:data.destinations,niches:data.niches,matchProfile:data,barter:barterExtras()}));
+  sessionStorage.setItem('rwMatchDraft',JSON.stringify({ownerName:$('#mmName').value.trim(),propertyName:$('#mmPropertyName').value.trim(),email:$('#mmEmail').value.trim(),phone:$('#mmPhone').value.trim(),website:data.profileUrl,city:where().town||data.destinations[0]||'',destinations:data.destinations,niches:data.niches,matchProfile:data,barter:barterExtras()}));
 }
 
 $('#matchForm').addEventListener('submit',async event=>{
@@ -116,7 +126,7 @@ $('#matchForm').addEventListener('submit',async event=>{
   const data=profile(),button=$('#mmSubmit');if(role==='creator')renderNearYou(barterExtras()).catch(()=>{});button.disabled=true;button.textContent='Saving…';
   try{
     if(role==='creator'){await submitCreator(data);await saveVerifiedProfile(data).catch(()=>null);message('Creator profile received. RoamWise will verify it before sending matches.');resultCard(data);}
-    else{propertyDraft(data);await saveVerifiedProfile(data).catch(()=>null);message('Preferences saved on this device. Finish the verified property application next.');resultCard(data);setTimeout(()=>{location.href='../partner/join/?source=creator-match';},2200);}
+    else{propertyDraft(data);message('Preferences saved on this device. Finish the verified property application when ready.');resultCard(data);}
   }catch(error){
     message('Could not save online. Opening an email fallback with the same details…',true);
     const body=`RoamWise ${role} match application\n\nName: ${name}\nEmail: ${email}\nProfile: ${url}\nModes: ${data.dealModes.join(', ')}\nDestinations: ${data.destinations.join(', ')}`;
@@ -135,7 +145,7 @@ tierCards();setRole(role);
 async function renderOpenNow(){
   const host=$('#openNowList');if(!host)return;
   const rows=await openPolicies(),me=where();
-  const label={open:'Open',pending:'Coming soon',closed:'Not right now'};
+  const label={open:'Terms offered · check dates',pending:'Coming soon',closed:'Not right now'};
   const dist=p=>{const loc=barterOfferFromPolicy(p).location;return me.known?proximity(me,loc):null;};
   const sorted=rows.map(p=>({p,d:dist(p)})).sort((a,b)=>(a.p.status==='open'?0:1)-(b.p.status==='open'?0:1)||((a.d&&a.d.km)??1e9)-((b.d&&b.d.km)??1e9));
   host.innerHTML=sorted.map(({p,d})=>{const loc=barterOfferFromPolicy(p).location,map=mapsLink(loc.lat!=null?loc:(p.location.town||''));return`<article class="mm-tier"><span class="mm-kicker">${esc(label[p.status]||'').toUpperCase()}${d&&d.km!=null?' · ~'+d.roadKm+' KM FROM YOU':''}</span><b>${esc(p.name||p.propertyId)}</b><p>${p.status==='open'?esc(termsText(p)):p.status==='pending'?'We are confirming creator terms with the owner. Apply and we will tell you when they open.':'This property is not taking creator collaborations right now.'}</p>${p.location.town&&map?`<p><a href="${esc(map)}" target="_blank" rel="noopener">📍 ${esc(p.location.town)} on Google Maps</a></p>`:''}</article>`;}).join('')||'<p>No properties are open to creators yet.</p>';
