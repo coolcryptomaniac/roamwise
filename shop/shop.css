@@ -128,6 +128,13 @@ main{max-width:1200px;margin:0 auto;padding:16px}
 .qty button{width:40px;height:40px;background:none;border:0;color:var(--t1);font-size:20px;cursor:pointer}
 .qty output{min-width:28px;text-align:center;font-weight:800}
 .pv-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* 31 Dec 2026: on phones the product sheet opens on the photo, so Buy now / Add to bag sat below the fold.
+   Pin them to the bottom of the sheet (Myntra/Flipkart pattern) until the shopper scrolls to them. */
+#pv-buy.needs-size{opacity:.8}
+#pv .tiny a{color:var(--gold)}
+.sizes.nudge button:not([disabled]){animation:nudge .6s ease 2;border-color:var(--gold)}
+@keyframes nudge{30%{transform:translateY(-3px)}60%{transform:translateY(1px)}}
+@media(max-width:759px){#pv .pv-body{display:contents}#pv .pv-actions{position:sticky;bottom:-20px;z-index:3;margin:0 -20px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--line)}}
 
 /* bag / checkout */
 .lines{list-style:none;padding:0;margin:10px 0;display:grid;gap:10px}

@@ -69,7 +69,12 @@ test('product sheet: pick a size, add to bag (kept on this device), and the bag 
   d.querySelector('[data-product-id="auto-20261130-rave-to-hell--hd"] .ph').click();
   assert.equal(d.getElementById('pv').hidden, false);
   assert.equal(d.getElementById('pv-name').textContent, 'Rave to Hell');
-  assert.equal(d.getElementById('pv-buy').disabled, true, 'size first');
+  assert.ok(d.getElementById('pv-buy').classList.contains('needs-size'), 'size first');
+  assert.equal(d.getElementById('pv-add').disabled, true, 'size first');
+  d.getElementById('pv-buy').click();
+  assert.equal(d.getElementById('pv').hidden, false, 'without a size, Buy now points at the sizes instead of buying');
+  assert.ok(d.getElementById('pv-sizes').classList.contains('nudge'));
+  assert.equal(JSON.parse(w.localStorage.getItem('rwShopBag') || '[]').length, 0, 'nothing added without a size');
   d.querySelector('#pv-sizes [data-variant="black-m"]').click();
   d.getElementById('pv-plus').click();
   assert.match(d.getElementById('pv-buy').textContent, /₹3,998/);
@@ -176,4 +181,25 @@ test('product sheet: offers go in their own box, the + quantity button stays a b
   assert.equal(d.querySelectorAll('#pv-extras .offers li').length, 4);
   assert.equal(d.querySelectorAll('[id="pv-extras"], [id="pv-plus"]').length, 2, 'ids are unique');
   dom.window.close();
+});
+
+test('a search typed inside a category falls back to the whole shop and says so (31 Dec 2026)', async () => {
+  const { dom, d } = setup(); await tick();
+  d.querySelector('#cats [data-cat="mugs"]').click();
+  d.getElementById('q').value = 'hoodie'; d.getElementById('q').dispatchEvent(new dom.window.Event('input')); await new Promise((r) => setTimeout(r, 200));
+  const ids = [...d.querySelectorAll('#grid .card')].map((c) => c.dataset.productId);
+  assert.ok(ids.includes('auto-20261130-rave-to-hell--hd'), 'the hoodie is found although Mugs is the chosen chip');
+  assert.equal(d.getElementById('empty').hidden, true, 'no "Nothing matches" page');
+  assert.match(d.getElementById('all-h').textContent, /“hoodie” in the whole shop \(none in Mugs & bottles\)/);
+  d.getElementById('q').value = 'mug'; d.getElementById('q').dispatchEvent(new dom.window.Event('input')); await new Promise((r) => setTimeout(r, 200));
+  assert.doesNotMatch(d.getElementById('all-h').textContent, /whole shop/, 'a match inside the chip stays inside the chip');
+  d.getElementById('q').value = 'zzzz'; d.getElementById('q').dispatchEvent(new dom.window.Event('input')); await new Promise((r) => setTimeout(r, 200));
+  assert.equal(d.getElementById('empty').hidden, false, 'nothing anywhere still shows the empty state');
+  dom.window.close();
+});
+
+test('product sheet tells shoppers about the free replacement for damaged or misprinted items', () => {
+  const html = fs.readFileSync(path.join(root, 'shop/index.html'), 'utf8');
+  assert.match(html, /href="\/refund-policy.html">Free replacement<\/a> if it arrives damaged or misprinted \(tell us within 7 days\)/);
+  assert.match(fs.readFileSync(path.join(root, 'refund-policy.html'), 'utf8'), /print defect or damage in transit[^.]*within 7 days of delivery/, 'the promise matches the policy');
 });
