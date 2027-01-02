@@ -1580,6 +1580,42 @@ service cloud.firestore {
     // The important change from v3: a verified user may CLAIM an identity, but only
     // an admin can set registered:true/status:'active'. Creator Studio gates on that.
 
+    // Private creator account-control challenge. This is NOT identity/KYC, a referral,
+    // a public badge or a payment authorization. Firebase email verification is separate.
+    match /creatorVerification/{uid} {
+      function verifiedOwner() {
+        return isSelf(uid) && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/creatorAccounts/$(uid))
+          && get(/databases/$(database)/documents/creatorAccounts/$(uid)).data.email == request.auth.token.email;
+      }
+      function publicProfileLink(d) {
+        return d.profile is string && d.profile.size() <= 300
+          && ((d.platform == 'instagram' && d.profile.matches('^https://www[.]instagram[.]com/[A-Za-z0-9._]{1,30}/$'))
+           || (d.platform == 'youtube' && d.profile.matches('^https://www[.]youtube[.]com/(@[A-Za-z0-9._-]{3,100}|channel/UC[A-Za-z0-9_-]{22})$'))
+           || (d.platform == 'portfolio' && d.profile.matches('^https://[A-Za-z0-9.-]+/[A-Za-z0-9/_~.-]*$')));
+      }
+      allow get: if verifiedOwner() || isAdmin();
+      allow list: if isAdmin();
+      allow create: if verifiedOwner()
+        && request.resource.data.keys().hasOnly(['platform','profile','code','consent','status','createdAt'])
+        && publicProfileLink(request.resource.data)
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^RW-[A-F0-9]{24}$')
+        && request.resource.data.consent == true
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','reviewedBy'])
+        && request.resource.data.status in ['ownership-confirmed','not-confirmed']
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.reviewedBy == request.auth.uid
+        && (request.resource.data.status == 'not-confirmed'
+          || request.time < resource.data.createdAt + duration.value(24,'h'));
+      // Creator may withdraw/delete this evidence; no automatic publishing.
+      allow delete: if verifiedOwner() || isAdmin();
+    }
+
     match /creatorAccounts/{uid} {
       allow read: if isSelf(uid) || isAdmin();
 

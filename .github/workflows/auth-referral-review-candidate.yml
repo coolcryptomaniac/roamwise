@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Install isolated emulator and rule-test libraries
         run: npm install --no-save firebase-tools firebase @firebase/rules-unit-testing
       - name: Verify real Firestore allow/deny behavior in isolated demo emulator

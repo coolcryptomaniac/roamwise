@@ -170,7 +170,7 @@ function mount() {
   const dash = $('#caDash'); if (!dash || dash.hidden || $('#rsPanel')) return !!$('#rsPanel');
   const s = document.createElement('section'); s.className = 'ca-panel'; s.id = 'rsPanel';
   s.innerHTML = `<div class="ca-head"><div><small>ALL APPLICATIONS</small><h2>Creator roster</h2><p id="rsCounts">Loading…</p></div>
-    <div class="ca-actions"><button class="ca-action secondary" id="rsReload" type="button">↻ Reload</button><button class="ca-action secondary" id="rsCsv" type="button">Download CSV</button></div></div>
+    <div class="ca-actions"><a class="ca-action secondary" href="verification.html">Review ownership claims</a><button class="ca-action secondary" id="rsReload" type="button">↻ Reload</button><button class="ca-action secondary" id="rsCsv" type="button">Download CSV</button></div></div>
     <div id="rsErr"></div><div id="rsAlerts"></div><div id="rsNeeds"></div>
     <div class="ca-actions" style="margin:10px 0"><input id="rsSearch" type="search" placeholder="Search name, email, phone, town" aria-label="Search creators" style="min-width:220px;padding:9px 11px">
     <select id="rsFilter" aria-label="Filter"><option value="all">All</option><option value="send">Ready to offer</option><option value="review">Need a check</option><option value="band:local">Local (up to 150 km)</option><option value="band:far">Far (150 to 500 km)</option><option value="band:very_far">Very far (over 500 km)</option><option value="fits">Fits a property's needs</option>${TIERS.slice().reverse().map((t) => `<option value="tier:${t}">Rating: ${TIER_INFO[t].name}</option>`).join('')}${STAGES.map((x) => `<option value="${x}">Stage: ${x}</option>`).join('')}</select></div>
