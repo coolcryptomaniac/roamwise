@@ -41,7 +41,7 @@ export function explainCommerceArgs(name,args){
  return 'Unknown tool.';
 }
 export function validateCommerceArgs(name,args){
- if(name==='browse_roamwise_shop')return allowedExact(args,['q','limit'])&&(args.q===undefined||(typeof args.q==='string'&&args.q.length<=60))&&(args.limit===undefined||(Number.isInteger(args.limit)&&args.limit>=1&&args.limit<=24));
+ if(name==='browse_roamwise_shop')return allowedExact(args,['q','maxPricePaise','limit','offset'])&&(args.q===undefined||(typeof args.q==='string'&&args.q.length<=120))&&(args.maxPricePaise===undefined||(Number.isSafeInteger(args.maxPricePaise)&&args.maxPricePaise>0))&&(args.limit===undefined||(Number.isInteger(args.limit)&&args.limit>=1&&args.limit<=24))&&(args.offset===undefined||(Number.isInteger(args.offset)&&args.offset>=0&&args.offset<=10000));
  if(name==='quote_roamwise_stay'){
   if(!allowedExact(args,['listingId','checkin','checkout','paymentType']))return false;
   if(!Object.hasOwn(STAYS,args.listingId)||!dateOk(args.checkin)||!dateOk(args.checkout)||args.checkout<=args.checkin)return false;
@@ -71,16 +71,17 @@ export async function runCommercePreview(name,args,env,deps={}){
    const res=await deps.shopCatalogue(new Request('https://api.roamwise.co.in/shop/catalogue'),env);
    if(!res.ok)return {ok:false,error:'shop_unavailable'};
    const data=await res.json();
-   const want=String(args.q||'').toLocaleLowerCase('en').split(/\s+/).filter(w=>w.length>1);
-   const max=args.limit||8;
-   const all=Array.isArray(data.products)?data.products.filter(p=>!want.length||want.some(w=>String((p.name||'')+' '+(p.type||'')+' '+(p.description||'')).toLocaleLowerCase('en').includes(w))):[];
-   const products=all.length?all.slice(0,max).filter(p=>typeof p.id==='string'&&ID.test(p.id)).map(p=>({
+   const words=String(args.q||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/).filter(Boolean);
+   const aliases={hoodies:'hoodie',tees:'tee',tshirts:'tee',tshirt:'tee',mugs:'mug',gifts:'gift',pahadi:'pahad',kumaoni:'kumaon',posters:'poster'};
+   const candidates=(Array.isArray(data.products)?data.products:[]).filter(p=>p&&typeof p.id==='string'&&ID.test(p.id)&&Number.isSafeInteger(p.pricePaise)&&p.pricePaise>0&&Array.isArray(p.variants)&&p.variants.length&&(!args.maxPricePaise||p.pricePaise<=args.maxPricePaise)).filter(p=>{const hay=[p.name,p.type,p.description,p.collection].join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ');return words.every(w=>hay.includes(aliases[w]||w));});
+   const offset=args.offset||0,limit=args.limit||8;
+   const products=candidates.slice(offset,offset+limit).map(p=>({
     id:p.id,name:p.name,description:p.description,type:p.type,image_url:p.image,pricePaise:safeAmount(p.pricePaise),currency:'INR',
-    variants:(Array.isArray(p.variants)?p.variants:[]).slice(0,40).map(v=>({id:v.id,label:v.label})),variant_count:Array.isArray(p.variants)?p.variants.length:0,
-    maxQty:p.maxQty||1,url:SITE+'/shop/',
+    variants:(Array.isArray(p.variants)?p.variants:[]).slice(0,100).map(v=>({id:v.id,label:v.label})),variant_count:Array.isArray(p.variants)?p.variants.length:0,
+    maxQty:Math.min(10,p.maxQty||1),url:SITE+'/shop/?buy='+encodeURIComponent(p.id),
     price_verified:false,stock_verified:false,requiresFreshQuote:true
-   })):[];
-   return {ok:true,total_matching:all.length,showing:products.length,more:all.length>products.length?'Ask with q (for example hoodie, book, kids, mug) or a higher limit to see more.':undefined,products,checkoutOpen:data.checkoutOpen===true,cards:products.map(p=>({
+   }));
+   return {ok:true,products,totalMatches:candidates.length,total_matching:candidates.length,showing:products.length,nextOffset:offset+limit<candidates.length?offset+limit:null,more:offset+limit<candidates.length?'Ask with q (for example hoodie, book, kids, mug), a higher limit or the next offset to see more.':undefined,checkoutOpen:data.checkoutOpen===true,cards:products.map(p=>({
     id:p.id,title:p.name,subtitle:p.type,description:p.description,category:'product',image_url:p.image_url,
     url:p.url,price_text:p.pricePaise===null?'Check price':'₹'+(p.pricePaise/100).toLocaleString('en-IN'),
     variants:p.variants,maxQty:p.maxQty,stock_verified:false
@@ -127,14 +128,14 @@ export async function runCommercePreview(name,args,env,deps={}){
  return {
    ok:true,quote:{currency:'INR',totalPaise:total,shippingPaise:shipping,subtotalPaise:safeAmount(q.subtotalPaise),
     lines:Array.isArray(q.lines)?q.lines.slice(0,8).map(x=>({id:x.id,name:x.name,variant:x.variant,qty:x.qty})):[]},
-   pageUrl:SITE+'/shop/',
+   pageUrl:args.items.length===1?SITE+'/shop/?buy='+encodeURIComponent(args.items[0].id)+'&variant='+encodeURIComponent(args.items[0].variant)+'&qty='+args.items[0].qty:SITE+'/shop/',
    paymentMethods:{cashfree:q.methods?.cashfree===true,upi:q.methods?.upi===true},
    stockVerified:false,orderCreated:false,paymentStarted:false,paymentConfirmed:false,userApprovalRequired:true,
    disclaimer:'Shipping and retail amounts were computed by RoamWise. Production/stock and delivery require checkout validation; no payment has been made.'
  };
 }
 export const COMMERCE_TOOLS=[
- {name:'browse_roamwise_shop',title:'Browse RoamWise products',description:'Browse RoamWise merchandise (Himalayan-design apparel, mugs, caps, books) with prices and size/colour variants. Filter with q, e.g. "hoodie", "kids", "book". No stock or purchase is guaranteed.',inputSchema:{type:'object',properties:{q:{type:'string',maxLength:60,description:'Optional product filter, e.g. hoodie, tee, kids, mug, book'},limit:{type:'integer',minimum:1,maximum:24,default:8}},additionalProperties:false}},
+ {name:'browse_roamwise_shop',title:'Browse RoamWise products',description:'Browse RoamWise merchandise (Pahadi graphic tees, hoodies, mugs, caps, totes, books, mountain gifts and wall art) with prices and size/colour variants. Filter with concise keywords (q) and a maximum item price in paise; page with offset. Returns actual catalogue products and merchant product links; no stock or purchase is guaranteed.',inputSchema:{type:'object',properties:{q:{type:'string',maxLength:120,description:'Concise product keywords, e.g. hoodie, kids, mug, book, monkey tee'},maxPricePaise:{type:'integer',minimum:1,description:'Maximum item price in INR paise; excludes delivery'},limit:{type:'integer',minimum:1,maximum:24,default:8},offset:{type:'integer',minimum:0,maximum:10000}},additionalProperties:false}},
  {name:'quote_roamwise_stay',title:'Check a RoamWise stay booking advance',description:'Get the refundable booking advance RoamWise collects for a listed stay on chosen dates, plus the full total when the server has one, and the stay\'s page on roamwise.co.in. Does not check availability, hold a room or confirm a booking.',inputSchema:{type:'object',properties:{
   listingId:{type:'string',enum:Object.keys(STAYS)},checkin:{type:'string',format:'date'},checkout:{type:'string',format:'date'},paymentType:{type:'string',enum:['advance','full']}
  },required:['listingId','checkin','checkout'],additionalProperties:false}},

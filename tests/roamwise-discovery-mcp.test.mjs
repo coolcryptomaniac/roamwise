@@ -78,7 +78,9 @@ test('MCP Apps resource exposes a licensed-image safe swipeable view',async()=>{
  const search=list.result.tools.find(t=>t.name==='search_roamwise');
  assert.match(search._meta.ui.resourceUri,/^ui:\/\/roamwise-discovery\//);
  const resources=await (await call('resources/list')).json();
- assert.equal(resources.result.resources.length,1);
+ assert.equal(resources.result.resources.length,2);
+ assert.match(resources.result.resources[0].uri,/cards-v3/);
+ assert.match(resources.result.resources[1].uri,/cards-v2/);
  const read=await (await call('resources/read',{uri:resources.result.resources[0].uri})).json();
  const file=read.result.contents[0];
  assert.equal(file.mimeType,'text/html;profile=mcp-app');
