@@ -1,4 +1,4 @@
-/* /media-shop/cinema/ : packs, sign-in before payment, and the buyer's own titles. Prices and access come from the server
+/* /lauhmukut/ : packs, sign-in before payment, and the buyer's own titles. Prices and access come from the server
  * (worker/handlers/cinema.js); this page never sends a price. Server text is set with textContent only. */
 (function () {
   'use strict';
@@ -8,6 +8,7 @@
   var inr = function (p) { return '₹' + (p / 100).toLocaleString('en-IN'); };
   var when = function (iso) { return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   var ID_RE = /^RWC-[A-HJKMNP-Z2-9]{12}$/;
+  var extras = window.RWCinemaExtras.start({ $: $, el: el, api: API });
   var auth = null, user = null, cat = null, pick = null, busy = false;
 
   function token() { return user ? user.getIdToken() : Promise.reject(new Error('signed out')); }
@@ -59,26 +60,31 @@
     return fetch(API + '/cinema/reviews').then(function (r) { return r.json(); }).then(function (d) {
       $('revSum').textContent = d.count ? d.average + ' out of 5 from ' + d.count + (d.count === 1 ? ' viewer' : ' viewers') : 'No reviews yet. Be the first after you watch.';
       var box = $('revList'); box.replaceChildren();
-      (d.reviews || []).forEach(function (r) { var it = el('div', 'item'), t = el('div'); var h = el('p', '', stars(r.stars) + '  ' + r.name); h.setAttribute('aria-label', r.stars + ' out of 5, ' + r.name); t.append(h); if (r.text) t.append(el('p', 'muted', r.text)); it.append(t); box.append(it); });
+      (d.reviews || []).forEach(function (r) { var it = el('div', 'item'), t = el('div'); var h = el('p', '', stars(r.stars) + '  ' + r.name); h.setAttribute('aria-label', r.stars + ' out of 5, ' + r.name); t.append(h); if (r.text) t.append(el('p', 'muted', r.text)); window.RWCinemaExtras.showMedia(t, r, API); it.append(t); box.append(it); });
     }).catch(function () { $('revSum').textContent = 'Reviews could not load.'; });
   }
   function notice(t) { $('notice').textContent = t || ''; $('notice').hidden = !t; }
   function err(t) { $('err').textContent = t || ''; }
+  /* The day after (or on) an ISO time, in India, such as "1 Feb". */
+  function day(iso, plus) { return new Date(Date.parse(iso) + (plus || 0) * 86400000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }); }
   function span(h) { return h >= 8760 ? 'open for 1 year' : 'open for ' + h + ' hours'; }
 
   function drawPacks() {
     var box = $('packs'); box.replaceChildren();
     $('logline').textContent = cat.title.logline; $('meta').textContent = cat.title.language + '. ' + cat.title.credit;
-    if (cat.festEndsAt && cat.open && cat.packs.some(function (p) { return p.ready; })) { $('fest').textContent = 'Launch prices until ' + when(cat.festEndsAt) + '.'; $('fest').hidden = false; }
+    if (cat.festEndsAt && cat.open && !cat.preorder && cat.packs.some(function (p) { return p.sellable; })) { $('fest').textContent = 'Launch prices until ' + when(cat.festEndsAt) + '.'; $('fest').hidden = false; }
+    $('intl').hidden = !cat.international;
+    if (cat.preorder) { $('preNote').textContent = 'Pre-order and your film opens at the premiere, ' + when(cat.premiereAt) + '. If it has not opened within ' + cat.refundDays + ' days of that date, you get a full refund.'; $('preNote').hidden = false; }
     cat.packs.forEach(function (p) {
-      var can = cat.open && p.ready, c = el('article', 'pack'); c.id = 'pack-' + p.id;
+      var can = cat.open && p.sellable, pre = p.pricePaise < p.launchPaise, c = el('article', 'pack'); c.id = 'pack-' + p.id;
       c.append(el('h3', '', p.label));
-      /* No price until it can really be bought: the launch price could end before then. */
-      var pr = el('p', can ? 'price' : 'muted', can ? inr(p.pricePaise) : 'Price shown on release day'); pr.style.margin = 0;
-      if (can && p.laterPaise > p.pricePaise) pr.append(el('small', '', inr(p.laterPaise) + ' afterwards'));
+      /* While a pack is not on sale the price is shown as information only: launch prices, and the pre-order price if one applies. */
+      var pr = el('p', 'price', inr(p.pricePaise)); pr.style.margin = 0;
+      if (pre) pr.append(el('small', 'pre', 'Pre-order price, ' + Math.round((1 - p.pricePaise / p.launchPaise) * 100) + '% off'), el('small', '', inr(p.launchPaise) + ' from the premiere' + (p.laterPaise > p.launchPaise ? ', ' + inr(p.laterPaise) + ' from ' + day(cat.festEndsAt, 1) : '')));
+      else if (p.laterPaise > p.pricePaise) pr.append(el('small', '', inr(p.laterPaise) + ' afterwards'));
       var ul = el('ul'); p.items.forEach(function (i) { ul.append(el('li', '', i.kind === 'call' ? i.label + ', to be booked within 90 days' : i.label + ', ' + span(i.hours))); });
       if (p.limited) ul.append(el('li', '', 'Only a few each month, so every call gets full attention.'));
-      var b = el('button', 'btn', can ? 'Get this' : 'Coming soon'); b.type = 'button'; b.disabled = !can; b.setAttribute('aria-label', b.textContent + ': ' + p.label);
+      var b = el('button', 'btn', can ? (pre ? 'Pre-order' : 'Get this') : cat.preorder ? 'Opens soon' : 'Coming soon'); b.type = 'button'; b.disabled = !can; b.setAttribute('aria-label', b.textContent + ': ' + p.label);
       b.onclick = function () { choose(p); };
       c.append(pr, ul, b); box.append(c);
     });
@@ -150,8 +156,8 @@
   };
   $('revForm').onsubmit = function (e) {
     e.preventDefault(); var pickd = document.querySelector('input[name=stars]:checked'); $('revSend').disabled = true; $('revMsg').textContent = '';
-    api('/cinema/review', { stars: Number(pickd ? pickd.value : 0), text: $('revText').value }).then(function (r) { $('revMsg').textContent = r.body.message || 'Could not post the review. Please try again.'; if (r.ok) drawReviews(); })
-      .catch(function () { $('revMsg').textContent = 'Could not post the review. Please try again.'; }).then(function () { $('revSend').disabled = false; });
+    extras.upload(token, function (t) { $('revMsg').textContent = t; }).then(function (media) { return api('/cinema/review', { stars: Number(pickd ? pickd.value : 0), text: $('revText').value, media: media }); }).then(function (r) { $('revMsg').textContent = r.body.message || 'Could not post the review. Please try again.'; if (r.ok) { extras.clear(); drawReviews(); } })
+      .catch(function (x) { $('revMsg').textContent = (x && x.shown) || 'Could not post the review. Please try again.'; }).then(function () { $('revSend').disabled = false; });
   };
   $('callForm').onsubmit = function (e) {
     e.preventDefault(); $('callSend').disabled = true; $('callMsg').textContent = '';
@@ -160,8 +166,8 @@
   };
   drawReviews();
   api('/cinema/catalogue').then(function (r) { if (!r.ok) throw new Error('x'); cat = r.body; drawPacks(); countdown(cat.premiereAt);
-    var low = cat.packs.filter(function (p) { return cat.open && p.ready; }).map(function (p) { return p.pricePaise; }).sort(function (x, y) { return x - y; })[0];
-    $('buybarPrice').textContent = low ? 'Lauh-Mukut · from ' + inr(low) : 'Lauh-Mukut · coming soon'; $('buybarBtn').textContent = low ? 'Get ticket' : 'See tickets'; if (/^[a-z0-9.]+@roamwise\.co\.in$/.test(cat.enquiries || '')) { $('enq').textContent = cat.enquiries; $('enq').href = 'mailto:' + cat.enquiries; } }).catch(function () { $('packs').replaceChildren(el('p', 'muted', 'The cinema could not load. Please try again shortly.')); });
+    var low = cat.packs.filter(function (p) { return cat.open && p.sellable; }).map(function (p) { return p.pricePaise; }).sort(function (x, y) { return x - y; })[0];
+    $('buybarPrice').textContent = low ? 'Lauh-Mukut · ' + (cat.preorder ? 'pre-order from ' : 'from ') + inr(low) : 'Lauh-Mukut · coming soon'; $('buybarBtn').textContent = low ? 'Get ticket' : 'See tickets'; if (/^[a-z0-9.]+@roamwise\.co\.in$/.test(cat.enquiries || '')) { $('enq').textContent = cat.enquiries; $('enq').href = 'mailto:' + cat.enquiries; } }).catch(function () { $('packs').replaceChildren(el('p', 'muted', 'The cinema could not load. Please try again shortly.')); });
   var back = new URLSearchParams(location.search).get('order_id');
   if (!ID_RE.test(back || '')) back = null;
   if (back) notice('Sign in with the account you paid from to open your purchase.');

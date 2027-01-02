@@ -37,6 +37,7 @@ const OUT = path.join(ROOT, 'sitemap.xml');
 // should be publicly indexable is outside this task's scope.
 const TOP_LEVEL_URLS = [
   `${SITE}/`,
+  `${SITE}/lauhmukut/`,
   // Hand-added to sitemap.xml after this script was written; carried here so --check passes again.
   `${SITE}/stays/almora/`,
   `${SITE}/vibe/`,

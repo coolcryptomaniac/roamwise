@@ -1,5 +1,5 @@
 /* ============================================================================
-   worker/handlers/cinema.js — paid films on our own Cloudflare storage (rules: lib/cinema-core.js, guide: media-shop/cinema/LAUNCH.md)
+   worker/handlers/cinema.js — paid films on our own Cloudflare storage (rules: lib/cinema-core.js, guide: lauhmukut/LAUNCH.md)
    ============================================================================
    GET  /cinema/catalogue                      public: title, packs, price now and later, what is ready
    POST /cinema/order        {pack,name,phone}  signed in → Cashfree payment session. The order belongs to that account.
@@ -11,7 +11,10 @@
    GET  /cinema/key/<asset>/<variant>/<n>?sid= the unlocking key: needs the buyer's own sign-in, valid access, active screen
    GET  /cinema/notes                          prompts text stamped with the buyer's email
    GET  /cinema/reviews                        public: published reviews, count and average
-   POST /cinema/review       {stars,text}      signed in, buyers of the film only; one per account (sending again replaces it)
+   POST /cinema/review       {stars,text,media} signed in, buyers of the film only; one per account (sending again replaces it)
+   PUT  /cinema/review/media                   signed in, buyers only: one raw photo (5 MB) or clip (80 MB); returns its key for the review
+   GET  /cinema/review/media/<file>[?t=]       a review's photo or clip: public once the review is approved, else an admin's signed link
+   GET|POST /cinema/admin/reviews              admins: every review; {id,status} publishes or hides one (page: /admin/cinema/)
    POST /cinema/redeem       {code,name}       signed in: a group pass code (cinemaPasses/<CODE>) gives the film once per account, up to the code's cap
    POST /cinema/call         {times,topic}     signed in, holders of the private-call pack; one request per paid order
    POST /cinema/cashfree/webhook               signature-checked, then re-verified with Cashfree
@@ -26,14 +29,18 @@ import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
 import { hex, normalisePhone } from '../lib/music-core.js';
+import { sniffImage, sniffVideo } from './partner-media.js';
 import {
-  ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, PREMIERE_AT, TITLE, accessFrom, assetById, callRequest, everBought, limitedSold,
-  masterPlaylist, newCinemaOrderId, packById, passCode, passUsable, pricePaise, reviewCheck, reviewName, reviewSummary, segmentKey, stampNotes, validManifest, variantPlaylist,
+  ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, PREMIERE_AT, TITLE, PREORDER_REFUND_DAYS, REVIEW_KEY_RE, REVIEW_MEDIA, accessFrom, assetById, buyerPhone, callRequest, everBought, limitedSold,
+  masterPlaylist, newCinemaOrderId, packById, passCode, passUsable, pricePaise, reviewCheck, reviewMedia, reviewName, reviewSummary, segmentKey, sellable, stampNotes, validManifest, variantPlaylist,
 } from '../lib/cinema-core.js';
 
 const API = 'https://roamwise-api.founder-f53.workers.dev';
-const PAGE = 'https://roamwise.co.in/media-shop/cinema/';
+const PAGE = 'https://roamwise.co.in/lauhmukut/';
 const LINK_MS = 6 * 3600000;
+const MEDIA_TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+/* R2 needs to know the length of a stream; Node (tests) has no FixedLengthStream, so a plain pass-through stands in there. */
+const FixedLength = typeof FixedLengthStream === 'function' ? FixedLengthStream : class { constructor() { return new TransformStream(); } };
 const isLive = (env) => String(env.CASHFREE_ENV || 'sandbox').toLowerCase() === 'live';
 const cfUrl = (env, p) => (isLive(env) ? 'https://api.cashfree.com' : 'https://sandbox.cashfree.com') + p;
 const cfHeaders = (env, extra) => ({ 'content-type': 'application/json', 'x-api-version': env.CASHFREE_API_VERSION || '2026-01-01', 'x-client-id': env.CASHFREE_APP_ID, 'x-client-secret': env.CASHFREE_SECRET_KEY, ...extra });
@@ -102,28 +109,29 @@ export function createCinemaHandler(overrides) {
     const t = Date.parse((c && c.premiereAt) || ''); return Number.isFinite(t) ? t : Date.parse(PREMIERE_AT);
   }
   async function catalogue(env) {
-    let open = false, premiereAt = new Date(PREMIERE_AT).toISOString();
-    try { const ctx = await deps.context(env); open = await isOpen(env, ctx); premiereAt = new Date(await opens(env, ctx)).toISOString(); } catch (_) { /* closed */ }
-    const now = deps.now(), have = await readiness(env);
-    const packs = Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, pricePaise: pricePaise(p, now), laterPaise: p.laterPaise, limited: !!p.limited, ready: p.assets.every((a) => have[a]),
+    let open = false, at = Date.parse(PREMIERE_AT), c = null;
+    try { const ctx = await deps.context(env); open = await isOpen(env, ctx); at = await opens(env, ctx); c = await deps.getDoc(env, ctx.t, ctx.p, 'config/cinema'); } catch (_) { /* closed */ }
+    const now = deps.now(), have = await readiness(env), premiereAt = new Date(at).toISOString(), preorders = !!c && c.preorders === true;
+    const packs = Object.entries(PACKS).map(([id, p]) => ({ id, label: p.label, pricePaise: pricePaise(p, now, at), launchPaise: pricePaise(p, now), laterPaise: p.laterPaise, limited: !!p.limited, ready: p.assets.every((a) => have[a]), sellable: sellable(p, have, now, at, preorders),
       items: p.assets.map((a) => ({ id: a, kind: ASSETS[a].kind, label: ASSETS[a].label, hours: ASSETS[a].hours })) }));
-    return new Response(JSON.stringify({ title: TITLE, open, premiereAt, enquiries: ENQUIRY_EMAIL, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', ...CORS } });
+    return new Response(JSON.stringify({ title: TITLE, open, premiereAt, preorder: now < at, refundDays: PREORDER_REFUND_DAYS, international: !!c && c.international === true, enquiries: ENQUIRY_EMAIL, festEndsAt: now <= FEST_ENDS_MS ? new Date(FEST_ENDS_MS).toISOString() : null, packs }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', ...CORS } });
   }
 
   async function order(request, env, ctx, who) {
-    const b = await body(request), pack = packById(b.pack), name = clean(b.name, 80), phone = normalisePhone(b.phone);
+    const b = await body(request), pack = packById(b.pack), name = clean(b.name, 80), phone = buyerPhone(b.phone, normalisePhone);
     if (!pack) return fail(422, 'unknown_pack', 'Choose one of the packs.');
     if (!who.email) return fail(422, 'email_needed', 'Please sign in with an account that has an email address.');
     if (name.length < 2) return fail(422, 'invalid_name', 'Enter your full name.');
-    if (!phone) return fail(422, 'invalid_phone', 'Enter a valid 10-digit Indian mobile number.');
+    if (!phone) return fail(422, 'invalid_phone', 'Enter a 10-digit Indian mobile number, or a number abroad starting with + and the country code.');
     if (!(await isOpen(env, ctx))) return fail(503, 'closed', 'The cinema is not open yet. No payment was taken.');
-    const have = await readiness(env);
-    if (!pack.assets.every((a) => have[a])) return fail(409, 'not_ready', 'This pack is not out yet. No payment was taken.');
-    const now = deps.now(), mine = accessFrom(await ordersOf(env, ctx, who.uid), now, await opens(env, ctx));
+    const [have, at, conf] = await Promise.all([readiness(env), opens(env, ctx), deps.getDoc(env, ctx.t, ctx.p, 'config/cinema')]), now = deps.now();
+    if (phone[0] === '+' && conf.international !== true) return fail(422, 'india_only', 'Payments from outside India are not open yet. Write to ' + ENQUIRY_EMAIL + ' and we will tell you when they are.');
+    if (!sellable(pack, have, now, at, conf.preorders === true)) return fail(409, 'not_ready', 'This pack is not out yet. No payment was taken.');
+    const mine = accessFrom(await ordersOf(env, ctx, who.uid), now, at);
     if (pack.assets.every((a) => mine[a])) return fail(409, 'already_yours', 'You already have this. Press play below.');
     if (pack.limited && limitedSold(await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaOrders', 'pack', b.pack, 300), now) >= CALL_MONTHLY_MAX) return fail(409, 'full', 'All private calls for this month are taken. No payment was taken. Please try again next month.');
-    const id = newCinemaOrderId(deps.randomBytes(12)), at = new Date(now).toISOString(), totalPaise = pricePaise(pack, now);
-    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone, pack: b.pack, label: TITLE.name + ' · ' + pack.label, totalPaise, currency: 'INR', status: 'awaiting_payment', cashfreeOrderId: id, environment: isLive(env) ? 'live' : 'sandbox', createdAt: at, updatedAt: at };
+    const id = newCinemaOrderId(deps.randomBytes(12)), made = new Date(now).toISOString(), totalPaise = pricePaise(pack, now, at);
+    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone, pack: b.pack, label: TITLE.name + ' · ' + pack.label, totalPaise, currency: 'INR', status: 'awaiting_payment', cashfreeOrderId: id, environment: isLive(env) ? 'live' : 'sandbox', ...(now < at ? { preorder: true } : {}), createdAt: made, updatedAt: made };
     if (!(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaOrders', id, doc))) return fail(503, 'not_saved', 'Please try again. No payment was taken.');
     let res, d = {};
     try {
@@ -220,13 +228,80 @@ export function createCinemaHandler(overrides) {
     return new Response(JSON.stringify(sum), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=120', ...CORS } });
   }
   async function review(request, env, ctx, who) {
-    const b = await body(request), r = reviewCheck(b.stars, b.text), orders = await ordersOf(env, ctx, who.uid);
+    const b = await body(request), r = reviewCheck(b.stars, b.text), orders = await ordersOf(env, ctx, who.uid), prefix = await mediaPrefix(who.uid), media = reviewMedia(b.media, prefix);
     if (!r) return fail(422, 'invalid_review', 'Choose 1 to 5 stars.');
+    if (!media) return fail(422, 'invalid_media', 'Add up to ' + REVIEW_MEDIA.photos + ' photos and one video.');
     if (!everBought(orders, TITLE.id)) return fail(403, 'buyers_only', 'Only people who bought the film can review it.');
-    const paid = orders.filter((o) => o.status === 'paid').sort((x, y) => String(y.paidAt).localeCompare(String(x.paidAt)))[0];
-    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + encodeURIComponent(who.uid), { uid: who.uid, name: reviewName(paid && paid.name), stars: r.stars, text: r.text, status: r.status, at: new Date(deps.now()).toISOString() });
+    const stored = media.length || env.RECORDS.list ? await myFiles(env, prefix) : [];
+    if (!media.every((k) => stored.some((f) => f.key === k))) return fail(409, 'media_missing', 'A photo or video did not finish uploading. Please add it again.');
+    const paid = orders.filter((o) => o.status === 'paid').sort((x, y) => String(y.paidAt).localeCompare(String(x.paidAt)))[0], state = media.length ? 'pending' : r.status;
+    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + encodeURIComponent(who.uid), { uid: who.uid, name: reviewName(paid && paid.name), stars: r.stars, text: r.text, media: media.map((k) => k.slice(15)), status: state, at: new Date(deps.now()).toISOString() });
+    await drop(env, stored.filter((f) => !media.includes(f.key)));
     memo.delete('reviews');
-    return json({ ok: true, status: r.status, message: r.status === 'published' ? 'Thank you. Your review is up.' : 'Thank you. Your review will appear after a quick check.' });
+    return json({ ok: true, status: state, message: state === 'published' ? 'Thank you. Your review is up.' : 'Thank you. Your review will appear after we check it.' });
+  }
+
+  /* ---- Photos and clips with a review: private bucket, hashed account folder, shown only once a person has approved the review. ---- */
+  const MEDIA_BYTES = 'media:cinema-reviews:bytes';
+  const mediaPrefix = async (uid) => 'cinema-reviews/' + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('review|' + uid)))).slice(0, 24) + '/';
+  const myFiles = async (env, prefix) => ((await env.RECORDS.list({ prefix, limit: 50 })).objects || []);
+  const usedBytes = async (env) => Number((env.RW_KV && await env.RW_KV.get(MEDIA_BYTES)) || 0);
+  const addBytes = async (env, n) => { if (env.RW_KV && n) await env.RW_KV.put(MEDIA_BYTES, String(Math.max(0, (await usedBytes(env)) + n))); };
+  async function drop(env, files) { for (const f of files) await env.RECORDS.delete(f.key); await addBytes(env, -files.reduce((n, f) => n + (f.size || 0), 0)); }
+  async function upload(request, env, ctx, who) {
+    const video = /^video\//.test(request.headers.get('content-type') || ''), max = video ? REVIEW_MEDIA.videoBytes : REVIEW_MEDIA.photoBytes, size = Number(request.headers.get('content-length') || 0);
+    const big = () => fail(413, 'too_large', video ? 'Keep the video under 80 MB, about 30 to 60 seconds from a phone.' : 'Each photo must be 5 MB or smaller.');
+    if (!(size > 0) || !request.body) return fail(411, 'no_file', 'Choose a photo or a video.');
+    if (size > max) return big();
+    if (!env.RECORDS || !env.RECORDS.put) return fail(503, 'uploads_closed', 'Uploads are not available right now. You can still post a written review.');
+    if (!everBought(await ordersOf(env, ctx, who.uid), TITLE.id)) return fail(403, 'buyers_only', 'Only people who bought the film can review it.');
+    if (await usedBytes(env) + size > REVIEW_MEDIA.totalBytes) return fail(507, 'uploads_closed', 'Uploads are full right now. You can still post a written review.');
+    /* Files left over from an unfinished try are cleared, so one account can never hold more than two full sets. */
+    const prefix = await mediaPrefix(who.uid), doc = await deps.getDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + encodeURIComponent(who.uid)), live = ((doc && doc.media) || []).map((k) => 'cinema-reviews/' + k);
+    const spare = (await myFiles(env, prefix)).filter((f) => !live.includes(f.key));
+    if (spare.length >= REVIEW_MEDIA.photos + REVIEW_MEDIA.videos) await drop(env, spare.slice().sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded)).slice(0, spare.length - REVIEW_MEDIA.photos - REVIEW_MEDIA.videos + 1));
+    const tmp = prefix + 'tmp-' + hex(deps.randomBytes(12));
+    /* Read the first bytes to learn the real type, then pass the rest through without holding it in memory. */
+    const reader = request.body.getReader(); let head = new Uint8Array(0);
+    while (head.length < 16) { const { value, done } = await reader.read(); if (done) break; const j = new Uint8Array(head.length + value.length); j.set(head); j.set(value, head.length); head = j; }
+    const ext = video ? sniffVideo(head) : sniffImage(head);
+    if (!ext) { await reader.cancel().catch(() => {}); return fail(415, 'bad_type', video ? 'Use an MP4, MOV or WebM video.' : 'Use a JPG, PNG or WebP photo.'); }
+    const key = prefix + (video ? 'v-' : 'p-') + tmp.slice(-24) + '.' + ext, fixed = new FixedLength(size);
+    const pump = (async () => { const w = fixed.writable.getWriter(); try { await w.write(head); for (;;) { const { value, done } = await reader.read(); if (done) break; await w.write(value); } await w.close(); } catch (e) { await w.abort(e).catch(() => {}); throw e; } })();
+    try { await Promise.all([env.RECORDS.put(key, fixed.readable, { httpMetadata: { contentType: MEDIA_TYPE[ext] } }), pump]); } catch (_) { return fail(400, 'upload_failed', 'The upload did not finish. Please try again.'); }
+    await addBytes(env, size);
+    return json({ ok: true, key });
+  }
+  async function showMedia(request, env, file) {
+    const key = 'cinema-reviews/' + file, t = new URL(request.url).searchParams.get('t');
+    if (!REVIEW_KEY_RE.test(key) || !env.RECORDS) return fail(404, 'not_found');
+    const signed = t && await verifyLink(env.WALLET_LINK_SECRET, 'cinema-review-media', key, t, deps.now());
+    if (!signed) {
+      const sum = await (await reviews(env)).json();
+      if (!sum.reviews.some((r) => r.media.includes(file))) return fail(404, 'not_found');
+    }
+    const m = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') || ''), from = m ? Number(m[1]) : 0;
+    const obj = await env.RECORDS.get(key, m ? { range: m[2] ? { offset: from, length: Math.max(1, Number(m[2]) - from + 1) } : { offset: from } } : undefined);
+    if (!obj) return fail(404, 'not_found');
+    const h = { 'content-type': MEDIA_TYPE[key.split('.').pop()], 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': signed ? 'private, no-store' : 'public, max-age=3600', ...CORS };
+    if (!m) return new Response(obj.body, { headers: { ...h, 'content-length': String(obj.size) } });
+    const end = m[2] ? Math.min(Number(m[2]), obj.size - 1) : obj.size - 1;
+    return new Response(obj.body, { status: 206, headers: { ...h, 'content-range': 'bytes ' + from + '-' + end + '/' + obj.size, 'content-length': String(end - from + 1) } });
+  }
+  /* Admins (admins/<uid>) see every review, with links to its files that work for one hour, and publish or hide it. */
+  async function moderate(request, env, ctx, who) {
+    if (!(await deps.getDoc(env, ctx.t, ctx.p, 'admins/' + encodeURIComponent(who.uid)))) return fail(403, 'forbidden', 'Founder or admin sign-in needed.');
+    if (request.method === 'POST') {
+      const b = await body(request), id = String(b.id || '');
+      if (!/^[\w-]{1,128}$/.test(id) || !['published', 'hidden'].includes(b.status)) return fail(422, 'invalid', 'Choose publish or hide.');
+      if (!(await deps.getDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + id))) return fail(404, 'not_found', 'That review is gone.');
+      await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaReviews/' + id, { status: b.status, checkedBy: who.email, checkedAt: new Date(deps.now()).toISOString() });
+      memo.delete('reviews');
+      return json({ ok: true });
+    }
+    const list = []; for (const st of ['pending', 'published', 'hidden']) list.push(...await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaReviews', 'status', st, 100));
+    return json({ reviews: await Promise.all(list.map(async (r) => ({ id: r.uid, name: r.name, stars: r.stars, text: r.text, status: r.status, at: r.at,
+      media: await Promise.all((r.media || []).map(async (f) => ({ video: /\/v-/.test(f), url: API + '/cinema/review/media/' + f + '?t=' + await signLink(env.WALLET_LINK_SECRET, 'cinema-review-media', 'cinema-reviews/' + f, deps.now() + 3600000) }))) }))) });
   }
   async function call(request, env, ctx, who) {
     const b = await body(request), c = callRequest(b.times, b.topic);
@@ -263,6 +338,7 @@ export function createCinemaHandler(overrides) {
       if (path === 'cinema/catalogue' && get) return await catalogue(env);
       if (path.startsWith('cinema/hls/') && get) return await hls(request, env, path);
       if (path === 'cinema/reviews' && get) return await reviews(env);
+      if (path.startsWith('cinema/review/media/') && get) return await showMedia(request, env, path.slice(20));
       const who = await viewer(request, env);
       if (!who) return fail(401, 'unauthorized', 'Please sign in.');
       const ctx = await deps.context(env);
@@ -276,6 +352,8 @@ export function createCinemaHandler(overrides) {
       }
       if (path === 'cinema/session' && post) return await session(request, env, ctx, who);
       if (path === 'cinema/review' && post) return await review(request, env, ctx, who);
+      if (path === 'cinema/review/media' && request.method === 'PUT') return await upload(request, env, ctx, who);
+      if (path === 'cinema/admin/reviews' && (get || post)) return await moderate(request, env, ctx, who);
       if (path === 'cinema/call' && post) return await call(request, env, ctx, who);
       if (path === 'cinema/beat' && post) { const b = await body(request), g = await gate(env, ctx, who, String(b.asset || ''), String(b.sid || '')); return g.refuse || json({ ok: true }); }
       if (path.startsWith('cinema/key/') && get) return await key(request, env, ctx, who, path);

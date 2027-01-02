@@ -12,6 +12,7 @@ const num = (n) => Number(n || 0).toLocaleString('en-IN');
 const DEMO = new URLSearchParams(location.search).has('demo');
 const TABS = { overview: 'Overview', creators: 'Creators', properties: 'Properties', sales: 'Sales', links: 'Quick links' };
 const LINKS = [
+  ['Film reviews', 'Approve photos and videos sent with Lauh-Mukut reviews', '/admin/cinema/'],
   ['People Hub', 'Creators, artists and properties in one sheet', '/admin/people/'],
   ['Company ledger', 'Money held for guests and partners, and earnings by property', '/admin/ledger/'],
   ['Autopilot', 'Interns, monthly profit and loss, compliance calendar, and what needs you today', '/admin/autopilot/'],

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Film reviews · RoamWise admin</title>
+<link rel="stylesheet" href="../../onboard/onboard.css">
+<style>.rv-row{border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:var(--card)}.rv-row p{margin:4px 0 10px}.rv-media{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rv-media img,.rv-media video{max-height:240px;max-width:100%;border-radius:10px;background:#000}</style>
+</head>
+<body>
+<nav class="ob-nav"><a class="ob-brand" href="../"><img src="/assets/img/roamwise-logo-176.webp" width="34" height="34" alt="">ROAMWISE · ADMIN</a><small id="who"></small></nav>
+<main>
+  <span class="ob-kicker">Lauh-Mukut</span>
+  <h1>Film <em>reviews.</em></h1>
+  <p class="ob-sub">Reviews with photos or a video wait here until you publish them. Check that nothing shows the film being recorded, and that no one is shown who would mind. Changes reach the page within about 5 minutes.</p>
+  <section class="ob-card" id="signin" hidden><button class="ob-btn" id="g">Sign in with Google (admin)</button></section>
+  <p id="msg" class="ob-msg" role="status"></p>
+  <div id="rows"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="../../partner/config.js"></script>
+<script type="module">
+import { $, onUser, googleSignIn, initAuth } from '../../onboard/client.js';
+initAuth();
+const API = 'https://roamwise-api.founder-f53.workers.dev/cinema/admin/reviews';
+const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+const say = (t, bad) => { $('msg').className = 'ob-msg' + (bad ? ' bad' : ''); $('msg').textContent = t || ''; };
+async function call(body) {
+  const t = await firebase.auth().currentUser.getIdToken();
+  const r = await fetch(API, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + t, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'Could not load. Please try again.'); return j;
+}
+const LABEL = { pending: 'Waiting for you', published: 'On the page', hidden: 'Hidden' };
+async function load() {
+  const { reviews } = await call(); $('rows').replaceChildren();
+  if (!reviews.length) return say('No reviews yet.');
+  say(reviews.filter((r) => r.status === 'pending').length + ' waiting for you');
+  reviews.forEach((r) => {
+    const row = el('div', 'rv-row'), m = el('div', 'rv-media'), b = el('div', 'ob-btns');
+    row.append(el('strong', '', '★'.repeat(r.stars) + ' · ' + r.name + ' · ' + LABEL[r.status]), el('p', '', r.text || '(no words)'));
+    r.media.forEach((f) => { const n = el(f.video ? 'video' : 'img'); n.src = f.url; if (f.video) { n.controls = true; n.preload = 'metadata'; } else n.alt = 'Photo with this review'; m.append(n); });
+    [['published', 'Publish'], ['hidden', 'Hide']].forEach(([st, t]) => { if (r.status === st) return; const k = el('button', 'ob-btn small' + (st === 'hidden' ? ' alt' : ''), t); k.type = 'button'; k.onclick = async () => { k.disabled = true; try { await call({ id: r.id, status: st }); await load(); } catch (e) { say(e.message, true); k.disabled = false; } }; b.append(k); });
+    row.append(m, b); $('rows').append(row);
+  });
+}
+$('g').onclick = () => googleSignIn().catch((e) => say(e.message, true));
+onUser((u) => { $('signin').hidden = !!u; $('who').textContent = u ? u.email : ''; if (u) load().catch((e) => say(e.message, true)); });
+</script>
+</body>
+</html>

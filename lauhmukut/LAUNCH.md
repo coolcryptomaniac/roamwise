@@ -1,6 +1,6 @@
 # RoamWise cinema: Lauh-Mukut on our own Cloudflare storage (built 1 Jan 2027, OFF until enabled)
 
-Page: `/media-shop/cinema/`. Backend: `worker/handlers/cinema.js`, rules and prices in `worker/lib/cinema-core.js`, tests in `tests/cinema.test.mjs`. No new secret and no Firestore rule change (`cinemaOrders` and `cinemaScreens` are written by the Worker only; browsers are denied by default).
+Page: `/lauhmukut/`. Backend: `worker/handlers/cinema.js`, rules and prices in `worker/lib/cinema-core.js`, tests in `tests/cinema.test.mjs`. No new secret and no Firestore rule change (`cinemaOrders` and `cinemaScreens` are written by the Worker only; browsers are denied by default).
 
 ## How it protects the film
 - Sign in, then pay. The order belongs to that account; access is worked out from paid orders each time.
@@ -27,7 +27,7 @@ A pack can be bought only when every part of it is uploaded. To close sales, set
 ## Premiere page (added 1 Jan 2027, night)
 - The page is now a premiere page: film-still hero, countdown, story teasers, cast and scene rails, song list, ticket-style packs, share button and a sticky ticket bar on phones. Stills in `img/` were taken from the v19 cut; replace any that change in the final cut.
 - **Premiere: Friday 15 January 2027 (Uttarayani), 6 pm IST** (`PREMIERE_AT` in `worker/lib/cinema-core.js`). To move it without a deploy: set `premiereAt` (an ISO time, e.g. `2027-01-15T18:00:00+05:30`) on Firestore `config/cinema`. It only shows the clock; it does not open sales. Without it no clock is shown.
-- The page still carries `<meta name="robots" content="noindex">`. Remove that line on launch day so search engines and link previews pick it up.
+- Search engines may index the page (the `noindex` line was removed on 2 Jan 2027).
 
 
 Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded`. Access closes at once.
@@ -36,6 +36,15 @@ Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded
 - **Advance booking:** once the cinema is enabled, people can pay before the premiere. The film will not play before the premiere time, and a ticket bought early gets its 48 hours from the premiere, not from payment. The page shows "Booked. Opens …".
 - **Group passes (a fest, a school, a village hall):** create Firestore `cinemaPasses/<CODE>` with `{ active: true, pack: "film", max: 500, label: "Spring Fest pass", expiresAt: "2027-01-31T23:59:59+05:30" }`. CODE is 6 to 16 capital letters and digits. A signed-in viewer types it under "Have a pass code?" and gets the film once; the code stops at `max`. Each use is a `cinemaOrders` row at Rs 0 with `passCode`. To stop a code set `active: false`. A pass gives the film only, never the tutorial or a call.
 - Counting uses of a code: query `cinemaOrders` where `passCode == <CODE>` and `status == paid`.
+
+## Pre-orders, songs, photo and video reviews, buyers abroad (added 2 Jan 2027)
+- **Address:** the page moved to `/lauhmukut/`. `/media-shop/cinema/` forwards there and keeps `?order_id=`.
+- **Pre-order prices** (`prePaise` in `cinema-core.js`): film Rs 39, film + tutorial Rs 119, film + tutorial + prompts Rs 239, until the premiere. Then Rs 49 / 149 / 299 to 31 January, then Rs 99 / 249 / 499. The private call has no discount.
+- **Selling before the film is uploaded:** set `preorders: true` next to `enabled: true` on `config/cinema`. Only the film pack can be sold this way. The page promises a full refund if the film has not opened within 14 days of the premiere date (`PREORDER_REFUND_DAYS`). Refunds are made by hand in Cashfree.
+- **If the film will be late, move `premiereAt` BEFORE the old time passes.** Otherwise the 48 hours of every pre-ordered ticket start running with nothing to watch.
+- **Buyers abroad:** set `international: true` on `config/cinema` only after Cashfree has switched on international cards (Dashboard > Settings > Payment Gateway > Payment Methods). Until then a `+country code` number is refused before any payment. The charge is always in rupees.
+- **Photos and videos with a review:** up to 3 photos (5 MB) and 1 video (80 MB), buyers only, kept in the private `roamwise-records` bucket under `cinema-reviews/`, 2 GB in total. They always wait for approval at `/admin/cinema/`. Photos are redrawn in the browser first, which removes the place and time stored in the file; videos are sent as they are.
+- **Songs:** `songs.json`. Add a song only after opening its link. Kale Kauwa was not on the stores on 2 Jan 2027.
 
 ## Limits
 Every piece is one Worker request: about 600 to 1,000 for a full viewing. The free plan's 100,000 a day is shared with the whole site, so plan for the paid plan on a busy day.

@@ -4,6 +4,22 @@
  "interval": 6,
  "items": [
   {
+   "id": "lauh-mukut-premiere",
+   "kind": "event",
+   "title": "Lauh-Mukut: The Iron Crown of Kumaon",
+   "text": "Our Kumaoni fantasy film, made in Almora. Meet the characters, hear the songs, and see the pre-order price.",
+   "cta": "See the film",
+   "href": "/lauhmukut/",
+   "image": "/lauhmukut/img/hero.webp",
+   "badge": "Film premiere",
+   "theme": "night",
+   "priority": 99,
+   "weight": 10,
+   "pinned": true,
+   "start": "2027-01-02",
+   "end": "2027-02-28"
+  },
+  {
    "id": "remembering-warren-buffett",
    "kind": "info",
    "title": "Remembering Warren Buffett (1930–2026)",

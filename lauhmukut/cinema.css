@@ -116,3 +116,20 @@ h2{font-size:clamp(23px,4.4vw,30px);margin-top:46px}.eyebrow+h2{margin-top:2px}
 /* Pass code row and booked-ahead state */
 .pass{margin:18px 0 0;max-width:460px}.pass label{font-size:14px;color:var(--mute)}.pass span{display:flex;gap:8px;margin-top:6px}
 .pass input{flex:1;text-transform:uppercase;letter-spacing:.12em}.pass .btn{flex:none}#passMsg:empty{display:none}#passMsg{margin:8px 0 0;font-size:14px}
+
+/* Songs, pre-order note and review photos/videos (2 Jan 2027) */
+.pre-note{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;background:#231811;font-size:15px}
+.price small.pre{color:#ffb070;font-weight:700}
+.album{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 12px}
+.album .cover{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#3a1a0e,#16110f);cursor:pointer}
+.album img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}.album .cover:hover img{transform:scale(1.04)}
+.album .pl{position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ember);color:#1a0a04;font-size:13px;padding-left:2px}
+.album .nm{margin:8px 0 0;font-weight:600;font-size:15px;line-height:1.3}.album .links{margin:0;display:flex;flex-wrap:wrap;gap:0 12px}.album .links a{font-size:13px;min-height:36px;display:inline-flex;align-items:center}
+.song-player{margin-top:12px}.song-player iframe{display:block;width:100%;border:0;border-radius:12px}
+.stores{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.attach{display:grid;gap:8px;justify-items:start}.attach label.btn{display:inline-flex;align-items:center;min-height:46px;cursor:pointer}.attach .muted{margin:0}
+#revFiles{position:absolute;width:1px;min-height:1px;height:1px;opacity:0;padding:0;border:0}#revFiles:focus-visible{outline:none}.attach:focus-within label.btn{outline:3px solid var(--gold);outline-offset:2px}
+.thumbs,.rev-media{display:flex;flex-wrap:wrap;gap:8px}.thumb{position:relative}.thumb img,.thumb video{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.thumb button{position:absolute;right:-6px;top:-6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold);background:#0b0908;color:var(--ink);cursor:pointer}
+.tick{display:flex;gap:10px;align-items:flex-start}.tick[hidden]{display:none}.tick input:not([type=range]){flex:none;width:22px;min-height:22px;height:22px;padding:0;accent-color:var(--ember)}
+.rev-media{margin-top:10px}.rev-media img,.rev-media video{height:190px;max-width:100%;border-radius:12px;border:1px solid var(--line);background:#000}
