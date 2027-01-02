@@ -4,7 +4,7 @@
   'use strict';
   window.RWCinemaPlayer = function (o) {
     var $ = function (id) { return document.getElementById(id); };
-    var v = $('video'), screen = $('screen'), stamp = $('stamp'), veil = $('veil'), hls = null, cur = null, timers = [], idleT = 0, dragging = false, renewals = 0;
+    var v = $('video'), screen = $('screen'), stamp = $('stamp'), veil = $('veil'), hls = null, cur = null, timers = [], idleT = 0, dragging = false, renewals = 0, drops = 0, waiting = 0;
     var clock = function (s) { s = Math.max(0, Math.floor(s || 0)); var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; };
     var saveKey = function () { return 'rwCinemaPos.' + (cur ? cur.asset : ''); };
     var load = function () { try { return Number(localStorage.getItem(saveKey())) || 0; } catch (e) { return 0; } };
@@ -34,7 +34,7 @@
     function begin(asset, s, at) {
       cur = { asset: asset, sid: s.sid, stamp: s.stamp };
       stamp.textContent = s.stamp; cover('Loading…');
-      hls = new window.Hls({ enableWorker: true, maxBufferLength: 40, maxMaxBufferLength: 60, startPosition: at,
+      hls = new window.Hls({ enableWorker: true, maxBufferLength: 90, maxMaxBufferLength: 180, startPosition: at,
         xhrSetup: function (xhr, url) {
           if (url.indexOf('/cinema/key/') < 0) return undefined;
           return o.token().then(function (t) { xhr.open('GET', url + '?sid=' + encodeURIComponent(s.sid), true); xhr.setRequestHeader('authorization', 'Bearer ' + t); });
@@ -45,6 +45,7 @@
         mine.levels.forEach(function (l, i) { q.add(new Option(l.height + 'p', i)); });
         v.play().catch(function () { cover(''); });   // autoplay refused: the play button is on screen
       });
+      hls.on(H.Events.FRAG_BUFFERED, function () { drops = 0; });
       hls.on(H.Events.ERROR, function (_e, d) {
         if (mine !== hls) return;
         var code = d.response && d.response.code;
@@ -53,19 +54,25 @@
         if (d.type === H.ErrorTypes.MEDIA_ERROR && renewals < 3) { renewals++; return mine.recoverMediaError(); }
         /* An old link (after a long pause): ask for a new session and carry on from the same place. */
         if (code === 403 && renewals < 3) { renewals++; var pos = v.currentTime, a = cur.asset; stop('Reconnecting…'); return open(a, pos); }
-        stop('The film could not load. Check your connection and press play again.');
+        resume(cur.asset, v.currentTime || at);
       });
       hls.loadSource(s.src); hls.attachMedia(v);
       timers = [setInterval(moveStamp, 9000), setInterval(guard, 3000), setInterval(beat, 300000), setInterval(save, 10000)];
       moveStamp();
     }
+    /* The connection dropped: wait for it, then carry on from the same place, without asking the viewer to do anything. */
+    function resume(asset, pos) {
+      if (drops++ > 30) { stop('The connection did not come back. Check your internet and press Play above; the film starts from the same place.'); return; }
+      stop('Your connection dropped. Coming back to the same place…'); var turn = ++waiting;
+      setTimeout(function go() { if (turn !== waiting || cur) return; if (navigator.onLine === false) return setTimeout(go, 3000); open(asset, pos); }, Math.min(1500 + drops * 500, 8000));
+    }
     function open(asset, at) {
       if (!window.Hls || !window.Hls.isSupported()) { cover('This browser cannot play protected films. On an iPhone, update to iOS 17.1 or later, or use Chrome on a computer or Android phone.'); return Promise.resolve(); }
-      if (at == null) { renewals = 0; stop('Loading…'); }
+      if (at == null) { renewals = 0; drops = 0; waiting++; stop('Loading…'); }
       return o.api('/cinema/session', { asset: asset }).then(function (r) {
         if (!r.ok) { cover(r.body.message || 'This is not available right now.'); return; }
         cur = { asset: asset }; begin(asset, r.body, at == null ? load() : at);
-      }).catch(function () { cover('Could not reach RoamWise. Check your connection and press play again.'); });
+      }).catch(function () { resume(asset, at == null ? undefined : at); });
     }
 
     var toggle = function () { if (!cur) return; if (v.paused) v.play().catch(function () {}); else v.pause(); };
@@ -94,6 +101,6 @@
     });
     window.addEventListener('pagehide', save);
     v.onended = function () { save(); if (o.onEnd && cur) o.onEnd(cur.asset); };
-    return { open: open, stop: stop, seek: function (t) { if (cur && v.duration) { v.currentTime = Math.max(0, Math.min(v.duration - 1, t)); v.play().catch(function () {}); wake(); } }, clock: clock };
+    return { open: open, stop: function (m) { waiting++; stop(m); }, seek: function (t) { if (cur && v.duration) { v.currentTime = Math.max(0, Math.min(v.duration - 1, t)); v.play().catch(function () {}); wake(); } }, clock: clock };
   };
 })();

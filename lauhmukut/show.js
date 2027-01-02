@@ -69,7 +69,7 @@
     var day = function (iso) { return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }); }, P = cat.premiereAt, end = cat.festEndsAt && Date.parse(cat.festEndsAt) > Date.parse(P) ? cat.festEndsAt : null;
     var head = function (id, a, b) { $(id).replaceChildren(el('span', '', a), el('small', '', b)); };
     head('plA', 'Pre-order', 'until ' + day(P) + ', ' + new Date(P).toLocaleTimeString('en-IN', { hour: 'numeric', timeZone: 'Asia/Kolkata' })); head('plB', 'Premiere', end ? day(P) + ' to ' + day(end) : 'from ' + day(P)); head('plC', 'Later', end ? 'from ' + day(Date.parse(end) + 1000) : '');
-    var rows = [], name = { film: 'Film, 48 hours', learn: 'Film + tutorial', creator: 'Film + tutorial + prompts' };
+    var rows = [], name = { film: 'Film, 48 hours from your first Play', learn: 'Film + tutorial', creator: 'Film + tutorial + prompts' };
     cat.packs.forEach(function (p) { if (name[p.id]) rows.push([name[p.id], inr(p.prePaise), inr(p.festPaise), inr(p.laterPaise)]); });
     rows.push(['Film saving, against the later price', pct(cat.packs[0], 'prePaise'), pct(cat.packs[0], 'festPaise'), '—'], ['Watch from the first minute of the premiere', '✓', '✓ on the night', '—'], ['Premiere-night live chat', '✓', '✓ on the night', '—'], ['“First night” badge in the chat and on your review', '✓', '—', '—'], ['Full refund if the film is more than ' + cat.refundDays + ' days late', '✓', '—', '—']);
     function pct(p, k) { return Math.round((1 - p[k] / p.laterPaise) * 100) + '%'; }

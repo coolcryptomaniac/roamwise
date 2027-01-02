@@ -24,6 +24,7 @@ async function rig(over = {}) {
     getDoc: async (_e, _t, _p, k) => s.docs.get(k) ?? null,
     createDocIfAbsent: async (_e, _t, _p, c, id, v) => { if (s.docs.has(c + '/' + id)) return false; s.docs.set(c + '/' + id, v); return true; },
     updateDoc: async (_e, _t, _p, k, v) => { s.docs.set(k, { ...s.docs.get(k), ...v }); },
+    deleteDocument: async (_e, _t, _p, k) => s.docs.delete(k), sendMail: async () => ({ ok: true }),
     queryEqualsString: async (_e, _t, _p, c, f, v) => [...s.docs].filter(([k, d]) => k.startsWith(c + '/') && d[f] === v).map(([, d]) => d),
     randomBytes: (n) => new Uint8Array(n).map((_, i) => (i * 13 + (s.seq += 1) * 7) % 251),
     fetchImpl: async (url, o = {}) => {
@@ -94,13 +95,13 @@ test('a shared link gives nobody else a key; a second screen stops the first', a
   assert.equal((await s.call('cinema/beat', { as: 'user-a', body: { asset: F, sid: two.sid } })).status, 200);
 });
 
-test('access ends after 48 hours, and at once on a refund', async () => {
+test('the 48 hours start at the first Play; whoever is watching may finish; a refund closes at once', async () => {
   const s = await rig(), id = await s.buy('user-a'), v = (await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).j;
   const key = () => s.call('cinema/key/' + F + '/480p/0?sid=' + v.sid, { as: 'user-a' });
   s.now = NOW + 48 * H - 1000; assert.equal((await key()).status, 200);
-  s.now = NOW + 48 * H + 1; assert.equal((await key()).status, 402); assert.deepEqual((await s.call('cinema/me', { as: 'user-a' })).j.access, []);
+  s.now = NOW + 51 * H; assert.equal((await key()).status, 200, 'pressed Play in time: they may finish'); assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 402, 'but not start again'); s.now = NOW + 52 * H; assert.equal((await key()).status, 402); assert.deepEqual((await s.call('cinema/me', { as: 'user-a' })).j.access, []);
   s.now = NOW + H; s.docs.get('cinemaOrders/' + id).status = 'refunded'; assert.equal((await key()).status, 402);
-  const a = accessFrom([{ status: 'paid', pack: 'creator', paidAt: new Date(NOW).toISOString() }, { status: 'awaiting_payment', pack: 'film', paidAt: null }], NOW + 72 * H);
+  const a = accessFrom([{ status: 'paid', pack: 'creator', paidAt: new Date(NOW).toISOString(), startedAt: new Date(NOW).toISOString() }, { status: 'awaiting_payment', pack: 'film', paidAt: null }], NOW + 72 * H);
   assert.deepEqual(Object.keys(a).sort(), ['lauh-mukut-prompts', 'lauh-mukut-tutorial']);
 });
 
@@ -181,18 +182,18 @@ test('private call: high fixed price, monthly cap, one request per paid order, o
   assert.ok(!(await s.call('cinema/me', { as: 'user-b' })).j.access.length, 'a refund closes everything');
 });
 
-test('advance booking: a ticket bought before the premiere cannot play early, and its 48 hours start at the premiere', async () => {
+test('advance booking: a ticket bought before the premiere cannot play early, and its time cannot start before the premiere', async () => {
   const P = NOW + 5 * 24 * H, iso = new Date(P).toISOString();
-  assert.equal(accessFrom([{ status: 'paid', pack: 'film', paidAt: new Date(NOW).toISOString() }], NOW, P)[F], P + 48 * H);
-  assert.equal(accessFrom([{ status: 'paid', pack: 'film', paidAt: new Date(P + H).toISOString() }], P + H, P)[F], P + 49 * H, 'after the premiere the time starts at payment');
+  assert.equal(accessFrom([{ status: 'paid', pack: 'film', paidAt: new Date(NOW).toISOString() }], NOW, P)[F], P + 30 * 24 * H);
+  assert.equal(accessFrom([{ status: 'paid', pack: 'film', paidAt: new Date(P + H).toISOString() }], P + H, P)[F], P + H + 30 * 24 * H, 'after the premiere the 30 days to start run from payment');
   const s = await rig(); s.docs.set('config/cinema', { enabled: true, environment: 'sandbox', premiereAt: iso });
   await s.buy('user-a');
-  const me = (await s.call('cinema/me', { as: 'user-a' })).j.access[0]; assert.deepEqual([me.opensAt, me.endsAt], [iso, new Date(P + 48 * H).toISOString()]);
+  const me = (await s.call('cinema/me', { as: 'user-a' })).j.access[0]; assert.deepEqual([me.opensAt, me.endsAt, me.started], [iso, new Date(P + 30 * 24 * H).toISOString(), false]);
   const early = await s.call('cinema/session', { as: 'user-a', body: { asset: F } }); assert.deepEqual([early.status, early.j.error], [403, 'not_yet']);
   assert.equal((await s.call('cinema/order', { as: 'user-a', body: { pack: 'film', name: 'Asha Rawat', phone: '9876543210' } })).j.error, 'already_yours', 'no double booking');
   s.now = P + H; assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 200);
   assert.equal((await s.call('cinema/me', { as: 'user-a' })).j.access[0].opensAt, null);
-  s.now = P + 49 * H; assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 402, '48 hours from the premiere, then closed');
+  s.now = P + 48 * H; assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 200); s.now = P + 50 * H; assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 402, '48 hours from the first Play, then closed');
 });
 
 test('group pass: valid code gives the film once per account, stops at its cap, and can be switched off', async () => {
@@ -285,12 +286,12 @@ test('payments: pressing twice reuses one open payment; money that arrived late 
   assert.equal((await t.call('cinema/me', { as: 'user-b' })).j.access.length, 1, 'opening the page is enough to recover a payment whose message was lost');
 });
 
-test('late film: if nothing is uploaded at the premiere, no ticket runs out and the 48 hours start at the upload', async () => {
+test('late film: if nothing is uploaded at the premiere, no ticket runs out and the 48 hours start at Play', async () => {
   const P = NOW + H, s = await rig(); s.docs.set('config/cinema', { enabled: true, environment: 'sandbox', premiereAt: new Date(P).toISOString(), preorders: true });
   const key = 'cinema/' + F + '/manifest.json', file = s.media[key]; delete s.media[key]; await s.buy('user-a');
   s.now = P + 60 * H; const me = (await s.call('cinema/me', { as: 'user-a' })).j.access[0]; assert.ok(Date.parse(me.opensAt) > s.now, 'still booked 60 hours later'); assert.equal((await s.call('cinema/catalogue')).j.late, true);
   const up = s.now; s.media[key] = file; s.env.MEDIA.head = async () => ({ uploaded: new Date(up) }); s.now += H;
-  assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 200); assert.equal(Date.parse((await s.call('cinema/me', { as: 'user-a' })).j.access[0].endsAt), up + 48 * H);
+  assert.equal((await s.call('cinema/session', { as: 'user-a', body: { asset: F } })).status, 200); assert.equal(Date.parse((await s.call('cinema/me', { as: 'user-a' })).j.access[0].endsAt), s.now + 48 * H);
 });
 
 test('reviews go up by themselves: criticism always, spam and abuse wait; photos need a clean check; a reply shows', async () => {

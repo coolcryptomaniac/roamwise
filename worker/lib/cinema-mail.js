@@ -23,12 +23,16 @@ function build(subject, name, lines, button) {
 }
 export function mailFor(kind, o, opensMs) {
   const n = first(o.name), at = whenIst(opensMs), signIn = 'Sign in with this email address, ' + o.email + '. Your ticket is under "Yours to watch".';
-  if (kind === 'thanks' && o.preorder) return build('Thank you. Your Lauh-Mukut ticket is booked', n, [
+  const paid = 'Order ' + o.orderId + ', ' + o.label + '. Paid: Rs ' + (o.totalPaise / 100) + '. This is a receipt, not a GST invoice; no GST was charged.', rule = 'Start any day within 30 days. Your 48 hours begin when you first press Play.';
+  if (kind === 'thanks' && o.gift) return build('Your Lauh-Mukut gift code', n, ['Thank you for giving the film to someone.', 'Gift code: ' + o.giftCode, 'Send them this link. It works once, for one person, within 180 days: ' + PAGE + '#code=' + o.giftCode, 'They sign in, add the ticket and press Play on any day within 30 days.', paid], ['Open the gift', PAGE + '#code=' + o.giftCode]);
+  if (kind === 'thanks' && o.preorder && !o.passCode) return build('Thank you. Your Lauh-Mukut ticket is booked', n, [
     'Thank you for booking Lauh-Mukut before it is out. This film was made by one person in Almora, and people like you are the reason the next one can be made.',
-    'It opens on ' + at + '. Your 48 hours start then, not now.', 'The premiere chat opens half an hour earlier, and your name will carry the "First night" badge.', signIn,
-    'We will remind you the day before and again on the day. To save the date in your calendar: ' + calendar(opensMs), 'Order ' + o.orderId + ', ' + o.label + '. Paid: Rs ' + (o.totalPaise / 100) + '.'], ['See your ticket', PAGE]);
-  if (kind === 'thanks') return build('Thank you. Your Lauh-Mukut ticket is ready', n, ['Thank you for supporting a film made by one person in Almora.', signIn, 'The film is open for 48 hours from your payment.', 'Order ' + o.orderId + ', ' + o.label + '. Paid: Rs ' + (o.totalPaise / 100) + '.'], ['Watch now', PAGE]);
+    'It opens on ' + at + '. You can watch any day in the 30 days after that. Your 48 hours start only when you press Play.', 'The premiere chat opens half an hour earlier, and your name will carry the "First night" badge.', signIn,
+    'We will remind you the day before and again on the day. To save the date in your calendar: ' + calendar(opensMs), paid], ['See your ticket', PAGE]);
+  if (kind === 'thanks' && o.passCode) return build('Your Lauh-Mukut ticket is added', n, ['Your code worked and the ticket is on your account now.', signIn, rule, 'Order ' + o.orderId + ', ' + o.label + '.'], ['Watch', PAGE]);
+  if (kind === 'thanks') return build('Thank you. Your Lauh-Mukut ticket is ready', n, ['Thank you for supporting a film made by one person in Almora.', signIn, rule, paid], ['Watch now', PAGE]);
+  if (kind === 'refund') return build('Your Lauh-Mukut refund is on its way', n, ['We have sent back Rs ' + (o.totalPaise / 100) + ' for order ' + o.orderId + '. It returns to the UPI account or card you paid with. UPI can take up to 5 working days and cards up to 7.', 'The ticket is closed now. You are welcome back any time.'], ['Open the page', PAGE]);
   if (kind === 'day') return build('Lauh-Mukut opens tomorrow', n, ['The premiere is on ' + at + '.', signIn, 'Please sign in once before then, on the phone, laptop or TV you will watch on, so that nothing holds you up on the night. An iPhone needs iOS 17.1 or later.', 'The chat opens half an hour before the film.'], ['Sign in and check', PAGE]);
   if (kind === 'soon') return build('Tonight: the Lauh-Mukut premiere', n, ['The film opens today, ' + at + '. The chat opens half an hour earlier.', signIn, 'Turn the lights down and the sound up. If you are watching with family, connect to the big screen a few minutes early.'], ['Open the page', PAGE]);
-  return build('Lauh-Mukut is open. Press play', n, ['The premiere has started and your film is waiting.', signIn, 'You have 48 hours from the opening. When you finish, a short review, good or bad, helps others decide.'], ['Watch now', PAGE]);
+  return build('Lauh-Mukut is open. Press play', n, ['The premiere has started and your film is waiting.', signIn, 'Watch tonight or any day in the next 30 days. Your 48 hours begin when you press Play. When you finish, a short review, good or bad, helps others decide.'], ['Watch now', PAGE]);
 }

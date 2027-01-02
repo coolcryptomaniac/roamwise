@@ -30,19 +30,25 @@ A pack can be bought only when every part of it is uploaded. To close sales, set
 - Search engines may index the page (the `noindex` line was removed on 2 Jan 2027).
 
 
-## Refunds
-Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded`. Access closes at once.
+## Tickets, codes, gifts and refunds (rewritten 2 Jan 2027, late evening; replaces older lines below where they differ)
+- **Time:** a ticket can be started on any day within 30 days of payment (or of the premiere, if later). The 48 hours start at the first Play (`startedAt` on the order). Someone who is watching when they end can finish, for up to 3.5 hours.
+- **Support desk:** `/admin/cinema/` (`worker/handlers/cinema-desk.js`). Someone who paid on WhatsApp, in cash or abroad gets a one-person code and a ready WhatsApp message with a link, `/lauhmukut/#code=…`. A UPI, bank or PayPal reference makes codes once (`cinemaPassRefs`). Check the money in your own app; a screenshot is not proof.
+- **Group code:** 2 to 5,000 seats, one per account, film only. Seats are separate records (`cinemaPassSeats`), so a crowd cannot go over the limit.
+- **Gift:** "This is a gift" at checkout gives the buyer a code (`LG…`, 180 days) instead of the film.
+- **Refund:** Find the buyer, press Refund. It calls Cashfree once per order (the refund id cannot repeat), closes the ticket and any gift or moved code, and emails them. Refunds made in the Cashfree dashboard close the ticket too, if `REFUND_STATUS_WEBHOOK` is sent to `/cinema/cashfree/webhook` (Cashfree > Developers > Webhooks). **Not yet tried with real money.**
+- **Refund rule on the page:** full refund if Play was not pressed, within 7 days of paying or any time before the premiere; the second payment if paid twice; anyone it will not play for. To change it, edit "Good to know" in `index.html`.
+- **Lost payments:** every 5 minutes the timer asks Cashfree about payments older than 50 minutes that nobody came back to. A payment that arrives after that still opens the ticket. Paying twice shows under "Needs you".
+- **Receipts** say no GST was charged. Change `cinema-mail.js` and the line above the Pay button on the day RoamWise registers.
 
 ## Advance booking and group passes (added 1 Jan 2027, late night)
-- **Advance booking:** once the cinema is enabled, people can pay before the premiere. The film will not play before the premiere time, and a ticket bought early gets its 48 hours from the premiere, not from payment. The page shows "Booked. Opens …".
-- **Group passes (a fest, a school, a village hall):** create Firestore `cinemaPasses/<CODE>` with `{ active: true, pack: "film", max: 500, label: "Spring Fest pass", expiresAt: "2027-01-31T23:59:59+05:30" }`. CODE is 6 to 16 capital letters and digits. A signed-in viewer types it under "Have a pass code?" and gets the film once; the code stops at `max`. Each use is a `cinemaOrders` row at Rs 0 with `passCode`. To stop a code set `active: false`. A pass gives the film only, never the tutorial or a call.
-- Counting uses of a code: query `cinemaOrders` where `passCode == <CODE>` and `status == paid`.
+- **Advance booking:** once the cinema is enabled, people can pay before the premiere. The film will not play before the premiere time, and the 30 days to start begin at the premiere. The page shows "Booked. Opens …".
+- **Group passes:** make them at `/admin/cinema/`.
 
 ## Pre-orders, songs, photo and video reviews, buyers abroad (added 2 Jan 2027)
 - **Address:** the page moved to `/lauhmukut/`. `/media-shop/cinema/` forwards there and keeps `?order_id=`.
 - **Pre-order prices** (`prePaise` in `cinema-core.js`): film Rs 39, film + tutorial Rs 119, film + tutorial + prompts Rs 239, until the premiere. Then Rs 49 / 149 / 299 to 31 January, then Rs 99 / 249 / 499. The private call has no discount.
 - **Selling before the film is uploaded:** set `preorders: true` next to `enabled: true` on `config/cinema`. Only the film pack can be sold this way. The page promises a full refund if the film has not opened within 14 days of the premiere date (`PREORDER_REFUND_DAYS`). Refunds are made by hand in Cashfree.
-- **If the film will be late, move `premiereAt` BEFORE the old time passes.** Otherwise the 48 hours of every pre-ordered ticket start running with nothing to watch.
+- **If the film will be late, move `premiereAt` BEFORE the old time passes.** People then see the new time at once.
 - **Buyers abroad:** set `international: true` on `config/cinema` only after Cashfree has switched on international cards (Dashboard > Settings > Payment Gateway > Payment Methods). Until then a `+country code` number is refused before any payment. The charge is always in rupees.
 - **Photos and videos with a review:** up to 3 photos (5 MB) and 1 video (80 MB), buyers only, kept in the private `roamwise-records` bucket under `cinema-reviews/`, 2 GB in total. Photos go up when the image check is clean; videos wait for approval at `/admin/cinema/`. Photos are redrawn in the browser first, which removes the place and time stored in the file; videos are sent as they are.
 - **Songs:** `songs.json`. Add a song only after opening its link. Kale Kauwa was not on the stores on 2 Jan 2027.
@@ -53,7 +59,7 @@ Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded
 - **Reviews** go up by themselves, good or bad. Only spam, contact details, abuse, unclear photos and videos wait. Never hide a review because it is critical; reply to it on `/admin/cinema/`.
 - **One-person watch codes:** made on `/admin/cinema/`, for someone abroad who paid another way. Make a code only after the money has arrived.
 - **Payments:** a payment window closes after 45 minutes; pressing Pay twice reuses the same payment; opening the page or trying to buy again asks Cashfree about open payments from the last 3 days, so a lost message never loses a ticket.
-- **Late film:** if nothing is uploaded when the clock reaches zero, nothing opens and no ticket starts running. If the film arrives within 14 days, the 48 hours start at the upload. Moving `premiereAt` early is still better, because people see the new time.
+- **Late film:** if nothing is uploaded when the clock reaches zero, nothing opens and no ticket starts running. If the film arrives within 14 days, the 30 days to start begin at the upload. Moving `premiereAt` early is still better, because people see the new time.
 
 ## Emails, live numbers and big-screen shows (added 2 Jan 2027, evening)
 - **Emails** (`worker/lib/cinema-mail.js`, sent by the 5-minute timer): a thank-you right after payment; for people who booked early also the day before, on the day, and "it is open". Each goes once (`cinemaMail`). A refused email is tried three more times. At most 40 reminders go out every 5 minutes, and the mail provider's own daily limit still applies. If more than about 400 people pre-order, move the Worker to a provider plan with a higher daily limit first.
