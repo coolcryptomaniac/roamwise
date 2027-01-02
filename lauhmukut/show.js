@@ -78,5 +78,15 @@
     var z = function (t) { return new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''); }, s = Date.parse(P);
     $('cal').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Lauh-Mukut premiere') + '&dates=' + z(s) + '/' + z(s + 2 * 3600000) + '&details=' + encodeURIComponent('Watch online: https://roamwise.co.in/lauhmukut/  Chat opens half an hour earlier.'); $('cal').target = '_blank'; $('cal').rel = 'noopener';
   }
+  /* ---- live numbers: real counts from the server, which leaves small ones out ---- */
+  var LIVE = 'https://roamwise-api.founder-f53.workers.dev/cinema/live', num = function (n) { return n.toLocaleString('en-IN'); };
+  function live() {
+    if (document.hidden) return;
+    fetch(LIVE).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+      var t = []; if (d.watching) t.push(num(d.watching) + ' watching now'); if (d.chatting) t.push(num(d.chatting) + ' in the chat'); if (d.first) t.push(num(d.first) + ' booked before the premiere'); if (d.tickets && d.tickets !== d.first) t.push(num(d.tickets) + ' tickets so far');
+      $('live').textContent = t.join(' · '); $('live').hidden = !t.length;
+    }).catch(function () {});
+  }
+  live(); setInterval(live, 45000 + Math.random() * 30000);
   window.RWCinemaShow = { plan: plan };
 })();

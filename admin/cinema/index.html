@@ -27,6 +27,20 @@
     </form>
     <pre id="cOut" style="white-space:pre-wrap;user-select:all"></pre>
   </section>
+  <section class="ob-card" id="nums" hidden><h2>Right now</h2><p id="numT">Loading…</p></section>
+  <section class="ob-card" id="shows" hidden>
+    <h2>Big-screen shows</h2>
+    <p class="ob-sub">One code per venue, computer and show. They open roamwise.co.in/lauhmukut/screen and type it. Times are India time. A public show in India needs a CBFC certificate or an exemption letter from the Ministry of Information and Broadcasting.</p>
+    <form id="sf" class="ob-fields">
+      <label class="ob-f">Venue<input id="sV" maxlength="80" required></label><label class="ob-f">City<input id="sC" maxlength="60" required></label>
+      <label class="ob-f">Email of the person running it<input id="sE" type="email" maxlength="160" required></label>
+      <label class="ob-f">Show starts (India time)<input id="sF" type="datetime-local" required></label><label class="ob-f">Show ends (India time)<input id="sT" type="datetime-local" required></label>
+      <label class="ob-f">Permission<select id="sP"><option value="cbfc">CBFC certificate</option><option value="exemption">Exemption letter (Ministry of I&amp;B)</option><option value="abroad">Show outside India</option><option value="private">Private check, no audience</option></select></label>
+      <label class="ob-f">Certificate or letter number<input id="sR" maxlength="80"></label><label class="ob-f">Fee agreed (for your notes)<input id="sM" maxlength="60" placeholder="₹5,000, or 50% of tickets"></label>
+      <div class="ob-btns"><button class="ob-btn" type="submit">Make the screening code</button></div>
+    </form>
+    <p id="sMsg" class="ob-msg" role="status"></p><div id="sRows"></div>
+  </section>
   <p id="msg" class="ob-msg" role="status"></p>
   <div id="rows"></div>
 </main>
@@ -61,8 +75,22 @@ async function load() {
   });
 }
 $('cf').onsubmit = async (e) => { e.preventDefault(); try { const j = await call({ pack: $('cPack').value, count: +$('cN').value, days: +$('cD').value, label: $('cL').value }, API.replace('reviews', 'pass')); $('cOut').textContent = j.codes.join('\n'); say('Made. Send each person their own code and roamwise.co.in/lauhmukut'); } catch (x) { say(x.message, true); } };
+const S = API.replace('reviews', 'screening'), MODE = { off: 'Stopped', over: 'Finished', test: 'Waiting: check mode only', show: 'Doors open' };
+const ist = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+const sSay = (t, bad) => { $('sMsg').className = 'ob-msg' + (bad ? ' bad' : ''); $('sMsg').textContent = t || ''; };
+async function shows() {
+  const d = await call(null, S); $('sRows').replaceChildren();
+  d.screenings.forEach((x) => {
+    const row = el('div', 'rv-row'), b = el('div', 'ob-btns'), code = el('code', '', x.code); code.style.userSelect = 'all';
+    row.append(el('strong', '', x.venue + ', ' + x.city + ' · ' + MODE[x.mode]), el('p', '', ist(x.from) + ' to ' + ist(x.to) + (x.fee ? ' · ' + x.fee : '') + (x.lastOpened ? ' · last opened ' + ist(x.lastOpened) : ' · not opened yet')), code);
+    if (x.mode === 'test' || x.mode === 'show') [['free', 'Move to another computer'], ['stop', 'Stop this code']].forEach(([act, t]) => { const k = el('button', 'ob-btn small alt', t); k.type = 'button'; k.onclick = async () => { if (act === 'stop' && !confirm('Stop this code? A running show stops within about 10 minutes.')) return; k.disabled = true; try { await call({ act, code: x.code }, S); sSay(act === 'free' ? 'Freed. The next computer that types the code keeps it.' : 'Stopped.'); await shows(); } catch (e) { sSay(e.message, true); k.disabled = false; } }; b.append(k); });
+    row.append(b); $('sRows').append(row);
+  });
+}
+async function nums() { const n = await call(null, API.replace('reviews', 'numbers')); $('numT').textContent = n.tickets + ' tickets sold (' + n.first + ' before the premiere) · ' + n.watching + ' watching · ' + n.chatting + ' in the chat'; }
+$('sf').onsubmit = async (e) => { e.preventDefault(); const z = (v) => v ? v + ':00+05:30' : ''; try { const j = await call({ venue: $('sV').value, city: $('sC').value, contact: $('sE').value, from: z($('sF').value), to: z($('sT').value), permit: $('sP').value, permitRef: $('sR').value, fee: $('sM').value }, S); sSay('Made: ' + j.code + '. Send it only to the person running the show, with roamwise.co.in/lauhmukut/screen'); await shows(); } catch (x) { sSay(x.message, true); } };
 $('g').onclick = () => googleSignIn().catch((e) => say(e.message, true));
-onUser((u) => { $('signin').hidden = !!u; $('codes').hidden = !u; $('who').textContent = u ? u.email : ''; if (u) load().catch((e) => say(e.message, true)); });
+onUser((u) => { $('signin').hidden = !!u; $('codes').hidden = !u; $('shows').hidden = !u; $('nums').hidden = !u; $('who').textContent = u ? u.email : ''; if (u) { shows().catch((e) => sSay(e.message, true)); nums().catch(() => { $('numT').textContent = 'Could not load.'; }); setInterval(() => { if (!document.hidden) nums().catch(() => {}); }, 30000); } if (u) load().catch((e) => say(e.message, true)); });
 </script>
 </body>
 </html>

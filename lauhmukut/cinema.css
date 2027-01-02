@@ -163,3 +163,6 @@ h2{font-size:clamp(23px,4.4vw,30px);margin-top:46px}.eyebrow+h2{margin-top:2px}
 .rail.tall .tr{aspect-ratio:auto;background:var(--card)}.rail.tall .tr img{aspect-ratio:9/16;height:auto}.rail.tall .tr .cap{position:static;display:block;padding:10px 12px 12px;background:none}.rail.tall .tr .cap small{color:var(--mute)}
 .plan thead tr:last-child .hot{border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}.merch .btn{display:inline-flex;align-items:center}
 @media(min-width:900px){.hero::after{background:linear-gradient(90deg,rgba(11,9,8,.72) 0,rgba(11,9,8,.35) 48%,rgba(11,9,8,0) 75%),linear-gradient(180deg,rgba(11,9,8,.5) 0,rgba(11,9,8,0) 22%,rgba(11,9,8,.2) 50%,rgba(11,9,8,.9) 84%,var(--bg) 100%)}}
+
+.live{margin:10px 0 0;color:var(--gold);font-weight:700;font-size:15px}
+.live::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ember);margin-right:8px;vertical-align:1px}

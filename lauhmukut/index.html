@@ -16,7 +16,7 @@
 <link rel="icon" href="/assets/img/roamwise-logo-176.webp">
 <link rel="preload" as="image" href="img/hero.webp" fetchpriority="high">
 <link rel="stylesheet" href="/assets/brand/rw-brand.css"><script src="/assets/brand/rw-brand.js" defer></script>
-<link rel="stylesheet" href="cinema.css?v=20270102b">
+<link rel="stylesheet" href="cinema.css?v=20270102c">
 </head>
 <body>
 <header class="bar"><a href="/media-shop/">← Media shop</a><span id="who" translate="no"></span><button id="signout" class="link" type="button" hidden>Sign out</button></header>
@@ -45,6 +45,7 @@
       <button class="btn ghost big" type="button" id="heroPlay" data-yt="AmTNx0tBJ90">▶ Trailer with sound</button>
     </div>
     <p class="hero-links"><button class="link" id="share" type="button">Share with family</button><a class="link" id="cal" href="#buy">Add the premiere to my calendar</a></p>
+    <p class="live" id="live" role="status" hidden></p>
     <p class="meta" id="meta"></p>
   </div>
 </section>
@@ -225,6 +226,12 @@
     </form>
   </section>
 
+  <section id="show" class="rv" aria-labelledby="showT">
+    <h2 id="showT">Show it on a big screen</h2>
+    <p>Festivals, colleges, village halls and cinemas can show Lauh-Mukut from our own server. You get one code for your venue, your computer and your show time. Nothing is sent as a file.</p>
+    <p class="hero-links"><a class="btn ghost" href="mailto:lauhmukut@roamwise.co.in?subject=Show%20Lauh-Mukut%20at%20our%20venue&amp;body=Venue%20and%20city%3A%0ADate%20and%20time%3A%0ASeats%3A%0AFree%20or%20ticketed%3A%0AContact%20number%3A" id="showAsk">Ask for a screening</a><a class="link" href="screen/">I have a screening code</a></p>
+  </section>
+
   <section class="small rv"><h2>Good to know</h2>
     <ul>
       <li>The film plays for 48 hours from payment. A pre-ordered ticket starts its 48 hours at the premiere. The tutorial and notes stay open for one year.</li>
@@ -246,10 +253,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="/partner/config.js"></script>
 <script src="/vendor/hls/1.7.5/hls.light.min.js"></script>
-<script src="player.js?v=20270102b"></script>
-<script src="extras.js?v=20270102b"></script>
-<script src="show.js?v=20270102b"></script>
-<script src="chat.js?v=20270102b"></script>
-<script src="cinema.js?v=20270102b"></script>
+<script src="player.js?v=20270102c"></script>
+<script src="extras.js?v=20270102c"></script>
+<script src="show.js?v=20270102c"></script>
+<script src="chat.js?v=20270102c"></script>
+<script src="cinema.js?v=20270102c"></script>
 </body>
 </html>

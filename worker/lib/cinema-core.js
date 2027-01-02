@@ -79,8 +79,9 @@ export function validManifest(m) {
   return !!m && m.v === 1 && Array.isArray(m.variants) && m.variants.length > 0 && m.variants.every((v) => /^\d{3,4}p$/.test(v.name) && v.bandwidth > 0
     && Array.isArray(v.segments) && v.segments.length > 0 && v.segments.every((s) => s > 0 && s <= 60));
 }
-export function masterPlaylist(m, token) {
-  return ['#EXTM3U', '#EXT-X-VERSION:3', ...m.variants.flatMap((v) => [
+/* A size marked screenOnly (1080p for projectors) is listed only for a licensed screening. */
+export function masterPlaylist(m, token, screen) {
+  return ['#EXTM3U', '#EXT-X-VERSION:3', ...m.variants.filter((v) => screen || !v.screenOnly).flatMap((v) => [
     '#EXT-X-STREAM-INF:BANDWIDTH=' + Math.round(v.bandwidth) + ',RESOLUTION=' + v.width + 'x' + v.height + (v.codecs ? ',CODECS="' + v.codecs + '"' : ''), v.name + '.m3u8?t=' + token])].join('\n') + '\n';
 }
 export function variantPlaylist(v, asset, token, keyBase) {

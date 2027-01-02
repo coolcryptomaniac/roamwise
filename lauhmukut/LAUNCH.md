@@ -30,6 +30,7 @@ A pack can be bought only when every part of it is uploaded. To close sales, set
 - Search engines may index the page (the `noindex` line was removed on 2 Jan 2027).
 
 
+## Refunds
 Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded`. Access closes at once.
 
 ## Advance booking and group passes (added 1 Jan 2027, late night)
@@ -54,15 +55,27 @@ Refund in Cashfree, then set the order's `status` in `cinemaOrders` to `refunded
 - **Payments:** a payment window closes after 45 minutes; pressing Pay twice reuses the same payment; opening the page or trying to buy again asks Cashfree about open payments from the last 3 days, so a lost message never loses a ticket.
 - **Late film:** if nothing is uploaded when the clock reaches zero, nothing opens and no ticket starts running. If the film arrives within 14 days, the 48 hours start at the upload. Moving `premiereAt` early is still better, because people see the new time.
 
+## Emails, live numbers and big-screen shows (added 2 Jan 2027, evening)
+- **Emails** (`worker/lib/cinema-mail.js`, sent by the 5-minute timer): a thank-you right after payment; for people who booked early also the day before, on the day, and "it is open". Each goes once (`cinemaMail`). A refused email is tried three more times. At most 40 reminders go out every 5 minutes, and the mail provider's own daily limit still applies. If more than about 400 people pre-order, move the Worker to a provider plan with a higher daily limit first.
+- **Live numbers:** `GET /cinema/live`. A number below 10 is not shown to the public (`config/cinema.showFrom` changes that). Only real paid tickets are counted, never free passes. The founder sees every number at `/admin/cinema/`.
+- **Big-screen shows:** make a code at `/admin/cinema/`; the venue opens `/lauhmukut/screen/`. One code = one venue, one computer (a signing key its browser cannot export), one time window of up to 14 days. Before the doors only the first 5 minutes play. Doors open 15 minutes early; the code dies 30 minutes after the end. "Stop this code" ends a running show within about 10 minutes, when its next key is refused and the pieces already loaded run out. The venue's name is on the picture. Opens are logged in `cinemaScreenLog`.
+- **Projector copy:** `package.mjs` also makes a 1080p version when the source is 1080p. Only screenings get it.
+- **Permission:** a public show in India needs a CBFC certificate or an exemption under section 9 of the Cinematograph Act, 1952. The form asks for its number. The organiser normally applies for the exemption.
+
+## Hardware protection (DRM), optional and not bought yet
+Our own encryption does not stop screen recording. Only hardware DRM does, and only on some devices: Safari on a Mac, iPhones, many Android phones, and Windows 11 with PlayReady. Nothing stops a camera pointed at the screen, or an HDMI recorder that ignores copy protection.
+Big-screen shows are ready for VdoCipher: buy a plan, ask them to switch on FairPlay, upload the film and a five-minute test clip, set the Worker secret `VDOCIPHER_API_SECRET`, then on `config/cinema` set `drmVideo` and `drmTestVideo` to the two video ids. From then on a show opens only in Safari on a Mac. Written from their documentation; **not tested with a real account**. A DRM player asks for its licence at the start, so "Stop this code" cannot end a DRM show that is already playing.
+A cinema with a digital projector usually wants an encrypted DCP and a KDM (a key for one projector and one time window). A post-production lab makes both. That is the strongest protection there is, and it is a file, not a stream.
+
 ## How many people it can take
 Tested on 2 Jan 2027 in Cloudflare's own runtime (workerd) on one small machine: 2,999 people bought and started the film within about a minute with no server error; 2,001 were in the chat together with messages arriving in about half a second. Live traffic is spread over many machines.
 What stops first is the plan, not the code. One full viewing of a 92-minute film is about 600 Worker requests and about 80 Firestore reads:
-- Cloudflare **free** plan, 100,000 requests a day for the whole site: about **160 full viewings a day**. Then the site's API stops until 5:30 am IST. **Move to Workers Paid (from USD 5 a month, 10 million requests included, about 16,000 viewings) before the premiere.**
+- Cloudflare **free** plan, 100,000 requests a day for the whole site: about **160 full viewings a day**. Then the site's API stops until 5:30 am IST. The founder said on 2 Jan 2027 that the account is on the USD 5 plan: 10 million requests a month included, about 16,000 viewings, then a small charge per million. Check Cloudflare > Workers > Plans once before the premiere.
 - Firestore free quota, 50,000 reads a day: about **600 viewings a day**. Check that the Firebase project is on Blaze (pay as you go).
 - Firebase allows 100 **new** accounts an hour from one internet address. A hostel or college sharing one Wi-Fi should sign in before the evening, or ask for a higher limit in the Firebase console.
 
 ## Limits
-Every piece is one Worker request: about 600 to 1,000 for a full viewing. The free plan's 100,000 a day is shared with the whole site, so plan for the paid plan on a busy day.
+Every piece is one Worker request: about 600 to 1,000 for a full viewing.
 
 ## Decide before enabling
 GST on digital sales, refund wording, the online age rating, a censor certificate for any public screening, and whether festivals on the list accept a film that is already online. Launch prices end 31 Jan 2027 23:59 IST (`FEST_ENDS_MS`); move that date if the film comes out later.

@@ -57,6 +57,7 @@ So the real backup is **your password manager** (Bitwarden's free plan is enough
 | `BRAVE_SEARCH_API_KEY` | Brave Search API dashboard |
 | `FIRECRAWL_API_KEY` | firecrawl.dev → API keys |
 | `TOMTOM_KEY` | TomTom developer portal |
+| `VDOCIPHER_API_SECRET` | VdoCipher dashboard > Config > API Keys. Optional: hardware DRM for big-screen film shows, not bought yet (see `lauhmukut/LAUNCH.md`) |
 | `TICKETMASTER_KEY` | Ticketmaster developer portal |
 | `MAPILLARY_TOKEN` | Optional. Free client token from mapillary.com/dashboard/developers (register an app). Enables street-level village photos in the Village atlas workflow. |
 | `MAPPLS_API_KEY` | Mappls World console (developers.mappls.world/console) → project Roamwise → Keys and usage → Secret key (msk_). Worker secret (road times, creator briefs) and GitHub secret. Free plan: 60/min, 50,000/month. |

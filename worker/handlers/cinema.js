@@ -20,6 +20,9 @@
    POST /cinema/redeem       {code,name}       signed in: a group pass code (cinemaPasses/<CODE>) gives the film once per account, up to the code's cap
    POST /cinema/call         {times,topic}     signed in, holders of the private-call pack; one request per paid order
    POST /cinema/cashfree/webhook               signature-checked, then re-verified with Cashfree
+   GET  /cinema/live                           public: people watching and chatting now, tickets booked (shown from config/cinema.showFrom, 10 if not set)
+   /cinema/screen/* and /cinema/admin/screening  big-screen shows (handlers/cinema-screening.js)
+   cron (every 5 minutes): thank-you emails that could not go out, and premiere reminders (lib/cinema-mail.js)
    Off unless config/cinema.enabled === true. Never touches Pro, shop, stay or music orders.
    Storage: MEDIA cinema/<asset>/manifest.json + <variant>/<n>.ts; RECORDS cinema-keys/<asset>.txt, cinema-notes/lauh-mukut.md.
    Honest limit: a skilled buyer can still copy what their own browser plays, and any screen can be filmed.
@@ -27,11 +30,14 @@
 import { CORS, json } from '../lib/http.js';
 import { getServiceAccountAccessToken, parseServiceAccount } from '../lib/service-account.js';
 import { verifyFirebaseIdToken } from '../lib/firebase-verify.js';
-import { createDocIfAbsent, getDoc, queryEqualsString, updateDoc } from '../lib/firestore-rest.js';
+import { countEquals, createDocIfAbsent, deleteDocument, getDoc, queryEqualsString, updateDoc } from '../lib/firestore-rest.js';
 import { verifyCashfreeWorkerWebhook } from '../lib/cashfree-booking-webhook-verify.js';
 import { signLink, verifyLink } from '../lib/wallet-core.js';
 import { hex, normalisePhone } from '../lib/music-core.js';
 import { CHAT, abusive, chatWindow } from '../lib/cinema-chat.js';
+import { STAGES, mailFor, nextStage, phase } from '../lib/cinema-mail.js';
+import { sendMail } from '../lib/mailer.js';
+import { createScreenings } from './cinema-screening.js';
 import { sniffImage, sniffVideo } from './partner-media.js';
 import {
   ASSETS, CALL_MONTHLY_MAX, CINEMA_ORDER_RE, ENQUIRY_EMAIL, FEST_ENDS_MS, KEY_EVERY, PACKS, PREMIERE_AT, TITLE, PASS_RE, PHOTO_KEYS, PHOTO_PROMPT, PREORDER_REFUND_DAYS, REVIEW_KEY_RE, REVIEW_PROMPT, REVIEW_MEDIA, accessFrom, aiJson, assetById, buyerPhone, callRequest, everBought, limitedSold,
@@ -55,7 +61,7 @@ export function createCinemaHandler(overrides) {
   const deps = {
     context: async (env) => { const sa = parseServiceAccount(env); return { t: await getServiceAccountAccessToken(env), p: sa.project_id }; },
     verify: (token, env) => verifyFirebaseIdToken(token, parseServiceAccount(env).project_id),
-    getDoc, createDocIfAbsent, updateDoc, queryEqualsString, webhookOk: verifyCashfreeWorkerWebhook,
+    getDoc, createDocIfAbsent, updateDoc, queryEqualsString, deleteDocument, countEquals, sendMail, webhookOk: verifyCashfreeWorkerWebhook,
     fetchImpl: (...a) => fetch(...a), now: () => Date.now(), randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)), ...overrides,
   };
   /* Small per-isolate cache: manifests and key seeds change only when a film is replaced. */
@@ -104,8 +110,58 @@ export function createCinemaHandler(overrides) {
     }
     if (d.order_status !== 'PAID') return 'awaiting_payment';
     const at = new Date(deps.now()).toISOString();
-    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaOrders/' + id, { status: 'paid', paidAt: at, updatedAt: at });
+    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaOrders/' + id, { status: 'paid', paidAt: at, updatedAt: at, sold: true, ...(order.preorder ? { remind: 'day' } : {}) });
+    later(env, mailOnce(env, ctx, { ...order, orderId: id, status: 'paid', paidAt: at }, 'thanks'));
     return 'paid';
+  }
+
+  /* ---- Emails about a ticket. The note in cinemaMail/<who>-<which> is written first, so the same email can never go twice, whoever asks for it. ---- */
+  const later = (env, p) => { const q = p.catch(() => {}); if (env.__wait) env.__wait(q); else return q; };
+  async function mailOnce(env, ctx, o, kind, again) {
+    if (!o.email) return 'none';
+    const id = (kind === 'thanks' ? o.orderId : (await mediaPrefix(o.uid)).slice(15, 39)) + '-' + kind, at = new Date(deps.now()).toISOString();
+    if (!again && !(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaMail', id, { kind, orderId: o.orderId, state: 'sending', at }))) return 'done';
+    const m = mailFor(kind, o, await opens(env, ctx)), r = await deps.sendMail(env, { to: o.email, ...m });
+    await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaMail/' + id, { state: r.ok ? 'sent' : 'retry', why: r.ok ? '' : String(r.reason || ''), tries: (again || 0) + 1, at });
+    return r.ok ? 'sent' : 'retry';
+  }
+  const PER_RUN = 40;
+  async function cron(env) {
+    const ctx = await deps.context(env), c = await config(env, ctx, true);
+    if (c.enabled !== true) return { off: true };
+    const out = { sent: 0, retry: 0 }, tally = (x) => { if (x === 'sent') out.sent++; if (x === 'retry') out.retry++; return x; };
+    /* Emails the provider refused earlier: three more tries, and none at all once today's limit is reached. */
+    for (const m of (await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaMail', 'state', 'retry', 20))) {
+      if ((m.tries || 1) >= 4) { await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaMail/' + m.id, { state: 'failed' }); continue; }
+      const o = await deps.getDoc(env, ctx.t, ctx.p, 'cinemaOrders/' + m.orderId); if (!o || o.status !== 'paid') { await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaMail/' + m.id, { state: 'void' }); continue; }
+      if (tally(await mailOnce(env, ctx, o, m.kind, m.tries || 1)) === 'retry') return out;
+    }
+    const at = await opens(env, ctx), which = phase(at, deps.now(), !!(await manifest(env, TITLE.id)));
+    if (!which) return out;
+    for (const st of STAGES[which]) {
+      for (const o of await deps.queryEqualsString(env, ctx.t, ctx.p, 'cinemaOrders', 'remind', st, PER_RUN)) {
+        if (out.sent + out.retry >= PER_RUN) return out;
+        await deps.updateDoc(env, ctx.t, ctx.p, 'cinemaOrders/' + o.orderId, { remind: nextStage[which] });
+        /* No "it is open" email to someone who is already watching, and none for a refunded ticket. */
+        if (o.status !== 'paid' || (which === 'now' && await deps.getDoc(env, ctx.t, ctx.p, screenPath(o.uid)))) continue;
+        tally(await mailOnce(env, ctx, o, which));
+      }
+    }
+    return out;
+  }
+
+  /* ---- Live numbers. Real counts only; small ones are left out rather than dressed up. ---- */
+  const counterObj = (env) => env.CINEMA_CHAT.get(env.CINEMA_CHAT.idFromName('counter'));
+  const seen = (env, uid) => { if (env.CINEMA_CHAT && env.CINEMA_CHAT.get) return later(env, mediaPrefix(uid).then((p) => counterObj(env).fetch('https://chat/seen?id=' + p.slice(15, 39)))); };
+  const numbers = (env, ctx) => cached('numbers', async () => {
+    const n = { watching: 0, chatting: 0, tickets: 0, first: 0 };
+    try { if (env.CINEMA_CHAT && env.CINEMA_CHAT.get) Object.assign(n, await (await counterObj(env).fetch('https://chat/live')).json()); } catch (_) { /* shown as nothing */ }
+    Object.assign(n, await cached('tickets', async () => { const [tickets, first] = await Promise.all([{}, { preorder: true }].map((x) => deps.countEquals(env, ctx.t, ctx.p, 'cinemaOrders', { sold: true, status: 'paid', ...x }))); return { tickets, first }; }, 60000).catch(() => ({})));
+    return n;
+  }, 10000);
+  async function live(env) {
+    const ctx = await deps.context(env), n = await numbers(env, ctx), from = Math.max(1, Number((await config(env, ctx)).showFrom) || 10);
+    return new Response(JSON.stringify(Object.fromEntries(Object.entries(n).filter(([, v]) => v >= from))), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=10', ...CORS } });
   }
 
   /* Someone paid, then lost the page or the signal, and the payment message from Cashfree never reached us: ask Cashfree again about their newest open orders. */
@@ -192,7 +248,7 @@ export function createCinemaHandler(overrides) {
     const id = newCinemaOrderId(deps.randomBytes(12)), at = new Date(now).toISOString();
     /* A one-person code is claimed in one step, so two people sending it at the same moment cannot both get in. */
     if (Number(pass.max) === 1 && !(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaPassUse', code, { uid: who.uid, at }))) return fail(409, 'full', 'This code has already been used.');
-    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone: '', pack: pass.pack, label: TITLE.name + ' · ' + clean(pass.label, 60), totalPaise: 0, currency: 'INR', status: 'paid', paidAt: at,
+    const doc = { orderId: id, uid: who.uid, email: who.email, name, phone: '', pack: pass.pack, label: TITLE.name + ' · ' + clean(pass.label, 60), totalPaise: 0, currency: 'INR', status: 'paid', paidAt: at, ...(now < at0 ? { preorder: true, remind: 'day' } : {}),
       passCode: code, via: 'pass', environment: isLive(env) ? 'live' : 'sandbox', createdAt: at, updatedAt: at };
     if (!(await deps.createDocIfAbsent(env, ctx.t, ctx.p, 'cinemaOrders', id, doc))) return fail(503, 'not_saved', 'Please try again.');
     return json({ ok: true, orderId: id, message: now < at0 ? 'Your ticket is booked. The film opens at the premiere, under "Yours to watch".' : 'Your pass is added. The film is under "Yours to watch".' });
@@ -224,6 +280,7 @@ export function createCinemaHandler(overrides) {
     if (!env.WALLET_LINK_SECRET || !(await ready(env, asset))) return fail(409, 'not_ready', 'This is not available yet.');
     const sid = hex(deps.randomBytes(12)), now = deps.now();
     await deps.updateDoc(env, ctx.t, ctx.p, screenPath(who.uid), { sid, asset, at: new Date(now).toISOString() });
+    if (asset === TITLE.id) await seen(env, who.uid);
     const t = await signLink(env.WALLET_LINK_SECRET, 'cinema', asset, Math.min(now + LINK_MS, g.end));
     return json({ sid, src: API + '/cinema/hls/' + asset + '/master.m3u8?t=' + t, stamp: who.email || who.uid.slice(0, 10), endsAt: new Date(g.end).toISOString() });
   }
@@ -232,13 +289,14 @@ export function createCinemaHandler(overrides) {
     const m = /^cinema\/hls\/([a-z0-9-]+)\/(?:(master)\.m3u8|(\d{3,4}p)\.m3u8|(\d{3,4}p)\/(\d{1,5})\.ts)$/.exec(path);
     if (!m || !assetById(m[1])) return fail(404, 'not_found');
     const t = new URL(request.url).searchParams.get('t') || '';
-    if (!(await verifyLink(env.WALLET_LINK_SECRET, 'cinema', m[1], t, deps.now()))) return fail(403, 'link_expired', 'Press play again.');
+    const screen = t.startsWith('s.');   // a licensed big-screen show
+    if (!(await verifyLink(env.WALLET_LINK_SECRET, screen ? 'cinema-screen' : 'cinema', m[1], screen ? t.slice(2) : t, deps.now()))) return fail(403, 'link_expired', 'Press play again.');
     const man = await manifest(env, m[1]);
     if (!man) return fail(404, 'not_found');
     const list = (s) => new Response(s, { headers: { 'content-type': 'application/vnd.apple.mpegurl', ...PRIVATE } });
-    if (m[2]) return list(masterPlaylist(man, t));
+    if (m[2]) return list(masterPlaylist(man, t, screen));
     const v = man.variants.find((x) => x.name === (m[3] || m[4]));
-    if (!v) return fail(404, 'not_found');
+    if (!v || (v.screenOnly && !screen)) return fail(404, 'not_found');
     if (m[3]) return list(variantPlaylist(v, m[1], t, API + '/cinema/key/'));
     const o = Number(m[5]) < v.segments.length ? await env.MEDIA.get('cinema/' + m[1] + '/' + v.name + '/' + Number(m[5]) + '.ts') : null;
     return o ? new Response(o.body, { headers: { 'content-type': 'application/octet-stream', ...PRIVATE, 'cache-control': 'private, max-age=600' } }) : fail(404, 'not_found');
@@ -247,7 +305,7 @@ export function createCinemaHandler(overrides) {
   async function key(request, env, ctx, who, path) {
     const m = /^cinema\/key\/([a-z0-9-]+)\/(\d{3,4}p)\/(\d{1,4})$/.exec(path);
     const man = m && assetById(m[1]) ? await manifest(env, m[1]) : null, v = man && man.variants.find((x) => x.name === m[2]);
-    if (!v || Number(m[3]) * KEY_EVERY >= v.segments.length) return fail(404, 'not_found');
+    if (!v || v.screenOnly || Number(m[3]) * KEY_EVERY >= v.segments.length) return fail(404, 'not_found');
     const g = await gate(env, ctx, who, m[1], new URL(request.url).searchParams.get('sid') || '');
     if (g.refuse) return g.refuse;
     return new Response(await segmentKey(await seed(env, m[1]), m[1], v.name, Number(m[3])), { headers: { 'content-type': 'application/octet-stream', ...PRIVATE } });
@@ -419,7 +477,9 @@ export function createCinemaHandler(overrides) {
     return Response.json({ ok: s === 'paid', state: s }, { status: s === 'unverified' ? 503 : s === 'integrity_failed' ? 409 : 200 });
   }
 
-  return async function handleCinema(request, env, path) {
+  const screens = createScreenings({ deps, api: API, config, manifest, seed, ready, isAdmin: (...a) => isAdmin(...a), body, fail, json, hex, clean, PRIVATE, linkMs: LINK_MS });
+  const handle = async function handleCinema(request, env0, path, exec) {
+    const env = exec && exec.waitUntil ? Object.assign(Object.create(env0), { __wait: (p) => exec.waitUntil(p) }) : env0;
     const get = request.method === 'GET', post = request.method === 'POST';
     try {
       if (path === 'cinema/cashfree/webhook') return await webhook(request, env);
@@ -427,6 +487,9 @@ export function createCinemaHandler(overrides) {
       if (path.startsWith('cinema/hls/') && get) return await hls(request, env, path);
       if (path === 'cinema/reviews' && get) return await reviews(env);
       if (path.startsWith('cinema/review/media/') && get) return await showMedia(request, env, path.slice(20));
+      if (path === 'cinema/live' && get) return await live(env);
+      if (path === 'cinema/screen/open' && post) return await screens.open(request, env, await deps.context(env));
+      if (path.startsWith('cinema/screen/key/') && get) return await screens.key(request, env, await deps.context(env), path);
       if (path === 'cinema/chat' && get) return await chat(request, env);
       const who = await viewer(request, env);
       if (!who) return fail(401, 'unauthorized', 'Please sign in.');
@@ -443,10 +506,12 @@ export function createCinemaHandler(overrides) {
       if (path === 'cinema/review' && post) return await review(request, env, ctx, who);
       if (path === 'cinema/review/media' && request.method === 'PUT') return await upload(request, env, ctx, who);
       if (path === 'cinema/chat/ticket' && post) return await seat(env, ctx, who);
+      if (path === 'cinema/admin/screening' && (get || post)) return await screens.admin(request, env, ctx, who);
+      if (path === 'cinema/admin/numbers' && get) return (await isAdmin(env, ctx, who)) ? json(await numbers(env, ctx)) : fail(403, 'forbidden', 'Founder or admin sign-in needed.');
       if (path === 'cinema/admin/pass' && post) return await makePasses(request, env, ctx, who);
       if (path === 'cinema/admin/reviews' && (get || post)) return await moderate(request, env, ctx, who);
       if (path === 'cinema/call' && post) return await call(request, env, ctx, who);
-      if (path === 'cinema/beat' && post) { const b = await body(request), g = await gate(env, ctx, who, String(b.asset || ''), String(b.sid || '')); return g.refuse || json({ ok: true }); }
+      if (path === 'cinema/beat' && post) { const b = await body(request), g = await gate(env, ctx, who, String(b.asset || ''), String(b.sid || '')); if (!g.refuse && b.asset === TITLE.id) await seen(env, who.uid); return g.refuse || json({ ok: true }); }
       if (path.startsWith('cinema/key/') && get) return await key(request, env, ctx, who, path);
       if (path === 'cinema/notes' && get) {
         const g = await gate(env, ctx, who, TITLE.id + '-prompts', null), n = g.refuse ? '' : await notes(env);
@@ -455,5 +520,7 @@ export function createCinemaHandler(overrides) {
     } catch (_) { return fail(503, 'unavailable', 'The cinema is temporarily unavailable. Please try again.'); }
     return fail(404, 'not_found');
   };
+  handle.cron = cron;
+  return handle;
 }
 export const handleCinema = createCinemaHandler();

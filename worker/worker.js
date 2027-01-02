@@ -246,7 +246,7 @@ export default {
     // Film and song streams: every request carries a 3-hour signed link, and players fetch many byte ranges, so it sits before the flood guard.
     if(path.startsWith('screen/stream/')) return handleScreening(request, env, path);
     // Paid cinema: Cashfree callback (signature-checked) and encrypted video pieces with a signed link; both sit before the flood guard.
-    if(path === 'cinema/cashfree/webhook' || path.startsWith('cinema/hls/')) return handleCinema(request, env, path);
+    if(path === 'cinema/cashfree/webhook' || path.startsWith('cinema/hls/')) return handleCinema(request, env, path, ctx);
     // Signed server-to-server Cashfree callback for shop orders; never IP-throttled so a real payment is not dropped.
     if(path === 'shop/cashfree/webhook') return handleShopWebhook(request, env);
     if(path === 'stays/cashfree/webhook') return handleStayCashfreeWebhook(request, env);
@@ -270,7 +270,7 @@ export default {
     if(path.startsWith('treks/')) return handleTrekMarketplace(request, env, path);
 
     if(path === 'screen/catalogue' || path === 'screen/pass') return handleScreening(request, env, path);
-    if(path.startsWith('cinema/')) return handleCinema(request, env, path);
+    if(path.startsWith('cinema/')) return handleCinema(request, env, path, ctx);
     if(path === 'music/catalogue' && request.method === 'GET') return handleMusicCatalogue(request, env);
     if(path === 'music/order' && request.method === 'POST') return handleMusicOrder(request, env);
     { const m = /^music\/(order|download|licence)\/([^/]+)(?:\/status)?$/.exec(path);
@@ -465,6 +465,7 @@ export default {
        The same trigger runs the old hourly jobs in its first slot of each hour, so the cron count stays at two. */
     if(event && event.cron === '*/5 * * * *'){
       try{ await runStayEscalations(env); }catch(e){ /* next run in 5 minutes */ }
+      try{ if(env.FIREBASE_SERVICE_ACCOUNT_JSON) await handleCinema.cron(env); }catch(e){ /* film thank-you and premiere emails: next run in 5 minutes */ }
       if(new Date(event.scheduledTime || Date.now()).getUTCMinutes() >= 5) return;
     }
     if(event && (event.cron === '0 * * * *' || event.cron === '*/5 * * * *')){

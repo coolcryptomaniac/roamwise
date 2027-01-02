@@ -48,6 +48,7 @@ export const ROUTE_LIMITS = {
   'music-order':             ['music-order', 300, 600, 0],
   'cinema-order':            ['cinema-order', 600, 600, 10],
   'cinema-say':              ['cinema-say', 600, 600, 6],
+  'cinema-screen':           ['cinema-screen', 60, 600, 0],
   'cinema-seat':             ['cinema-seat', 3000, 600, 20],
   'cinema-media':            ['cinema-media', 600, 600, 12],
   'shop-order':              ['shop-order', 300, 600, 0],
@@ -70,6 +71,7 @@ export const ROUTE_LIMITS = {
 
 export function routeKey(path, method){
   if(method === 'POST' && (path === 'cashfree/order' || path === 'bhakti/order' || path === 'partner/cashfree/order' || path === 'payment-events' || path === 'music/order')) return path;
+  if(method === 'POST' && path === 'cinema/screen/open') return 'cinema-screen';
   if(method === 'POST' && path === 'cinema/chat/ticket') return 'cinema-seat';
   if(method === 'PUT' && path === 'cinema/review/media') return 'cinema-media';
   if(method === 'POST' && path === 'cinema/order') return 'cinema-order';
