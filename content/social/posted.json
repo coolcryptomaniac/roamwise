@@ -1,616 +1,644 @@
 {
- "note": "Daily social autopilot log. Items here must not be re-posted within 14 days. Earlier Dec 2026 posts (before this log existed) also featured Milan Heights, Soulmate Homestay and Big Bro Hotel (Almora) on 11 Dec 2026.",
- "posts": [
-  {
-   "date": "2026-12-11",
-   "theme": "STAY",
-   "item": "milan-heights, soulmate-homestay, big-bro-hotel",
-   "source": "backfilled from Buffer history"
-  },
-  {
-   "date": "2026-12-14",
-   "theme": "STAY",
-   "item": "woodbook-the-devine",
-   "cta": "https://roamwise.co.in/stays/tirthan-valley/",
-   "posts": {
-    "youtube": {
-     "buffer_id": "6b1f88755764005428c1ddcf",
-     "url": "https://www.youtube.com/watch?v=f9YrtpsnANs",
-     "status": "sent"
+  "note": "Daily social autopilot log. Items here must not be re-posted within 14 days. Earlier Dec 2026 posts (before this log existed) also featured Milan Heights, Soulmate Homestay and Big Bro Hotel (Almora) on 11 Dec 2026.",
+  "posts": [
+    {
+      "date": "2026-12-11",
+      "theme": "STAY",
+      "item": "milan-heights, soulmate-homestay, big-bro-hotel",
+      "source": "backfilled from Buffer history"
     },
-    "linkedin": {
-     "buffer_id": "6b1f8877bee0e9daae2612ca",
-     "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538123462872268800",
-     "status": "sent"
+    {
+      "date": "2026-12-14",
+      "theme": "STAY",
+      "item": "woodbook-the-devine",
+      "cta": "https://roamwise.co.in/stays/tirthan-valley/",
+      "posts": {
+        "youtube": {
+          "buffer_id": "6b1f88755764005428c1ddcf",
+          "url": "https://www.youtube.com/watch?v=f9YrtpsnANs",
+          "status": "sent"
+        },
+        "linkedin": {
+          "buffer_id": "6b1f8877bee0e9daae2612ca",
+          "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538123462872268800",
+          "status": "sent"
+        },
+        "instagram": {
+          "buffer_id": "6b1f88a1409ff95798b59257",
+          "status": "scheduled 2026-12-14T13:05+05:30 (shareNow failed twice: Meta outage)"
+        },
+        "x": {
+          "typefully_draft_id": 12655122,
+          "status": "scheduled 2026-12-14T12:15+05:30"
+        }
+      },
+      "buffer_asset_id": "6b1f886175ca88f1d01d2fc4"
     },
-    "instagram": {
-     "buffer_id": "6b1f88a1409ff95798b59257",
-     "status": "scheduled 2026-12-14T13:05+05:30 (shareNow failed twice: Meta outage)"
+    {
+      "date": "2026-12-15",
+      "theme": "SHOP",
+      "item": "almora-after-dark-hoodie",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "posts": {
+        "youtube": {
+          "buffer_id": "6b20db90b81aed2a34611a87",
+          "url": "https://www.youtube.com/watch?v=k8z2UWT78YU",
+          "status": "sent"
+        },
+        "linkedin": {
+          "buffer_id": "6b20db93ef0a7640d3d1da2f",
+          "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538487577683599360",
+          "status": "sent"
+        },
+        "instagram": {
+          "buffer_id": "6b20db86ef0a7640d3d1d0cc",
+          "status": "sending (shareNow, reel processing at log time)"
+        },
+        "x": {
+          "status": "skipped (Tuesday; X posts Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b20db76910b86d527411d10",
+      "drive_backup_id": "1MeX5wukb2C9OdjjVe4KNftWi1cy4h_bf"
     },
-    "x": {
-     "typefully_draft_id": 12655122,
-     "status": "scheduled 2026-12-14T12:15+05:30"
+    {
+      "date": "2026-12-16",
+      "theme": "STAY PARTNERS JOIN",
+      "item": "partner-join",
+      "cta": "https://roamwise.co.in/partner/join/",
+      "posts": {
+        "youtube": {
+          "buffer_id": "6b222c95392630679046d5a5",
+          "status": "error: YouTube daily posting limit reached (not published)"
+        },
+        "linkedin": {
+          "buffer_id": "6b222c96392630679046d675",
+          "status": "sending (shareNow)"
+        },
+        "instagram": {
+          "buffer_id": "6b222c8a392630679046d0f3",
+          "status": "sending (shareNow)"
+        },
+        "x": {
+          "status": "skipped (Wednesday; X posts Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b222c6906756dc222749a6b",
+      "drive_backup_id": "14dp0SCPYVi4oD92MdTgNGK04tAQEYiMl"
+    },
+    {
+      "date": "2026-12-17",
+      "theme": "CREATORS JOIN",
+      "item": "creator-circle",
+      "cta": "https://roamwise.co.in/circle/",
+      "posts": {
+        "youtube": {
+          "buffer_id": "6b2384959e2b71323a1ebc3f",
+          "status": "error: YouTube daily posting limit reached (not published)"
+        },
+        "linkedin": {
+          "buffer_id": "6b23848a4de1011d29023026",
+          "status": "shareNow, music version",
+          "replaced": "6b237e147f34d5a51fdd7278 urn:li:ugcPost:7539211823036743680"
+        },
+        "instagram": {
+          "buffer_id": "6b238480df101201b0dbac9c",
+          "status": "shareNow, music version",
+          "replaced": "6b237e087f34d5a51fdd6ed3 https://www.instagram.com/reel/DhCgyFmzNfN/"
+        },
+        "x": {
+          "typefully_draft_id": 12741954,
+          "status": "scheduled 2026-12-17T12:00+05:30 (text only)"
+        }
+      },
+      "buffer_asset_id": "6b23846ca3b84fb78d721734",
+      "drive_backup_id": "1GUeFdahc15xenLAz-6rovEXJr6CC33bu",
+      "music": {
+        "title": "Hit Dagadi (हिट दगड़ी)",
+        "suno_id": "8451db59-233b-4de3-89a3-e304bc78899a",
+        "section": "33.5s-58.5s"
+      },
+      "note": "First versions (generated ambient bed) replaced at Mohit's request 17 Dec; old IG reel + LinkedIn post to be deleted by hand in the apps."
+    },
+    {
+      "date": "2026-12-18",
+      "theme": "SHOP",
+      "item": "uttaraini-kautik winter range (auto-20261214-slogan-uttaraini-kautik --sw, --hd, --kh)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "Syalde",
+        "suno_id": "7e37e7aa-e245-4372-a8d3-f240cfbbd18b",
+        "section": "174s-199s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b24cef793eccca857b7a047",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b24cef887fe2d6a446f8d32",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b24cef8081fd37b14a79061",
+          "status": "approved by Mohit 18 Dec, shareNow (sending)"
+        },
+        "x": {
+          "status": "skipped (Friday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b24cee5c7ea7828fd60eaf6",
+      "drive_backup_id": "1YoCEwJNSv8z8GeXY8z38X7GPCo6ecHeM"
+    },
+    {
+      "date": "2026-12-19",
+      "theme": "STAY",
+      "item": "corbett-jungle-view (Corbett Jungle View Homestay, Ghildiyal Gaon near Bansi, Lansdowne region; founder-introduced, enquiries only)",
+      "cta": "https://roamwise.co.in/stays/lansdowne/ (/stays/ returns 404 'page retired')",
+      "music": {
+        "title": "Phooli Ja Buransh",
+        "suno_id": "cf582992-13de-4d48-89c2-cbf4ff569e36",
+        "section": "131s-156s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b262043b69b913abba6dfdd",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b26204326775268ff2ebead",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b262044b69b913abba6dfde",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Saturday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b26202f269aecb79897d735",
+      "drive_backup_id": "1DorRRs6vS1nZIzy1thyJKvweKeSWp0ji",
+      "note": "18 Dec IG/YT reminders errored in Buffer: no mobile device linked for notifications."
+    },
+    {
+      "date": "2026-12-20",
+      "theme": "FESTIVAL (Christmas 25 Dec) + SHOP gift",
+      "item": "roamwise-mandala-tote (₹849) + roamwise-mandala-headband (₹349)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "Bhitauli",
+        "suno_id": "7a26ac98-3164-4576-ab56-a376c2ebd410",
+        "section": "158s-183s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2771c1c7a6e541bd149496",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2771c1425e7504c48557dc",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2771c1544619e160e89539",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Sunday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b2771af4068b6b35bd38425",
+      "drive_backup_id": "19EuMwrAhGEOO6Nb9XB6DRNtwtxzKuEzt",
+      "note": "18 and 19 Dec IG/YT reminders both errored in Buffer: no mobile device linked for notifications. Today's will likely fail the same way until the Buffer app is linked."
+    },
+    {
+      "date": "2026-12-21",
+      "theme": "STAY",
+      "item": "p_new_himank (New Himank, Chachoga Road, Manali; signed partner)",
+      "cta": "https://roamwise.co.in (/stays/ still 404; no Manali stays page)",
+      "music": {
+        "title": "Kafal Pako",
+        "suno_id": "778cff91-ef60-4713-bbbf-a8d305b1bf74",
+        "section": "126s-151s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b28c31ae5e3a1422b530524",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b28c31b1ade8fa540ed059b",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b28c31bf2c012c1b7ab3bf0",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "typefully_id": 12848764,
+          "status": "draft awaiting approval"
+        }
+      },
+      "buffer_asset_id": "6b28c30a543423896f21b3dc",
+      "drive_backup_id": "1VOsTIlsegPnNrHlsKejfW4odxK5bWfH1",
+      "note": "ROAMWISE MCP not connected this run; listing taken from live data/partner-seed-public.json on roamwise.co.in. IG/YT reminders since 18 Dec have errored in Buffer (no mobile device linked)."
+    },
+    {
+      "date": "2026-12-22",
+      "theme": "SHOP",
+      "item": "book-yuga-the-silicon-age (Yuga: The Silicon Age, Mohit Pandey; paperback ₹999, compact edition ₹349)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "Lauh-Mukut Score: The Iron Door",
+        "suno_id": "e273c03a-1f8e-4d59-ba24-f6c0eeb8668e",
+        "section": "168s-193s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2a14c157f52dcb1103990c",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2a14c2b73269c566278040",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2a14c263db521ce1290d83",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Tuesday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b2a14af4f9ef4be19a7b21e",
+      "drive_backup_id": "1uXTN-0S6xNHrVsZpzOvdEQAmgxw1W3vu",
+      "note": "Buffer shows 12 errored posts; IG/YT reminders since 18 Dec failed with 'no mobile device linked'. Link the Buffer mobile app or these reminders will fail again."
+    },
+    {
+      "date": "2026-12-23",
+      "theme": "STAY PARTNERS JOIN",
+      "item": "partner-join (angle: 4-language form, guest payments via RoamWise, creator terms + long stays)",
+      "cta": "https://roamwise.co.in/partner/join/",
+      "music": {
+        "title": "Aangan Ma Ghaam (आंगण मा घाम)",
+        "suno_id": "22ce65ff-9fc6-4366-b811-df5e77ecbfdb",
+        "section": "105s-132s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2b6649c966e5f43c11e7a4",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2b664aa7f3c17585c2b967",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2b664a26d3a0dbe56e3355",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Wednesday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b2b6637084b6bffa11de47b",
+      "drive_backup_id": "1gO2TvxrQXwzbLoaRUj1KYl2BTcltvGuc",
+      "note": "Photos: Woodbook and Big Bro partner photos from assets/property-photos. Earlier IG/YT reminders errored with 'no mobile device linked'; today's may too until the Buffer app is linked."
+    },
+    {
+      "date": "2026-12-24",
+      "theme": "CREATORS JOIN (artists week; 17 Dec was Creator Circle)",
+      "item": "artist-join + featured artist spotlight: Aipan Art Rakhi (Rakhi, Haldwani; RoamWise Founding Artist)",
+      "cta": "https://roamwise.co.in/creators/join-artist.html (+ https://roamwise.co.in/creators/artists.html)",
+      "music": {
+        "title": "Lauh-Mukut Score: What the Fire Remembers",
+        "suno_id": "8bfebc03-6f30-427a-b3a1-018b2e1fe312",
+        "section": "132s-157s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2cb7c319ced2050a9710f6",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2cb7c3fbf01ead73f3df19",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2cb7c319ced2050a97110d",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "typefully_draft_id": 12936940,
+          "status": "draft awaiting approval"
+        }
+      },
+      "buffer_asset_id": "6b2cb7aca8521f015f9ae6b6",
+      "drive_backup_id": "10J7vWMaNro-jouYqXcyZ59IQOTh2YQd5",
+      "note": "Artwork images from assets/img/aipan-art-rakhi (credited on screen and in captions); Binsar photos from assets/editorial. Natasha Guleria not used (public figure). Every IG/YT reminder since 18 Dec has errored in Buffer with 'no mobile device linked'."
+    },
+    {
+      "date": "2026-12-25",
+      "theme": "SHOP",
+      "item": "Ghaam: The Third Temperature range (auto-20261221-slogan-ghaam: --hd hoodie ₹2,549, --sw sweatshirt ₹1,699, --kh kids' hoodie ₹1,199, --mg mug ₹649)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "Taal Ni Tutan (ताल नि टुटन)",
+        "suno_id": "924d8acf-2e5f-4128-bcdd-2946b1edbe16",
+        "section": "138s-163s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2e097f2b0a871074b29ec1",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2e097f1190b2fe8477e1ba",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2e09802b0a871074b29ec5",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "status": "skipped (Friday; X Mon/Thu only)"
+        }
+      },
+      "buffer_asset_id": "6b2e096937cd74197965ab2f",
+      "drive_backup_id": "1hg8n7z105VAgKnKd4i0SyUFzJ1ynsRoV",
+      "note": "Photos: shop mockups for the Ghaam range. Christmas Day; festival angle not used (Friday = SHOP)."
+    },
+    {
+      "date": "2026-12-26",
+      "theme": "STAY",
+      "item": "soulmate-homestay (Soulmate Homestay, Kotyura, Almora; signed partner; last featured 11 Dec in a trio)",
+      "cta": "https://roamwise.co.in/stays/almora/ (/stays/ still 404)",
+      "music": {
+        "title": "Pahadon Wali Valentine",
+        "suno_id": "8442e3d8-94b9-4be8-a4ea-cd20bdbfe3c2",
+        "section": "103s-128s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b2f5a851190b2fe84e6221a",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b2f5a8673b72b98a4fc8b26",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b2f5a862b0a871074210b9d",
+          "status": "draft awaiting approval"
+        },
+        "x": "not prepared (Saturday)"
+      },
+      "buffer_asset": "6b2f5a7337cd741979672bf1",
+      "drive_backup": "1HBHtRRG8Ujtp_ygbOvuuIwnlCHoVaVxP"
+    },
+    {
+      "date": "2026-12-27",
+      "theme": "CREATORS JOIN (Sunday; no Indian festival/national day in the next 7 days; Creator Circle week, 24 Dec was artists)",
+      "item": "creator-circle (₹2,000 RoamWise Cash/month for 2 reels + 4 stories, 10% on code, Pro free, one seat per city)",
+      "cta": "https://roamwise.co.in/circle/",
+      "music": {
+        "title": "Hairpin Raat",
+        "suno_id": "7674e030-4a3a-4c88-b2ce-a013be17a488",
+        "section": "154s-179s"
+      },
+      "images": [
+        "assets/editorial/binsar-india/3.webp (CC BY-SA 4.0)",
+        "assets/property-photos/woodbook-snow.webp",
+        "assets/property-photos/woodbook-balcony-view.webp",
+        "assets/editorial/binsar-india/1.webp (CC BY-SA 3.0)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b30ac657c55a0d3257dc6e5",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b30ac666a8dfd2bf78e857f",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b30ac6608ffecf39ecbed03",
+          "status": "draft awaiting approval"
+        },
+        "x": "not prepared (Sunday; X Mon/Thu only)"
+      },
+      "buffer_asset": "6b30ac508612112007fe4033",
+      "drive_backup": "1I6D3T79aQz97C3ctXP5qctUzky-935wJ"
+    },
+    {
+      "date": "2026-12-28",
+      "theme": "STAY",
+      "item": "milan-heights (Milan Heights, Milan Chowk, Almora; signed partner; restaurant + gaming zone; last featured 11 Dec in a trio)",
+      "cta": "https://roamwise.co.in/stays/almora/ (/stays/ still 404)",
+      "music": {
+        "title": "Lauh-Mukut Score: Crown of Fire",
+        "suno_id": "256905e7-455b-4dea-9fae-9523361a359c",
+        "section": "150s-175s"
+      },
+      "images": [
+        "media/destinations/almora.webp (Travelling Slacker, CC BY 2.0)",
+        "assets/property-photos/milan-heights-front.jpg",
+        "assets/property-photos/milan-heights-gaming.jpg",
+        "media/destinations/binsar.webp (solarshakti, CC BY 2.0)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b31fdc1cd21efd262ec2abf",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b31fdc2da623337d27ae17f",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b31fdc265381f754b8e9401",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "typefully_id": 13038779,
+          "status": "draft awaiting approval"
+        }
+      },
+      "buffer_asset": "6b31fdad3f34ab122830c91c",
+      "drive_backup": "1mcbVQMkl4p9FXWhAFHjbDPOvPjYgjgYg",
+      "notes": "Buffer already held 16 scheduled posts (limit 10), and every existing reminder shows 'trouble sending notifications to your mobile device'."
+    },
+    {
+      "date": "2026-12-29",
+      "theme": "SHOP",
+      "item": "2027 Packing List: Pahadi Edition range (auto-20261228-slogan-packing-list-2027: oversized tee ₹1,299, --hd hoodie ₹2,549, --kt kids' tee ₹749, --mg mug ₹649)",
+      "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
+      "music": {
+        "title": "MIDNIGHT OVERDRIVE (2027)",
+        "suno_id": "b8935882-ee97-4cfa-b88c-2ca54de51483",
+        "section": "155s-180s"
+      },
+      "images": [
+        "media/destinations/almora.webp (Travelling Slacker, CC BY 2.0)",
+        "shop mockups: mockup.jpg, mockup-hd.jpg, mockup-kt.jpg, mockup-mg.jpg"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b334f995a6ad1030a27440a",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b334f997cf40506c87d90ed",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b334f997ea0379e221df919",
+          "status": "draft awaiting approval"
+        },
+        "x": "not a Mon/Thu, no draft"
+      },
+      "buffer_asset": "6b334f836955cd125532e516",
+      "drive_backup": "1a3A2wJks3kK8HPCjHw6HjElQEeDBBKxZ",
+      "notes": "Buffer already held 14 scheduled posts (limit 10); existing reminders still show 'trouble sending notifications to your mobile device'."
+    },
+    {
+      "date": "2026-12-30",
+      "theme": "STAY PARTNERS JOIN",
+      "item": "partner-join (angle: apply free in ~3 min, Nomad Match long stays 15 days-3 months, creator stays Sun-Thu nights, guest payments via RoamWise)",
+      "cta": "https://roamwise.co.in/partner/join/",
+      "music": {
+        "title": "Myar Pahad II: Ghar Aa (म्यर पहाड़: घर आ)",
+        "suno_id": "f58aed24-8c1c-4d87-88d3-1057d9b6cd0a",
+        "section": "150s-175s"
+      },
+      "images": [
+        "assets/property-photos/big-bro-sunset-lounge.webp",
+        "assets/property-photos/woodbook-cottages.webp",
+        "assets/property-photos/woodbook-room-window.webp",
+        "assets/property-photos/corbett-jungle-view-front.jpg",
+        "assets/property-photos/woodbook-snow.webp (blurred CTA bg)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b34a0eeea7c68aecbfa9193",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b34a0ef131484acae5a8f6a",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b34a0eff825697b229e767f",
+          "status": "draft awaiting approval"
+        },
+        "x": "not a Mon/Thu, no draft"
+      },
+      "buffer_asset": "6b34a0ca18d990040cb36424",
+      "drive_backup": "1xGekfomigq3jF8SxIyREd9B0YWNBZlts",
+      "notes": "Buffer already held 12 scheduled posts (limit 10), all still showing 'trouble sending notifications to your mobile device'."
+    },
+    {
+      "date": "2026-12-31",
+      "theme": "CREATORS JOIN (Thursday; Creator Circle week per Thursday alternation: 17 Dec Circle, 24 Dec artists)",
+      "item": "creator-circle (angle: one city one ambassador, start 2027 with your city's seat; ₹2,000 RoamWise Cash/month for 2 reels + 4 stories, 10% on code, Pro free, one seat per city, free to join)",
+      "cta": "https://roamwise.co.in/circle/",
+      "music": {
+        "title": "Lauh-Mukut Score: The Chase",
+        "suno_id": "9e44a00b-f0ae-44d4-83d0-0c8083e45e45",
+        "section": "165s-190s"
+      },
+      "images": [
+        "assets/editorial/binsar-india/2.webp (Rohit Gosain, CC BY-SA 4.0)",
+        "assets/editorial/rishikesh-uttarakhand/1.webp (Paradise Chronicle, CC BY-SA 4.0)",
+        "assets/editorial/rishikesh-uttarakhand/2.webp (Arpan Mahajan, CC BY-SA 4.0)",
+        "assets/property-photos/woodbook-attic-sitout.webp",
+        "assets/editorial/rishikesh-uttarakhand/3.webp (Bhuvi Uniyal, CC BY-SA 4.0; blurred CTA bg)",
+        "assets/property-photos/woodbook-treehouse.webp (blurred end card)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b35f2632d966fc1e3061ab1",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "youtube": {
+          "buffer_id": "6b35f263bb0f54f22db4316d",
+          "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
+        },
+        "linkedin": {
+          "buffer_id": "6b35f2635871fb99d5b3cb87",
+          "status": "draft awaiting approval"
+        },
+        "x": {
+          "typefully_id": 13124628,
+          "status": "draft awaiting approval"
+        }
+      },
+      "buffer_asset": "6b35f24935c3e8495656027c",
+      "drive_backup": "1ZIzXX_zIiKnE0qNAui6z50nLzoss5vXB",
+      "notes": "Buffer already held 10 scheduled posts (limit 10); queue still shows 'trouble sending notifications to your mobile device'."
+    },
+    {
+      "date": "2027-01-01",
+      "theme": "SHOP (Friday; New Year's Day: new-year range, winter wear in season)",
+      "item": "Saal Naya, Pahad Wahi range (auto-20261207-slogan-saal-naya-pahad-wahi: --hd oversized hoodie ₹2,549, --sw crewneck sweatshirt ₹1,699, --kh kids' hoodie ₹1,199, --mg mug ₹649, --cp cap ₹899)",
+      "cta": "https://roamwise.co.in/shop/ (ROAMWISE10; free delivery ₹1,000+ per shop page)",
+      "music": {
+        "title": "Lauh Mukut - Kumaon Today (score)",
+        "suno_id": "f257e98e-0841-4cac-b7b2-89af76082c91",
+        "section": "108s-132s"
+      },
+      "images": [
+        "assets/property-photos/woodbook-snow.webp (hook bg; blurred end card)",
+        "shop mockups mockup-hd/-sw/-kh/-mg/-cp.jpg",
+        "assets/property-photos/woodbook-balcony-view.webp (blurred CTA bg)"
+      ],
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b3743fc57624d7ef796400a",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b3743fc5871fb99d542f339",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b3743fd1ce30ac4b7ded891",
+          "status": "draft awaiting approval"
+        },
+        "x": "not a Mon/Thu, no draft"
+      },
+      "buffer_asset": "6b3743e800d17fdba37e5a41",
+      "drive_backup": "1Zq6oaibSl_9E1oyASsR1jCvwpOSI_yd8",
+      "notes": "Buffer held 7 scheduled posts, so today's 2 reminders fit (now 9/10). Existing reminders still show 'trouble sending notifications to your mobile device' (no phone linked in Buffer)."
+    },
+    {
+      "date": "2027-01-02",
+      "theme": "STAY (Saturday)",
+      "item": "woodbook-the-devine (Woodbook The Devine Homestay, Galoon, Banjar, Tirthan Valley; signed partner; last featured 14 Dec)",
+      "cta": "https://roamwise.co.in/stays/tirthan-valley/ (/stays/ still 404)",
+      "music": {
+        "title": "Lauh Mukut - The Road North (score)",
+        "suno_id": "f4b20560-029f-451c-8ff8-223dfa90b964",
+        "section": "110s-136s"
+      },
+      "posts": {
+        "instagram": {
+          "buffer_id": "6b3895586f411e80c7e3701e",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "youtube": {
+          "buffer_id": "6b389559392b2fb2d31c947d",
+          "status": "awaiting Mohit (reminder 19:30)"
+        },
+        "linkedin": {
+          "buffer_id": "6b38955957624d7ef72a7a42",
+          "status": "draft awaiting approval"
+        },
+        "x": "not prepared (Saturday; X Mon/Thu only)"
+      },
+      "buffer_asset_id": "6b3895454d8747557a1d574b",
+      "drive_backup_id": "1Q3J5zLVUMmUVL-yj_NKrpqpz0vVjBcuF"
     }
-   },
-   "buffer_asset_id": "6b1f886175ca88f1d01d2fc4"
-  },
-  {
-   "date": "2026-12-15",
-   "theme": "SHOP",
-   "item": "almora-after-dark-hoodie",
-   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-   "posts": {
-    "youtube": {
-     "buffer_id": "6b20db90b81aed2a34611a87",
-     "url": "https://www.youtube.com/watch?v=k8z2UWT78YU",
-     "status": "sent"
-    },
-    "linkedin": {
-     "buffer_id": "6b20db93ef0a7640d3d1da2f",
-     "url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538487577683599360",
-     "status": "sent"
-    },
-    "instagram": {
-     "buffer_id": "6b20db86ef0a7640d3d1d0cc",
-     "status": "sending (shareNow, reel processing at log time)"
-    },
-    "x": {
-     "status": "skipped (Tuesday; X posts Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b20db76910b86d527411d10",
-   "drive_backup_id": "1MeX5wukb2C9OdjjVe4KNftWi1cy4h_bf"
-  },
-  {
-   "date": "2026-12-16",
-   "theme": "STAY PARTNERS JOIN",
-   "item": "partner-join",
-   "cta": "https://roamwise.co.in/partner/join/",
-   "posts": {
-    "youtube": {
-     "buffer_id": "6b222c95392630679046d5a5",
-     "status": "error: YouTube daily posting limit reached (not published)"
-    },
-    "linkedin": {
-     "buffer_id": "6b222c96392630679046d675",
-     "status": "sending (shareNow)"
-    },
-    "instagram": {
-     "buffer_id": "6b222c8a392630679046d0f3",
-     "status": "sending (shareNow)"
-    },
-    "x": {
-     "status": "skipped (Wednesday; X posts Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b222c6906756dc222749a6b",
-   "drive_backup_id": "14dp0SCPYVi4oD92MdTgNGK04tAQEYiMl"
-  },
-  {
-   "date": "2026-12-17",
-   "theme": "CREATORS JOIN",
-   "item": "creator-circle",
-   "cta": "https://roamwise.co.in/circle/",
-   "posts": {
-    "youtube": {
-     "buffer_id": "6b2384959e2b71323a1ebc3f",
-     "status": "error: YouTube daily posting limit reached (not published)"
-    },
-    "linkedin": {
-     "buffer_id": "6b23848a4de1011d29023026",
-     "status": "shareNow, music version",
-     "replaced": "6b237e147f34d5a51fdd7278 urn:li:ugcPost:7539211823036743680"
-    },
-    "instagram": {
-     "buffer_id": "6b238480df101201b0dbac9c",
-     "status": "shareNow, music version",
-     "replaced": "6b237e087f34d5a51fdd6ed3 https://www.instagram.com/reel/DhCgyFmzNfN/"
-    },
-    "x": {
-     "typefully_draft_id": 12741954,
-     "status": "scheduled 2026-12-17T12:00+05:30 (text only)"
-    }
-   },
-   "buffer_asset_id": "6b23846ca3b84fb78d721734",
-   "drive_backup_id": "1GUeFdahc15xenLAz-6rovEXJr6CC33bu",
-   "music": {
-    "title": "Hit Dagadi (हिट दगड़ी)",
-    "suno_id": "8451db59-233b-4de3-89a3-e304bc78899a",
-    "section": "33.5s-58.5s"
-   },
-   "note": "First versions (generated ambient bed) replaced at Mohit's request 17 Dec; old IG reel + LinkedIn post to be deleted by hand in the apps."
-  },
-  {
-   "date": "2026-12-18",
-   "theme": "SHOP",
-   "item": "uttaraini-kautik winter range (auto-20261214-slogan-uttaraini-kautik --sw, --hd, --kh)",
-   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-   "music": {
-    "title": "Syalde",
-    "suno_id": "7e37e7aa-e245-4372-a8d3-f240cfbbd18b",
-    "section": "174s-199s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b24cef793eccca857b7a047",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b24cef887fe2d6a446f8d32",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b24cef8081fd37b14a79061",
-     "status": "approved by Mohit 18 Dec, shareNow (sending)"
-    },
-    "x": {
-     "status": "skipped (Friday; X Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b24cee5c7ea7828fd60eaf6",
-   "drive_backup_id": "1YoCEwJNSv8z8GeXY8z38X7GPCo6ecHeM"
-  },
-  {
-   "date": "2026-12-19",
-   "theme": "STAY",
-   "item": "corbett-jungle-view (Corbett Jungle View Homestay, Ghildiyal Gaon near Bansi, Lansdowne region; founder-introduced, enquiries only)",
-   "cta": "https://roamwise.co.in/stays/lansdowne/ (/stays/ returns 404 'page retired')",
-   "music": {
-    "title": "Phooli Ja Buransh",
-    "suno_id": "cf582992-13de-4d48-89c2-cbf4ff569e36",
-    "section": "131s-156s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b262043b69b913abba6dfdd",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b26204326775268ff2ebead",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b262044b69b913abba6dfde",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "status": "skipped (Saturday; X Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b26202f269aecb79897d735",
-   "drive_backup_id": "1DorRRs6vS1nZIzy1thyJKvweKeSWp0ji",
-   "note": "18 Dec IG/YT reminders errored in Buffer: no mobile device linked for notifications."
-  },
-  {
-   "date": "2026-12-20",
-   "theme": "FESTIVAL (Christmas 25 Dec) + SHOP gift",
-   "item": "roamwise-mandala-tote (₹849) + roamwise-mandala-headband (₹349)",
-   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-   "music": {
-    "title": "Bhitauli",
-    "suno_id": "7a26ac98-3164-4576-ab56-a376c2ebd410",
-    "section": "158s-183s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b2771c1c7a6e541bd149496",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b2771c1425e7504c48557dc",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b2771c1544619e160e89539",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "status": "skipped (Sunday; X Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b2771af4068b6b35bd38425",
-   "drive_backup_id": "19EuMwrAhGEOO6Nb9XB6DRNtwtxzKuEzt",
-   "note": "18 and 19 Dec IG/YT reminders both errored in Buffer: no mobile device linked for notifications. Today's will likely fail the same way until the Buffer app is linked."
-  },
-  {
-   "date": "2026-12-21",
-   "theme": "STAY",
-   "item": "p_new_himank (New Himank, Chachoga Road, Manali; signed partner)",
-   "cta": "https://roamwise.co.in (/stays/ still 404; no Manali stays page)",
-   "music": {
-    "title": "Kafal Pako",
-    "suno_id": "778cff91-ef60-4713-bbbf-a8d305b1bf74",
-    "section": "126s-151s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b28c31ae5e3a1422b530524",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b28c31b1ade8fa540ed059b",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b28c31bf2c012c1b7ab3bf0",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "typefully_id": 12848764,
-     "status": "draft awaiting approval"
-    }
-   },
-   "buffer_asset_id": "6b28c30a543423896f21b3dc",
-   "drive_backup_id": "1VOsTIlsegPnNrHlsKejfW4odxK5bWfH1",
-   "note": "ROAMWISE MCP not connected this run; listing taken from live data/partner-seed-public.json on roamwise.co.in. IG/YT reminders since 18 Dec have errored in Buffer (no mobile device linked)."
-  },
-  {
-   "date": "2026-12-22",
-   "theme": "SHOP",
-   "item": "book-yuga-the-silicon-age (Yuga: The Silicon Age, Mohit Pandey; paperback ₹999, compact edition ₹349)",
-   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-   "music": {
-    "title": "Lauh-Mukut Score: The Iron Door",
-    "suno_id": "e273c03a-1f8e-4d59-ba24-f6c0eeb8668e",
-    "section": "168s-193s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b2a14c157f52dcb1103990c",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b2a14c2b73269c566278040",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b2a14c263db521ce1290d83",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "status": "skipped (Tuesday; X Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b2a14af4f9ef4be19a7b21e",
-   "drive_backup_id": "1uXTN-0S6xNHrVsZpzOvdEQAmgxw1W3vu",
-   "note": "Buffer shows 12 errored posts; IG/YT reminders since 18 Dec failed with 'no mobile device linked'. Link the Buffer mobile app or these reminders will fail again."
-  },
-  {
-   "date": "2026-12-23",
-   "theme": "STAY PARTNERS JOIN",
-   "item": "partner-join (angle: 4-language form, guest payments via RoamWise, creator terms + long stays)",
-   "cta": "https://roamwise.co.in/partner/join/",
-   "music": {
-    "title": "Aangan Ma Ghaam (आंगण मा घाम)",
-    "suno_id": "22ce65ff-9fc6-4366-b811-df5e77ecbfdb",
-    "section": "105s-132s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b2b6649c966e5f43c11e7a4",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b2b664aa7f3c17585c2b967",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b2b664a26d3a0dbe56e3355",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "status": "skipped (Wednesday; X Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b2b6637084b6bffa11de47b",
-   "drive_backup_id": "1gO2TvxrQXwzbLoaRUj1KYl2BTcltvGuc",
-   "note": "Photos: Woodbook and Big Bro partner photos from assets/property-photos. Earlier IG/YT reminders errored with 'no mobile device linked'; today's may too until the Buffer app is linked."
-  },
-  {
-   "date": "2026-12-24",
-   "theme": "CREATORS JOIN (artists week; 17 Dec was Creator Circle)",
-   "item": "artist-join + featured artist spotlight: Aipan Art Rakhi (Rakhi, Haldwani; RoamWise Founding Artist)",
-   "cta": "https://roamwise.co.in/creators/join-artist.html (+ https://roamwise.co.in/creators/artists.html)",
-   "music": {
-    "title": "Lauh-Mukut Score: What the Fire Remembers",
-    "suno_id": "8bfebc03-6f30-427a-b3a1-018b2e1fe312",
-    "section": "132s-157s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b2cb7c319ced2050a9710f6",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b2cb7c3fbf01ead73f3df19",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b2cb7c319ced2050a97110d",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "typefully_draft_id": 12936940,
-     "status": "draft awaiting approval"
-    }
-   },
-   "buffer_asset_id": "6b2cb7aca8521f015f9ae6b6",
-   "drive_backup_id": "10J7vWMaNro-jouYqXcyZ59IQOTh2YQd5",
-   "note": "Artwork images from assets/img/aipan-art-rakhi (credited on screen and in captions); Binsar photos from assets/editorial. Natasha Guleria not used (public figure). Every IG/YT reminder since 18 Dec has errored in Buffer with 'no mobile device linked'."
-  },
-  {
-   "date": "2026-12-25",
-   "theme": "SHOP",
-   "item": "Ghaam: The Third Temperature range (auto-20261221-slogan-ghaam: --hd hoodie ₹2,549, --sw sweatshirt ₹1,699, --kh kids' hoodie ₹1,199, --mg mug ₹649)",
-   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-   "music": {
-    "title": "Taal Ni Tutan (ताल नि टुटन)",
-    "suno_id": "924d8acf-2e5f-4128-bcdd-2946b1edbe16",
-    "section": "138s-163s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b2e097f2b0a871074b29ec1",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b2e097f1190b2fe8477e1ba",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b2e09802b0a871074b29ec5",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "status": "skipped (Friday; X Mon/Thu only)"
-    }
-   },
-   "buffer_asset_id": "6b2e096937cd74197965ab2f",
-   "drive_backup_id": "1hg8n7z105VAgKnKd4i0SyUFzJ1ynsRoV",
-   "note": "Photos: shop mockups for the Ghaam range. Christmas Day; festival angle not used (Friday = SHOP)."
-  },
-  {
-   "date": "2026-12-26",
-   "theme": "STAY",
-   "item": "soulmate-homestay (Soulmate Homestay, Kotyura, Almora; signed partner; last featured 11 Dec in a trio)",
-   "cta": "https://roamwise.co.in/stays/almora/ (/stays/ still 404)",
-   "music": {
-    "title": "Pahadon Wali Valentine",
-    "suno_id": "8442e3d8-94b9-4be8-a4ea-cd20bdbfe3c2",
-    "section": "103s-128s"
-   },
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b2f5a851190b2fe84e6221a",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b2f5a8673b72b98a4fc8b26",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b2f5a862b0a871074210b9d",
-     "status": "draft awaiting approval"
-    },
-    "x": "not prepared (Saturday)"
-   },
-   "buffer_asset": "6b2f5a7337cd741979672bf1",
-   "drive_backup": "1HBHtRRG8Ujtp_ygbOvuuIwnlCHoVaVxP"
-  },
-  {
-   "date": "2026-12-27",
-   "theme": "CREATORS JOIN (Sunday; no Indian festival/national day in the next 7 days; Creator Circle week, 24 Dec was artists)",
-   "item": "creator-circle (₹2,000 RoamWise Cash/month for 2 reels + 4 stories, 10% on code, Pro free, one seat per city)",
-   "cta": "https://roamwise.co.in/circle/",
-   "music": {
-    "title": "Hairpin Raat",
-    "suno_id": "7674e030-4a3a-4c88-b2ce-a013be17a488",
-    "section": "154s-179s"
-   },
-   "images": [
-    "assets/editorial/binsar-india/3.webp (CC BY-SA 4.0)",
-    "assets/property-photos/woodbook-snow.webp",
-    "assets/property-photos/woodbook-balcony-view.webp",
-    "assets/editorial/binsar-india/1.webp (CC BY-SA 3.0)"
-   ],
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b30ac657c55a0d3257dc6e5",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b30ac666a8dfd2bf78e857f",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b30ac6608ffecf39ecbed03",
-     "status": "draft awaiting approval"
-    },
-    "x": "not prepared (Sunday; X Mon/Thu only)"
-   },
-   "buffer_asset": "6b30ac508612112007fe4033",
-   "drive_backup": "1I6D3T79aQz97C3ctXP5qctUzky-935wJ"
-  },
-  {
-   "date": "2026-12-28",
-   "theme": "STAY",
-   "item": "milan-heights (Milan Heights, Milan Chowk, Almora; signed partner; restaurant + gaming zone; last featured 11 Dec in a trio)",
-   "cta": "https://roamwise.co.in/stays/almora/ (/stays/ still 404)",
-   "music": {
-    "title": "Lauh-Mukut Score: Crown of Fire",
-    "suno_id": "256905e7-455b-4dea-9fae-9523361a359c",
-    "section": "150s-175s"
-   },
-   "images": [
-    "media/destinations/almora.webp (Travelling Slacker, CC BY 2.0)",
-    "assets/property-photos/milan-heights-front.jpg",
-    "assets/property-photos/milan-heights-gaming.jpg",
-    "media/destinations/binsar.webp (solarshakti, CC BY 2.0)"
-   ],
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b31fdc1cd21efd262ec2abf",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "youtube": {
-     "buffer_id": "6b31fdc2da623337d27ae17f",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "linkedin": {
-     "buffer_id": "6b31fdc265381f754b8e9401",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "typefully_id": 13038779,
-     "status": "draft awaiting approval"
-    }
-   },
-   "buffer_asset": "6b31fdad3f34ab122830c91c",
-   "drive_backup": "1mcbVQMkl4p9FXWhAFHjbDPOvPjYgjgYg",
-   "notes": "Buffer already held 16 scheduled posts (limit 10), and every existing reminder shows 'trouble sending notifications to your mobile device'."
-  },
-  {
-   "date": "2026-12-29",
-   "theme": "SHOP",
-   "item": "2027 Packing List: Pahadi Edition range (auto-20261228-slogan-packing-list-2027: oversized tee ₹1,299, --hd hoodie ₹2,549, --kt kids' tee ₹749, --mg mug ₹649)",
-   "cta": "https://roamwise.co.in/shop/ (code ROAMWISE10)",
-   "music": {
-    "title": "MIDNIGHT OVERDRIVE (2027)",
-    "suno_id": "b8935882-ee97-4cfa-b88c-2ca54de51483",
-    "section": "155s-180s"
-   },
-   "images": [
-    "media/destinations/almora.webp (Travelling Slacker, CC BY 2.0)",
-    "shop mockups: mockup.jpg, mockup-hd.jpg, mockup-kt.jpg, mockup-mg.jpg"
-   ],
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b334f995a6ad1030a27440a",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "youtube": {
-     "buffer_id": "6b334f997cf40506c87d90ed",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "linkedin": {
-     "buffer_id": "6b334f997ea0379e221df919",
-     "status": "draft awaiting approval"
-    },
-    "x": "not a Mon/Thu, no draft"
-   },
-   "buffer_asset": "6b334f836955cd125532e516",
-   "drive_backup": "1a3A2wJks3kK8HPCjHw6HjElQEeDBBKxZ",
-   "notes": "Buffer already held 14 scheduled posts (limit 10); existing reminders still show 'trouble sending notifications to your mobile device'."
-  },
-  {
-   "date": "2026-12-30",
-   "theme": "STAY PARTNERS JOIN",
-   "item": "partner-join (angle: apply free in ~3 min, Nomad Match long stays 15 days-3 months, creator stays Sun-Thu nights, guest payments via RoamWise)",
-   "cta": "https://roamwise.co.in/partner/join/",
-   "music": {
-    "title": "Myar Pahad II: Ghar Aa (म्यर पहाड़: घर आ)",
-    "suno_id": "f58aed24-8c1c-4d87-88d3-1057d9b6cd0a",
-    "section": "150s-175s"
-   },
-   "images": [
-    "assets/property-photos/big-bro-sunset-lounge.webp",
-    "assets/property-photos/woodbook-cottages.webp",
-    "assets/property-photos/woodbook-room-window.webp",
-    "assets/property-photos/corbett-jungle-view-front.jpg",
-    "assets/property-photos/woodbook-snow.webp (blurred CTA bg)"
-   ],
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b34a0eeea7c68aecbfa9193",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "youtube": {
-     "buffer_id": "6b34a0ef131484acae5a8f6a",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "linkedin": {
-     "buffer_id": "6b34a0eff825697b229e767f",
-     "status": "draft awaiting approval"
-    },
-    "x": "not a Mon/Thu, no draft"
-   },
-   "buffer_asset": "6b34a0ca18d990040cb36424",
-   "drive_backup": "1xGekfomigq3jF8SxIyREd9B0YWNBZlts",
-   "notes": "Buffer already held 12 scheduled posts (limit 10), all still showing 'trouble sending notifications to your mobile device'."
-  },
-  {
-   "date": "2026-12-31",
-   "theme": "CREATORS JOIN (Thursday; Creator Circle week per Thursday alternation: 17 Dec Circle, 24 Dec artists)",
-   "item": "creator-circle (angle: one city one ambassador, start 2027 with your city's seat; ₹2,000 RoamWise Cash/month for 2 reels + 4 stories, 10% on code, Pro free, one seat per city, free to join)",
-   "cta": "https://roamwise.co.in/circle/",
-   "music": {
-    "title": "Lauh-Mukut Score: The Chase",
-    "suno_id": "9e44a00b-f0ae-44d4-83d0-0c8083e45e45",
-    "section": "165s-190s"
-   },
-   "images": [
-    "assets/editorial/binsar-india/2.webp (Rohit Gosain, CC BY-SA 4.0)",
-    "assets/editorial/rishikesh-uttarakhand/1.webp (Paradise Chronicle, CC BY-SA 4.0)",
-    "assets/editorial/rishikesh-uttarakhand/2.webp (Arpan Mahajan, CC BY-SA 4.0)",
-    "assets/property-photos/woodbook-attic-sitout.webp",
-    "assets/editorial/rishikesh-uttarakhand/3.webp (Bhuvi Uniyal, CC BY-SA 4.0; blurred CTA bg)",
-    "assets/property-photos/woodbook-treehouse.webp (blurred end card)"
-   ],
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b35f2632d966fc1e3061ab1",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "youtube": {
-     "buffer_id": "6b35f263bb0f54f22db4316d",
-     "status": "draft awaiting approval (scheduled-post limit full; dueAt 19:30 notification kept)"
-    },
-    "linkedin": {
-     "buffer_id": "6b35f2635871fb99d5b3cb87",
-     "status": "draft awaiting approval"
-    },
-    "x": {
-     "typefully_id": 13124628,
-     "status": "draft awaiting approval"
-    }
-   },
-   "buffer_asset": "6b35f24935c3e8495656027c",
-   "drive_backup": "1ZIzXX_zIiKnE0qNAui6z50nLzoss5vXB",
-   "notes": "Buffer already held 10 scheduled posts (limit 10); queue still shows 'trouble sending notifications to your mobile device'."
-  },
-  {
-   "date": "2027-01-01",
-   "theme": "SHOP (Friday; New Year's Day: new-year range, winter wear in season)",
-   "item": "Saal Naya, Pahad Wahi range (auto-20261207-slogan-saal-naya-pahad-wahi: --hd oversized hoodie ₹2,549, --sw crewneck sweatshirt ₹1,699, --kh kids' hoodie ₹1,199, --mg mug ₹649, --cp cap ₹899)",
-   "cta": "https://roamwise.co.in/shop/ (ROAMWISE10; free delivery ₹1,000+ per shop page)",
-   "music": {
-    "title": "Lauh Mukut - Kumaon Today (score)",
-    "suno_id": "f257e98e-0841-4cac-b7b2-89af76082c91",
-    "section": "108s-132s"
-   },
-   "images": [
-    "assets/property-photos/woodbook-snow.webp (hook bg; blurred end card)",
-    "shop mockups mockup-hd/-sw/-kh/-mg/-cp.jpg",
-    "assets/property-photos/woodbook-balcony-view.webp (blurred CTA bg)"
-   ],
-   "posts": {
-    "instagram": {
-     "buffer_id": "6b3743fc57624d7ef796400a",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "youtube": {
-     "buffer_id": "6b3743fc5871fb99d542f339",
-     "status": "awaiting Mohit (reminder 19:30)"
-    },
-    "linkedin": {
-     "buffer_id": "6b3743fd1ce30ac4b7ded891",
-     "status": "draft awaiting approval"
-    },
-    "x": "not a Mon/Thu, no draft"
-   },
-   "buffer_asset": "6b3743e800d17fdba37e5a41",
-   "drive_backup": "1Zq6oaibSl_9E1oyASsR1jCvwpOSI_yd8",
-   "notes": "Buffer held 7 scheduled posts, so today's 2 reminders fit (now 9/10). Existing reminders still show 'trouble sending notifications to your mobile device' (no phone linked in Buffer)."
-  }
- ]
+  ]
 }
